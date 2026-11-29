@@ -46,7 +46,11 @@ public class Squad
     }
 
     public float TimeThatLeaderDied { get; private set; }
+#if SPT5_IL2CPP
+    public Il2CppSystem.Collections.Generic.List<PlaceForCheck> GroupPlacesForCheck
+#else
     public List<PlaceForCheck> GroupPlacesForCheck
+#endif
     {
         get { return BotsGroup?.PlacesForCheck; }
     }
@@ -131,7 +135,7 @@ public class Squad
 
     public string GetId()
     {
-        if (Id.IsNullOrEmpty())
+        if (string.IsNullOrEmpty(Id))
         {
             return GUID;
         }

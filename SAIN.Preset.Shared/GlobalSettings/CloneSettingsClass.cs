@@ -8,7 +8,9 @@ public static class CloneSettingsClass
     public static void CopyFields(object original, object clone)
     {
         Type type = original.GetType();
-        FieldInfo[] fields = type.GetFields();
+        // A preset copy owns instance settings; static defaults belong to the
+        // type and must never be assigned (CoreCLR rejects static readonly writes).
+        FieldInfo[] fields = type.GetFields(BindingFlags.Public | BindingFlags.Instance);
 
         foreach (FieldInfo field in fields)
         {

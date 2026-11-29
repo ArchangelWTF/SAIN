@@ -38,7 +38,12 @@ public class SAINBotMedicalClass : BotComponentClassBase
             _nextFullRefreshTime = Time.time + _fullRefreshFreq;
             Meds.Clear();
             _availableHealingItems.Clear();
+#if SPT5_IL2CPP
+            botOwner.GetPlayer.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allSlots,
+                _availableHealingItems.Cast<Il2CppSystem.Collections.Generic.IList<Meds>>());
+#else
             botOwner.GetPlayer.InventoryController.GetAcceptableItemsNonAlloc(allSlots, _availableHealingItems);
+#endif
         }
         UpdateAvailableMeds(botOwner);
     }
@@ -57,7 +62,11 @@ public class SAINBotMedicalClass : BotComponentClassBase
         }
         BotOwner.Medecine.FirstAid.CurUsingMeds = item;
         BotOwner.Medecine.FirstAid._bodyPartToHeal = EBodyPart.Chest;
+#if SPT5_IL2CPP
+        BotOwner.Medecine.FirstAid.ApplyToSelf(new Il2CppSystem.Nullable<int>());
+#else
         BotOwner.Medecine.FirstAid.ApplyToSelf();
+#endif
         return true;
     }
 
@@ -163,7 +172,11 @@ public class SAINBotMedicalClass : BotComponentClassBase
 
     public Dictionary<EDamageEffectType, Meds> Meds { get; } = [];
 
+#if SPT5_IL2CPP
+    private readonly Il2CppSystem.Collections.Generic.List<Meds> _availableHealingItems = new();
+#else
     private readonly List<Meds> _availableHealingItems = [];
+#endif
 
     public void TryCancelHeal()
     {

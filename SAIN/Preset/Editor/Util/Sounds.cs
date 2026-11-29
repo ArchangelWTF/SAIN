@@ -17,8 +17,13 @@ internal class Sounds
 
     private static void getWrapper()
     {
+#if SPT5_IL2CPP
+        _soundsWrapper = GUISounds?._UISounds;
+        _audioSource = GUISounds?._uiAudioSource;
+#else
         _soundsWrapper = AccessTools.Field(typeof(GUISounds), "_UISounds").GetValue(GUISounds) as UISoundsWrapper;
         _audioSource = AccessTools.Field(typeof(GUISounds), "audioSource_0").GetValue(GUISounds) as AudioSource;
+#endif
     }
 
     public static void PlaySound(EUISoundType soundType, float volume = 1f)
@@ -42,7 +47,7 @@ internal class Sounds
 #if DEBUG
             Logger.LogWarning($"null");
 #endif
-            Singleton<GUISounds>.Instance.PlayUISound(soundType);
+            Singleton<GUISounds>.Instance?.PlayUISound(soundType);
         }
         else
         {

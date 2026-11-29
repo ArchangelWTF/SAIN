@@ -24,7 +24,7 @@ public class PlayerSpawnTracker
 
     public PlayerComponent GetPlayerComponent(string profileId)
     {
-        if (!profileId.IsNullOrEmpty() && AlivePlayersDictionary.TryGetValue(profileId, out PlayerComponent component))
+        if (!string.IsNullOrEmpty(profileId) && AlivePlayersDictionary.TryGetValue(profileId, out PlayerComponent component))
         {
             return component;
         }
@@ -195,7 +195,7 @@ public class PlayerSpawnTracker
     private bool TryRemove(string profileId, out bool destroyedComponent)
     {
         destroyedComponent = false;
-        if (profileId.IsNullOrEmpty())
+        if (string.IsNullOrEmpty(profileId))
         {
             ClearNullPlayers();
             return false;

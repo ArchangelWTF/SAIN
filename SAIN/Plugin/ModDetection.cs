@@ -81,7 +81,7 @@ public static class ModDetection
 
     public static void CheckPlugins()
     {
-        if (Chainloader.PluginInfos.ContainsKey(FikaGUID))
+        if (SAIN.Compatibility.PluginCatalog.Contains(FikaGUID))
         {
             ProjectFikaLoaded = true;
 
@@ -90,23 +90,23 @@ public static class ModDetection
             Logger.LogInfo($"SAIN: Project Fika Detected.");
         }
 
-        if (Chainloader.PluginInfos.ContainsKey(FikaHeadlessGUID))
+        if (SAIN.Compatibility.PluginCatalog.Contains(FikaHeadlessGUID))
         {
             ProjectFikaHeadlessLoaded = true;
             Logger.LogInfo($"SAIN: Project Fika Headless Detected.");
         }
 
-        if (Chainloader.PluginInfos.ContainsKey(QuestingBotsGUID))
+        if (SAIN.Compatibility.PluginCatalog.Contains(QuestingBotsGUID))
         {
             QuestingBotsLoaded = true;
             Logger.LogInfo($"SAIN: Questing Bots Detected.");
         }
-        if (Chainloader.PluginInfos.ContainsKey(LootingBotsGUID))
+        if (SAIN.Compatibility.PluginCatalog.Contains(LootingBotsGUID))
         {
             LootingBotsLoaded = true;
             Logger.LogInfo($"SAIN: Looting Bots Detected.");
         }
-        if (Chainloader.PluginInfos.ContainsKey(RealismModKey))
+        if (SAIN.Compatibility.PluginCatalog.Contains(RealismModKey))
         {
             RealismLoaded = true;
             Logger.LogInfo($"SAIN: Realism Detected.");

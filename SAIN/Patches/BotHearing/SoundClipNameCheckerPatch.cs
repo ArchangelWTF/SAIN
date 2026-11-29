@@ -3,7 +3,6 @@ using EFT;
 using HarmonyLib;
 using SAIN.Components;
 using SAIN.Components.Helpers;
-using SPT.Reflection.Patching;
 
 namespace SAIN.Patches.BotHearing;
 
@@ -18,11 +17,22 @@ public class SoundClipNameCheckerPatch : ModulePatch
     }
 
     [PatchPrefix]
+#if SPT5_IL2CPP
+    public static void PatchPrefix(string soundName, BaseSoundPlayer __instance)
+    {
+        var bridge = __instance.playersBridge;
+#else
     public static void PatchPrefix(string soundName, BaseSoundPlayer.IObserverToPlayerBridge ___playersBridge)
     {
-        if (BotManagerComponent.Instance != null)
+        var bridge = ___playersBridge;
+#endif
+        if (BotManagerComponent.Instance != null && bridge != null)
         {
-            Player player = ___playersBridge.iPlayer as Player;
+#if SPT5_IL2CPP
+            Player player = bridge.iPlayer?.TryCast<Player>();
+#else
+            Player player = bridge.iPlayer as Player;
+#endif
             SAINSoundTypeHandler.AISoundFileChecker(soundName, player);
         }
     }

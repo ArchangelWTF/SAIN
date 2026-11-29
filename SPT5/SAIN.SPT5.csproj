@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <RootNamespace>SAIN</RootNamespace>
+    <AssemblyName>SAIN</AssemblyName>
+    <DefineConstants>$(DefineConstants);SPT5_IL2CPP</DefineConstants>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
+    <GenerateAssemblyFileVersionAttribute>false</GenerateAssemblyFileVersionAttribute>
+    <Spt5ModulesDir Condition="'$(Spt5ModulesDir)' == ''">$(Spt5GameDir)/BepInEx/plugins/sptushonka</Spt5ModulesDir>
+    <Spt5BigBrainDll Condition="'$(Spt5BigBrainDll)' == ''">$(Spt5GameDir)/BepInEx/plugins/DrakiaXYZ-BigBrain/DrakiaXYZ-BigBrain.dll</Spt5BigBrainDll>
+    <Spt5WaypointsDll Condition="'$(Spt5WaypointsDll)' == ''">$(Spt5GameDir)/BepInEx/plugins/DrakiaXYZ-Waypoints/DrakiaXYZ-Waypoints.dll</Spt5WaypointsDll>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../SAIN/**/*.cs" Exclude="../SAIN/bin/**;../SAIN/obj/**" />
+    <ProjectReference Include="../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" AdditionalProperties="SptVersion=5.0.0" />
+    <LoaderAssembly Include="BepInEx.Core;BepInEx.Unity.IL2CPP;0Harmony;Il2CppInterop.Runtime;SemanticVersioning" />
+    <GameAssembly Include="Assembly-CSharp;Assembly-CSharp-firstpass;bsg.console.core;Comfort;Comfort.Unity;CommonExtensions;DissonanceVoip;Il2Cppmscorlib;Il2CppSystem;Il2CppSystem.Core;ItemComponent.Types;NetworkPackets;PlayerEnums;Sirenix.Serialization;Utils;Unity.Collections;UnityEngine.AIModule;UnityEngine.AnimationModule;UnityEngine.AssetBundleModule;UnityEngine.AudioModule;UnityEngine.CoreModule;UnityEngine.IMGUIModule;UnityEngine.InputLegacyModule;UnityEngine.MathematicsModule;UnityEngine.PhysicsModule;UnityEngine.TextRenderingModule;UnityEngine.UI;Unity.TextMeshPro" />
+    <SptAssembly Include="SPTushonka.Common;SPTushonka.Core;SPTushonka.Custom;SPTushonka.Debugging;SPTushonka.Reflection;SPTushonka.SinglePlayer" />
+    <Reference Include="@(LoaderAssembly)">
+      <HintPath>$(Spt5GameDir)/BepInEx/core/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="@(GameAssembly)">
+      <HintPath>$(Spt5GameDir)/BepInEx/interop/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="@(SptAssembly)">
+      <HintPath>$(Spt5ModulesDir)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="DrakiaXYZ-BigBrain">
+      <HintPath>$(Spt5BigBrainDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="DrakiaXYZ-Waypoints">
+      <HintPath>$(Spt5WaypointsDll)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <Target Name="ValidateSpt5References" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(Spt5GameDir)' == '' or !$([System.IO.Path]::IsPathRooted('$(Spt5GameDir)'))"
+           Text="Pass an absolute Spt5GameDir containing the SPT 5 Interop reference set." />
+    <ItemGroup>
+      <MissingSpt5Reference Include="@(Reference)" Condition="!Exists('%(Reference.HintPath)')" />
+    </ItemGroup>
+    <Error Condition="'@(MissingSpt5Reference)' != ''"
+           Text="Missing SPT 5 references: @(MissingSpt5Reference->'%(HintPath)', ', ')" />
+  </Target>
+</Project>

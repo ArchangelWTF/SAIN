@@ -257,7 +257,7 @@ public static class SAINEnableClass
     public static bool GetSAIN(string profileId, out BotComponent sain)
     {
         sain = null;
-        if (profileId.IsNullOrEmpty())
+        if (string.IsNullOrEmpty(profileId))
         {
             return false;
         }

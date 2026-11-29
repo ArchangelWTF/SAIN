@@ -60,12 +60,12 @@ public class LocationClass : GameWorldBase, IGameWorldClass
     {
         ELocation Location = ELocation.None;
         string locationString = GameWorld.GameWorld?.LocationId;
-        if (locationString.IsNullOrEmpty())
+        if (string.IsNullOrEmpty(locationString))
         {
             return Location;
         }
 
-        switch (locationString.ToLower())
+        switch (locationString.ToLowerInvariant())
         {
             case "bigmap":
                 Location = ELocation.Customs;
@@ -96,10 +96,8 @@ public class LocationClass : GameWorldBase, IGameWorldClass
                 break;
 
             case "sandbox":
-                Location = ELocation.GroundZero;
-                break;
-
             case "sandbox_high":
+            case "sandbox_start":
                 Location = ELocation.GroundZero;
                 break;
 

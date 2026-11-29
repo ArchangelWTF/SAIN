@@ -19,6 +19,10 @@ namespace SAIN.Components.PlayerComponentSpace;
 
 public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
 {
+#if SPT5_IL2CPP
+    public PlayerComponent(IntPtr pointer) : base(pointer) { }
+#endif
+
     public Vector3 NavMeshPosition
     {
         get { return Transform.NavData.Position; }
@@ -144,6 +148,9 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         CurrentWeapon = Item as Weapon;
     }
 
+#if SPT5_IL2CPP
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+#endif
     public void PlayAISound(
         SAINSoundType InSoundType,
         Vector3 InPosition,
@@ -165,6 +172,9 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         }
     }
 
+#if SPT5_IL2CPP
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+#endif
     protected void AddCachedAISoundEvent(
         SAINSoundType InSoundType,
         Vector3 InPosition,
@@ -402,7 +412,12 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         //    }
         //}
 
+#if SPT5_IL2CPP
+        // A native Nullable<T> is a value even when HasValue is false.
+        return speaker.Play(phrase, mask, true, new Il2CppSystem.Nullable<int>()) != null;
+#else
         return speaker.Play(phrase, mask, true, null) != null;
+#endif
     }
 
     private void drawTransformGizmos()

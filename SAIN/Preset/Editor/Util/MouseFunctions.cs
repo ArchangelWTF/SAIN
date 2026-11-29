@@ -95,9 +95,18 @@ public static class MouseDragClass
         }
         if (SAINEditor.DisplayingWindow && drawRect)
         {
+#if SPT5_IL2CPP
+            _emptyWindowFunction ??= (GUI.WindowFunction)(System.Action<int>)EmptyWindowFunc;
+            FullScreen = GUI.Window(999, FullScreen, _emptyWindowFunction, GUIContent.none, BlankStyle);
+#else
             FullScreen = GUI.Window(999, FullScreen, EmptyWindowFunc, "", BlankStyle);
+#endif
         }
     }
+
+#if SPT5_IL2CPP
+    private static GUI.WindowFunction _emptyWindowFunction;
+#endif
 
     private static void EmptyWindowFunc(int i)
     {

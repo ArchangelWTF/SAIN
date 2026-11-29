@@ -285,7 +285,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         return true;
     }
 
-    private static Collider[] _playerColliderArray = new Collider[5];
+    private static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Collider> _playerColliderArray = new(5);
 
     private static bool isDistanceTooClose(CoverPoint point, Vector3 position)
     {

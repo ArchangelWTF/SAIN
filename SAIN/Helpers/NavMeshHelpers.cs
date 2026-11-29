@@ -8,6 +8,58 @@ namespace SAIN.Helpers;
 
 public static class NavMeshHelpers
 {
+    public static bool IsStraightPathBlocked(Vector3 from, Vector3 to, out NavMeshHit hit, int areas)
+    {
+#if SPT5_IL2CPP
+        // This player exports CalculatePath and SamplePosition. The static Raycast
+        // overload is stripped. Keep corners on the same walkable segment.
+        if (TryStraightEndpoint(from, to, areas, out hit)) return false;
+        var blocked = 1f;
+        var reachable = 0f;
+        var lastPosition = from;
+        for (int step = 0; step < 4; step++)
+        {
+            var middle = (reachable + blocked) * 0.5f;
+            if (TryStraightEndpoint(from, Vector3.Lerp(from, to, middle), areas, out var sample))
+            {
+                reachable = middle;
+                lastPosition = sample.position;
+            }
+            else blocked = middle;
+        }
+        hit = new NavMeshHit { position = lastPosition, distance = Vector3.Distance(from, lastPosition), hit = true };
+        return true;
+#else
+        return NavMesh.Raycast(from, to, out hit, areas);
+#endif
+    }
+
+#if SPT5_IL2CPP
+    // SAIN movement decisions run on Unity's main thread.
+    private static NavMeshPath straightPath;
+
+    private static bool TryStraightEndpoint(Vector3 from, Vector3 to, int areas, out NavMeshHit endpoint)
+    {
+        if (!NavMesh.SamplePosition(to, out endpoint, 0.25f, areas)) return false;
+        straightPath ??= new NavMeshPath();
+        if (!NavMesh.CalculatePath(from, endpoint.position, areas, straightPath)
+            || straightPath.status != NavMeshPathStatus.PathComplete) return false;
+        var corners = straightPath.corners;
+        if (corners.Length == 0) return false;
+        var segment = endpoint.position - from;
+        segment.y = 0;
+        var squaredLength = segment.sqrMagnitude;
+        for (int index = 1; index < corners.Length - 1; index++)
+        {
+            var offset = corners[index] - from;
+            offset.y = 0;
+            var t = squaredLength > 0 ? Mathf.Clamp01(Vector3.Dot(offset, segment) / squaredLength) : 0;
+            if ((offset - segment * t).sqrMagnitude > 0.01f) return false;
+        }
+        return true;
+    }
+#endif
+
     public static bool DoesCompletePathExist(Vector3 sourcePosition, Vector3 targetPosition)
     {
         NavMeshPath path = new();

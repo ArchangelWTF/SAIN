@@ -9,7 +9,6 @@ using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 using SAIN.SAINComponent.Classes.EnemyClasses;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace SAIN.Patches.Vision;
@@ -434,9 +433,16 @@ public class CheckFlashlightPatch : ModulePatch
     }
 
     [PatchPostfix]
+#if SPT5_IL2CPP
+    public static void PatchPostfix(Player.FirearmController __instance)
+    {
+        Player player = __instance._player;
+#else
     public static void PatchPostfix(Player ____player)
     {
-        PlayerComponent playerComponent = GameWorldComponent.Instance?.PlayerTracker.GetPlayerComponent(____player?.ProfileId);
+        Player player = ____player;
+#endif
+        PlayerComponent playerComponent = GameWorldComponent.Instance?.PlayerTracker.GetPlayerComponent(player?.ProfileId);
         if (playerComponent != null)
         {
             BotManagerComponent.Instance.BotHearing.PlayAISound(
@@ -452,7 +458,12 @@ public class CheckFlashlightPatch : ModulePatch
 
             if (!flashLight.WhiteLight && !flashLight.Laser)
             {
-                (____player.AIData as AIData).UsingLight = false;
+#if SPT5_IL2CPP
+                var aiData = player.AIData?.TryCast<AIData>();
+                if (aiData != null) aiData.UsingLight = false;
+#else
+                (player.AIData as AIData).UsingLight = false;
+#endif
             }
         }
     }

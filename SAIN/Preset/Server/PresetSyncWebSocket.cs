@@ -1,11 +1,17 @@
 using System;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
+#if SPT5_IL2CPP
+using System.IO;
+using System.Net.WebSockets;
+using System.Text;
+using System.Threading;
+#else
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
-using SAIN.Preset.Shared.Models.WS;
-using SPT.Common.Http;
 using WebSocketSharp;
+#endif
+using SAIN.Preset.Shared.Models.WS;
 
 namespace SAIN.Preset.Server;
 
@@ -13,7 +19,9 @@ public sealed class PresetSyncWebSocket
 {
     private const int RECONNECT_DELAY_MS = 10_000;
 
+#if !SPT5_IL2CPP
     private static readonly JsonSerializerSettings _settings = new() { Converters = { new StringEnumConverter() } };
+#endif
     private static readonly ConcurrentQueue<SAINPresetSyncMessage> _pending = new();
 
     public static PresetSyncWebSocket Instance { get; private set; }
@@ -38,6 +46,85 @@ public sealed class PresetSyncWebSocket
         }
     }
 
+#if SPT5_IL2CPP
+    private readonly CancellationTokenSource _closed = new();
+    private volatile bool _connected;
+
+    public bool Connected => _connected;
+
+    public PresetSyncWebSocket()
+    {
+        var endpoint = SAIN.Compatibility.PresetSyncEndpoint.Build(
+            RequestHandler.Host, ServerConfigClient.WebSocketUrl, RequestHandler.SessionId);
+        Instance = this;
+        _ = ReceiveUpdates(endpoint, _closed.Token);
+    }
+
+    public void Close() => _closed.Cancel();
+
+    private async Task ReceiveUpdates(Uri endpoint, CancellationToken closed)
+    {
+        var receiveBuffer = new byte[4096];
+        while (!closed.IsCancellationRequested)
+        {
+            using var socket = new ClientWebSocket();
+            socket.Options.SetRequestHeader("Cookie", "PHPSESSID=" + RequestHandler.SessionId);
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(closed);
+                timeout.CancelAfter(TimeSpan.FromSeconds(15));
+                // Reuse SPT's configured transport for its local server certificate.
+                await socket.ConnectAsync(endpoint, RequestHandler.HttpClient.HttpClient, timeout.Token).ConfigureAwait(false);
+                _connected = true;
+                _resyncRequested = true;
+                Logger.LogInfo("[SAIN] Preset sync socket connected; resyncing custom presets.");
+
+                using var content = new MemoryStream();
+                while (socket.State == WebSocketState.Open && !closed.IsCancellationRequested)
+                {
+                    var fragment = await socket.ReceiveAsync(receiveBuffer.AsMemory(), closed).ConfigureAwait(false);
+                    if (fragment.MessageType == WebSocketMessageType.Close)
+                    {
+                        await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, closed).ConfigureAwait(false);
+                        break;
+                    }
+                    if (fragment.MessageType != WebSocketMessageType.Text)
+                        throw new InvalidDataException("Unexpected preset sync message type");
+                    if (content.Length + fragment.Count > 256 * 1024)
+                        throw new InvalidDataException("Preset sync message exceeds its size limit");
+
+                    content.Write(receiveBuffer, 0, fragment.Count);
+                    if (fragment.EndOfMessage)
+                    {
+                        QueueUpdate(Encoding.UTF8.GetString(content.GetBuffer(), 0, (int)content.Length));
+                        content.SetLength(0);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (closed.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception ex)
+            {
+                Logger.LogDebug($"[SAIN] Preset sync socket error: {ex.Message}");
+            }
+            finally
+            {
+                _connected = false;
+            }
+
+            try
+            {
+                await Task.Delay(RECONNECT_DELAY_MS, closed).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (closed.IsCancellationRequested)
+            {
+                return;
+            }
+        }
+    }
+#else
     private readonly WebSocket _webSocket;
     private bool _reconnecting;
     private bool _closing;
@@ -101,10 +188,20 @@ public sealed class PresetSyncWebSocket
         {
             return;
         }
+        QueueUpdate(e.Data);
+    }
+#endif
 
+    private static void QueueUpdate(string json)
+    {
+        if (string.IsNullOrEmpty(json)) return;
         try
         {
-            var message = JsonConvert.DeserializeObject<SAINPresetSyncMessage>(e.Data, _settings);
+#if SPT5_IL2CPP
+            var message = Spt5Json.Deserialize<SAINPresetSyncMessage>(json);
+#else
+            var message = JsonConvert.DeserializeObject<SAINPresetSyncMessage>(json, _settings);
+#endif
             if (message == null)
             {
                 return;
@@ -160,6 +257,7 @@ public sealed class PresetSyncWebSocket
         }
     }
 
+#if !SPT5_IL2CPP
     private async Task reconnect()
     {
         _reconnecting = true;
@@ -190,4 +288,5 @@ public sealed class PresetSyncWebSocket
         }
         _reconnecting = false;
     }
+#endif
 }

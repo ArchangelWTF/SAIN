@@ -1,4 +1,4 @@
-﻿using DrakiaXYZ.BigBrain.Brains;
+using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using SAIN.Models.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -94,7 +94,7 @@ internal class FollowSearchParty(BotOwner bot) : BotAction(bot, nameof(FollowSea
             Vector3 leadDir = Bot.Position - leadHit.position;
             leadDir.y = 0;
             leadDir = leadDir.normalized * 2f;
-            if (NavMesh.Raycast(leadHit.position, (leadDir + leadHit.position), out var rayHit, -1))
+            if (SAIN.Helpers.NavMeshHelpers.IsStraightPathBlocked(leadHit.position, (leadDir + leadHit.position), out var rayHit, -1))
             {
                 result = rayHit.position;
             }

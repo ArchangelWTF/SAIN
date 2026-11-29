@@ -1,8 +1,8 @@
 ﻿using System.Reflection;
 using EFT;
+using Comfort.Common;
 using HarmonyLib;
 using SAIN.Components;
-using SPT.Reflection.Patching;
 
 namespace SAIN.Patches.GameWorld;
 
@@ -19,10 +19,10 @@ public class GetBotControllerPatch : ModulePatch
     [PatchPostfix]
     public static void Patch(BotsController __instance)
     {
-        GameWorldComponent gameWorld = GameWorldComponent.Instance;
+        GameWorldComponent gameWorld = AddGameWorldPatch.EnsureInitialized(Singleton<EFT.GameWorld>.Instance);
         if (gameWorld == null)
         {
-            Logger.LogError("gameWorld Null");
+            Logger.LogError("SAIN could not initialize the raid world before BotsController.Init completed");
             return;
         }
         gameWorld.Activate(__instance);

@@ -8,6 +8,10 @@ namespace SAIN.Components;
 
 public abstract class BotComponentBase : MonoBehaviour, IDisposable
 {
+#if SPT5_IL2CPP
+    protected BotComponentBase(IntPtr pointer) : base(pointer) { }
+#endif
+
     public event Action OnDispose;
 
     public string ProfileId { get; private set; }

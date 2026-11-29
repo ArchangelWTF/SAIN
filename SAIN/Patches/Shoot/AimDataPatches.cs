@@ -10,7 +10,6 @@ using SAIN.Preset.Shared.BotSettings.SAINSettings.Categories;
 using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.SubComponents.CoverFinder;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace SAIN.Patches.Shoot.Aim;
@@ -26,6 +25,15 @@ internal class BotAimSteerPatch : ModulePatch
     }
 
     [PatchPrefix]
+#if SPT5_IL2CPP
+    public static bool Patch(Il2CppSystem.Object __instance, Vector3 dir)
+    {
+        // The same native implementation serves both valid receiver classes.
+        var owner = __instance.TryCast<BotAimingData>()?._owner
+            ?? __instance.TryCast<UnderbarrelLauncherBotAiming>()?._owner;
+        return owner == null || !SAINEnableClass.IsBotInCombat(owner);
+    }
+#else
     public static bool Patch(BotAimingData __instance, Vector3 dir)
     {
         if (!SAINEnableClass.IsBotInCombat(__instance._owner))
@@ -35,6 +43,7 @@ internal class BotAimSteerPatch : ModulePatch
 
         return false;
     }
+#endif
 }
 
 /// <summary>

@@ -2,8 +2,11 @@
 using EFT.Ballistics;
 using HarmonyLib;
 using SAIN.Components;
-using SPT.Reflection.Patching;
+#if SPT5_IL2CPP
+using Il2CppSystems.Effects;
+#else
 using Systems.Effects;
+#endif
 
 namespace SAIN.Patches.BotHearing;
 

@@ -107,12 +107,19 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
 
     private void CacheCorners()
     {
+#if SPT5_IL2CPP
+        var corners = PathToEnemy.corners;
+        int count = System.Math.Min(corners.Length, MAX_PATH_CORNERS);
+        if (_pathCorners.Length < count) _pathCorners = new Vector3[count];
+        for (int i = 0; i < count; i++) _pathCorners[i] = corners[i];
+#else
         int count = PathToEnemy.GetCornersNonAlloc(_pathCorners);
         while (count == _pathCorners.Length && _pathCorners.Length < MAX_PATH_CORNERS)
         {
             _pathCorners = new Vector3[_pathCorners.Length * 2];
             count = PathToEnemy.GetCornersNonAlloc(_pathCorners);
         }
+#endif
         PathCornerCount = count;
     }
 

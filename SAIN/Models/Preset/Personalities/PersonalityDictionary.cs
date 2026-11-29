@@ -5,8 +5,6 @@ using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.Preset.Shared.Personalities.BasePersonality;
 using SAIN.SAINComponent.Classes.Info;
-using SPT.Common.Http;
-using SPT.Common.Utils;
 using UnityEngine;
 
 namespace SAIN.Models.Preset.Personalities;
@@ -18,7 +16,7 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
         if (_nicknames == null)
         {
             var nicknamesJson = RequestHandler.GetJson("/sain/namepersonalities");
-            _nicknames = Json.Deserialize<NicknamesModel>(nicknamesJson);
+            _nicknames = SptJson.Deserialize<NicknamesModel>(nicknamesJson);
         }
     }
 
@@ -93,7 +91,7 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
 
     private EPersonality setNicknamePersonality(string nickname)
     {
-        if (nickname.IsNullOrEmpty())
+        if (string.IsNullOrEmpty(nickname))
         {
             return EPersonality.Normal;
         }

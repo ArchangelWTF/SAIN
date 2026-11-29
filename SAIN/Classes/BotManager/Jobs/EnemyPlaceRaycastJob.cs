@@ -9,6 +9,7 @@ namespace SAIN.Components;
 
 public class EnemyPlaceRaycastJob : BotManagerBase
 {
+#if !SPT5_IL2CPP
     public struct CalcEnemyPlaceJob : IJobFor
     {
         [ReadOnly]
@@ -64,14 +65,18 @@ public class EnemyPlaceRaycastJob : BotManagerBase
         }
     }
 
+#endif
+
     public EnemyPlaceRaycastJob(BotManagerComponent botcontroller)
         : base(botcontroller)
     {
         botcontroller.StartCoroutine(EnemyPlaceJobLoop());
     }
 
+#if !SPT5_IL2CPP
     private JobHandle EnemyPlaceJobHandle;
     private CalcEnemyPlaceJob EnemyPlaceJob;
+#endif
     private readonly List<EnemyPlace> PlacesToCheck = new();
 
     private IEnumerator EnemyPlaceJobLoop()
@@ -138,6 +143,21 @@ public class EnemyPlaceRaycastJob : BotManagerBase
                 continue;
             }
 
+#if SPT5_IL2CPP
+            foreach (EnemyPlace place in PlacesToCheck)
+            {
+                Vector3 position = place.Position;
+                var owner = place.PlaceData.Owner;
+                var eye = owner.Transform.EyePosition;
+                var direction = position + Vector3.up - eye;
+                var blocked = Physics.Raycast(eye, direction, direction.magnitude, Mask);
+                place.SetDistances((owner.Transform.Position - position).magnitude,
+                    (place.PlaceData.OwnerEnemy.EnemyTransform.Position - position).magnitude, owner);
+                place.SetVisibilityOfPlace(!blocked, owner);
+            }
+            PlacesToCheck.Clear();
+            yield return null;
+#else
             NativeArray<Vector3> PlacePositions = new(Count, Allocator.TempJob);
             NativeArray<Vector3> BotPositions = new(Count, Allocator.TempJob);
             NativeArray<Vector3> EnemyPositions = new(Count, Allocator.TempJob);
@@ -172,14 +192,13 @@ public class EnemyPlaceRaycastJob : BotManagerBase
             }
 
             RaycastJobHandle = RaycastCommand.ScheduleBatch(_commands, _hits, 32);
+            raycastScheduled = true;
 
             yield return null;
 
             var handle = RaycastJobHandle;
-            if (!handle.IsCompleted)
-            {
-                handle.Complete();
-            }
+            handle.Complete();
+            raycastScheduled = false;
 
             RaycastJobHandle = handle;
 
@@ -206,14 +225,19 @@ public class EnemyPlaceRaycastJob : BotManagerBase
             EnemyPlaceJob.Dispose();
             _commands.Dispose();
             _hits.Dispose();
+#endif
         }
     }
 
     public void Dispose()
     {
-        if (!RaycastJobHandle.IsCompleted)
+#if SPT5_IL2CPP
+        PlacesToCheck.Clear();
+#else
+        if (raycastScheduled)
         {
             RaycastJobHandle.Complete();
+            raycastScheduled = false;
         }
 
         if (!EnemyPlaceJobHandle.IsCompleted)
@@ -231,11 +255,15 @@ public class EnemyPlaceRaycastJob : BotManagerBase
         {
             _hits.Dispose();
         }
+#endif
     }
 
+#if !SPT5_IL2CPP
     private NativeArray<RaycastHit> _hits;
     private NativeArray<RaycastCommand> _commands;
     private JobHandle RaycastJobHandle;
+    private bool raycastScheduled;
+#endif
 
     private readonly LayerMask Mask = LayersMaskController.HighPolyWithTerrainMaskAI;
 }

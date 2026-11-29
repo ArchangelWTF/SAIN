@@ -271,7 +271,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
         }
 
         // Pick a random valid exfil
-        KeyValuePair<ExfiltrationPoint, Vector3> selectedExfil = possibleExfils.Random(); // Assumes Random() is an extension method that works with Dictionary
+        var selectedExfil = possibleExfils.ElementAt(UnityEngine.Random.Range(0, possibleExfils.Count));
 
         bot.Memory.Extract.ExfilPosition = selectedExfil.Value;
 
@@ -388,6 +388,23 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
 
     private void CheckTimeRemaining()
     {
+#if SPT5_IL2CPP
+        var timer = Singleton<AbstractGame>.Instance?.GameTimer;
+        var session = timer?.SessionTime;
+        if (session == null || !session.HasValue)
+            return;
+
+        float sessionSeconds = (float)session.Value.TotalSeconds;
+        if (sessionSeconds <= 0f)
+            return;
+
+        if (TotalRaidTime <= 0f)
+            TotalRaidTime = sessionSeconds;
+
+        float elapsed = timer.StartDateTime?.HasValue == true ? (float)timer.GetPastTime().TotalSeconds : 0f;
+        TimeRemaining = Mathf.Max(0f, sessionSeconds - elapsed);
+        PercentageRemaining = 100f * TimeRemaining / TotalRaidTime;
+#else
         TotalRaidTime = SPT.SinglePlayer.Utils.InRaid.RaidChangesUtil.OriginalEscapeTimeSeconds;
 
         //if (Aki.SinglePlayer.Utils.InRaid.RaidTimeUtil.HasRaidStarted())
@@ -401,5 +418,6 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
             TimeRemaining = SPT.SinglePlayer.Utils.InRaid.RaidChangesUtil.NewEscapeTimeSeconds;
             PercentageRemaining = 100f * TimeRemaining / TotalRaidTime;
         }
+#endif
     }
 }

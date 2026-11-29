@@ -5,9 +5,17 @@ namespace SAIN.Editor;
 
 public static class SAINLayout
 {
+    internal static string HoveredTooltip;
+    internal static void TrackTooltip(string tooltip, Rect rect)
+    {
+        if (!string.IsNullOrEmpty(tooltip) && Event.current.type == EventType.Repaint && rect.Contains(Event.current.mousePosition))
+            HoveredTooltip = tooltip;
+    }
+
     public static void Box(GUIContent content, GUIStyle style, params GUILayoutOption[] options)
     {
         GUILayout.Box(content, style, options);
+        TrackTooltip(content.tooltip, GUILayoutUtility.GetLastRect());
     }
 
     public static void Box(string text, params GUILayoutOption[] options)
@@ -22,12 +30,12 @@ public static class SAINLayout
 
     public static void Box(string text, string tooltip, params GUILayoutOption[] options)
     {
-        GUILayout.Box(new GUIContent(text, tooltip), GetStyle(Style.box), options);
+        Box(new GUIContent(text, tooltip), GetStyle(Style.box), options);
     }
 
     public static void Box(string text, string tooltip, GUIStyle style, params GUILayoutOption[] options)
     {
-        GUILayout.Box(new GUIContent(text, tooltip), style, options);
+        Box(new GUIContent(text, tooltip), style, options);
     }
 
     public static void BlankBox(string text, params GUILayoutOption[] options)
@@ -58,6 +66,7 @@ public static class SAINLayout
     public static void Label(GUIContent content, GUIStyle style, params GUILayoutOption[] options)
     {
         GUILayout.Label(content, style, options);
+        TrackTooltip(content.tooltip, GUILayoutUtility.GetLastRect());
     }
 
     public static void Label(Rect rect, GUIContent content, GUIStyle style = null)
@@ -67,6 +76,7 @@ public static class SAINLayout
             style = GetStyle(Style.label);
         }
         GUI.Label(rect, content, style);
+        TrackTooltip(content.tooltip, rect);
     }
 
     public static void Label(Rect rect, string text, GUIStyle style = null)
@@ -146,7 +156,9 @@ public static class SAINLayout
 
     public static bool Button(GUIContent content, GUIStyle style, EUISoundType? sound, params GUILayoutOption[] options)
     {
-        if (GUILayout.Button(content, style, options))
+        bool clicked = GUILayout.Button(content, style, options);
+        TrackTooltip(content.tooltip, GUILayoutUtility.GetLastRect());
+        if (clicked)
         {
             CompareValuePlaySound(true, false, sound);
             return true;
@@ -184,6 +196,7 @@ public static class SAINLayout
     public static bool Toggle(bool value, GUIContent content, GUIStyle style, EUISoundType? sound = null, params GUILayoutOption[] options)
     {
         bool newvalue = GUILayout.Toggle(value, content, style, options);
+        TrackTooltip(content.tooltip, GUILayoutUtility.GetLastRect());
         bool soundPlayed = CompareValuePlaySound(value, newvalue, sound);
 #if DEBUG
         if (soundPlayed && SAINPlugin.DebugMode)

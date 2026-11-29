@@ -372,7 +372,10 @@ public class AttributesGUI
     {
         CreateLabelStyle();
         _tempBossPersDict.Clear();
-        _tempBossPersDict.AddRange(persDictionary);
+        foreach (var entry in persDictionary)
+        {
+            _tempBossPersDict.Add(entry.Key, entry.Value);
+        }
         wasEdited = false;
 
         BeginVertical(5f);
@@ -1079,7 +1082,7 @@ public class AttributesGUI
     {
         float indent = GetIndentValue(configParams.EntryConfig);
         BeginVertical(0f);
-        if (!configParams.Name.IsNullOrEmpty())
+        if (!string.IsNullOrEmpty(configParams.Name))
         {
             Box(new GUIContent(configParams.Name), _labelStyle, Height(PresetHandler.EditorDefaults.ConfigEntryHeight));
         }
@@ -1235,7 +1238,7 @@ public class AttributesGUI
         {
             ConfigInfoClass configInfo = configInfos[i];
             string category = configInfo.Category;
-            if (category.IsNullOrEmpty() || outputList.Contains(category))
+            if (string.IsNullOrEmpty(category) || outputList.Contains(category))
             {
                 continue;
             }

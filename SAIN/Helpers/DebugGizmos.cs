@@ -82,7 +82,7 @@ public class DebugGizmos
                     continue;
                 }
 
-                string text = label.Text.IsNullOrEmpty() ? label.StringBuilder.ToString() : label.Text;
+                string text = string.IsNullOrEmpty(label.Text) ? label.StringBuilder.ToString() : label.Text;
                 OnGUIDrawLabel(label.WorldPos, text, label.Style, label.Scale);
             }
         }
@@ -124,7 +124,11 @@ public class DebugGizmos
         {
             return;
         }
+#if SPT5_IL2CPP
+        Vector3 screenPos = Camera.main.WorldToViewportPoint(worldPos);
+#else
         Vector3 screenPos = Camera.main.WorldToScreenPoint(worldPos);
+#endif
         if (screenPos.z <= 0)
         {
             return;
@@ -154,15 +158,21 @@ public class DebugGizmos
 
         GUIContent content = new(text);
 
-        float screenScale = GetScreenScale();
         Vector2 guiSize = guiStyle.CalcSize(content);
+#if SPT5_IL2CPP
+        float x = (screenPos.x * Screen.width) - (guiSize.x / 2);
+        float y = Screen.height - ((screenPos.y * Screen.height) + guiSize.y);
+#else
+        float screenScale = GetScreenScale();
         float x = (screenPos.x * screenScale) - (guiSize.x / 2);
         float y = Screen.height - ((screenPos.y * screenScale) + guiSize.y);
+#endif
         Rect rect = new(new Vector2(x, y), guiSize);
         GUI.Label(rect, content, guiStyle);
         guiStyle.fontSize = origFontSize;
     }
 
+#if !SPT5_IL2CPP
     private static float GetScreenScale()
     {
         if (_nextCheckScreenTime < Time.time && CameraManager.Instance.SSAA.isActiveAndEnabled)
@@ -172,6 +182,7 @@ public class DebugGizmos
         }
         return _screenScale;
     }
+#endif
 
     public static GameObject DrawSphere(Vector3 position, float size, Color color, float expiretime = -1f, string label = null)
     {
@@ -392,8 +403,10 @@ public class DebugGizmos
         get { return Random.Range(0.2f, 1f); }
     }
 
+#if !SPT5_IL2CPP
     private static float _screenScale = 1.0f;
     private static float _nextCheckScreenTime;
+#endif
     private static GUIStyle _defaultStyle;
     private static readonly List<DebugGizmo> _gizmos = [];
 }

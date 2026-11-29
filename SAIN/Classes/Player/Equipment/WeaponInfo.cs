@@ -198,6 +198,11 @@ public class WeaponInfo
 
     private static bool CheckTemplateType(Type modType, string id)
     {
+#if SPT5_IL2CPP
+        var nativeType = Il2CppInterop.Runtime.Il2CppType.From(modType);
+        return (JsonTypes.TypeTable.TryGetValue(id, out var type) && type == nativeType) ||
+            (JsonTypes.TemplateTypeTable.TryGetValue(id, out type) && type == nativeType);
+#else
         if (JsonTypes.TypeTable.TryGetValue(id, out Type result) && result == modType)
         {
             return true;
@@ -207,6 +212,7 @@ public class WeaponInfo
             return true;
         }
         return false;
+#endif
     }
 
     private static EWeaponClass TryGetWeaponClass(Weapon weapon)

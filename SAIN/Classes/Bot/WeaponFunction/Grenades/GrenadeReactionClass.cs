@@ -13,6 +13,10 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
 public class GrenadeVelocityTracker : MonoBehaviour
 {
+#if SPT5_IL2CPP
+    public GrenadeVelocityTracker(System.IntPtr pointer) : base(pointer) { }
+#endif
+
     public Vector3 Velocity { get; private set; }
     public float VelocityMagnitude { get; private set; }
 
@@ -22,7 +26,11 @@ public class GrenadeVelocityTracker : MonoBehaviour
     {
         _grenade = this.GetComponent<Grenade>();
         _grenade.DestroyEvent += GrenadeDestroyed;
+#if SPT5_IL2CPP
+        _rigidBody = _grenade.Rigidbody;
+#else
         _rigidBody = (Rigidbody)_rigidBodyField.GetValue(_grenade);
+#endif
     }
 
     public void Update()
@@ -49,10 +57,12 @@ public class GrenadeVelocityTracker : MonoBehaviour
     private Rigidbody _rigidBody;
     private Grenade _grenade;
 
+#if !SPT5_IL2CPP
     static GrenadeVelocityTracker()
     {
         _rigidBodyField = AccessTools.Field(typeof(Throwable), "Rigidbody");
     }
+#endif
 
     private void GrenadeDestroyed(Throwable grenade)
     {
@@ -63,7 +73,9 @@ public class GrenadeVelocityTracker : MonoBehaviour
         Destroy(this);
     }
 
+#if !SPT5_IL2CPP
     private static FieldInfo _rigidBodyField;
+#endif
     private float _nextUpdateTime;
 }
 

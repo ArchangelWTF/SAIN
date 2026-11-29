@@ -18,7 +18,11 @@ public struct PlayerTickData(PlayerComponent inOwner)
     public Vector3 OwnerLookDirection = inOwner.LookDirection;
 
     public List<OtherPlayerData> OtherPlayerData = [];
+#if SPT5_IL2CPP
+    public PlayerDirectionData[] OtherPlayerDirectionData = [];
+#else
     public NativeArray<PlayerDirectionData> OtherPlayerDirectionData = [];
+#endif
 
     public void Prepare(PlayerComponent Owner)
     {
@@ -28,7 +32,11 @@ public struct PlayerTickData(PlayerComponent inOwner)
 
         OtherPlayerData.Clear();
         List<OtherPlayerData> OtherPlayers = Owner.OtherPlayersData.DataList;
+#if SPT5_IL2CPP
+        System.Array.Resize(ref OtherPlayerDirectionData, OtherPlayers.Count);
+#else
         OtherPlayerDirectionData = new NativeArray<PlayerDirectionData>(OtherPlayers.Count, Allocator.TempJob);
+#endif
         for (int j = 0; j < OtherPlayers.Count; j++)
         {
             OtherPlayerData otherPlayer = OtherPlayers[j];
@@ -55,10 +63,13 @@ public struct PlayerTickData(PlayerComponent inOwner)
             OtherPlayerData[i].DistanceData.SetPlayerDirectionData(OtherPlayerDirectionData[i]);
         }
         OtherPlayerData.Clear();
+#if !SPT5_IL2CPP
         OtherPlayerDirectionData.Dispose();
+#endif
     }
 }
 
+#if !SPT5_IL2CPP
 public struct PlayerTickJob : IJobFor
 {
     [ReadOnly]
@@ -88,10 +99,14 @@ public struct PlayerTickJob : IJobFor
     }
 }
 
+#endif
+
 public class DirectionDataJob : BotManagerBase
 {
+#if !SPT5_IL2CPP
     private JobHandle _PlayerTickJobHandle;
     private PlayerTickJob _PlayerTickJob;
+#endif
     private readonly List<PlayerTickData> _playerTickData = [];
 
     public DirectionDataJob(BotManagerComponent botController)
@@ -123,6 +138,25 @@ public class DirectionDataJob : BotManagerBase
             int jobCount = _playerTickData.Count;
             if (jobCount > 0)
             {
+#if SPT5_IL2CPP
+                // Run the same calculation over managed snapshots before the next-frame publish.
+                for (int i = 0; i < jobCount; i++)
+                {
+                    PlayerTickData data = _playerTickData[i];
+                    data.Execute();
+                    _playerTickData[i] = data;
+                }
+
+                yield return null;
+
+                for (int i = 0; i < jobCount; i++)
+                {
+                    PlayerTickData data = _playerTickData[i];
+                    data.ReadData();
+                    if (data.currentOwner != null)
+                        data.currentOwner.SetTickData(data);
+                }
+#else
                 _PlayerTickJob = new()
                 {
                     Input = new NativeArray<PlayerTickData>(jobCount, Allocator.TempJob),
@@ -153,6 +187,7 @@ public class DirectionDataJob : BotManagerBase
                     data.currentOwner.SetTickData(data);
                 }
                 _PlayerTickJob.Dispose();
+#endif
                 _playerTickData.Clear();
             }
             yield return null;
@@ -161,7 +196,10 @@ public class DirectionDataJob : BotManagerBase
 
     public void Dispose()
     {
+#if !SPT5_IL2CPP
         _PlayerTickJobHandle.Complete();
         _PlayerTickJob.Dispose();
+#endif
+        _playerTickData.Clear();
     }
 }

@@ -5,7 +5,6 @@ using SAIN.Components;
 using SAIN.Extensions;
 using SAIN.Models.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace SAIN.Patches.Generic.Fixes;
@@ -86,7 +85,7 @@ internal class RunToEnemyUpdatePatch : ModulePatch
                                 : ((goalEnemy.Distance > __instance.MID_DIST) ? __instance.midRecalc : __instance.closeRecalc);
                     }
                     __instance._runPathCheck = Time.time + num;
-                    if (!__instance.CanRunToEnemyToHit(goalEnemy, out Vector3[] way))
+                    if (!__instance.CanRunToEnemyToHit(goalEnemy, out _))
                     {
                         __instance.ShallEndRun = true;
                         return false;
@@ -103,7 +102,7 @@ internal class RunToEnemyUpdatePatch : ModulePatch
             }
             else
             {
-                if (!__instance.CanRunToEnemyToHit(goalEnemy, out Vector3[] way2))
+                if (!__instance.CanRunToEnemyToHit(goalEnemy, out _))
                 {
                     __instance.ShallEndRun = true;
                     return false;
@@ -212,12 +211,17 @@ internal class BotGroupAddEnemyPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
+#if SPT5_IL2CPP
+        return AccessTools.Method(typeof(BotsGroup), nameof(BotsGroup.ReportAboutEnemy), [typeof(IPlayer), typeof(EEnemyPartVisibleType), typeof(BotOwner)]);
+#else
         return AccessTools.Method(typeof(BotsGroup), nameof(BotsGroup.AddEnemy));
+#endif
     }
 
     [PatchPrefix]
-    public static bool PatchPrefix(IPlayer person)
+    public static bool PatchPrefix(IPlayer __0)
     {
+        IPlayer person = __0;
         if (person == null || person.IsAI && person.AIData?.BotOwner?.GetPlayer == null)
         {
             return false;
@@ -231,12 +235,17 @@ internal class BotMemoryAddEnemyPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
+#if SPT5_IL2CPP
+        return AccessTools.Method(typeof(BotMemory), nameof(BotMemory.AddEnemyInfo));
+#else
         return AccessTools.Method(typeof(BotMemory), nameof(BotMemory.AddEnemy));
+#endif
     }
 
     [PatchPrefix]
-    public static bool PatchPrefix(IPlayer enemy)
+    public static bool PatchPrefix(IPlayer __0)
     {
+        IPlayer enemy = __0;
         if (enemy == null || enemy.IsAI && enemy.AIData?.BotOwner?.GetPlayer == null)
         {
             return false;
@@ -245,6 +254,35 @@ internal class BotMemoryAddEnemyPatch : ModulePatch
         return true;
     }
 }
+
+#if SPT5_IL2CPP
+internal class BotGroupRemoveEnemyPatch : ModulePatch
+{
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(BotsGroup), nameof(BotsGroup.RemoveInfo), [typeof(IPlayer)]);
+    }
+
+    [PatchPostfix]
+    public static void PatchPostfix(BotsGroup __instance, IPlayer __0)
+    {
+        if (__0 == null || __instance.Enemies.ContainsKey(__0))
+        {
+            return;
+        }
+
+        string profileId = __0.ProfileId;
+        for (int i = 0; i < __instance.MembersCount; i++)
+        {
+            var member = __instance.Member(i)?.TryCast<BotOwner>();
+            if (member != null && SAINEnableClass.GetSAIN(member.ProfileId, out BotComponent bot))
+            {
+                bot.EnemyController.RemoveEnemy(profileId);
+            }
+        }
+    }
+}
+#endif
 
 public class StopSetToNavMeshPatch : ModulePatch
 {

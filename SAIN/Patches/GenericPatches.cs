@@ -9,7 +9,6 @@ using SAIN.Components;
 using SAIN.Components.PlayerComponentSpace;
 using SAIN.Helpers;
 using SAIN.Preset.Shared.Enums;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace SAIN.Patches.Generic
@@ -228,7 +227,11 @@ namespace SAIN.Patches.Generic
     {
         protected override MethodBase GetTargetMethod()
         {
+#if SPT5_IL2CPP
+            return AccessTools.Method(typeof(BotOwner), nameof(BotOwner.ApplyEffects));
+#else
             return AccessTools.Method(typeof(BotOwner), nameof(BotOwner.method_11));
+#endif
         }
 
         [PatchPrefix]
@@ -291,14 +294,25 @@ namespace SAIN.Patches.Generic
     {
         protected override MethodBase GetTargetMethod()
         {
+#if SPT5_IL2CPP
+            return AccessTools.Method(typeof(EFT.EnvironmentEffect.EnvironmentManager), nameof(EFT.EnvironmentEffect.EnvironmentManager.SetTriggerForPlayer));
+#else
             return AccessTools.Method(typeof(StubAIData), nameof(StubAIData.SetEnvironment));
+#endif
         }
 
         [PatchPostfix]
+#if SPT5_IL2CPP
+        public static void Patch(IPlayer player, IndoorTrigger trigger)
+        {
+            BotManagerComponent.Instance?.PlayerEnviromentChanged(player?.ProfileId, trigger);
+        }
+#else
         public static void Patch(StubAIData __instance, IndoorTrigger trigger)
         {
             BotManagerComponent.Instance?.PlayerEnviromentChanged(__instance?.Player?.ProfileId, trigger);
         }
+#endif
     }
 
     public class AddPointToSearchPatch : ModulePatch
@@ -506,7 +520,11 @@ namespace SAIN.Patches.Generic
         [PatchPrefix]
         public static bool Patch(BotRequest request, AIDataRequestController __instance, ref bool __result)
         {
+#if SPT5_IL2CPP
+            if (!SAINEnableClass.IsBotInCombat(__instance._aiData?.Player))
+#else
             if (!SAINEnableClass.IsBotInCombat(__instance._aiData?._player))
+#endif
             {
                 return true;
             }

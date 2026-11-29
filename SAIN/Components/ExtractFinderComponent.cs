@@ -13,6 +13,10 @@ namespace SAIN.Components.Extract;
 
 public class ExtractFinderComponent : MonoBehaviour
 {
+#if SPT5_IL2CPP
+    public ExtractFinderComponent(System.IntPtr pointer) : base(pointer) { }
+#endif
+
     public bool IsFindingExtracts { get; private set; } = false;
 
     private ExfiltrationPoint[] AllExfils;
@@ -140,7 +144,11 @@ public class ExtractFinderComponent : MonoBehaviour
             return false;
         }
 
+#if SPT5_IL2CPP
+        AllExfils = ExfilController.ExfiltrationPoints.ToArray().AddRangeToArray(ExfilController.SecretExfiltrationPoints.ToArray());
+#else
         AllExfils = ExfilController.ExfiltrationPoints.AddRangeToArray(ExfilController.SecretExfiltrationPoints);
+#endif
 #if DEBUG
         if (DebugMode)
         {
@@ -149,7 +157,11 @@ public class ExtractFinderComponent : MonoBehaviour
 #endif
 
         ExfiltrationPoint[] secretScavExfils = ExfilController.GetScavSecretExits();
+#if SPT5_IL2CPP
+        AllScavExfils = ExfilController.ScavExfiltrationPoints.ToArray().AddRangeToArray(secretScavExfils);
+#else
         AllScavExfils = ExfilController.ScavExfiltrationPoints.AddRangeToArray(secretScavExfils);
+#endif
 #if DEBUG
         if (DebugMode)
         {

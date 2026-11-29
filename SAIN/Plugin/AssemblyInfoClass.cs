@@ -19,7 +19,11 @@ public static class AssemblyInfoClass
     public const string Trademark = "";
     public const string Culture = "";
 
+#if SPT5_IL2CPP
+    public const int TarkovVersion = 48982;
+#else
     public const int TarkovVersion = 40743;
+#endif
 
     public const string EscapeFromTarkov = "EscapeFromTarkov.exe";
 

@@ -113,15 +113,13 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
     {
         int doorCount = 0;
         // Code taken from Drakia's Door Randomizer Mod
-        UnityEngine
-            .Object.FindObjectsOfType<Door>()
-            .ExecuteForEach(door =>
+        foreach (var door in UnityEngine.Object.FindObjectsOfType<Door>())
+        {
+            if (DisableDoor(door))
             {
-                if (DisableDoor(door))
-                {
-                    doorCount++;
-                }
-            });
+                doorCount++;
+            }
+        }
 
         _doorsDisabled = true;
         Logger.LogDebug($"Disabled Doors: {doorCount}");

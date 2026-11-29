@@ -1,6 +1,4 @@
 using System;
-using SPT.Common.Http;
-using SPT.Common.Utils;
 
 namespace SAIN.Preset.Server;
 
@@ -8,6 +6,7 @@ public static class ServerConfigClient
 {
     public static string ForcedPresetName { get; private set; }
     public static bool EditingAllowed { get; private set; } = true;
+    public static string WebSocketUrl { get; private set; }
 
     public static bool ForcedActive
     {
@@ -30,11 +29,12 @@ public static class ServerConfigClient
                 return;
             }
 
-            var config = Json.Deserialize<ClientConfig>(json);
+            var config = SptJson.Deserialize<ClientConfig>(json);
             if (config != null)
             {
                 ForcedPresetName = config.ForcedPresetName;
                 EditingAllowed = config.EditingAllowed;
+                WebSocketUrl = config.WebSocketUrl;
                 Logger.LogInfo($"[SAIN] Server config: forced='{ForcedPresetName}', editingAllowed={EditingAllowed}");
             }
         }
@@ -48,5 +48,6 @@ public static class ServerConfigClient
     {
         public string ForcedPresetName;
         public bool EditingAllowed = true;
+        public string WebSocketUrl;
     }
 }

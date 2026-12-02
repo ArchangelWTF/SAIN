@@ -8,6 +8,13 @@ namespace SAIN.Preset.Shared.Personalities.BasePersonality.Categories;
 [DataContract]
 public class PersonalitySearchSettings : SAINSettingsBase<PersonalitySearchSettings>, ISAINSettings
 {
+    [DataMember, Name("Quiet approach chance"), MinMax(-1f, 1f, 100f)]
+    [Description("Use -1 for this personality's default chance.")]
+    public float QuietApproachChance = -1f;
+
+    [DataMember, Name("Investigate silent contacts")]
+    public QuietSearchChoice QuietSearchPersonality = QuietSearchChoice.PersonalityDefault;
+
     [DataMember]
     [Advanced]
     public bool WillSearchForEnemy = true;
@@ -65,3 +72,6 @@ public class PersonalitySearchSettings : SAINSettingsBase<PersonalitySearchSetti
     [Advanced]
     public bool SlowAtCorners = true;
 }
+
+
+public enum QuietSearchChoice { PersonalityDefault, Enabled, Disabled }

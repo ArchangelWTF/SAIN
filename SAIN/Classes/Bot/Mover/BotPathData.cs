@@ -38,7 +38,7 @@ public interface IBotPathFinder
     public void PathSteeringTicked(BotPathCorner corner, int index, int totalCorners);
 }
 
-public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IBotPathData
+public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IBotPathData
 {
     public IBotPathFinder PathFinder { get; } = pathFinder;
 
@@ -55,6 +55,18 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
 
         CurrentCornerMoveData = CalculateMoveData(botPosition, currentCorner);
 
+        if (Bot.DoorOpener.HoldForNativeBreach(CurrentTime))
+        {
+            SetSprint(false);
+            Status = EBotMoveStatus.DoorInteraction;
+            PathFinder.PathSteeringTicked(currentCorner, CurrentIndex, PathCorners.Count);
+            return;
+        }
+        if (Bot.DoorOpener.UpdateTransit(this, CurrentTime))
+        {
+            Stop(false, "door remained blocked");
+            return;
+        }
         if (InteractWithDoor())
         {
             //Logger.LogDebug($"[{Bot.name}] door interaction");
@@ -162,26 +174,6 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
         return true;
     }
 
-    public void UpdateSprint(ESprintUrgency urgency)
-    {
-        SprintUrgency = urgency;
-    }
-
-    public void RequestStartSprint(ESprintUrgency urgency, string reason)
-    {
-        WantToSprint = true;
-        SprintUrgency = urgency;
-        SprintReason = reason;
-    }
-
-    public void RequestEndSprint(ESprintUrgency urgency, string reason)
-    {
-        WantToSprint = false;
-        SprintReason = reason;
-    }
-
-    public string SprintReason { get; private set; }
-
     public bool Crawling { get; private set; }
 
     public void RequestStartCrawl()
@@ -206,11 +198,6 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
         }
     }
 
-    public bool Running
-    {
-        get { return Moving && WantToSprint; }
-    }
-
     public int CurrentIndex { get; private set; }
     public CornerMoveData CurrentCornerMoveData { get; private set; }
 
@@ -223,8 +210,6 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
     public List<Vector3> PathPoints { get; } = [];
 
     public EBotSprintStatus CurrentSprintStatus { get; private set; }
-    public ESprintUrgency SprintUrgency { get; private set; }
-    public bool WantToSprint { get; private set; }
 
     public bool PathRecalcRequested { get; set; }
 
@@ -278,6 +263,7 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
         Destination = destination;
         PathLength = PathCorners.CalcPathLength();
         Status = EBotMoveStatus.ReadyToMove;
+        GameWorldComponent.Instance?.Doors?.OpenLeaves?.Stamp(this, Time.time);
     }
 
     private float _lastCheckStuckTime;
@@ -316,7 +302,9 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
             // If the place being requested to move to is very close to where we are already moving to, we dont need to change anything.
             if ((Destination - possibleDestination).sqrMagnitude < MIN_DIST_CHANGE_DESTINATION)
             {
-                return true;
+                var carver = GameWorldComponent.Instance?.Doors?.OpenLeaves;
+                return carver?.HasCuts != true || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)
+                    || !carver.CrossesNewCut(this, Bot.Position, Time.time);
             }
         }
         return false;

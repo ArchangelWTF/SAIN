@@ -154,6 +154,22 @@ public class SearchClass : BotComponentClassBase
 
         bool shallBeStealthy = Decider.ShallBeStealthyDuringSearch(enemy);
         GetSpeedAndPose(out float speed, out float pose, shallSprint, shallBeStealthy);
+        if (Bot.DoorOpener.HasTacticalEntry) return;
+        bool solo = Bot.CurrentAction is SAIN.Layers.Combat.Solo.SearchAction;
+        bool quiet = false;
+        if (solo && Decider.TryQuietApproach(enemy, out float quietSpeed, out float quietPose))
+        {
+            speed = Mathf.Min(speed, quietSpeed);
+            pose = Mathf.Min(pose, quietPose);
+            quiet = true;
+        }
+        bool quietContact = solo && Decider.QuietHeardSearch(enemy);
+        if (quiet || quietContact)
+        {
+            shallSprint = false;
+            if (Bot.Mover.Running)
+                Bot.Mover.ActivePath?.RequestEndSprint(ESprintUrgency.None, "quiet search");
+        }
         HandleLight(shallBeStealthy);
 
         if (CheckShallWaitandReload())
@@ -200,6 +216,8 @@ public class SearchClass : BotComponentClassBase
 
                 SetSpeedPose(speed, pose);
                 MoveToEnemy(enemy, shallSprint);
+                if (quietContact) Decider.ReportTacticalSearch(enemy, "silent-search", speed, pose);
+                if (quiet) Decider.ReportTacticalSearch(enemy, "quiet-search", speed, pose);
                 break;
 
             case ESearchMove.Advance:

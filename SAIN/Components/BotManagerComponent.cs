@@ -12,7 +12,8 @@ namespace SAIN.Components;
 
 public class BotManagerComponent : MonoBehaviour
 {
-    public static BotManagerComponent Instance { get; private set; }
+    public static BotManagerComponent Instance => ActiveRaidOwner<BotManagerComponent>.Current;
+    private bool _disposing;
 
     public Dictionary<string, BotComponent> Bots
     {
@@ -77,7 +78,7 @@ public class BotManagerComponent : MonoBehaviour
 
     public void Activate(GameWorldComponent gameWorldComp)
     {
-        Instance = this;
+        ActiveRaidOwner<BotManagerComponent>.Set(this);
         SAINGameWorld = gameWorldComp;
         BotSpawnController = new BotSpawnController(this);
         BotExtractManager = new BotExtractManager(this);
@@ -87,7 +88,6 @@ public class BotManagerComponent : MonoBehaviour
         BotHearing = new BotHearingClass(this);
         BotJobs = new BotJobsClass(this);
         GrenadeController = new GrenadeController(this);
-        GameWorld.OnDispose += Dispose;
     }
 
     public void ManualUpdate(float currentTime, float deltaTime)
@@ -110,34 +110,30 @@ public class BotManagerComponent : MonoBehaviour
 
     public void Dispose()
     {
+        if (_disposing)
+            return;
+        _disposing = true;
+        ActiveRaidOwner<BotManagerComponent>.Release(this);
         try
         {
-            GameWorld.OnDispose -= Dispose;
             StopAllCoroutines();
-            BotJobs.Dispose();
-            BotSpawnController.UnSubscribe();
-
-            if (BotEventHandler != null)
-            {
-                GrenadeController.UnSubscribe(BotEventHandler);
-            }
-
-            if (Bots != null && Bots.Count > 0)
-            {
-                foreach (var bot in Bots.Values)
-                {
-                    bot?.Dispose();
-                }
-            }
-
-            Bots?.Clear();
+            // The property getter subscribes when accessed. Only detach a dispatcher we actually used.
+            if (_eventHandler != null)
+                GrenadeController?.UnSubscribe(_eventHandler);
+            _eventHandler = null;
+            BotJobs?.Dispose();
         }
         catch (Exception ex)
         {
             Logger.LogError($"Dispose SAIN BotController Error: {ex}");
         }
 
-        Destroy(this);
+        try { BotSpawnController?.Dispose(); }
+        finally
+        {
+            ActiveRaidOwner<SAINWeatherClass>.Release(WeatherVision);
+            Destroy(this);
+        }
     }
 
     public bool GetSAIN(BotOwner botOwner, out BotComponent bot)

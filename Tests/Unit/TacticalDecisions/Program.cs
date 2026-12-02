@@ -1,0 +1,99 @@
+using SAIN.Preset.Shared.Enums;
+using SAIN.SAINComponent.Classes.Decision;
+
+var point = new LastSeenAngle<int>();
+var target = new object();
+var second = new object();
+const ECombatDecision shoot = ECombatDecision.StandAndShoot, push = ECombatDecision.RushEnemy;
+int checks = 0;
+void Check(bool value) { if (!value) throw new Exception($"Failed check {checks + 1}"); checks++; }
+bool Keep(float now, float age, float d, ECombatDecision action = shoot, bool threat = false) =>
+    point.TryKeep(target, action, now, age, d, threat, false, 8, 45, .8f, 1.5f);
+point.Observe(target, 10, 123, shoot);
+Check(!point.TryAim(target, 10, out _));
+Check(Keep(10.3f,.3f,8));
+Check(point.TryAim(target,10.4f,out int pos) && pos == 123);
+Check(!point.TryAim(second,10.4f,out _));
+Check(!Keep(11,1,8));
+point.Observe(target,20,456,shoot);
+Check(Keep(21.3f,1.3f,20));
+Check(!Keep(21.51f,1.51f,20));
+point.Observe(target,30,123,push);
+Check(!Keep(30.1f,.1f,20,push));
+point.Observe(target,31,123,push);
+Check(Keep(31.1f,.1f,4,push));
+Check(!Keep(31.2f,.2f,4,push,true));
+point.Observe(target,32,1,shoot);
+Check(!Keep(32.1f,.1f,45.1f));
+point.Observe(target,36,123,shoot);
+Check(Keep(36.1f,.1f,10));
+point.Observe(target,36.2f,789,shoot);
+Check(!point.TryAim(target,36.21f,out _));
+Console.WriteLine($"{checks} sight continuity checks passed.");
+
+var rank = new CombatRanking();
+var c = new CombatContact { Health=1, Ammo=1, Cqb=.5, IdealRange=30, FreezeDistance=45,
+    KnownDistance=20, EnemyDistance=30, PathLength=20, ContactAge=5, CoverDistance=99 };
+CombatUtilityScores.Hidden(rank,c,.5,0,false);
+Check(rank.Count == 6);
+var search = rank.Score(CombatTactic.Search);
+var hold = rank.Score(CombatTactic.Hold);
+c.QuietSearchBonus = 15; c.KnownDistance = 90;
+CombatUtilityScores.Hidden(rank,c,.5,0,false);
+Check(Math.Abs(rank.Score(CombatTactic.Search)-search-15)<.00001);
+Check(Math.Abs(rank.Score(CombatTactic.Hold)-hold+35)<.00001);
+Check(rank.Score(CombatTactic.Grenade)==0);
+c.GrenadeReady=true; c.Grenades=2;
+CombatUtilityScores.Hidden(rank,c,.5,0,true);
+Check(rank.Score(CombatTactic.Grenade)>5);
+Check(rank.Score(CombatTactic.Hold)<0);
+CombatUtilityScores.Visible(rank,c,.5);
+Check(rank.Count==3);
+var distantCover = rank.Score(CombatTactic.Cover);
+c.CoverDistance=1;c.CoverReachable=true; c.RecentHit=true;
+CombatUtilityScores.Visible(rank,c,.5);
+Check(rank.Score(CombatTactic.Cover)>distantCover);
+rank.Clear(); rank.Add(CombatTactic.Hold,8.001); rank.Add(CombatTactic.Push,8.002); rank.Add(CombatTactic.Search,8.0001);
+rank.Sort(); Check(rank[0]==CombatTactic.Push && rank[1]==CombatTactic.Hold);
+rank.Retain(CombatTactic.Hold,.0001); Check(rank[0]==CombatTactic.Push);
+rank.Retain(CombatTactic.Hold,1); Check(rank[0]==CombatTactic.Hold);
+var tracker = new CombatPlanProgress();
+void Step(float t,float x,bool arrived=false,string pause="",bool move=true,bool firing=false) =>
+    tracker.Observe(t,x,0,0,true,move,!move,arrived,firing,pause);
+Step(0,1);Step(.25f,1);
+Check(tracker.Current.State=="tracking" && tracker.Current.StalledSeconds==.25f);
+Step(.5f,1.3f);Check(tracker.Current.StalledSeconds==0 && tracker.Current.ProgressMeters>.29f);
+Step(.75f,1.3f,false,"hands");Check(tracker.Current.State=="paused" && tracker.Current.MovementSeconds==.5f);
+Step(1,1.3f,true);Check(tracker.Current.State=="arrived" && tracker.Current.HoldSeconds==0);
+Step(1.25f,1.3f,true);Check(tracker.Current.HoldSeconds==.25f);
+Step(1.5f,1.3f,false,"shooting",false,true);Check(tracker.Current.Productive && tracker.Current.HoldSeconds==0);
+Step(5,1.3f);Check(tracker.Current.MovementSeconds==.5f);
+Step(2,1.3f);Check(tracker.Current.MovementSeconds==0);
+Console.WriteLine($"{checks} tactical decision checks passed.");
+
+var boss = EnemyIdentity.Identify("bossKilla");
+var guard = EnemyIdentity.Identify("followerBully");
+Check(boss.ExpectsGroup && guard.ExpectsGroup && !EnemyIdentity.Identify("pmcUSEC").ExpectsGroup);
+var early = new EnemyRoleAssessment(boss, default, .1, 0, 0);
+var late = new EnemyRoleAssessment(boss, default, .95, 0, 0);
+Check(early.Caution(.5)>late.Caution(.5));
+Check(new EnemyRoleAssessment(default,guard,.1,0,2).Caution(.5)<early.Caution(.5));
+Check(new EnemyRoleAssessment(default,default,.1,3,2).Caution(.5)==0);
+Console.WriteLine($"{checks} tactical decision checks including escorts passed.");
+
+var w = new HiddenCombatMovement();
+var origin=System.Numerics.Vector3.Zero;
+bool Walk(float now,ECombatDecision decision,float distance=10,bool fallback=false,bool cover=false) =>
+    w.Observe(now,origin,decision,fallback,cover,distance);
+Check(!Walk(1,ECombatDecision.Search));Check(!Walk(6.9f,ECombatDecision.RushEnemy));
+Check(Walk(7,ECombatDecision.RushEnemy));Check(w.MoveBanUntil==19 && w.FallBackBanUntil==22);
+w.Reset();Check(w.MoveBanUntil==0 && w.FallBackBanUntil==0);
+Check(!Walk(1,ECombatDecision.Search,1));Check(Walk(3,ECombatDecision.Search,1));
+w.Reset();Check(!Walk(1,ECombatDecision.SeekCover,10,true));Check(!Walk(6,ECombatDecision.SeekCover,10,true));
+Check(w.MoveBanUntil==0 && w.FallBackBanUntil==21);
+w.Reset();Check(!Walk(1,ECombatDecision.Search));Check(!Walk(5,ECombatDecision.Freeze));Check(!Walk(8,ECombatDecision.Search));
+var weights = new SAIN.Preset.Shared.GlobalSettings.Categories.General.GeneralSettings{HiddenPushWeight=0,HiddenSearchWeight=2};
+rank.Clear();rank.Add(CombatTactic.Hold,11);rank.Add(CombatTactic.Search,6);rank.Add(CombatTactic.Push,100);
+rank.ApplySettings(weights,false);Check(rank.Count==2 && rank[0]==CombatTactic.Search && rank.Score(CombatTactic.Search)==12);
+rank.Clear();rank.Add(CombatTactic.Push,28);rank.ApplySettings(weights,true);Check(rank.Count==1 && rank.Score(CombatTactic.Push)==28);
+Console.WriteLine($"{checks} tactical decision checks including stalls and weights passed.");

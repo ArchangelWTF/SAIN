@@ -5,8 +5,18 @@ using SAIN.Preset.Shared.Attributes;
 namespace SAIN.Preset.Shared.GlobalSettings.Categories.General;
 
 [DataContract]
-public class GeneralSettings : SAINSettingsBase<GeneralSettings>, ISAINSettings
+public partial class GeneralSettings : SAINSettingsBase<GeneralSettings>, ISAINSettings
 {
+    [DataMember]
+    [Category("Combat tactics")]
+    [Name("Use ported tactics for PMCs")]
+    public bool TacticsForPmcs = true;
+
+    [DataMember]
+    [Category("Combat tactics")]
+    [Name("Use ported tactics for AI player scavs")]
+    public bool TacticsForAiPlayerScavs = true;
+
     [DataMember]
     [Name("Bots Use Grenades")]
     public bool BotsUseGrenades = true;
@@ -43,6 +53,15 @@ public class GeneralSettings : SAINSettingsBase<GeneralSettings>, ISAINSettings
     public DoorSettings Doors = new();
 
     [DataMember]
+    public DoorTacticSettings DoorTactics = new();
+
+    [DataMember]
+    public TacticalEnvironmentSettings TacticalEnvironment = new();
+
+    [DataMember]
+    public TacticalSearchSettings TacticalSearch = new();
+
+    [DataMember]
     public ExtractSettings Extract = new();
 
     [DataMember]
@@ -71,6 +90,8 @@ public class GeneralSettings : SAINSettingsBase<GeneralSettings>, ISAINSettings
         list.Add(AILimit);
         list.Add(Cover);
         list.Add(Doors);
+        list.Add(TacticalEnvironment);
+        list.Add(TacticalSearch);
         list.Add(Extract);
         list.Add(Flashlight);
         list.Add(LootingBots);

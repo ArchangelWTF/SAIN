@@ -67,7 +67,7 @@ public class GrenadeVelocityTracker : MonoBehaviour
     private float _nextUpdateTime;
 }
 
-public class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBotClass
+public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBotClass
 {
     /// <summary>
     /// Distance at which a grenade is tracked at all. Whether the bot reacts is governed separately
@@ -118,6 +118,7 @@ public class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBotClass
         var grenadeController = BotManagerComponent.Instance.GrenadeController;
         grenadeController.OnGrenadeCollision += GrenadeCollision;
         grenadeController.OnGrenadeThrown += EnemyGrenadeThrown;
+        grenadeController.OnProjectileExploded += OwnProjectileExploded;
         grenadeController.OnGrenadeDangerUpdated += GrenadeDangerUpdated;
         base.Init();
     }
@@ -129,6 +130,7 @@ public class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBotClass
             tracker?.Update();
         }
         UpdateDangerGrenade();
+        UpdateOwnDanger();
         base.ManualUpdate();
     }
 
@@ -346,6 +348,8 @@ public class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBotClass
         var grenadeController = BotManagerComponent.Instance.GrenadeController;
         grenadeController.OnGrenadeCollision -= GrenadeCollision;
         grenadeController.OnGrenadeThrown -= EnemyGrenadeThrown;
+        grenadeController.OnProjectileExploded -= OwnProjectileExploded;
+        ClearOwnProjectiles();
         grenadeController.OnGrenadeDangerUpdated -= GrenadeDangerUpdated;
 
         foreach (var tracker in EnemyGrenadesList.Values)
@@ -362,8 +366,13 @@ public class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBotClass
 
     public void EnemyGrenadeThrown(Grenade grenade, Vector3 dangerPoint, string profileId)
     {
-        if (Bot == null || profileId == Bot.ProfileId || !Bot.BotActive)
+        if (Bot == null || !Bot.BotActive)
         {
+            return;
+        }
+        if (profileId == Bot.ProfileId)
+        {
+            RegisterOwnProjectile(grenade);
             return;
         }
 

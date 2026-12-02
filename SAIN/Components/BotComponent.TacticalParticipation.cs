@@ -1,0 +1,78 @@
+using System;
+using EFT;
+using SAIN.SAINComponent.Classes;
+
+namespace SAIN.Components;
+
+public partial class BotComponent
+{
+    public event Action<string, int> TacticalOwnerChanged;
+    public string TacticalOwner => _participation.Owner;
+    public int TacticalGeneration => _participation.Generation;
+
+    private readonly TacticalParticipation _participation = new();
+    private float _nextParticipationSample;
+    private string _tacticalLayer;
+    private Action _detachLayer;
+    private bool _disposed, _observerWarned;
+
+    private void SampleTacticalParticipation(float now)
+    {
+        if (_disposed || now < _nextParticipationSample) return;
+        _nextParticipationSample = now + .25f;
+        if (!TacticalRoleScope.Supports(this))
+        {
+            if (_detachLayer != null) ChangeTacticalOwner("inactive");
+            return;
+        }
+        if (_detachLayer == null)
+        {
+            var brain = BotOwner?.Brain?.BaseBrain;
+            if (brain == null) return;
+            brain.OnLayerChangedTo += OnTacticalLayer;
+            _detachLayer = () => brain.OnLayerChangedTo -= OnTacticalLayer;
+            _tacticalLayer = BotOwner.Brain.ActiveLayerName();
+        }
+        ChangeTacticalOwner(TacticalParticipation.OwnerFor(TacticalIntegration.Read(this), _tacticalLayer));
+    }
+
+    private void OnTacticalLayer(AICoreLayer<BotLogicDecision> layer)
+    {
+        _tacticalLayer = layer?.Name();
+        if (!_disposed && TacticalRoleScope.Supports(this))
+            ChangeTacticalOwner(TacticalParticipation.OwnerFor(TacticalIntegration.Read(this), _tacticalLayer));
+    }
+
+    private void ChangeTacticalOwner(string owner)
+    {
+        if (!_participation.Change(owner, out var release)) return;
+        if (release || owner is "downed" or "dead" or "removed" or "sleep")
+        {
+            DoorTactic?.ReleaseOwnership();
+            Decision?.EnemyDecisions?.ResetTacticalState();
+            Grenade?.GrenadeReactionClass?.ClearOwnProjectiles();
+            Grenade?.GrenadeThrowDecider?.ResetTacticalThrow();
+            DoorOpener?.ResetTacticalTransit();
+            Medical?.HitByEnemy?.ResetIncomingFire();
+        }
+        var observers = TacticalOwnerChanged;
+        if (observers == null) return;
+        foreach (Action<string, int> notify in observers.GetInvocationList())
+        {
+            try { notify(owner, _participation.Generation); }
+            catch (Exception ex)
+            {
+                if (!_observerWarned) Logger.LogWarning($"Tactical ownership observer failed for {ProfileId}: {ex.Message}");
+                _observerWarned = true;
+            }
+        }
+    }
+
+    private void DetachTacticalParticipation()
+    {
+        _detachLayer?.Invoke();
+        _detachLayer = null;
+        ChangeTacticalOwner("removed");
+        TacticalOwnerChanged = null;
+    }
+}

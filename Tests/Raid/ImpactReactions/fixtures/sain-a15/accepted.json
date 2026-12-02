@@ -1,0 +1,8 @@
+{
+  "scenario": "sain-a15",
+  "profileId": "synthetic-observer",
+  "testTarget": "sain-port",
+  "featureIds": [
+    "F-A15"
+  ]
+}

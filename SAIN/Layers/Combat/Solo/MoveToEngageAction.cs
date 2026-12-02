@@ -1,4 +1,4 @@
-﻿using DrakiaXYZ.BigBrain.Brains;
+using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using SAIN.Models.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -15,6 +15,7 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
 
     public override void Update(CustomLayer.ActionData data)
     {
+        if (Bot.DoorOpener.HasTacticalEntry) return;
         Enemy enemy = Bot.GoalEnemy;
         if (enemy == null)
         {
@@ -22,8 +23,12 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
             return;
         }
 
-        Bot.Mover.SetTargetPose(1f);
-        Bot.Mover.SetTargetMoveSpeed(1f);
+        bool quiet = Bot.Search.Decider.TryQuietApproach(enemy, out float speed, out float pose);
+        Bot.Mover.SetTargetPose(pose);
+        Bot.Mover.SetTargetMoveSpeed(speed);
+        if (quiet) Bot.Search.Decider.ReportTacticalSearch(enemy, "quiet-engage", speed, pose);
+        if (quiet && Bot.Mover.Running)
+            Bot.Mover.ActivePath?.RequestEndSprint(ESprintUrgency.None, "quiet approach");
 
         if (enemy.IsVisible && Shoot.ShootAnyVisibleEnemies(enemy))
         {
@@ -49,7 +54,7 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
         _recalcPathTime = Time.time + RECALC_PATH_INTERVAL;
 
         Vector3 destination = firingPosition.Value;
-        bool sprint = !BotOwner.Memory.IsUnderFire && (destination - Bot.Position).magnitude > SPRINT_MIN_DISTANCE;
+        bool sprint = !quiet && !BotOwner.Memory.IsUnderFire && (destination - Bot.Position).magnitude > SPRINT_MIN_DISTANCE;
         if (sprint && Bot.Mover.RunToPoint(destination, true, -1f, ESprintUrgency.Middle))
         {
             return;

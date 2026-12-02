@@ -1,11 +1,11 @@
-﻿using EFT;
+using EFT;
 using SAIN.Preset;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
 
 namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
-public class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotDecisionClass
+public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotDecisionClass
 {
     private const float MIN_THROW_DISPERSION = 0.5f;
     private const float MAX_THROW_DISPERSION = 5f;
@@ -46,6 +46,7 @@ public class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotDecisionC
 
     protected override void UpdatePresetSettings(SAINPresetClass preset)
     {
+        ResetTacticalThrow();
         _grenadesEnabled = preset.GlobalSettings.General.BotsUseGrenades;
 
         var sainSettings = Bot.Info.FileSettings;
@@ -123,7 +124,9 @@ public class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotDecisionC
             return false;
         }
 
-        if (FindThrowTarget(enemy) && TryThrowGrenade())
+        bool tactical = GlobalSettings.General.TacticalGrenadeTrajectories && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        if (!tactical) ResetTacticalThrow();
+        if (tactical ? TryTacticalThrow(enemy) : FindThrowTarget(enemy) && TryThrowGrenade())
         {
             _nextPossibleAttempt = Time.time + Random.Range(_throwGrenadeFreq, _throwGrenadeFreqMax);
             reason = "startThrow";
@@ -211,6 +214,7 @@ public class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotDecisionC
 
     private bool FindThrowTarget(Enemy enemy)
     {
+        Bot.Memory.Location.ObserveTacticalEnvironment(ceiling: true);
         EnemyPlace lastKnown = enemy.KnownPlaces.LastKnownPlace;
         if (lastKnown != null)
         {

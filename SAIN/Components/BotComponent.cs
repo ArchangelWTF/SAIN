@@ -19,12 +19,13 @@ using SAIN.SAINComponent.Classes.Memory;
 using SAIN.SAINComponent.Classes.Mover;
 using SAIN.SAINComponent.Classes.Sense;
 using SAIN.SAINComponent.Classes.Talk;
+using SAIN.SAINComponent.Classes.Tactics;
 using SAIN.SAINComponent.Classes.WeaponFunction;
 using UnityEngine;
 
 namespace SAIN.Components;
 
-public class BotComponent : BotComponentBase, ISPlayer
+public partial class BotComponent : BotComponentBase, ISPlayer
 {
     public Vector3 NavMeshPosition
     {
@@ -121,6 +122,7 @@ public class BotComponent : BotComponentBase, ISPlayer
     public BotWeightManagement WeightManagement { get; private set; }
     public SAINBotMedicalClass Medical { get; private set; }
     public SAINActivationClass BotActivation { get; private set; }
+    public DoorTacticClass DoorTactic { get; private set; }
     public DoorOpener DoorOpener { get; private set; }
     public ManualShootClass ManualShoot { get; private set; }
     public BotFlashedClass Flashed { get; private set; }
@@ -198,6 +200,7 @@ public class BotComponent : BotComponentBase, ISPlayer
             if (player != null)
             {
                 TickClassGroup(_alwaysTickClasses, currentTime);
+                SampleTacticalParticipation(currentTime);
 
                 bool active = BotActive;
                 if (active)
@@ -283,6 +286,7 @@ public class BotComponent : BotComponentBase, ISPlayer
             AimDownSightsController = new AimDownSightsController(this);
             SpaceAwareness = new SAINBotSpaceAwareness(this);
             DoorOpener = new DoorOpener(this);
+            DoorTactic = new DoorTacticClass(this);
             Medical = new SAINBotMedicalClass(this);
             BotLight = new BotLightController(this);
             BackpackDropper = new BotBackpackDropClass(this);
@@ -477,7 +481,8 @@ public class BotComponent : BotComponentBase, ISPlayer
 
     private void OnDisable()
     {
-        BotActivation.SetActive(false);
+        ChangeTacticalOwner("inactive");
+        BotActivation?.SetActive(false);
         StopAllCoroutines();
     }
 
@@ -510,6 +515,9 @@ public class BotComponent : BotComponentBase, ISPlayer
 
     public override void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
+        DetachTacticalParticipation();
         base.Dispose();
         BotActivation?.SetActive(false);
         StopAllCoroutines();

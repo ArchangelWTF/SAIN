@@ -21,6 +21,13 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         get { return _activePath != null && _activePath.Moving; }
     }
 
+    internal void CancelTacticalRoute(NavMeshPath route)
+    {
+        if (route == null) return;
+        if (ReferenceEquals(_preparedPath1.NavMeshPath, route)) _preparedPath1.Cancel();
+        if (ReferenceEquals(_preparedPath2.NavMeshPath, route)) _preparedPath2.Cancel();
+    }
+
     public bool Running
     {
         get { return _activePath != null && _activePath.Running; }
@@ -148,6 +155,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         bool checkSameWay = true
     )
     {
+        if (Bot.DoorOpener?.ProtectEntryPath == true) return false;
         if (reachDist <= 0)
         {
             reachDist = BASE_DESTINATION_REACH_DIST;
@@ -191,6 +199,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         bool checkSameWay = true
     )
     {
+        if (Bot.DoorOpener?.ProtectEntryPath == true) return false;
         if (path == null)
         {
             return false;
@@ -247,6 +256,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool WalkToPoint(Vector3 point, bool mustHaveCompletePath = true, float reachDist = -1, bool checkSameWay = true)
     {
+        if (Bot.DoorOpener?.ProtectEntryPath == true) return false;
         if (reachDist <= 0)
         {
             reachDist = BASE_DESTINATION_REACH_DIST;
@@ -283,6 +293,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool WalkToPointByWay(NavMeshPath path, bool mustHaveCompletePath = true, float reachDist = -1, bool checkSameWay = true)
     {
+        if (Bot.DoorOpener?.ProtectEntryPath == true) return false;
         if (path == null)
         {
             return false;

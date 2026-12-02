@@ -243,7 +243,14 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             SetDecisions(ECombatDecision.SeekCover, ESquadDecision.None, Bot.Decision.CurrentSelfDecision, enemy);
             return;
         }
-        if (BaseClass.SquadDecisions.GetDecision(out ESquadDecision squadDecision, enemy))
+        bool hasSquadDecision = BaseClass.SquadDecisions.GetDecision(out ESquadDecision squadDecision, enemy);
+        if (Bot.Medical.HitByEnemy.TrySelectIncomingFireCover(enemy, hasSquadDecision ? squadDecision : ESquadDecision.None))
+        {
+            SetDecisions(ECombatDecision.SeekCover, ESquadDecision.None, ESelfActionType.None, enemy);
+            Bot.Medical.HitByEnemy.RecordIncomingFireDecision(CurrentCombatDecision, enemy);
+            return;
+        }
+        if (hasSquadDecision)
         {
             SetDecisions(ECombatDecision.None, squadDecision, ESelfActionType.None, enemy);
             return;
@@ -276,6 +283,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
         }
 #endif
 
+        BaseClass.EnemyDecisions.ObserveNativeDecision(enemy, solo, squad, self);
         if (checkForNewDecision(solo, squad, self, enemy))
         {
             bool hasDecision = solo != ECombatDecision.None || self != ESelfActionType.None || squad != ESquadDecision.None;

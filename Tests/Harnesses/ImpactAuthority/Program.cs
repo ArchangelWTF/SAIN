@@ -1,0 +1,100 @@
+using System;
+using System.Collections.Generic;
+using BepInEx.Bootstrap;
+using SAIN.Components;
+using SAIN.SAINComponent.Classes;
+
+// Each run gets the same one-time plugin discovery as a fresh game process.
+var mode = args[0];
+void Load(string guid, object instance) => Chainloader.PluginInfos.Add(guid, new PluginInfo { Instance = instance });
+if (mode == "standalone") Load("com.chazut.comet", new BotComponent());
+if (mode == "host" || mode == "client") Load("com.fika.core", new BotComponent());
+if (mode == "orbit" || mode == "throws") Load("com.chazut.orbit", new BotComponent());
+if (mode == "missing-api") Load("com.chazut.orbit", new object());
+if (mode == "questing") Load("com.danw.questingbots", new BotComponent());
+Fika.Core.Main.Utils.FikaBackendUtils.IsServer = mode == "host";
+Orbit.Api.OrbitTelemetry.Throw = mode == "throws";
+
+var bot = new BotComponent { ProfileId = "awake", BotActive = true };
+bool enabled = mode == "solo" || mode == "host" || mode == "orbit" || mode == "questing";
+Expect(TacticalIntegration.Allows(bot) == enabled, "awake");
+Expect(TacticalIntegration.ProviderStatus == (mode == "standalone" ? "standalone" :
+    mode is "throws" or "missing-api" ? "integration-failed" : "native"), "reported integration capability");
+bot.ProfileId = "sleeping";
+Expect(TacticalIntegration.Allows(bot) == (mode == "solo" || mode == "host"), "sleeping");
+Orbit.Api.OrbitTelemetry.Throw = false;
+if (mode == "throws") Expect(!TacticalIntegration.Allows(bot), "failed API");
+bot.ProfileId = "awake";
+bot.IsDead = true;
+Expect(!TacticalIntegration.Allows(bot), "dead");
+bot.IsDead = false;
+if (mode == "host")
+{
+    var fika = new Fika.TestPlayer { Downed = true };
+    bot.Player = fika;
+    bot.IsDead = true;
+    Expect(TacticalIntegration.Read(bot) == TacticalIntegration.Availability.Downed, "downed precedes dead health");
+    bot.IsDead = false;
+    Expect(!TacticalIntegration.Allows(bot), "downed with living health");
+    fika.Downed = false;
+    Expect(TacticalIntegration.Allows(bot), "revived");
+}
+if (mode == "solo")
+{
+    var session = new TacticalParticipation();
+    foreach (var owner in new[] { "orbit", "combat", "questing", "combat", "sleep", "combat", "downed", "combat", "looting", "combat", "dead" })
+    {
+        var old = session.Owner;
+        Expect(session.Change(owner, out var release) && release == (old == "combat"), "handoff " + owner);
+        Expect(!session.Change(owner, out release) && !release, "duplicate " + owner);
+    }
+    Expect(!session.Change("combat", out _) && session.Generation == 5, "retired instance");
+    var fresh = new TacticalParticipation();
+    Expect(fresh.Change("combat", out _) && fresh.Generation == 1, "new instance");
+    Expect(TacticalParticipation.OwnerFor(TacticalIntegration.Availability.Alive, "OrbitBrainLayer") == "orbit", "ORBIT layer");
+    Expect(TacticalParticipation.OwnerFor(TacticalIntegration.Availability.Alive, "BotFollowerLayer") == "questing", "Questing Bots layer");
+    Expect(TacticalParticipation.OwnerFor(TacticalIntegration.Availability.Alive, "Looting") == "looting", "Looting Bots layer");
+    Expect(TacticalParticipation.OwnerFor(TacticalIntegration.Availability.Sleeping, "SAIN : Combat Layer") == "sleep", "ghost overrides combat");
+}
+bot.GameEnding = true;
+Expect(!TacticalIntegration.Allows(bot), "ending");
+bot.GameEnding = false;
+bot.BotActive = false;
+Expect(!TacticalIntegration.Allows(bot), "inactive");
+Expect(!TacticalIntegration.Allows(null), "missing bot");
+void Expect(bool check, string state)
+{
+    if (!check) throw new Exception(mode + ": " + state);
+}
+
+namespace SAIN.Components
+{
+    internal sealed class BotComponent { public string ProfileId; public bool BotActive, IsDead, GameEnding; public object Player = new(); }
+}
+namespace Fika { public class TestPlayer { public bool Downed { get; set; } } }
+namespace SAIN
+{
+    internal static class Logger { internal static void LogWarning(object message) => Console.WriteLine(message); }
+}
+namespace BepInEx.Bootstrap
+{
+    internal sealed class PluginInfo { public object Instance; }
+    internal static class Chainloader { public static readonly Dictionary<string, PluginInfo> PluginInfos = new(); }
+}
+namespace Fika.Core.Main.Utils
+{
+    public static class FikaBackendUtils { public static bool IsServer { get; set; } }
+}
+namespace Orbit.Api
+{
+    public static class OrbitTelemetry
+    {
+        public static bool Throw;
+        public static bool IsBotDormant(string profile) =>
+            Throw ? throw new InvalidOperationException("test failure") : profile == "sleeping";
+    }
+}
+namespace QuestingBots.Controllers
+{
+    public static class BotRegistrationManager { public static bool IsBotSleeping(string profile) => profile == "sleeping"; }
+}

@@ -14,6 +14,10 @@ namespace SAIN.Interop;
 /// </summary>
 public static class SAINExternal
 {
+    /// <summary>Identifies the initialized tactical provider. Per-bot role and authority gates still apply.</summary>
+    public static string GetTacticalProvider() =>
+        SAINPlugin.NativeStartupComplete ? TacticalIntegration.ProviderStatus : "startup-incomplete";
+
     public static bool IgnoreHearing(BotOwner bot, bool value, bool ignoreUnderFire, float duration)
     {
         var component = GetBotComponent(bot);

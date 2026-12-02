@@ -64,16 +64,16 @@ public class PlayerMovementController
         }
     }
 
-    private void SetPlayerSpeed(Player player, float magnitude, float playerSpeed, float START_SLOW_DIST, bool shallSprint)
+    private void SetPlayerSpeed(Player player, float magnitude, float playerSpeed, float START_SLOW_DIST, bool shallSprint, float speedLimit)
     {
         const float SLOW_COEF = 10f;
-        if (shallSprint || player.IsSprintEnabled)
+        if (shallSprint || (player.IsSprintEnabled && speedLimit >= 1f))
         {
             ChangeSpeed(player, 1f - playerSpeed);
         }
         else
         {
-            float targetSpeed = _targetMoveSpeed;
+            float targetSpeed = Mathf.Min(_targetMoveSpeed, speedLimit);
             if (magnitude <= START_SLOW_DIST)
             {
                 targetSpeed *= (magnitude / SLOW_COEF);
@@ -215,7 +215,8 @@ public class PlayerMovementController
         float destinationDistance = (finalMoveDestination - playerComp.Position).magnitude;
         bool canSprint = player.MovementContext.CanSprint && CheckCanSprintByDistanceRemaining(destinationDistance, STOP_SPRINT_DIST);
         bool shallSprint = canSprint && _wantToSprint;
-        SetPlayerSpeed(player, destinationDistance, playerSpeed, START_SLOW_DIST, shallSprint);
+        float speedLimit = playerComp.BotComponent?.DoorOpener?.TransitSpeedLimit() ?? 1f;
+        SetPlayerSpeed(player, destinationDistance, playerSpeed, START_SLOW_DIST, shallSprint, speedLimit);
         player.EnableSprint(shallSprint);
 
         direction.Normalize();

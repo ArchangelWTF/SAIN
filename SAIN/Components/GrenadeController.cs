@@ -21,6 +21,7 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
     public event Action<Grenade, Vector3, string> OnGrenadeThrown;
 
     public event Action<Grenade, Vector3> OnGrenadeDangerUpdated;
+    internal event Action<string, int> OnProjectileExploded;
 
     public void Subscribe(GlobalEventDispatcher eventHandler)
     {
@@ -53,6 +54,7 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
             return;
         }
 
+        OnProjectileExploded?.Invoke(playerProfileID, throwableId);
         Player player = GameWorld.GetAlivePlayerByProfileID(playerProfileID);
         if (player != null)
         {

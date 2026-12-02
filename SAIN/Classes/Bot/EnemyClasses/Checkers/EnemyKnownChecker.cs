@@ -1,9 +1,9 @@
-﻿using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
 
 namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 
-public class EnemyKnownChecker(EnemyData enemyData)
+public partial class EnemyKnownChecker(EnemyData enemyData)
 {
     private readonly Enemy Enemy = enemyData.Enemy;
 
@@ -15,7 +15,12 @@ public class EnemyKnownChecker(EnemyData enemyData)
     public void TickEnemy(float currentTime, float forgetEnemyTime, bool botSearching)
     {
         bool enemyKnown = ShallKnowEnemy(currentTime, forgetEnemyTime, botSearching);
-        SetEnemyKnown(enemyKnown, currentTime);
+        LastSearchRelease = enemyKnown ? CheckTacticalSearch(currentTime) : null;
+        if (!enemyKnown) ClearSearchWatch();
+        bool released = LastSearchRelease != null && Enemy.Events.OnEnemyKnownChanged.Value;
+        SetEnemyKnown(enemyKnown && LastSearchRelease == null, currentTime);
+        if (released)
+            Enemy.Bot.Search.Decider.ReportTacticalSearch(Enemy, LastSearchRelease, 0f, 0f);
     }
 
     public void Dispose(BotComponent bot)
@@ -27,6 +32,7 @@ public class EnemyKnownChecker(EnemyData enemyData)
     {
         if (!botActive)
         {
+            ClearSearchWatch();
             SetEnemyKnown(false, Time.time);
         }
     }

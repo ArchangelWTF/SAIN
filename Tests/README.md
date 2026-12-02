@@ -2,6 +2,8 @@
 
 Keep test projects and their supporting files under this directory. When adding a test, use the location that fits what it exercises.
 
+Run `./Tests/Verify.ps1` from the checkout to execute every local unit project, scenario harness and raid evidence reader test. It uses .NET and Python. Live raids are launched separately with the DEV test installation.
+
 | Location | Contents |
 | --- | --- |
 | `Unit/<project>/` | Tests for individual rules, decisions and regressions. |

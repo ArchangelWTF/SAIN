@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/LastSeenAngle.cs" Link="LastSeenAngle.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatUtilityScores.cs" Link="CombatUtilityScores.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatPlanProgress.cs" Link="CombatPlanProgress.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/HiddenCombatMovement.cs" Link="HiddenCombatMovement.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatEscortIdentity.cs" Link="CombatEscortIdentity.cs" />
+  </ItemGroup>
+</Project>

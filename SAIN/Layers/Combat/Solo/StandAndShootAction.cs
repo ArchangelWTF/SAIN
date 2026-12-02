@@ -2,6 +2,8 @@
 using EFT;
 using SAIN.Helpers;
 using SAIN.Models.PlayerData;
+using SAIN.SAINComponent.Classes;
+using SAIN.SAINComponent.Classes.Mover;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
 using UnityEngine.AI;
@@ -41,6 +43,8 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
         }
         if (FindSwingMovePosition(Bot.Transform.NavData, enemy, out Vector3 movePosition))
         {
+            if (TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot) && !DoorPanelClearance.IsClear(movePosition))
+                return false;
             return Bot.Mover.WalkToPoint(movePosition, false);
         }
         return false;

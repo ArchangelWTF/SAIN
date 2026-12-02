@@ -1,0 +1,46 @@
+{
+  "subject": "one",
+  "shooter": "two",
+  "rangeM": 40,
+  "testRegistration": "synthetic",
+  "restored": true,
+  "before": {
+    "hit": -1,
+    "injuries": 0,
+    "place": null,
+    "underFireEnemy": null,
+    "underFireSource": null
+  },
+  "standard": {
+    "hit": -1,
+    "injuries": 0,
+    "place": null,
+    "underFireEnemy": null,
+    "underFireSource": null
+  },
+  "registered": {
+    "hit": -1,
+    "injuries": 1,
+    "place": "Injury",
+    "underFireEnemy": "two",
+    "underFireSource": "two",
+    "sound": "Shot",
+    "danger": true,
+    "underFireErrorM": 0.01,
+    "heardErrorM": 0.01
+  },
+  "refreshed": {
+    "hit": -1,
+    "injuries": 2,
+    "place": "Injury",
+    "underFireEnemy": "two",
+    "underFireSource": "two",
+    "sound": "Shot",
+    "danger": true,
+    "underFireErrorM": 0.01,
+    "heardErrorM": 0.01
+  },
+  "standardStimulus": "ok synthetic-impact shooter=two distanceM=40",
+  "registeredStimulus": "ok synthetic-impact shooter=two distanceM=40",
+  "refreshedStimulus": "ok synthetic-impact shooter=two distanceM=40"
+}

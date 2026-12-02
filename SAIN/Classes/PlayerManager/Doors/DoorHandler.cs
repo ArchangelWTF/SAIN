@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Comfort.Common;
+using EFT;
+using SAIN.Interop;
+using SAIN.SAINComponent.Classes.Mover;
 using EFT.Interactive;
 using SAIN.Preset.Shared.GlobalSettings;
 using UnityEngine;
@@ -16,15 +19,45 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
     public DoorHandler(GameWorldComponent component)
         : base(component) { }
 
+    private OpenLeafCarver openLeaves;
+    private BotDoorsController controller;
+    private float nextControllerSearch;
+    internal OpenLeafCarver OpenLeaves => openLeaves;
+
+    private BotDoorsController ResolveController()
+    {
+        if (controller != null || Time.time < nextControllerSearch) return controller;
+        nextControllerSearch = Time.time + 5;
+        return controller = UnityEngine.Object.FindObjectOfType<BotDoorsController>();
+    }
+
     public void Init() { }
 
     public void ManualUpdate(float currentTime, float deltaTime)
     {
         checkDoors();
+        var world = Singleton<EFT.GameWorld>.Instance;
+        var settings = SAINPlugin.LoadedPreset?.GlobalSettings?.General;
+        if (settings?.Doors.CarveOpenDoorLeaves == true && !settings.Doors.DisableAllDoors && world != null &&
+            !BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.chazut.comet") &&
+            (!ModDetection.ProjectFikaLoaded || ModDetection.FikaInterop.IsServer()))
+        {
+            openLeaves ??= new OpenLeafCarver(currentTime, message => Logger.LogInfo(message), ResolveController);
+            openLeaves.Tick(currentTime, world);
+        }
+        else if (openLeaves != null)
+        {
+            openLeaves.Dispose();
+            openLeaves = null;
+        }
     }
 
     public void Dispose()
     {
+        openLeaves?.Dispose();
+        openLeaves = null;
+        controller = null;
+        DoorMotionNetwork.Clear();
         foreach (var door in _doorsWithTriggers)
         {
             var collider = door.Value?.gameObject?.GetComponent<SphereCollider>();

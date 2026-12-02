@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
+    <Reference Include="Newtonsoft.Json" HintPath="../../../References/Newtonsoft.Json.dll" />
+    <Compile Include="../../../SAIN/Classes/Bot/TacticalRoleScope.cs" Link="TacticalRoleScope.cs" />
+  </ItemGroup>
+</Project>

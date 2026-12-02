@@ -35,6 +35,9 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
             case ECombatDecision.RushEnemy:
                 return new Action(typeof(RushEnemyAction), $"{_lastDecision}");
 
+            case ECombatDecision.DoorTactic:
+                return new Action(typeof(DoorTacticAction), $"{_lastDecision} {Bot.DoorTactic.Plan}");
+
             case ECombatDecision.ThrowGrenade:
                 return new Action(typeof(ThrowGrenadeAction), $"{_lastDecision}");
 

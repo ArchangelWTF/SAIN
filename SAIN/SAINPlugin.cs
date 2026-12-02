@@ -25,6 +25,7 @@ namespace SAIN;
 public class SAINPlugin : BaseUnityPlugin
 {
     private PatchManager _patchManager;
+    internal static bool NativeStartupComplete { get; private set; }
 
     public static DebugSettings DebugSettings
     {
@@ -73,6 +74,7 @@ public class SAINPlugin : BaseUnityPlugin
         BindConfigs();
         _patchManager.EnablePatches();
         BigBrainHandler.Init();
+        NativeStartupComplete = true;
     }
 
     private void BindConfigs()
@@ -107,11 +109,13 @@ public class SAINPlugin : BaseUnityPlugin
 
     public void Start()
     {
+        Logger.LogInfo($"[SAIN] Tactical provider: {Interop.SAINExternal.GetTacticalProvider()}, module {typeof(SAINPlugin).Module.ModuleVersionId}");
         SAINEditor.Init();
     }
 
     public void OnDestroy()
     {
+        NativeStartupComplete = false;
         PresetSyncWebSocket.Instance?.Close();
     }
 

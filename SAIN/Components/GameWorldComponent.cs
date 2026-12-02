@@ -111,7 +111,9 @@ public class GameWorldComponent : MonoBehaviour
         }
     }
 
-    public static GameWorldComponent Instance { get; private set; }
+    public static GameWorldComponent Instance => ActiveRaidOwner<GameWorldComponent>.Current;
+    internal RaidBotEligibility BotEligibility { get; } = new();
+    private bool _disposing;
     public GameWorld GameWorld { get; private set; }
     public PlayerSpawnTracker PlayerTracker { get; private set; }
     public BotManagerComponent SAINBotController { get; private set; }
@@ -274,7 +276,7 @@ public class GameWorldComponent : MonoBehaviour
 
     public void Init(GameWorld gameWorld, BotManagerComponent sainBotController)
     {
-        Instance = this;
+        ActiveRaidOwner<GameWorldComponent>.Set(this);
         GameWorld = gameWorld;
         if (GameWorld == null)
         {
@@ -291,7 +293,6 @@ public class GameWorldComponent : MonoBehaviour
         Location = new LocationClass(this);
         ExtractFinder = this.GetOrAddComponent<Extract.ExtractFinderComponent>();
         JobManager = new JobManager(this);
-        GameWorld.OnDispose += DestroyComponent;
 
         try
         {
@@ -310,33 +311,32 @@ public class GameWorldComponent : MonoBehaviour
 
     public void DestroyComponent()
     {
-        Instance = null;
+        if (_disposing)
+            return;
+        _disposing = true;
+        ActiveRaidOwner<GameWorldComponent>.Release(this);
+        BotEligibility.Clear();
         try
         {
-            PlayerTracker?.Dispose();
-            Doors?.Dispose();
-            Location?.Dispose();
-            JobManager?.Dispose();
+            SAINBotController?.Dispose();
         }
         catch (Exception e)
         {
-            Logger.LogError($"Dispose GameWorld Component Class Error: {e}");
+            Logger.LogError($"Dispose GameWorld BotManager Error: {e}");
         }
 
-        try
-        {
-            ComponentHelpers.DestroyComponent(SAINBotController);
-        }
-        catch (Exception e)
-        {
-            Logger.LogError($"Dispose GameWorld SubComponent Error: {e}");
-        }
-
+        DisposePart(() => PlayerTracker?.Dispose());
+        DisposePart(() => Doors?.Dispose());
+        DisposePart(() => Location?.Dispose());
+        DisposePart(() => JobManager?.Dispose());
         StopAllCoroutines();
-        Instance = null;
-        GameWorld.OnDispose -= DestroyComponent;
         Destroy(this);
-        //Logger.LogDebug("SAIN GameWorld Destroyed.");
+    }
+
+    private static void DisposePart(Action dispose)
+    {
+        try { dispose(); }
+        catch (Exception ex) { Logger.LogError($"Dispose GameWorld Component Error: {ex}"); }
     }
 
     private float _Sounds_PlayerCache_Time;

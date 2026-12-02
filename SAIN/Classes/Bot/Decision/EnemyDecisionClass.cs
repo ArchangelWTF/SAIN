@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using EFT;
 using SAIN.Components;
 using SAIN.Models.Enums;
@@ -12,7 +12,7 @@ using UnityEngine.AI;
 
 namespace SAIN.SAINComponent.Classes.Decision;
 
-public class EnemyDecisionClass : BotBase
+public partial class EnemyDecisionClass : BotBase
 {
     private static readonly float RushEnemyMaxPathDistance = 10f;
     private static readonly float RushEnemyMaxPathDistanceSprint = 20f;
@@ -71,6 +71,26 @@ public class EnemyDecisionClass : BotBase
         }
 #endif
 
+        bool tacticsAllowed = TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        if (tacticsAllowed && Bot.DoorTactic.ShallEmergencyRetreat(enemy, out reason))
+        {
+            result = ECombatDecision.Retreat;
+            return true;
+        }
+
+        if (tacticsAllowed && Bot.DoorOpener.HasTacticalEntry)
+        {
+            result = Bot.DoorOpener.TacticalEntryDecision;
+            RequestTactic(enemy, result, "D15");
+            return true;
+        }
+
+        if (tacticsAllowed && KeepLastSeenAngle(enemy, knownEnemies, out result))
+        {
+            RequestTactic(enemy, result, "A03");
+            return true;
+        }
+
         bool canTakeAggressiveAction = CanBeAggressive(ref reason);
 #if DEBUG
         if (SAINPlugin.DebugMode)
@@ -78,6 +98,13 @@ public class EnemyDecisionClass : BotBase
             DecisionReasons.AppendLine($"2. CanTakeAggroActions?: [{canTakeAggressiveAction}, {reason}]");
         }
 #endif
+
+        if (tacticsAllowed && canTakeAggressiveAction && TryCombatUtility(enemy, knownEnemies, out result))
+        {
+            RequestTactic(enemy, result, result == ECombatDecision.DoorTactic ? "D01" : choseVisible ? "A02" : "A01");
+            return true;
+        }
+        tacticalEnemy = null;
 
         bool shallShoot = shallStandAndShoot(enemy, out reason, knownEnemies);
 #if DEBUG
@@ -119,7 +146,15 @@ public class EnemyDecisionClass : BotBase
 #endif
             if (shallRush)
             {
+                if (tacticsAllowed && Bot.DoorTactic.Active)
+                    Bot.DoorTactic.End("rushInstead");
                 result = ECombatDecision.RushEnemy;
+                return true;
+            }
+
+            if (tacticsAllowed && Bot.DoorTactic.ShallUse(enemy, out reason))
+            {
+                result = ECombatDecision.DoorTactic;
                 return true;
             }
 
@@ -158,6 +193,11 @@ public class EnemyDecisionClass : BotBase
 #endif
             if (search)
             {
+                if (tacticsAllowed && Bot.DoorTactic.ShallClearOnSearch(enemy, out reason))
+                {
+                    result = ECombatDecision.DoorTactic;
+                    return true;
+                }
                 if (Bot.Decision.CurrentCombatDecision != ECombatDecision.Search)
                 {
                     enemy.Status.NumberOfSearchesStarted++;
@@ -199,6 +239,13 @@ public class EnemyDecisionClass : BotBase
             DecisionReasons.AppendLine($"8. Seek Cover: [{true}, {Bot.Cover.CoverSeekingState}]");
         }
 #endif
+        if (tacticsAllowed && GlobalSettings.General.UseHiddenContactTactics && HoldWithoutCover(enemy, knownEnemies))
+        {
+            result = ECombatDecision.Freeze;
+            return true;
+        }
+        hiddenFallback = false;
+        MarkNativeFallback(enemy);
         result = ECombatDecision.SeekCover;
         return true;
     }

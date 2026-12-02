@@ -10,6 +10,9 @@
     <Folder Name="/Solution Items/">
         <File Path=".editorconfig" />
     </Folder>
+    <Folder Name="/Tests/">
+        <File Path="Tests/README.md" />
+    </Folder>
     <Project Path="SAIN/SAIN.csproj" />
     <Project Path="SAINServerMod/SAINServerMod.csproj" />
 </Solution>

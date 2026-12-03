@@ -14,6 +14,7 @@ internal class SeekCoverAction(BotOwner bot) : BotAction(bot, nameof(SeekCoverAc
 {
     public override void Update(CustomLayer.ActionData data)
     {
+        if (Bot.DoorTactic?.TickRecovery(ECombatDecision.Retreat) == true) return;
         Enemy enemy = Bot.GoalEnemy;
         Bot.Cover.UpdateCover(enemy);
 

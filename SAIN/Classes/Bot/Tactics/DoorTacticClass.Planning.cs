@@ -36,6 +36,7 @@ public partial class DoorTacticClass
         public float HoldTime;
         public float HoldPose;
         public EStep FirstStep;
+        public bool ResumeMovePending;
         public EStep Step;
         public float StartTime;
         public float StepStartTime;
@@ -50,6 +51,7 @@ public partial class DoorTacticClass
         public Vector3 RunByFar;
         public Vector3 StepPoint;
         public bool StepCrouch;
+        public bool StepDeparted;
         public float StepHoldTime;
         public float ProgressCheckTime;
         public Vector3 ProgressCheckPos;
@@ -62,13 +64,12 @@ public partial class DoorTacticClass
         public Vector3 OverwatchPoint;
         public float LeaderGoneTime = -1f;
         public bool ClearReal;
+        public bool FeintInterrupted;
         public int ClearFakesLeft;
         public float ClearNextAt;
-        public float BlastTime;
         public Vector3 RushPoint;
         public Vector3 RushLook;
         public bool FledOwnNade;
-        public bool NadeSeenLive;
         public bool FromHold;
         public bool FromSearch;
         public float HalfWidth;
@@ -140,7 +141,7 @@ public partial class DoorTacticClass
                 } / 100f;
                 bool holdTrick = Random.value < (testMode ? 1f : holdFake);
                 bool holdNadeOk = Settings.FakeGrenade && haveNade;
-                s.WantFakeHeal = holdTrick && CanFakeHeal() && (!holdNadeOk || Random.value < 0.5f);
+                s.WantFakeHeal = holdTrick && CanFakeHeal() && (!holdNadeOk || Random.value * 100f < Settings.FakeMedicalPreference);
                 s.WantFakeNade = holdTrick && !s.WantFakeHeal && holdNadeOk;
             }
             s.HoldLook = mouth;
@@ -156,7 +157,7 @@ public partial class DoorTacticClass
         if (searchClear)
         {
             // Going in anyway (search) - the only question is how: fakes / grenade / dash.
-            BuildClear(s, geo, enemy, haveNade, doorOpen);
+            BuildClear(s, geo, enemy, haveNade, doorOpen, true);
             reason = string.Empty;
             return s;
         }
@@ -192,7 +193,7 @@ public partial class DoorTacticClass
                         : personality == EPersonality.Normal ? Settings.ChadFakeTrickChance * 0.5f : Settings.ChadFakeTrickChance) / 100f;
                     bool trick = Random.value < fakeChance;
                     bool nadeOk = Settings.FakeGrenade && haveNade;
-                    s.WantFakeHeal = trick && CanFakeHeal() && (!nadeOk || Random.value < 0.5f);
+                    s.WantFakeHeal = trick && CanFakeHeal() && (!nadeOk || Random.value * 100f < Settings.FakeMedicalPreference);
                     s.WantFakeNade = trick && !s.WantFakeHeal && nadeOk;
                     s.HoldTime = Random.Range(3f, 6f);
                     s.HoldPose = 0.8f;
@@ -328,7 +329,7 @@ public partial class DoorTacticClass
         return pick;
     }
 
-    private void BuildClear(Session s, DoorGeometry geo, Enemy enemy, bool haveNade, bool doorOpen)
+    private void BuildClear(Session s, DoorGeometry geo, Enemy enemy, bool haveNade, bool doorOpen, bool searching = false)
     {
         s.Plan = EPlan.Clear;
         s.FirstStep = EStep.MoveToStack;
@@ -382,7 +383,8 @@ public partial class DoorTacticClass
         }
         s.ClearReal = haveNade && Random.value * (wNade + wDash) < wNade;
         int fakes = 0;
-        if (haveNade && Settings.FakeGrenade && !moving)
+        if (haveNade && Settings.FakeGrenade && Settings.RoomClearAllowsFeints &&
+            (!searching || Settings.SearchRoomClearAllowsFeints) && !moving)
         {
             float r = Random.value;
             fakes = camping ? (r < 0.2f ? 0 : r < 0.65f ? 1 : 2) : (r < 0.5f ? 0 : 1);

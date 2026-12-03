@@ -74,7 +74,8 @@ public partial class EnemyDecisionClass : BotBase
         bool tacticsAllowed = TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
         if (tacticsAllowed && Bot.DoorTactic.ShallEmergencyRetreat(enemy, out reason))
         {
-            result = ECombatDecision.Retreat;
+            result = Bot.DoorTactic.RecoveryDecision;
+            RequestTactic(enemy, result, "D13");
             return true;
         }
 
@@ -85,13 +86,22 @@ public partial class EnemyDecisionClass : BotBase
             return true;
         }
 
-        if (tacticsAllowed && KeepLastSeenAngle(enemy, knownEnemies, out result))
+        bool nativeHandsBusy = weaponManager.Selector.IsChanging || weaponManager.Grenades.ThrowindNow
+            || Bot.Player.HandsController is IMedsController or IGrenadeController;
+        if (nativeHandsBusy) sight.Clear();
+        if (tacticsAllowed && !nativeHandsBusy && KeepLastSeenAngle(enemy, knownEnemies, out result))
         {
             RequestTactic(enemy, result, "A03");
             return true;
         }
 
         bool canTakeAggressiveAction = CanBeAggressive(ref reason);
+        if (tacticsAllowed && canTakeAggressiveAction && !nativeHandsBusy && Bot.DoorTactic.TryResumeInterruptedDoor(enemy))
+        {
+            result = ECombatDecision.DoorTactic;
+            RequestTactic(enemy, result, "D12");
+            return true;
+        }
 #if DEBUG
         if (SAINPlugin.DebugMode)
         {
@@ -99,7 +109,7 @@ public partial class EnemyDecisionClass : BotBase
         }
 #endif
 
-        if (tacticsAllowed && canTakeAggressiveAction && TryCombatUtility(enemy, knownEnemies, out result))
+        if (tacticsAllowed && canTakeAggressiveAction && TryCombatUtility(enemy, knownEnemies, nativeHandsBusy, out result))
         {
             RequestTactic(enemy, result, result == ECombatDecision.DoorTactic ? "D01" : choseVisible ? "A02" : "A01");
             return true;
@@ -239,7 +249,7 @@ public partial class EnemyDecisionClass : BotBase
             DecisionReasons.AppendLine($"8. Seek Cover: [{true}, {Bot.Cover.CoverSeekingState}]");
         }
 #endif
-        if (tacticsAllowed && GlobalSettings.General.UseHiddenContactTactics && HoldWithoutCover(enemy, knownEnemies))
+        if (tacticsAllowed && !nativeHandsBusy && GlobalSettings.General.UseHiddenContactTactics && HoldWithoutCover(enemy, knownEnemies))
         {
             result = ECombatDecision.Freeze;
             return true;

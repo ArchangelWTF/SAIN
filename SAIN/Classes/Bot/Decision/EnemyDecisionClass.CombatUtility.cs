@@ -28,7 +28,7 @@ public partial class EnemyDecisionClass
     // The observer receives execution refusals in the same order the native capabilities were checked.
     public event Action<string, CombatTactic, double, string> UtilityEvaluated;
 
-    private bool TryCombatUtility(Enemy enemy, EnemyList known, out ECombatDecision result)
+    private bool TryCombatUtility(Enemy enemy, EnemyList known, bool nativeHandsBusy, out ECombatDecision result)
     {
         result = ECombatDecision.None;
         var settings = GlobalSettings.General;
@@ -42,14 +42,15 @@ public partial class EnemyDecisionClass
         if (!(visible ? settings.UseVisibleContactTactics : settings.UseHiddenContactTactics)
             || enemy.IsZombie || enemy.KnownPlaces.LastKnownPlace is not { } place
             || (!visible && enemy.TimeSinceLastKnownUpdated > 60)
-            || BotOwner.DoorOpener.Interacting || BotOwner.WeaponManager.Grenades.ThrowindNow)
+            || BotOwner.DoorOpener.Interacting)
             return false;
-        if (Bot.DoorTactic.Active || Bot.DoorTactic.ShallStartSupportRole(enemy, out _))
+        if (Bot.DoorTactic.Active || !nativeHandsBusy && Bot.DoorTactic.ShallStartSupportRole(enemy, out _))
         {
             if (!Bot.DoorTactic.ShallUse(enemy, out _)) return false;
             result = ECombatDecision.DoorTactic;
             return true;
         }
+        if (nativeHandsBusy) return false;
 
         float now = Time.time;
         bool hit = Bot.Medical.TimeSinceShot < 1.5f;
@@ -69,12 +70,7 @@ public partial class EnemyDecisionClass
             (!enemy.CanShoot && (!cached || hit)))) return false;
         if (!resumeHidden && (!cached || freshHit || (!visible && BotOwner.Memory.IsUnderFire)))
         {
-            double aggression = Bot.Info.Personality switch
-            {
-                EPersonality.Wreckless or EPersonality.GigaChad => 1,
-                EPersonality.Chad => .8, EPersonality.Rat => .2, EPersonality.SnappingTurtle => .3,
-                EPersonality.Coward => 0, EPersonality.Timmy => .4, _ => .5
-            };
+            double aggression = Bot.Info.PersonalitySettings.General.GetContactTacticAggression(Bot.Info.Personality);
             var c = CaptureCombatContact(enemy, known, aggression);
             if (visible)
             {

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../../..')).Path
 $door = Join-Path $root 'SAIN/Classes/Bot/Tactics'
-$declaration = Get-Content -Raw -LiteralPath (Join-Path $door 'DoorTacticClass.cs')
+$declaration = Get-Content -Raw -LiteralPath (Join-Path $door 'DoorTacticClass.Phases.cs')
 $execution = Get-Content -Raw -LiteralPath (Join-Path $door 'DoorTacticClass.Execution.cs')
 $enum = [regex]::Match($declaration, 'public enum EStep\s*\{(?<values>[^}]+)\}')
 if (!$enum.Success) { throw 'Door step declaration not found' }

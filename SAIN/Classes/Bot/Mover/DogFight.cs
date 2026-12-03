@@ -33,6 +33,9 @@ public class DogFight : BotBase
 
     public void DogFightMove(bool aggressive, Enemy Enemy)
     {
+        // Seeing the target across an open door can activate this movement
+        // policy while the native entry still owns the character's path.
+        if (Bot.DoorOpener.HasTacticalEntry) return;
         bool HasEnemy = Enemy != null;
         if (HasEnemy && BotOwner.WeaponManager.IsMelee)
         {

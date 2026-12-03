@@ -1,5 +1,7 @@
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.Decision;
+using SAIN.Preset.Shared.Models.Preset.Personalities;
+using SAIN.Preset.Shared.Personalities.BasePersonality.Categories;
 
 var point = new LastSeenAngle<int>();
 var target = new object();
@@ -7,6 +9,15 @@ var second = new object();
 const ECombatDecision shoot = ECombatDecision.StandAndShoot, push = ECombatDecision.RushEnemy;
 int checks = 0;
 void Check(bool value) { if (!value) throw new Exception($"Failed check {checks + 1}"); checks++; }
+var personality = new PersonalityGeneralSettings();
+Check(personality.GetContactTacticAggression(EPersonality.Chad) == .8);
+Check(personality.GetContactTacticAggression(EPersonality.Rat) == .2);
+personality.ContactTacticAggression = .125f;
+Check(personality.GetContactTacticAggression(EPersonality.GigaChad) == .125);
+personality.ContactTacticAggression = 0f;
+Check(personality.GetContactTacticAggression(EPersonality.GigaChad) == 0);
+personality.ContactTacticAggression = float.NaN;
+Check(personality.GetContactTacticAggression(EPersonality.Coward) == 0);
 bool Keep(float now, float age, float d, ECombatDecision action = shoot, bool threat = false) =>
     point.TryKeep(target, action, now, age, d, threat, false, 8, 45, .8f, 1.5f);
 point.Observe(target, 10, 123, shoot);
@@ -53,6 +64,19 @@ var distantCover = rank.Score(CombatTactic.Cover);
 c.CoverDistance=1;c.CoverReachable=true; c.RecentHit=true;
 CombatUtilityScores.Visible(rank,c,.5);
 Check(rank.Score(CombatTactic.Cover)>distantCover);
+// Keep the opponent, health, ammunition and preset identical in both positions.
+// The ranking used by the bot must change its first choice, not just its score.
+var exposedContact = new CombatContact { Health=.65, Ammo=.8, EnemyDistance=23,
+    IdealRange=25, CoverReachable=true, CoverDistance=1, Looking=true, RecentHit=true,
+    CurrentExposure=.85 };
+var defaultWeights = new SAIN.Preset.Shared.GlobalSettings.Categories.General.GeneralSettings();
+CombatUtilityScores.Visible(rank,exposedContact,.5);
+rank.ApplySettings(defaultWeights,true);
+Check(rank[0] == CombatTactic.Cover);
+exposedContact.CoverDistance=16;
+CombatUtilityScores.Visible(rank,exposedContact,.5);
+rank.ApplySettings(defaultWeights,true);
+Check(rank[0] == CombatTactic.Shoot);
 rank.Clear(); rank.Add(CombatTactic.Hold,8.001); rank.Add(CombatTactic.Push,8.002); rank.Add(CombatTactic.Search,8.0001);
 rank.Sort(); Check(rank[0]==CombatTactic.Push && rank[1]==CombatTactic.Hold);
 rank.Retain(CombatTactic.Hold,.0001); Check(rank[0]==CombatTactic.Push);
@@ -97,3 +121,4 @@ rank.Clear();rank.Add(CombatTactic.Hold,11);rank.Add(CombatTactic.Search,6);rank
 rank.ApplySettings(weights,false);Check(rank.Count==2 && rank[0]==CombatTactic.Search && rank.Score(CombatTactic.Search)==12);
 rank.Clear();rank.Add(CombatTactic.Push,28);rank.ApplySettings(weights,true);Check(rank.Count==1 && rank.Score(CombatTactic.Push)==28);
 Console.WriteLine($"{checks} tactical decision checks including stalls and weights passed.");
+CombatScoreCase.VerifyReference(Path.Combine(AppContext.BaseDirectory, "comet-scores.tsv"));

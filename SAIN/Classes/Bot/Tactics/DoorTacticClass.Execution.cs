@@ -33,16 +33,23 @@ public partial class DoorTacticClass
             ReleaseOwnership();
             return;
         }
-        if (!s.IsSupport && time >= _nextRenew)
+        // The native entry controller owns an accepted kick through its crossing.
+        if (Bot.DoorOpener.HasTacticalEntry) return;
+        if (!s.IsSupport && _lease != null && time >= _nextRenew)
         {
-            if (!_board.Renew(_lease, time, Settings.ReservationDuration))
+            if (!RenewReservation(_board, _lease, time))
             {
                 End("reservationExpired");
                 return;
             }
-            _nextRenew = time + .5f;
+            _nextRenew = time + ReservationRenewInterval;
         }
         float stepTime = time - s.StepStartTime;
+        if (time - s.StartTime >= SESSION_MAX_TIME)
+        {
+            End("sessionTimeout");
+            return;
+        }
 
         if (s.IsSupport && !LeaderStillOnDoor(s, time))
         {
@@ -57,7 +64,7 @@ public partial class DoorTacticClass
             return;
         }
 
-        if (CloseThirdPartyGunfire(s, out string gunfire))
+        if (CloseThirdPartyGunfire(s.Enemy, out string gunfire))
         {
             if (LogOn) Log($"{Who()} abort at step {s.Step}: {gunfire}");
             Record("door.abort.closeGunfire");
@@ -258,37 +265,8 @@ public partial class DoorTacticClass
                 break;
 
             case EStep.StepPeekOut:
-                // Reference clip 4 (7-12s): at the frame, short A/D taps into the doorway line and back, gun on the room,
-                // alternating stance and which corner of the room is checked.
-                Bot.Mover.SetTargetPose(s.StepCrouch ? 0.6f : 1f);
-                s.LookTarget = s.InsidePoint + geoAxisOffset(s);
-                if (MoveStep(s, s.StepPoint, false, stepTime) || stepTime > 0.45f)
-                {
-                    if (stepTime > s.StepHoldTime)
-                    {
-                        SetStep(EStep.StepPeekBack, "stepOut");
-                    }
-                }
-                break;
-
             case EStep.StepPeekBack:
-                s.LookTarget = s.InsidePoint;
-                if (MoveStep(s, s.Stack, false, stepTime) || stepTime > 0.45f)
-                {
-                    s.StepPeeksLeft--;
-                    Record("door.stepPeek");
-                    if (s.StepPeeksLeft > 0)
-                    {
-                        s.StepCrouch = !s.StepCrouch;
-                        s.StepHoldTime = Random.Range(0.15f, 0.3f);
-                        SetStep(EStep.StepPeekOut, "stepAgain");
-                    }
-                    else
-                    {
-                        Bot.Mover.SetTargetPose(1f);
-                        SetStep(FakeOrHold(s), "stepPeeksDone");
-                    }
-                }
+                TickStepPeek(s, stepTime);
                 break;
 
             case EStep.FakeNadeDraw:
@@ -298,6 +276,7 @@ public partial class DoorTacticClass
                 s.LookTarget = s.InsidePoint;
                 if (EnemyComingOut(s, out string heardNade))
                 {
+                    s.FeintInterrupted = true;
                     if (LogOn) Log($"{Who()} heard {heardNade} {(s.FakeNadeDrawn ? "during" : "before")} fake grenade -> cancel, gun up on the door");
                     Record("trick.cancelledOnSound");
                     SetStep(s.FakeNadeDrawn ? EStep.FakeNadeHolster : EStep.Hold, "heardComingOut");
@@ -320,14 +299,13 @@ public partial class DoorTacticClass
 
             case EStep.FakeNadeHolster:
                 s.LookTarget = s.InsidePoint;
-                if (RestoreWeaponIfHoldingGrenade())
+                if (RestoreAfterFeint(s))
                 {
                     SetStep(EStep.Hold, "fakeNadeHolstered");
                 }
-                else if (stepTime > 3f)
+                else if (DoorItemAnimation.FeintRestoreExpired(stepTime, s.FeintInterrupted))
                 {
-                    if (LogOn) Log($"{Who()} WARNING could not put the fake grenade away within 3s, continuing");
-                    SetStep(EStep.Hold, "fakeNadeHolsterTimeout");
+                    End("fakeNadeHolsterTimeout");
                 }
                 break;
 
@@ -353,17 +331,21 @@ public partial class DoorTacticClass
                 }
                 // Field test: the heal sometimes went through ("just healed"). Cancel the moment the item is in
                 // hands (the sound has played by then), hard cap as a fallback.
-                bool medsOut = Player.HandsController is IMedsController && stepTime > 0.1f;
-                if (medsOut || stepTime > (_fakeStimRunning ? FAKE_STIM_SHOW_TIME : FAKE_HEAL_SHOW_TIME))
+                bool medsOut = Player.HandsController is IMedsController && ReferenceEquals(Player.HandsController.Item, _medicalUse?.Item) && stepTime > 0.1f;
+                if (medsOut || stepTime > (_medicalUse?.Stim == true ? FAKE_STIM_SHOW_TIME : FAKE_HEAL_SHOW_TIME))
                 {
-                    SetStep(EStep.FakeHealCancel, medsOut ? "medsInHands" : _fakeStimRunning ? "fakeStimShown" : "fakeHealShown");
+                    SetStep(EStep.FakeHealCancel, medsOut ? "medsInHands" : "medicalDrawDeadline");
                 }
                 break;
 
             case EStep.FakeHealCancel:
                 s.LookTarget = s.InsidePoint;
                 CancelFakeHeal("done");
-                SetStep(EStep.Hold, "fakeHealCancelled");
+                if (_medicalUse?.Receipt.HandedOff == true) { End("medicalHandoff"); break; }
+                if (_medicalUse?.DrawFailed == true) { End("medicalDrawRefused"); break; }
+                if (FinishMedicalRecovery())
+                    SetStep(EStep.Hold, "fakeHealCancelled");
+                else if (stepTime > 3f) End("medicalHandsTimeout");
                 break;
 
             case EStep.ClearFakeDraw:
@@ -374,6 +356,7 @@ public partial class DoorTacticClass
                 {
                     if (LogOn) Log($"{Who()} room clear: heard {heardClear} during the fake -> cancel, gun on the door");
                     Record("door.clear.fakeCancelledOnSound");
+                    s.FeintInterrupted = true;
                     s.ClearFakesLeft = 0;
                     s.ClearReal = false;
                     SetStep(s.FakeNadeDrawn ? EStep.ClearFakeHolster : EStep.Hold, "heardComingOut");
@@ -398,7 +381,7 @@ public partial class DoorTacticClass
             case EStep.ClearFakeHolster:
                 s.LookTarget = s.InsidePoint;
                 Bot.Mover.Stop();
-                if (RestoreWeaponIfHoldingGrenade() || stepTime > 3f)
+                if (RestoreAfterFeint(s))
                 {
                     if (s.ClearNextAt <= 0f)
                     {
@@ -414,6 +397,7 @@ public partial class DoorTacticClass
                         SetStep(ClearEntry(s), "fakeDone");
                     }
                 }
+                else if (DoorItemAnimation.FeintRestoreExpired(stepTime, s.FeintInterrupted)) End("clearFeintWeaponRecoveryTimeout");
                 break;
 
             case EStep.ClearThrow:
@@ -426,7 +410,7 @@ public partial class DoorTacticClass
                 // Right after a fake the weapon is still coming back up - give the grenade manager a moment
                 // (2026-09-29 log: 1.5s wasn't enough, the real throw fell through to "no grenade, dash anyway").
                 var nadeManager = BotOwner.WeaponManager?.Grenades;
-                if (stepTime < 3f && nadeManager != null && (!nadeManager.ReadyToThrow || Player.HandsController is IGrenadeController))
+                if (stepTime < 3f && nadeManager != null && !DoorClearNativePlan.CanPrepare(nadeManager, RoomItemHandsBusy))
                 {
                     break;
                 }
@@ -443,7 +427,6 @@ public partial class DoorTacticClass
                 float fuse = ThrowIntoRoom(s, nadeTarget, "clear");
                 if (fuse > 0f)
                 {
-                    s.BlastTime = Time.time + fuse + 0.3f;
                     SetStep(EStep.ClearWait, "nadeOut");
                 }
                 else
@@ -453,8 +436,7 @@ public partial class DoorTacticClass
                 break;
 
             case EStep.ClearWait:
-                // Out of the doorway line until our own grenade pops (tracked for real, the fuse estimate is the
-                // fallback), then straight in. If it bounced back toward us: get clear first.
+                // Wait for the engine event for this inventory item and projectile.
                 s.LookTarget = s.InsidePoint;
                 bool live = Bot.Grenade.GrenadeReactionClass.TryGetOwnProjectile(out Vector3 nadePos);
                 if (live && Bot.Grenade.GrenadeReactionClass.OwnProjectileThreatens(Bot.Position))
@@ -475,18 +457,19 @@ public partial class DoorTacticClass
                     break;
                 }
                 Bot.Mover.Stop();
-                bool blown = s.NadeSeenLive && !live;
-                if (live)
+                if (_clearProjectile == null || _clearProjectile.TimedOut(Time.time))
                 {
-                    s.NadeSeenLive = true;
+                    End("projectileUnconfirmed");
+                    break;
                 }
-                if (blown || (!live && Time.time >= s.BlastTime) || stepTime > 8f)
+                if (_clearProjectile.Ready(Time.time))
                 {
                     if (Bot.Grenade.GrenadeReactionClass.OwnProjectileThreatens(s.RushPoint))
                     {
                         break;
                     }
-                    SetStep(EStep.ClearDash, blown ? "blastDetected" : "fuseTime");
+                    ReleaseClearProjectile();
+                    SetStep(EStep.ClearDash, "blastDetected");
                 }
                 break;
 
@@ -559,6 +542,9 @@ public partial class DoorTacticClass
         return dist >= GrenadeReactionClass.OwnDangerRadius || wall;
     }
 
+    private bool RoomItemHandsBusy => Player.HandsController is IGrenadeController ||
+        BotOwner.WeaponManager?.Selector?.IsChanging == true;
+
     /// <summary>
     /// Throws whatever grenade the bot would normally use (frag first, then flash) into the room.
     /// Never when a teammate is on the room side within 6m of the target; teammates stacked on our side
@@ -567,7 +553,7 @@ public partial class DoorTacticClass
     private float ThrowIntoRoom(Session s, Vector3 target, string label)
     {
         var grenades = BotOwner.WeaponManager?.Grenades;
-        if (grenades == null || grenades.ThrowindNow || !grenades.HaveGrenade || !grenades.ReadyToThrow)
+        if (!DoorClearNativePlan.CanPrepare(grenades, RoomItemHandsBusy))
         {
             if (ActionObserved != null) Record($"door.breach.{label}.noGrenade");
             return 0f;
@@ -609,11 +595,17 @@ public partial class DoorTacticClass
             }
             data.GrenadeType = null;
             grenades.SetThrowParams(nade);
-            if (grenades.SetThrowData(data) && grenades.DoThrow())
+            if (!DoorClearNativePlan.Install(grenades, data)) continue;
+            float fuse = Mathf.Max(nade.GetExplDelay, 1f);
+            ObserveClearProjectile(nade, fuse);
+            bool accepted = false;
+            try { accepted = grenades.DoThrow(); }
+            finally { if (!accepted) ReleaseClearProjectile(); }
+            if (accepted)
             {
                 if (ActionObserved != null) Record($"door.breach.{label}.thrown");
                 if (LogOn) Log($"{Who()} {label} grenade {nade.ShortName.Localized()} ({nade.ThrowType}, fuse {nade.GetExplDelay:0.0}s) into the room");
-                return Mathf.Max(nade.GetExplDelay, 1f);
+                return fuse;
             }
         }
         if (ActionObserved != null) Record($"door.breach.{label}.noArc");
@@ -826,7 +818,9 @@ public partial class DoorTacticClass
         Vector3 toward = s.PeekPoint - s.Stack;
         foreach (float f in new[] { 0.5f, 0.4f, 0.55f })
         {
-            if (NavMesh.SamplePosition(s.Stack + toward * f, out NavMeshHit hit, 0.4f, -1))
+            if (NavMesh.SamplePosition(s.Stack + toward * f, out NavMeshHit hit, 0.4f, -1)
+                && HorizontalDistance(s.Stack, hit.position) >= 0.4f
+                && DoorPanelClearance.CanStandAt(s.Door.Door, hit.position))
             {
                 s.StepPoint = hit.position;
                 s.StepPeeksLeft = Random.Range(2, 4);
@@ -847,13 +841,15 @@ public partial class DoorTacticClass
         return side * (s.StepPeeksLeft % 2 == 0 ? 1.5f : -1.5f);
     }
 
-    private bool MoveStep(Session s, Vector3 target, bool sprint, float stepTime, float walkSpeed = 0.75f)
+    private bool MoveStep(Session s, Vector3 target, bool sprint, float stepTime, float walkSpeed = 0.75f,
+        float arrivalDistance = ARRIVE_DIST)
     {
-        if (HorizontalDistance(Bot.Position, target) < ARRIVE_DIST)
+        if (HorizontalDistance(Bot.Position, target) < arrivalDistance)
         {
+            ConfirmResume(s);
             return true;
         }
-        if (stepTime > MOVE_STEP_TIMEOUT)
+        if (stepTime > Settings.ApproachMoveLimit)
         {
             End($"moveTimeout:{s.Step}");
             return false;
@@ -880,12 +876,14 @@ public partial class DoorTacticClass
             s.NextMoveOrderTime = Time.time + 0.75f;
             bool ok = sprint
                 ? Bot.Mover.RunToPoint(target, true, ARRIVE_DIST * 0.7f, ESprintUrgency.High)
-                : Bot.Mover.WalkToPoint(target, true, ARRIVE_DIST * 0.7f);
+                : Bot.Mover.WalkToPoint(target, true, arrivalDistance * 0.7f, checkSameWay: arrivalDistance == ARRIVE_DIST);
             if (!ok)
             {
                 End($"noPath:{s.Step}");
                 return false;
             }
+            ConfirmResume(s);
+            if (s.IsSupport) ObserveSupportPath();
         }
         if (!sprint)
         {
@@ -894,6 +892,13 @@ public partial class DoorTacticClass
             Bot.Mover.SetTargetMoveSpeed(walkSpeed);
         }
         return false;
+    }
+
+    private void ConfirmResume(Session s)
+    {
+        if (!s.ResumeMovePending) return;
+        s.ResumeMovePending = false;
+        Record("door.resume", s);
     }
 
     /// <summary>Just inside the frame at chest height - where someone stepping out of the room shows up first.</summary>
@@ -1008,7 +1013,8 @@ public partial class DoorTacticClass
     /// </summary>
     private EStep FakeOrHold(Session s)
     {
-        if (!s.WantFakeNade && !s.WantFakeHeal)
+        if ((!s.WantFakeNade && !s.WantFakeHeal) ||
+            (s.Plan is EPlan.Trap or EPlan.Ambush && !Settings.RoomTrapAllowsFeints))
         {
             return EStep.Hold;
         }
@@ -1125,7 +1131,8 @@ public partial class DoorTacticClass
     private bool DrawGrenadeForFake()
     {
         var grenades = BotOwner.WeaponManager?.Grenades;
-        if (grenades == null || grenades.ThrowindNow || !grenades.HaveGrenade)
+        if (grenades == null || grenades.ThrowindNow || !grenades.HaveGrenade ||
+            !HasReadyWeapon || BlocksItemUse)
         {
             if (LogOn) Log($"{Who()} fake grenade skipped: no grenade or already throwing");
             return false;
@@ -1137,42 +1144,41 @@ public partial class DoorTacticClass
             if (LogOn) Log($"{Who()} fake grenade skipped: CheckGrenade found none");
             return false;
         }
-        _fakeDrawPending = true;
-        _fakeDrawPendingUntil = Time.time + 2.5f;
+        var animation = new DoorItemAnimation(nade, Player.HandsController.Item, Time.time + 2.5f);
+        _fakeItemAnimation = animation;
+        int sourceDoor = _session.Door.Id;
+        _putAwayIssuedTime = -100f;
+        _nextHolsterAttempt = 0f;
         _lastFakeNadeTime = Time.time;
         Callback<IGrenadeController> callback = result =>
         {
-            _fakeDrawPending = false;
-            if (LogOn) Log($"{Who()} fake grenade drawn: {(result.Value != null ? "in hands" : "FAILED")}");
-            if (!Alive())
-            {
-                // Killed during the draw: never change the hands of a corpse (2026-09-28: standing corpse right when a
-                // fake grenade was being drawn - a weapon swap landing on a dead player can stop the ragdoll).
-                Record("fakeNade.drawLandedDead");
-                return;
-            }
-            if (result.Value != null)
+            if (!ReferenceEquals(animation, _fakeItemAnimation) || !Alive()) return;
+            bool ownsHands = animation.CompleteCallback(_fakeItemAnimation, Player.HandsController?.Item,
+                result.Value != null && ReferenceEquals(result.Value, Player.HandsController));
+            Record(ownsHands ? "fakeNade.drawn" : "fakeNade.drawFailed", doorId: sourceDoor);
+            if (ownsHands && BotOwner.WeaponManager?.Grenades.ThrowindNow == false)
             {
                 // The draw sound has played - that was the trick. Put it straight away, whatever step we're in
                 // (or if the tactic already ended), so a live grenade never sits in hand.
+                var held = Player.HandsController?.Item;
                 bool ok = BotOwner.WeaponManager?.Selector?.TakePrevWeapon() == true;
+                animation.RecordPutAway(held, ok);
                 if (ok)
                 {
                     _putAwayIssuedTime = Time.time;
                 }
                 if (LogOn) Log($"{Who()} fake grenade drawn -> put away at once: TakePrevWeapon={ok}");
-                Record(ok ? "fakeNade.putAwayOnLand" : "fakeNade.putAwayOnLandRefused");
+                Record(ok ? "fakeNade.putAwayOnLand" : "fakeNade.putAwayOnLandRefused", doorId: sourceDoor);
             }
-            Record(result.Value != null ? "fakeNade.drawn" : "fakeNade.drawFailed");
         };
         Player.SetInHands(nade, callback);
-        _emergencyWindowUntil = Time.time + FAKE_NADE_SHOW_TIME + EMERGENCY_WINDOW_AFTER_FAKE;
+        ObserveHandsWindow(FAKE_NADE_SHOW_TIME + EMERGENCY_WINDOW_AFTER_FAKE);
         return true;
     }
 
     /// <summary>
     /// Puts the weapon back if a grenade is in hands and no real throw is running. Returns true
-    /// once the hands no longer hold a grenade.
+    /// when the selector and the restored native weapon are ready.
     /// </summary>
     /// <summary>The bot's player is alive (hands/weapon changes must never be issued to a corpse).</summary>
     private bool Alive()
@@ -1180,22 +1186,28 @@ public partial class DoorTacticClass
         return Player != null && Player.HealthController?.IsAlive == true;
     }
 
+    private bool RestoreAfterFeint(Session session) =>
+        RestoreWeaponIfHoldingGrenade() || _fakeItemAnimation?.FeintWeaponRestored(
+            Player.HandsController?.Item, ArmedFirearmInHands, session.FeintInterrupted) == true;
+
     private bool RestoreWeaponIfHoldingGrenade()
     {
         if (!Alive())
         {
-            return true;
+            return false;
         }
         // Field log: the holster step ran while the draw animation was still in progress (hands not a grenade yet),
         // "succeeded" at once, then the draw finished and the bot stood 5s with a live grenade in hand - and SAIN's
         // normal throw logic threw it at the player who rushed in. Wait until the draw has landed (callback) first.
-        if (_fakeDrawPending && Time.time < _fakeDrawPendingUntil)
+        if (_fakeDrawPending)
         {
             return false;
         }
-        if (Player.HandsController is not IGrenadeController)
+        if (!(_fakeItemAnimation?.InHands(Player.HandsController?.Item) ?? false) || Player.HandsController is not IGrenadeController)
         {
-            return true;
+            bool ready = HasReadyWeapon;
+            if (ready) _fakeItemAnimation = null;
+            return ready;
         }
         var weaponManager = BotOwner.WeaponManager;
         if (weaponManager == null || weaponManager.Grenades.ThrowindNow || weaponManager.Selector.IsChanging)
@@ -1210,7 +1222,9 @@ public partial class DoorTacticClass
         if (_nextHolsterAttempt < Time.time)
         {
             _nextHolsterAttempt = Time.time + 0.2f;
+            var held = Player.HandsController?.Item;
             bool ok = weaponManager.Selector.TakePrevWeapon();
+            _fakeItemAnimation?.RecordPutAway(held, ok);
             if (LogOn) Log($"{Who()} fake grenade put away: TakePrevWeapon={ok}");
             Record(ok ? "fakeNade.putAway" : "fakeNade.putAwayRefused");
         }
@@ -1219,8 +1233,26 @@ public partial class DoorTacticClass
 
     private float _nextHolsterAttempt;
     private float _putAwayIssuedTime = -100f;
-    private bool _fakeDrawPending;
-    private float _fakeDrawPendingUntil;
+    private DoorItemAnimation _fakeItemAnimation;
+    private bool ArmedFirearmInHands => Player.HandsController?.Item is Weapon && Player.HandsController is not (IGrenadeController or IMedsController)
+        && BotOwner.WeaponManager?.HaveBullets == true;
+    private bool HasReadyWeapon => ArmedFirearmInHands && !BotOwner.WeaponManager.Selector.IsChanging;
+    private bool _fakeDrawPending => _fakeItemAnimation?.Pending(Time.time) == true;
+    internal bool BlocksItemUse
+    {
+        get
+        {
+            if (_fakeItemAnimation == null) return false;
+            var hands = Player.HandsController?.Item;
+            float now = Time.time;
+            if (_fakeItemAnimation.Returned(now, hands, HasReadyWeapon))
+            {
+                _fakeItemAnimation = null;
+                return false;
+            }
+            return _fakeItemAnimation.BlocksUse(now, hands, BotOwner.WeaponManager?.Grenades.ThrowindNow == true);
+        }
+    }
     private float _lastFakeNadeTime = -100f;
 
     /// <summary>
@@ -1233,118 +1265,6 @@ public partial class DoorTacticClass
     }
 
     /// <summary>
-    /// A heal can only be started when a body part is actually damaged (EFT refuses otherwise),
-    /// so the fake heal is only planned for hurt bots - the same situation a player uses it in.
-    /// </summary>
-    private bool CanFakeHeal()
-    {
-        if (!Settings.FakeHeal)
-        {
-            return false;
-        }
-        var medecine = BotOwner.Medecine;
-        if (medecine == null || medecine.Using)
-        {
-            return false;
-        }
-        // Real healing comes first: bleeding or badly hurt -> no fake, SAIN's own heal decision handles it.
-        var status = Bot.Memory.Health.HealthStatus;
-        if (medecine.FirstAid?.IsBleeding == true || status == ETagStatus.BadlyInjured || status == ETagStatus.Dying)
-        {
-            return false;
-        }
-        bool hurt = medecine.FirstAid != null && !medecine.FirstAid.Using && medecine.FirstAid.Have2Do;
-        bool haveStim = medecine.Stimulators?._stimulator != null && !medecine.Stimulators.Using;
-        return hurt || haveStim;
-    }
-
-    private bool _fakeStimRunning;
-    private float _fakeStimStartTime;
-
-    /// <summary>
-    /// Stim version of the fake: start the injector (audible) and switch back before it goes in.
-    /// Used when the bot isn't hurt (a heal can't start then) but carries a stim.
-    /// </summary>
-    private bool StartFakeStim()
-    {
-        var stims = BotOwner.Medecine?.Stimulators;
-        var stim = stims?._stimulator;
-        if (stim == null || stims.Using)
-        {
-            if (LogOn) Log($"{Who()} fake stim skipped: no stim or already using one");
-            return false;
-        }
-        Callback<IMedsController> callback = result =>
-        {
-            if (LogOn) Log($"{Who()} fake stim in hands: {(result.Value != null ? "yes" : "FAILED")}");
-        };
-        Player.SetInHands(stim, EBodyPart.Chest, stim.GetRandomAnimationVariant(), callback);
-        _fakeStimRunning = true;
-        _fakeStimStartTime = Time.time;
-        _emergencyWindowUntil = Time.time + 0.8f + EMERGENCY_WINDOW_AFTER_FAKE;
-        if (LogOn) Log($"{Who()} fake stim start: {stim.ShortName.Localized()} (will cancel before injecting)");
-        Record("fakeStim.started");
-        return true;
-    }
-
-    private bool _fakeHealRunning;
-
-    private bool StartFakeHeal()
-    {
-        var firstAid = BotOwner.Medecine?.FirstAid;
-        if (firstAid == null || firstAid.Using || !firstAid.Have2Do)
-        {
-            if (StartFakeStim())
-            {
-                return true;
-            }
-            if (LogOn) Log($"{Who()} fake heal skipped: nothing to heal or already healing");
-            return false;
-        }
-        firstAid.TryApplyToCurrentPart();
-        _fakeHealRunning = firstAid.Using;
-        if (_fakeHealRunning)
-        {
-            _emergencyWindowUntil = Time.time + FAKE_HEAL_SHOW_TIME + EMERGENCY_WINDOW_AFTER_FAKE;
-        }
-        if (LogOn) Log($"{Who()} fake heal start: {(_fakeHealRunning ? "healing (will cancel)" : "FAILED to start")}");
-        Record(_fakeHealRunning ? "fakeHeal.started" : "fakeHeal.failedToStart");
-        return _fakeHealRunning;
-    }
-
-    private void CancelFakeHeal(string why)
-    {
-        if (!Alive())
-        {
-            _fakeStimRunning = false;
-            _fakeHealRunning = false;
-            return;
-        }
-        if (_fakeStimRunning)
-        {
-            _fakeStimRunning = false;
-            bool ok = BotOwner.WeaponManager?.Selector?.TakePrevWeapon() == true;
-            if (LogOn) Log($"{Who()} fake stim cancelled ({why}) after {Time.time - _fakeStimStartTime:0.0}s: TakePrevWeapon={ok}");
-            Record(ok ? "fakeStim.cancelled" : "fakeStim.cancelRefused");
-        }
-        if (!_fakeHealRunning)
-        {
-            return;
-        }
-        _fakeHealRunning = false;
-        var firstAid = BotOwner.Medecine?.FirstAid;
-        if (firstAid != null && firstAid.Using)
-        {
-            // BSG's own cancel: TakePrevWeapon + heal cooldown. The cooldown (Mind.HEAL_DELAY_SEC) would also hold back
-            // the REAL heal SAIN decides on later, so give it back right away.
-            float before = firstAid._nextPosibleUseTime;
-            firstAid.StopUse();
-            firstAid._nextPosibleUseTime = Mathf.Min(firstAid._nextPosibleUseTime, Mathf.Max(before, Time.time + 0.5f));
-            if (LogOn) Log($"{Who()} fake heal cancelled ({why})");
-        }
-    }
-
-    /// <summary>
     /// Used when the tactic is interrupted (usually because the enemy just appeared) so the bot
     /// never starts a firefight with a fake grenade still in its hands. Mirrors what
     /// BotGrenadeController.EndAll does after a real throw: TakePrevWeapon, and if that is refused
@@ -1352,7 +1272,9 @@ public partial class DoorTacticClass
     /// </summary>
     private void ForceRestoreWeapon()
     {
-        if (!Alive() || Player.HandsController is not IGrenadeController)
+        var animation = _fakeItemAnimation;
+        if (animation == null || !Alive() || Player.HandsController is not IGrenadeController ||
+            !animation.InHands(Player.HandsController.Item))
         {
             return;
         }
@@ -1375,7 +1297,8 @@ public partial class DoorTacticClass
                 1f,
                 () =>
                 {
-                    if (Alive() && Player.HandsController is IGrenadeController && !weaponManager.Grenades.ThrowindNow)
+                    if (ReferenceEquals(animation, _fakeItemAnimation) && Alive() && Player.HandsController is IGrenadeController &&
+                        animation.InHands(Player.HandsController.Item) && !weaponManager.Grenades.ThrowindNow)
                     {
                         bool restored = weaponManager.Selector.TakePrevWeapon();
                         if (LogOn) Log($"{Who()} retry put away grenade: TakePrevWeapon={restored}");

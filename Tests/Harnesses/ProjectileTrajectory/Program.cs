@@ -58,4 +58,20 @@ test.Bot.DoorTactic.Result=null;
 test.Bot.GoalEnemy.VisiblePathPoint=new(17,0,0);
 AIGrenadeHelper.Accept=point=>point.x==17;
 Expect(RunTo("thrown") && test.Throws==2,"blind corner fallback");
+phases.Clear();
+test.Tick();
+int startedCalls=AIGrenadeHelper.Calls.Count;
+test.ContinueTacticalThrow();
+Expect(AIGrenadeHelper.Calls.Count==startedCalls,"one planner step per bot per frame");
+for(int i=0;i<12;i++)
+{
+    ++Time.frameCount; Time.time+=.02f; test.ContinueTacticalThrow();
+}
+Expect(phases.Contains("prepared") && test.Throws==2,"regular bot updates prepare the path without throwing");
+test.Bot.LocalOwner=false;
+test.ContinueTacticalThrow();
+test.Bot.LocalOwner=true;
+phases.Clear();
+for(int i=0;i<3;i++){ ++Time.frameCount; Time.time+=.02f; test.ContinueTacticalThrow(); }
+Expect(phases.Count==0 && test.Throws==2,"old preparations cannot resume after authority loss");
 Console.WriteLine($"{checks} trajectory preparation and execution checks passed");

@@ -1,6 +1,7 @@
 global using EFTMath = MyExtensions;
 using BepInEx;
 using BepInEx.Configuration;
+using System;
 using SAIN.Components.BotController;
 using SAIN.Editor;
 using SAIN.Helpers;
@@ -22,9 +23,10 @@ namespace SAIN;
 [BepInProcess(EscapeFromTarkov)]
 [BepInIncompatibility("com.dvize.BushNoESP")]
 [BepInIncompatibility("com.dvize.NoGrenadeESP")]
-public class SAINPlugin : BaseUnityPlugin
+public partial class SAINPlugin : BaseUnityPlugin
 {
     private PatchManager _patchManager;
+    private bool _initialized;
     internal static bool NativeStartupComplete { get; private set; }
 
     public static DebugSettings DebugSettings
@@ -60,21 +62,48 @@ public class SAINPlugin : BaseUnityPlugin
 
     public void Awake()
     {
+        _startupStep = "patch-manager";
+        try
+        {
+            InitializeClient();
+        }
+        catch (Exception ex)
+        {
+            ReportStartup("startup-incomplete", ex.GetBaseException().GetType().Name);
+            throw;
+        }
+    }
+
+    private void InitializeClient()
+    {
         _patchManager = new(this, true);
 
-        if (!PresetHandler.Init() || !EFTCoreSettings.Load())
+        _startupStep = "presets";
+        bool loaded = PresetHandler.Init();
+        if (loaded)
+        {
+            _startupStep = "core-settings";
+            loaded = EFTCoreSettings.Load();
+        }
+        if (!loaded)
         {
             Logger.LogError(
                 "[SAIN] Startup aborted: could not load the presets and core overrides from the SAIN server mod, re-install SAIN correctly and restart."
             );
 
+            ReportStartup("startup-incomplete", "Configuration unavailable");
             return;
         }
+        _startupStep = "bot-exclusions";
         BotSpawnController.LoadExclusionList();
+        _startupStep = "client-configuration";
         BindConfigs();
+        _startupStep = "patches";
         _patchManager.EnablePatches();
+        _startupStep = "brain-layers";
         BigBrainHandler.Init();
-        NativeStartupComplete = true;
+        _initialized = true;
+        _startupStep = "complete";
     }
 
     private void BindConfigs()
@@ -109,7 +138,12 @@ public class SAINPlugin : BaseUnityPlugin
 
     public void Start()
     {
-        Logger.LogInfo($"[SAIN] Tactical provider: {Interop.SAINExternal.GetTacticalProvider()}, module {typeof(SAINPlugin).Module.ModuleVersionId}");
+        // All plugin instances now exist. A consumer querying us from its Awake must
+        // not freeze optional-provider discovery while BepInEx is still loading mods.
+        NativeStartupComplete = _initialized;
+        string provider = Interop.SAINExternal.GetTacticalProvider();
+        Logger.LogInfo($"[SAIN] Tactical provider: {provider}, module {typeof(SAINPlugin).Module.ModuleVersionId}");
+        ReportStartup(provider, null);
         SAINEditor.Init();
     }
 

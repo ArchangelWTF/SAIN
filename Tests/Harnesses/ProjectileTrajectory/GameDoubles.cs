@@ -50,6 +50,8 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction
 {
     using SAIN.SAINComponent.Classes.EnemyClasses;
     using UnityEngine;
+    internal static class TacticalRoleScope { public static bool Supports(GrenadeThrowDecider.TestBot bot) => true; }
+    internal static class TacticalIntegration { public static bool Allows(GrenadeThrowDecider.TestBot bot) => bot.LocalOwner; }
     public partial class GrenadeThrowDecider
     {
         public class WeaponGrenades
@@ -66,7 +68,7 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction
         {
             public TestBot Memory=>this;public TestBot Health=>this;public TestBot EnemyController=>this;public TestBot Location=>this;
             public ETagStatus HealthStatus; public List<Enemy> VisibleEnemies=[];public Enemy GoalEnemy=new();public Vector3 Position;
-            public Transform Transform=new();public bool IsIndoors;public void ObserveTacticalEnvironment(bool ceiling){}
+            public Transform Transform=new();public bool IsIndoors,LocalOwner=true;public void ObserveTacticalEnvironment(bool ceiling){}
             public DoorPlan DoorTactic=new();
         }
         public TestBot Bot=new();public Owner BotOwner=new();public EFT.FakePlayer Player=new();

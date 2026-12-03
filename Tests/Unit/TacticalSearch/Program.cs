@@ -49,6 +49,19 @@ Check(Observe(target,46, 1) == 0 && Observe(target,47,1) == 1, "new clue");
 Check(Observe(target,48,1,1) == 0 && Observe(target,49,1,1,4) == 0, "position and destination");
 Check(Observe(replacement,50,1,1,4) == 0 && Observe(replacement,55,1,1,4) == 0, "subject and tick gap");
 Check(Observe(replacement,56,1,1,4,false) == 0 && Observe(replacement,57,1,1,4) == 0, "movement resumed");
+// A newer sound at the same position is still new evidence. It must restart
+// the unstarted-search clock as well as the separate visited-place timeout.
+watch.Clear();
+string CheckUnstarted(float now, float soundTime) =>
+    reason(false, false, now - soundTime, Observe(target, now, soundTime));
+for (int tick = 0; tick <= 44; tick++)
+    Check(CheckUnstarted(tick, 0) == null, "unstarted before its deadline");
+Check(CheckUnstarted(45, 45) == null, "new sound on the deadline");
+for (int tick = 46; tick < 90; tick++)
+    Check(CheckUnstarted(tick, 45) == null, "previous idle time cannot carry into the new search");
+Check(CheckUnstarted(90, 45) == "search-stalled-before-first-move", "new search remained idle for 45 seconds");
+Check(reason(false, true, 0, 45) == null && reason(true, true, 20, 45) == null,
+    "fresh sound and visible target suppress release even if the previous clock was complete");
 Check(TacticalSearchRules.DefaultChance(EPersonality.Wreckless) == .15f &&
       TacticalSearchRules.DefaultChance(EPersonality.Coward) == .9f, "personality chance boundaries");
 Console.WriteLine($"{count} tactical search checks passed.");

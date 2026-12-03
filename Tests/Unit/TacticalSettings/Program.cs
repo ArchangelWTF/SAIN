@@ -17,6 +17,22 @@ Expect(legacy.TacticsForPmcs && legacy.TacticsForAiPlayerScavs, "Old presets ena
 Expect(!legacy.Doors.NoDoorAnimations && legacy.Doors.DoorTransitEnabled && legacy.Doors.NativeDoorEntry, "Existing and new door options");
 Expect(legacy.Doors.DoorTransitAnticipation == 3 && legacy.Doors.DoorTransitSlowDistance == 1.5f
     && legacy.Doors.DoorTransitSpeedCap == 0.25f && legacy.Doors.DoorTransitBlockedLimit == 4, "COMET defaults");
+var legacyDoor = legacy.DoorTactics;
+Expect(legacyDoor.ThirdPartySoundAge == 3 && legacyDoor.ThirdPartySoundDistance == 25
+    && legacyDoor.CloseGunfireAge == 2 && legacyDoor.CloseGunfireDistance == 12 && legacyDoor.ResumeWindow == 90,
+    "Existing presets inherit COMET's third-party hearing settings");
+var interruption = JsonConvert.DeserializeObject<DoorTacticSettings>(
+    """{"ThirdPartySoundDistance":0,"ThirdPartySoundAge":1.5,"CloseGunfireAge":0.5,"ResumeWindow":2}""");
+var savedInterruption = JsonConvert.DeserializeObject<DoorTacticSettings>(JsonConvert.SerializeObject(interruption));
+Expect(savedInterruption.ThirdPartySoundDistance == 0 && savedInterruption.ThirdPartySoundAge == 1.5f
+    && savedInterruption.CloseGunfireAge == .5f && savedInterruption.ResumeWindow == 2, "Custom interruption options round-trip");
+Expect(legacyDoor.ReservationsEnabled && legacyDoor.ReservationDuration == 150f &&
+    legacyDoor.ReservationRenewInterval == .5f && legacyDoor.ReservationBusyRetry == 2f, "Legacy reservation defaults");
+var customDoor = JsonConvert.DeserializeObject<DoorTacticSettings>(
+    """{"ReservationsEnabled":false,"ReservationRenewInterval":0.75,"ReservationBusyRetry":3.5}""");
+var savedDoor = JsonConvert.DeserializeObject<DoorTacticSettings>(JsonConvert.SerializeObject(customDoor));
+Expect(!savedDoor.ReservationsEnabled && savedDoor.ReservationRenewInterval == .75f &&
+    savedDoor.ReservationBusyRetry == 3.5f, "Custom reservation settings round-trip");
 var custom = JsonConvert.DeserializeObject<DoorSettings>(
     """{"DoorTransitEnabled":false,"NativeDoorEntry":false,"DoorTransitAnticipation":1,"DoorTransitSlowDistance":3,"DoorTransitSpeedCap":9,"DoorTransitBlockedLimit":0}""");
 var saved = JsonConvert.DeserializeObject<DoorSettings>(JsonConvert.SerializeObject(custom));

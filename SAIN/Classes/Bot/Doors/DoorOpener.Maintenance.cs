@@ -34,9 +34,6 @@ public partial class DoorOpener
 
     private bool DoorScope => Bot.SAINLayersActive && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
     internal static bool CanSyncDoor(Door door) => !FikaPresent || (!door.ForceLocalInteraction && DoorMotionNetwork.Ready?.Invoke() == true);
-    private static bool Movable(Door door) => door != null && door.GetType() == typeof(Door) &&
-        door.enabled && door.Operatable && door.gameObject.activeInHierarchy && !door.NoInteractionsAllowed &&
-        door.DoorState is EDoorState.Open or EDoorState.Shut or EDoorState.Interacting && door.FallbackState != EDoorState.Locked;
 
     private bool IsUsablePath(BotPathDataManual path) => path != null && ReferenceEquals(Bot.Mover.ActivePath, path)
         && path.Moving && !path.CancelRequested && !path.PausedRequested && path.CurrentIndex >= 0
@@ -55,13 +52,15 @@ public partial class DoorOpener
         return false;
     }
 
-    public event Action<string,string,string> OnDoorMaintenance;
+    private DoorMaintenanceObservers _maintenanceObservers;
+    public event Action<string, string, string> OnDoorMaintenance
+    {
+        add => System.Threading.LazyInitializer.EnsureInitialized(ref _maintenanceObservers).Subscribe(value);
+        remove => _maintenanceObservers?.Unsubscribe(value);
+    }
     private void ObserveDoor(string feature, Door door, string phase)
     {
-        var listeners = OnDoorMaintenance;
-        if (listeners == null) return;
-        try { listeners(feature, door?.Id, phase); }
-        catch (Exception ex) { Logger.LogWarning("SAIN door observer failed: " + ex.Message); }
+        _maintenanceObservers?.Publish(feature, door == null ? null : door.Id, phase);
     }
 
     private Door _closeSelection;
@@ -92,7 +91,7 @@ public partial class DoorOpener
     {
         var d = data.Door;
         if (!DoorOptions.CloseBlockingDoors) return "disabled";
-        if (!Movable(d) || d.DoorState != EDoorState.Open || !CanInteract(data.Link)) return "unavailable";
+        if (!CanClosePhysicalLeaf(d, data.Link)) return "unavailable";
         if (!CanSyncDoor(d)) return "network-unverified";
         if (!IsUsablePath(route)) return "route-changed";
         if (Bot.DoorTactic?.Active == true || DoorBusy(d, data.Id, false)) return "reserved";

@@ -101,6 +101,11 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             reason = "throwingNow";
             return true;
         }
+        if (Bot.DoorTactic?.BlocksItemUse == true)
+        {
+            reason = "doorItemAnimation";
+            return false;
+        }
         if (!CheckCanThrow(out reason))
         {
             return false;
@@ -320,6 +325,7 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
 
     private bool TryThrowGrenade()
     {
+        if (Bot.DoorTactic?.BlocksItemUse == true) return false;
         var grenades = BotOwner.WeaponManager.Grenades;
         if (!grenades.ReadyToThrow)
         {

@@ -12,7 +12,7 @@ namespace SAIN.Interop;
 /// <summary>
 /// A class containing various static methods that can be called with reflection
 /// </summary>
-public static class SAINExternal
+public static partial class SAINExternal
 {
     /// <summary>Identifies the initialized tactical provider. Per-bot role and authority gates still apply.</summary>
     public static string GetTacticalProvider() =>

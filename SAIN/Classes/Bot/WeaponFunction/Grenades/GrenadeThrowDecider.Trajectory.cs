@@ -24,6 +24,7 @@ public partial class GrenadeThrowDecider
     private readonly AIGreandeAng[] _validAngles = new AIGreandeAng[4];
     private int _aimCount, _aimIndex, _angleIndex, _validCount, _attemptCount;
     private Enemy _throwEnemy;
+    private int _lastArcFrame = -1;
     private ThrowWeap _throwItem;
     private float _startedPreparing;
     private AIGreanageThrowData _prepared;
@@ -72,7 +73,8 @@ public partial class GrenadeThrowDecider
         if (_throwEnemy != null && (!ReferenceEquals(enemy, _throwEnemy) || !ReferenceEquals(_throwItem, grenades.grenade)
             || Time.time < _startedPreparing || Time.time - _startedPreparing > 2f))
             ResetTacticalThrow();
-        if (!ArcBudget.TryBegin(Time.frameCount)) return false;
+        if (_lastArcFrame == Time.frameCount || !ArcBudget.TryBegin(Time.frameCount)) return false;
+        _lastArcFrame = Time.frameCount;
         long start = Stopwatch.GetTimestamp();
         try
         {
@@ -134,6 +136,19 @@ public partial class GrenadeThrowDecider
             return false;
         }
         finally { ArcBudget.Charge(Stopwatch.GetTimestamp() - start); }
+    }
+
+    // Native combat decisions request the throw. While one is pending, continue its bounded
+    // calculation on the normal bot update, independent of the combat decision refresh interval.
+    internal void ContinueTacticalThrow()
+    {
+        if (_throwEnemy == null) return;
+        if (!ReferenceEquals(_throwEnemy,Bot.GoalEnemy) || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
+        {
+            ResetTacticalThrow();
+            return;
+        }
+        if (_prepared == null) TryTacticalThrow(_throwEnemy);
     }
 
     private void NextAim()

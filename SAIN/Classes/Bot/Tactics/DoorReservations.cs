@@ -1,9 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace SAIN.SAINComponent.Classes.Tactics;
 
-// One board per raid. Tokens distinguish owners even if a revived bot reuses a profile.
+// The raid owns these groups. Independent squads can select the same physical door.
+internal sealed class DoorReservationGroups
+{
+    private readonly ConditionalWeakTable<object, DoorReservations> _groups = new();
+    internal DoorReservations For(object squadOrSoloBot) =>
+        _groups.GetValue(squadOrSoloBot, static _ => new DoorReservations());
+}
+
+// One board per squad. Tokens distinguish owners even if a revived bot reuses a profile.
 internal sealed class DoorReservations
 {
     internal sealed class Lease(int door, string owner, float deadline)

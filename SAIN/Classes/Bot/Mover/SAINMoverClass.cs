@@ -28,6 +28,14 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         if (ReferenceEquals(_preparedPath2.NavMeshPath, route)) _preparedPath2.Cancel();
     }
 
+    internal IBotPathData FindTacticalRoute(NavMeshPath route)
+    {
+        if (route == null || _activePath == null) return null;
+        var queued = ReferenceEquals(_activePath, _preparedPath1) ? _preparedPath2 : _preparedPath1;
+        if (queued.Status == EBotMoveStatus.ReadyToMove && ReferenceEquals(queued.NavMeshPath, route)) return queued;
+        return ReferenceEquals(_activePath.NavMeshPath, route) ? _activePath : null;
+    }
+
     public bool Running
     {
         get { return _activePath != null && _activePath.Running; }
@@ -108,6 +116,8 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public void PathComplete(OperationResult result, IBotPathData pathData)
     {
+        if (!_disposing && result.Success && ReferenceEquals(_activePath, pathData))
+            Bot.Decision?.EnemyDecisions.ObserveTacticalArrival(pathData);
         // We are swapping between two preallocated paths, so we need to check which one is active and check if the other one is prepared.
         if (pathData == _preparedPath1)
         {
@@ -183,9 +193,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
         if (Bot.Mover.CanGoToPoint(point, out NavMeshPath path, mustHaveCompletePath))
         {
-            TriggerNewMove(path.corners, point, true, urgency, path);
-            _activePath.SetDestinationReachDistance(reachDist);
-            _activePath.PathStatus = path.status;
+            TriggerNewMove(path.corners, point, true, urgency, path, reachDist);
             return true;
         }
         return false;
@@ -247,8 +255,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
             _activePath.SetDestinationReachDistance(reachDist);
             return true;
         }
-        TriggerNewMove(path.corners, lastCorner, true, urgency, path);
-        _activePath.SetDestinationReachDistance(reachDist);
+        TriggerNewMove(path.corners, lastCorner, true, urgency, path, reachDist);
         return true;
     }
 
@@ -283,9 +290,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         }
         if (Bot.Mover.CanGoToPoint(point, out NavMeshPath path, mustHaveCompletePath))
         {
-            TriggerNewMove(path.corners, point, false, ESprintUrgency.None, path);
-            _activePath.SetDestinationReachDistance(reachDist);
-            _activePath.PathStatus = path.status;
+            TriggerNewMove(path.corners, point, false, ESprintUrgency.None, path, reachDist);
             return true;
         }
         return false;
@@ -340,8 +345,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
             return true;
         }
 
-        TriggerNewMove(pathCorners, lastCorner, false, ESprintUrgency.None, path);
-        _activePath.SetDestinationReachDistance(reachDist);
+        TriggerNewMove(pathCorners, lastCorner, false, ESprintUrgency.None, path, reachDist);
         return true;
     }
 
@@ -350,24 +354,17 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         return _preparedPath1.TryUpdatePath(point) || _preparedPath2.TryUpdatePath(point);
     }
 
-    private void TriggerNewMove(Vector3[] pathCorners, Vector3 point, bool shallSprint, ESprintUrgency urgency, NavMeshPath path)
+    private void TriggerNewMove(Vector3[] pathCorners, Vector3 point, bool shallSprint, ESprintUrgency urgency, NavMeshPath path, float reachDist)
     {
-        if (_activePath != null)
-        {
-            _activePath.Cancel();
-            if (_activePath == _preparedPath1)
-            {
-                _preparedPath2.Initialize(Bot.NavMeshPosition, point, shallSprint, urgency, pathCorners, path);
-            }
-            else
-            {
-                _preparedPath1.Initialize(Bot.NavMeshPosition, point, shallSprint, urgency, pathCorners, path);
-            }
-            return;
-        }
-        _activePath = _preparedPath1;
-        _activePath.Initialize(Bot.NavMeshPosition, point, shallSprint, urgency, pathCorners, path);
-        _activePath.Start();
+        var previous = _activePath;
+        var next = ReferenceEquals(previous, _preparedPath1) ? _preparedPath2 : _preparedPath1;
+        previous?.Cancel();
+        next.Initialize(Bot.NavMeshPosition, point, shallSprint, urgency, pathCorners, path);
+        next.SetDestinationReachDistance(reachDist);
+        next.PathStatus = path.status;
+        if (previous != null) return;
+        _activePath = next;
+        next.Start();
     }
 
     private bool TriggerRecalcPath()

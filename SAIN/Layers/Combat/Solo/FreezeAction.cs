@@ -1,5 +1,6 @@
 ﻿using DrakiaXYZ.BigBrain.Brains;
 using EFT;
+using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 
 namespace SAIN.Layers.Combat.Solo;
@@ -8,6 +9,7 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
 {
     public override void Update(CustomLayer.ActionData data)
     {
+        Bot.DoorTactic?.TickRecovery(ECombatDecision.Freeze);
         Enemy Enemy = Bot.GoalEnemy;
         Bot.Mover.Pose.SetPoseToCover(Enemy);
     }

@@ -5,11 +5,21 @@ import json
 import math
 from pathlib import Path
 
+from entry_thresholds import audit_thresholds
+from entry_blocker import audit_entry_blocker
+from door_support_evidence import simultaneous_support
+from door_approach_evidence import rejected_approaches
+from door_step_evidence import step_returns
+from door_item_evidence import other_door_feints, other_door_interruptions
 
-def audit(rows):
+
+def audit(rows, surveys=()):
     results = {f"D{i:02}": [] for i in range(1, 16)}
     by_actor = defaultdict(list)
+    missing_projectile_observers = set()
     for row in rows:
+        if row.get("kind") == "missing-event" and row.get("data") == "OnOwnProjectile":
+            missing_projectile_observers.add((row.get("episode"), row.get("id")))
         if row.get("id") and isinstance(row.get("data"), dict):
             by_actor[row.get("episode"), row["id"]].append(row)
 
@@ -32,11 +42,32 @@ def audit(rows):
             continue
         setup = setups[0]["data"]
         link, door = setup["link"], setup["door"]
+        for other_link, chain in other_door_interruptions(events, link, setup["hostile"]):
+            store("D13", actor, episode, other_link, "visible-interruption", chain)
+        if (episode, actor) not in missing_projectile_observers:
+            for other_link, chain in other_door_feints(events, link, setup["hostile"]):
+                store("D05", actor, episode, other_link, "grenade-in-hands-then-firearm", chain)
         samples = [r for r in events if r["kind"] == "door-body" and r["data"].get("link") == link
                    and r["data"].get("target") == setup["hostile"]]
         actions = [r for r in events if r["kind"] == "door-action" and r["data"].get("door") == link]
         def capture(key, name, *chain):
             store(key, actor, episode, link, name, chain)
+        for variant, proof in rejected_approaches(events, link, setup["hostile"]):
+            capture("D01", variant, *proof)
+        seen_members = set()
+        for team in events:
+            data = team["data"]
+            if (team["kind"] != "door-team" or data.get("leader") != actor or data.get("link") != link or
+                data.get("hostile") != setup["hostile"] or not data.get("sameNativeGroup") or not data.get("sameSainGroup")):
+                continue
+            mate = data.get("ally")
+            if not mate or mate in (actor, setup["hostile"]) or mate in seen_members:
+                continue
+            seen_members.add(mate)
+            member_events = sorted((r for r in by_actor.get((episode,mate),[]) if r["t"] >= team["t"]),key=lambda r:r["t"])
+            for variant, proof in rejected_approaches(member_events, link, setup["hostile"],holder=actor):
+                if variant == "declined-claimed-door":
+                    store("D01", mate, episode, link, variant, (team,*proof))
         def first(seq, after=-1, before=math.inf):
             return next((r for r in seq if after <= r["t"] < before), None)
         def mark(name, after=-1, before=math.inf):
@@ -78,25 +109,24 @@ def audit(rows):
                 slower = body(lambda d: math.dist(d["velocity"],(0,0,0)) < 1.2,turn["t"],back["t"])
                 if dot(spot(across),"axis") * dot(spot(turn),"axis") < 0 and math.dist(spot(turn),spot(done)) > .7:
                     capture("D03","passed-open-frame-turned-and-returned",across,turn,slower,back,done)
-            out = mark("step.StepPeekOut",a,b)
-            if out:
-                back = mark("step.StepPeekBack",out["t"],b)
-                done = mark("door.stepPeek",back["t"],b) if back else None
-                if done and math.dist(spot(out),spot(back)) >= .15 and math.dist(spot(out),spot(done)) < .65:
-                    capture("D04","body-peek-and-return",out,back,done)
+            for path in step_returns(actions, samples, a, b):
+                capture("D04", "body-peek-and-return", *path)
             fake = mark("fakeNade.drawn",a,b)
             if fake:
                 held = body(lambda d:d["grenade"],max(a,fake["t"]-.8), min(b,fake["t"]+1))
                 ready = body(lambda d:d["ready"],fake["t"],b)
                 actual = [r for r in events if r["kind"]=="projectile" and ready and fake["t"]<=r["t"]<=ready["t"]]
-                if not actual: capture("D05","grenade-in-hands-then-firearm",fake,held,ready)
+                if not actual and (episode, actor) not in missing_projectile_observers:
+                    capture("D05","grenade-in-hands-then-firearm",fake,held,ready)
             med = mark("fakeHeal.started",a,b) or mark("fakeStim.started",a,b)
             if med:
                 inhand = body(lambda d:d["meds"],med["t"],b)
                 cancel = mark("step.FakeHealCancel",med["t"],b) or mark("fakeStim.cancelled",med["t"],b)
                 if inhand and cancel:
                     ready = body(lambda d:d["ready"],max(inhand["t"],cancel["t"]),b)
-                    capture("D06","medical-item-in-hands-cancelled-and-recovered",med,inhand,cancel,ready)
+                    receipt = mark("fakeMedical.returnedUnspent",cancel["t"],b)
+                    if not mark("fakeMedical.consumed",med["t"],b) and not mark("fakeMedical.yield",med["t"],b):
+                        capture("D06","medical-item-in-hands-cancelled-and-recovered",med,inhand,cancel,receipt,ready)
             entered = mark("door.clear.entered",a,b)
             if entered and not same_side(spot(entered)):
                 source = start["data"]["action"]
@@ -120,30 +150,80 @@ def audit(rows):
                             choice,held[0],held[-1])
             team=first((r for r in events if r["kind"]=="door-team" and r["data"].get("thirdHostile") is True
                         and r["data"].get("third") not in (None,actor,setup["hostile"]) and r["data"].get("link")==link))
-            interrupted = mark("door.abort.otherEnemyActive",a,b) or mark("door.abort.closeGunfire",a,b) or mark("door.abort.otherEnemyOnOurSide",a,b)
+            interrupted = (mark("door.abort.otherEnemyActive",a,b) or mark("door.abort.closeGunfire",a,b)
+                           or mark("door.abort.otherEnemyOnOurSide",a,b)
+                           or (end if end and end["data"]["action"].endswith(".goalEnemyChanged") else None))
             if interrupted and end and team:
-                resume = mark("door.resume",end["t"],math.inf)
-                resumed = next((r for r in starts if resume and r["t"]>=resume["t"]),None)
-                other = next((r for r in events if interrupted["t"]<=r["t"] and resume and r["t"]<resume["t"] and
-                              r["kind"] in ("door-body","bot") and r["data"].get("target")==team["data"]["third"]),None)
-                restored = body(lambda d:d["nativeDecision"]=="DoorTactic", resumed["t"], resumed["t"]+2) if resumed else None
-                capture("D12","third-party-target-then-resumed-door",team,interrupted,end,other,resume,resumed,restored)
+                restarted = first(starts[i+1:], end["t"])
+                if restarted:
+                    following = starts[i+2]["t"] if i+2 < len(starts) else math.inf
+                    second_end = first((r for r in actions if r["data"]["action"].startswith("door.end.")),
+                                       restarted["t"], following)
+                    stop = second_end["t"] if second_end else following
+                    requested = mark("door.resumeRequested", end["t"], restarted["t"]+.001)
+                    # The new mover publishes resume only when it accepts the approach or reaches the stack.
+                    # Earlier builds emitted it before planning. Those need independent body evidence.
+                    confirmed = mark("door.resume", restarted["t"], stop) if requested else None
+                    legacy = mark("door.resume", end["t"], restarted["t"]+.001) if not requested else None
+                    targets = [r for r in events if r["kind"] in ("door-body","bot") and "target" in r["data"]]
+                    other = first((r for r in targets if r["data"]["target"] == team["data"]["third"]),
+                                  max(team["t"], interrupted["t"]), restarted["t"])
+                    if other is None:
+                        # The target can switch on the tick *before* the door session detects it.
+                        # Use only the most recent body sample, from this session and registered third.
+                        lower = max(team["t"], a, interrupted["t"] - .5)
+                        latest = next((r for r in reversed(targets) if lower <= r["t"] < interrupted["t"]), None)
+                        if latest and latest["data"]["target"] == team["data"]["third"]:
+                            other = latest
+                    restored = body(lambda d: d["nativeDecision"]=="DoorTactic" and d["activeDoor"]==link,
+                                    restarted["t"], min(stop, restarted["t"]+3))
+                    if confirmed:
+                        capture("D12","third-party-target-then-resumed-door",
+                                team,interrupted,end,other,requested,restarted,confirmed,restored)
+                    elif legacy and restored:
+                        moved = body(lambda d: d["nativeDecision"]=="DoorTactic" and d["activeDoor"]==link
+                                     and math.dist(d["position"],restored["data"]["position"]) >= .4,
+                                     restored["t"],stop)
+                        capture("D12","third-party-target-then-resumed-door",
+                                team,interrupted,end,other,legacy,restarted,restored,moved)
             sound = mark("trick.cancelledOnSound",a,b)
             if sound:
                 hidden = body(lambda d:not d["visible"],max(a,sound["t"]-.5),sound["t"]+.5)
                 ready = body(lambda d:d["ready"] and d["step"]=="Hold",sound["t"],b)
                 capture("D13","heard-interruption",sound,hidden,ready)
-            escape = mark("emergencyRetreat.start",a,b)
+            # The native hands window can outlive the session that opened it.
+            # A later door selection begins a new attribution interval.
+            escape = mark("emergencyRetreat.start",a,min(limit,b+4))
             if escape:
-                seen = body(lambda d:d["visible"] and not d["ready"],max(a,escape["t"]-.6),escape["t"]+.6)
-                retreat = body(lambda d:d["nativeDecision"]=="Retreat",escape["t"],escape["t"]+4)
-                ready = body(lambda d:d["ready"],escape["t"],escape["t"]+7)
-                capture("D13","visible-interruption",escape,seen,retreat,ready)
+                onset = escape["t"]
+                stop = min(limit,onset+5.25)
+                seen = body(lambda d:d["visible"] and not d["ready"],max(a,onset-.6),min(stop,onset+.6))
+                move = mark("emergencyRetreat.move",onset,stop)
+                hold = mark("emergencyRetreat.hold",onset,stop)
+                branch = move or hold
+                if branch and seen:
+                    choice = "Retreat" if move else "Freeze"
+                    start_body = body(lambda d:d["nativeDecision"] == choice,
+                                      max(seen["t"],branch["t"]-.15),min(stop,branch["t"]+.6))
+                    if start_body:
+                        def body_matches(d):
+                            if d["nativeDecision"] != choice: return False
+                            delta = math.dist(spot(start_body),d["position"])
+                            return delta >= .18 if move else delta <= .18
+                        actual = body(body_matches,start_body["t"]+.15,stop)
+                        if actual:
+                            ready = body(lambda d:d["ready"],max(seen["t"]+.001,actual["t"]),min(limit,onset+7))
+                            capture("D13","visible-interruption",escape,seen,branch,start_body,actual,ready)
 
         refused=first((r for r in actions if r["data"]["action"].startswith("door.planFailed.noStackPointOnNavmesh")))
         if refused:
             request=first((r for r in events if r["kind"]=="door-opportunity" and r["data"].get("entry")=="ShallHoldDoor"
                            and r["data"].get("reason")=="noStackPointOnNavmesh"),refused["t"]-.01,refused["t"]+.06)
+            if request is None:
+                # The native hold selector can run before the fixture polls it.
+                request=first((r for r in events if r["kind"]=="door-action" and
+                               r["data"].get("action")=="door.holdReject.noStackPointOnNavmesh"),
+                              refused["t"],refused["t"]+.035)
             fallback=body(lambda d:d["nativeDecision"]!="DoorTactic" and d["plan"]=="None",refused["t"],refused["t"]+1)
             capture("D10","refused-unusable-frame",request,refused,fallback)
 
@@ -173,19 +253,29 @@ def audit(rows):
                             settled[0]["t"]-.15,settled[-1]["t"]+.15)
                 capture("D11",role,team,assignment,picked,leader,settled[0],settled[-1],release,own_end)
 
+        squad = simultaneous_support(by_actor, episode, actor, link, setup["hostile"],
+                                     [r for r in events if r["kind"]=="door-team"], actions)
+        if squad:
+            store("D11",squad[1]["id"],episode,link,"simultaneous-posts-and-release",squad)
+
+        for trace in audit_entry_blocker(events, actor, setup):
+            capture("D15", "blocked-and-restored", *trace)
         transit = [r for r in events if r["kind"]=="transit" and r["data"].get("door")==door]
         chain = []
         for r in transit:
             phase = r["data"].get("phase")
-            if phase=="entry-native-request-refused" and chain:
+            if phase=="entry-native-request-refused" and len(chain)>=2:
                 # The native eligibility recheck or the game's request itself refused this attempt.
                 # Cover a full second after release and reject any breach attributed to this subject.
                 observed = [b for b in samples if r["t"]<=b["t"]<=r["t"]+1.6]
                 breached = mark("door.clear.entered",r["t"],r["t"]+1.6) or first(
                     (t for t in transit if t["data"].get("phase")=="entry-native-breach-observed"),
                     r["t"]-.1,r["t"]+1.6)
-                if observed and observed[-1]["t"]-observed[0]["t"]>=1 and not breached and all(
-                    b["data"].get("movement")!="BreachDoor" and same_side(b["data"]["position"]) for b in observed):
+                continuous = (len(observed)>=4 and observed[0]["t"]<=r["t"]+.4 and
+                              observed[-1]["t"]-observed[0]["t"]>=1 and
+                              all(right["t"]-left["t"]<=.4 for left,right in zip(observed,observed[1:])))
+                if continuous and not breached and all(
+                    b["data"].get("movement") not in (None,"BreachDoor") and same_side(b["data"]["position"]) for b in observed):
                     capture("D15","native-refusal",*chain,r,observed[0],observed[-1])
             if phase in ("entry-reservation-acquired","entry-reservation-inherited"): chain = [r]
             elif chain and phase == ("entry-selected","entry-native-kick-requested","entry-native-breach-observed",
@@ -200,37 +290,49 @@ def audit(rows):
             elif phase and phase.startswith("entry-") and phase not in ("entry-reservation-released",):
                 chain = []
 
-    for (episode,link), events in leases.items():
+    teams = {}
+    for r in rows:
+        if r.get("kind") != "door-team":
+            continue
+        data = r["data"]
+        leader, ally = data.get("leader"), data.get("ally")
+        if leader and ally and ally != leader and data.get("sameNativeGroup") and data.get("sameSainGroup"):
+            teams.setdefault((r.get("episode"), data.get("link"), frozenset((leader, ally))), r)
+    for (episode, link, members), team in teams.items():
         owner = denied = None
-        for r in sorted(events,key=lambda e:e["t"]):
+        events = (r for r in leases[episode, link] if r["id"] in members)
+        for r in sorted(events, key=lambda e: e["t"]):
             action = r["data"]["action"]
             if action=="reservation.acquired": owner,denied = r,None
-            elif action=="reservation.refused" and owner and owner["id"]!=r["id"]: denied = r
+            elif action=="reservation.refused" and r["t"]>=team["t"] and owner and owner["id"]!=r["id"]: denied = r
             elif action=="reservation.released" and owner and owner["id"]==r["id"]:
-                team=next((x for x in rows if x.get("episode")==episode and x.get("kind")=="door-team" and
-                           x["data"].get("link")==link and x["data"].get("sameNativeGroup") and x["data"].get("sameSainGroup") and
-                           denied and {x["data"].get("leader"),x["data"].get("ally")}=={owner["id"],denied["id"]}),None)
                 store("D14",r["id"],episode,link,"unique-owner-contention-and-release",[team,owner,denied,r])
                 owner = denied = None
     requires = {"D08":{"fresh","extended"}, "D10":{"selected-and-held-stay","selected-and-held-reposition","refused-unusable-frame"},
                 "D13":{"heard-interruption","visible-interruption"},
-                "D15":{"attributed-native-animation-and-recovered-crossing","native-refusal"}}
+                "D15":{"attributed-native-animation-and-recovered-crossing","native-refusal","blocked-and-restored"}}
+    requires["D11"] = {"simultaneous-posts-and-release"}
+    requires["D01"] = {"reached-frame-side", "declined-unusable-frame", "declined-claimed-door"}
     def verdict(key,evidence):
         variants={e["variant"] for e in evidence}
         missing=sorted(requires.get(key,set())-variants)
         return {"evidence":evidence,"missingVariants":missing,
                 "result":"not-demonstrated" if not evidence else "partial" if missing else "observed"}
-    return {"features":{key:verdict(key,data) for key,data in results.items()}}
+    return {"features":{key:verdict(key,data) for key,data in results.items()},
+            "entryThresholds":audit_thresholds(rows,surveys)}
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run",type=Path)
     parser.add_argument("--output",type=Path)
+    parser.add_argument("--survey",type=Path,action="append",default=[])
     args=parser.parse_args()
     file=args.run/"lot35.jsonl" if args.run.is_dir() else args.run
     with file.open(encoding="utf-8-sig") as src:
-        report=audit([json.loads(line) for line in src if line.strip()])
+        sources = [file.parent/"factory-survey.json",*args.survey]
+        surveys=[(p.parent.name,json.loads(p.read_text(encoding="utf-8-sig"))) for p in sources if p.is_file()]
+        report=audit([json.loads(line) for line in src if line.strip()],surveys)
     output=json.dumps(report,indent=2,ensure_ascii=False)
     if args.output: args.output.write_text(output+"\n",encoding="utf-8")
     print(output)

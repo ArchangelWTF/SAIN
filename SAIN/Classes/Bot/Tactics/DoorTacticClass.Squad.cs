@@ -20,20 +20,37 @@ namespace SAIN.SAINComponent.Classes.Tactics;
 
 public partial class DoorTacticClass
 {
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameWorld, DoorReservations> Boards = new();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameWorld, DoorReservationGroups> Boards = new();
     private DoorReservations _board;
     private DoorReservations.Lease _lease;
+    private DoorReservations _busyBoard;
+    private int _busyDoor;
+    private string _busyOwner;
+    private float _busyUntil;
     private float _nextRenew;
     private float _nextSquadCheckTime;
 
     internal bool DoorReservedByAnother(int linkId) => DoorClaimedByOther(linkId, out _);
 
+    private DoorReservations CurrentBoard()
+    {
+        var world = Singleton<GameWorld>.Instance;
+        return world == null ? null : Boards.GetValue(world, static _ => new DoorReservationGroups())
+            .For((object)Bot.Squad?.SquadInfo ?? Bot);
+    }
+
+    internal bool RenewReservation(DoorReservations board, DoorReservations.Lease lease, float now) =>
+        ReferenceEquals(board, CurrentBoard()) && board != null && board.Renew(lease, now, Settings.ReservationDuration);
+
+    internal float ReservationRenewInterval => Mathf.Min(Settings.ReservationRenewInterval, Settings.ReservationDuration * .5f);
+
     internal bool ClaimEntry(int linkId, float deadline, bool prepared, out DoorReservations board, out DoorReservations.Lease lease)
     {
         lease = null;
-        bool busy = DoorClaimedByOther(linkId, out _);
-        board = _board;
-        if (busy || board == null) return false;
+        board = null;
+        if (!Settings.ReservationsEnabled) return true;
+        board = CurrentBoard();
+        if (board == null || DoorClaimedByOther(linkId, out _, true)) return false;
         if (prepared && _lease?.Door == linkId && ReferenceEquals(board.Current(linkId, Time.time), _lease))
         {
             lease = _lease;
@@ -42,17 +59,35 @@ public partial class DoorTacticClass
         return !Active && board.TryAcquire(linkId, Bot.ProfileId, Time.time, deadline, Settings.ReservationDuration, out lease);
     }
 
-    private bool DoorClaimedByOther(int doorId, out string holder)
+    private bool DoorClaimedByOther(int doorId, out string holder, bool selection = false)
     {
-        var world = Singleton<GameWorld>.Instance;
-        _board = world != null ? Boards.GetOrCreateValue(world) : null;
-        var current = _board?.Current(doorId, Time.time);
-        holder = current?.Owner;
-        return current != null && !ReferenceEquals(current, _lease);
+        holder = null;
+        if (!Settings.ReservationsEnabled) return false;
+        var board = CurrentBoard();
+        float now = Time.time;
+        if (selection && board != null && ReferenceEquals(board, _busyBoard) && _busyDoor == doorId && now < _busyUntil)
+        {
+            holder = _busyOwner;
+            return true;
+        }
+        var current = board?.Current(doorId, now);
+        if (current == null || ReferenceEquals(current, _lease)) return false;
+        holder = current.Owner;
+        if (selection)
+        {
+            _busyBoard = board;
+            _busyOwner = holder;
+            _busyDoor = doorId;
+            _busyUntil = now + Settings.ReservationBusyRetry;
+            Record("reservation.refused", doorId: doorId);
+        }
+        return true;
     }
 
     private bool TryClaim(int doorId, float now)
     {
+        if (!Settings.ReservationsEnabled) return true;
+        _board = CurrentBoard();
         if (_board == null || !_board.TryAcquire(doorId, Bot.ProfileId, now, now + SESSION_MAX_TIME, Settings.ReservationDuration, out _lease))
             return false;
         _nextRenew = now;
@@ -84,7 +119,8 @@ public partial class DoorTacticClass
                 {
                     continue;
                 }
-                if (ignoreMates != null && ignoreMates.Contains(member.ProfileId))
+                if (ignoreMates != null && ignoreMates.Contains(member.ProfileId) &&
+                    member.DoorTactic?.HasSupportExemption(ignoreMates) == true)
                 {
                     continue;
                 }
@@ -96,7 +132,7 @@ public partial class DoorTacticClass
                     reason = $"teammatePushingDoor({member.name})";
                     return true;
                 }
-                if (dist < MAX_ENEMY_DOOR_DIST && Vector3.Dot(toMate, botSide) < -0.3f)
+                if (dist < Settings.ApproachContactDistance && Vector3.Dot(toMate, botSide) < -0.3f)
                 {
                     reason = $"teammateInsideRoom({member.name})";
                     return true;
@@ -131,253 +167,6 @@ public partial class DoorTacticClass
         }
         reason = string.Empty;
         return false;
-    }
-
-    // ---------------------------------------------------------------- squad roles
-
-    private sealed class RoleAssignment
-    {
-        public EPlan Role;
-        public BotComponent Leader;
-        public string EnemyProfileId;
-        public DoorDataStruct Door;
-        public Vector3 Center;
-        public Vector3 BotSide;
-        public Vector3 Point;
-        public Vector3 Look;
-        public float Until;
-    }
-
-    private RoleAssignment _pendingRole;
-
-    /// <summary>
-    /// Leader side: the nearest teammate who knows the same enemy gets Overwatch (cross angle on the
-    /// door from the other edge, 5.5-7m back so a door grenade doesn't get cancelled), the next one
-    /// gets Rear Guard (holds where it is and watches away from the door). Assignments expire in 3s if
-    /// the teammate's own decision loop doesn't pick them up.
-    /// </summary>
-    private void AssignSquadRoles(Session leader, DoorGeometry geo)
-    {
-        var members = Bot.Squad.Members;
-        if (members == null || members.Count <= 1)
-        {
-            Record("door.role.solo");
-            return;
-        }
-        string enemyId = leader.Enemy.EnemyProfileId;
-        List<BotComponent> candidates = FindRoleCandidates(geo, enemyId);
-        if (candidates.Count == 0)
-        {
-            if (LogOn) Log($"{Who()} squad roles: no teammate near the door who knows this enemy");
-            Record("door.role.noMateAvailable");
-            return;
-        }
-        candidates.Sort((a, b) => HorizontalDistance(a.Position, geo.Center).CompareTo(HorizontalDistance(b.Position, geo.Center)));
-
-        string overwatchName = "none";
-        string rearName = "none";
-        int index = 0;
-        if (FindOverwatchPoint(geo, out Vector3 overwatch))
-        {
-            BotComponent mate = candidates[index++];
-            mate.DoorTactic.ReceiveRole(
-                new RoleAssignment
-                {
-                    Role = EPlan.Overwatch,
-                    Leader = Bot,
-                    EnemyProfileId = enemyId,
-                    Door = geo.Data,
-                    Center = geo.Center,
-                    BotSide = geo.BotSide,
-                    Point = overwatch,
-                    Look = geo.Center + Vector3.up * 1.2f,
-                    Until = Time.time + 3f,
-                }
-            );
-            leader.SupportIds.Add(mate.ProfileId);
-            overwatchName = mate.name;
-            Record("door.role.overwatchAssigned");
-        }
-        else
-        {
-            Record("door.role.noOverwatchPoint");
-        }
-        if (index < candidates.Count)
-        {
-            BotComponent mate = candidates[index];
-            Vector3 away = mate.Position - geo.Center;
-            away.y = 0f;
-            away = away.sqrMagnitude > 0.01f ? away.normalized : geo.BotSide;
-            mate.DoorTactic.ReceiveRole(
-                new RoleAssignment
-                {
-                    Role = EPlan.RearGuard,
-                    Leader = Bot,
-                    EnemyProfileId = enemyId,
-                    Door = geo.Data,
-                    Center = geo.Center,
-                    BotSide = geo.BotSide,
-                    Point = mate.Position,
-                    Look = mate.Position + away * 10f + Vector3.up * 1.3f,
-                    Until = Time.time + 3f,
-                }
-            );
-            leader.SupportIds.Add(mate.ProfileId);
-            rearName = mate.name;
-            Record("door.role.rearGuardAssigned");
-        }
-        if (LogOn) Log($"{Who()} squad roles for door {geo.Data.Id}: overwatch={overwatchName} rearGuard={rearName} (candidates={candidates.Count})");
-    }
-
-    private List<BotComponent> FindRoleCandidates(DoorGeometry geo, string enemyId)
-    {
-        var result = new List<BotComponent>();
-        var members = Bot.Squad.Members;
-        if (members == null)
-        {
-            return result;
-        }
-        foreach (var member in members.Values)
-        {
-            if (member == null || ReferenceEquals(member, Bot) || member.IsDead || member.DoorTactic == null || member.DoorTactic.Active)
-            {
-                continue;
-            }
-            Enemy theirs = member.GoalEnemy;
-            if (theirs == null || theirs.EnemyProfileId != enemyId || theirs.IsVisible)
-            {
-                continue;
-            }
-            Vector3 toMate = member.Position - geo.Center;
-            toMate.y = 0f;
-            if (toMate.magnitude > Settings.SquadRoleMaxDistance || Vector3.Dot(toMate, geo.BotSide) < 0f)
-            {
-                continue;
-            }
-            result.Add(member);
-        }
-        return result;
-    }
-
-    private bool FindOverwatchPoint(DoorGeometry geo, out Vector3 result)
-    {
-        // Opposite edge of the frame from the leader's stack, back far enough for a cross angle and to
-        // stay out of the door grenade's teammate radius.
-        float side = -Mathf.Sign(Vector3.Dot(Bot.Position - geo.Center, geo.Axis));
-        if (side == 0f)
-        {
-            side = -1f;
-        }
-        float[] depths = [7f, 6.5f, 6f, 5.5f];
-        float[] laterals = [geo.HalfWidth + 1.5f, geo.HalfWidth + 0.8f, 0f];
-        foreach (float depth in depths)
-        {
-            foreach (float lateral in laterals)
-            {
-                Vector3 raw = geo.Center + geo.BotSide * depth + geo.Axis * side * lateral;
-                if (SampleOnBotSide(raw, geo, out Vector3 point) && Bot.Mover.CanGoToPoint(point, out _, true))
-                {
-                    result = point;
-                    return true;
-                }
-            }
-        }
-        result = default;
-        return false;
-    }
-
-    private void ReceiveRole(RoleAssignment role)
-    {
-        _pendingRole = role;
-    }
-
-    /// <summary>
-    /// Support side: picked up from ShallUse on this bot's own decision tick.
-    /// </summary>
-    private bool TryStartSupportRole(Enemy enemy, out string reason)
-    {
-        RoleAssignment role = _pendingRole;
-        reason = string.Empty;
-        if (role == null)
-        {
-            return false;
-        }
-        _pendingRole = null;
-        if (!TacticsOn || !Settings.SquadRoles)
-        {
-            reason = "rolesDisabled";
-            return false;
-        }
-        if (role.Until < Time.time || role.Leader == null || role.Leader.IsDead || role.Leader.DoorTactic.LeadingDoorId != role.Door.Id)
-        {
-            reason = "roleExpired";
-            Record("door.role.expiredBeforeStart");
-            return false;
-        }
-        if (enemy == null || enemy.EnemyProfileId != role.EnemyProfileId || enemy.IsVisible)
-        {
-            reason = "roleEnemyMismatch";
-            Record("door.role.enemyMismatch");
-            return false;
-        }
-        var s = new Session
-        {
-            Plan = role.Role,
-            Enemy = enemy,
-            Door = role.Door,
-            Center = role.Center,
-            BotSide = role.BotSide,
-            InsidePoint = role.Center - role.BotSide * 1.5f + Vector3.up * 1.2f,
-            OverwatchPoint = role.Point,
-            HoldLook = role.Look,
-            HoldTime = SESSION_MAX_TIME,
-            HoldPose = role.Role == EPlan.Overwatch ? 0.6f : 0.8f,
-            IsSupport = true,
-            Leader = role.Leader,
-            StartTime = Time.time,
-            FirstStep = role.Role switch
-            {
-                EPlan.Overwatch => EStep.MoveToOverwatch,
-                _ => EStep.Hold,
-            },
-        };
-        _session = s;
-        if (ActionObserved != null) Record($"door.role.start.{role.Role}");
-        if (LogOn) Log(
-            $"{Who()} START plan={role.Role} for leader {role.Leader.name} door={role.Door.Id} "
-                + $"point={HorizontalDistance(role.Point, role.Center):0.0}m from door"
-        );
-        SetStep(s.FirstStep, "squadRole");
-        reason = $"support:{role.Role}";
-        return true;
-    }
-
-    /// <summary>
-    /// Support bots end shortly after the leader stops working the door (done, dead, or switched).
-    /// </summary>
-    private bool LeaderStillOnDoor(Session s, float time)
-    {
-        BotComponent leader = s.Leader;
-        if (leader == null || leader.IsDead)
-        {
-            End("leaderGone");
-            return false;
-        }
-        if (leader.DoorTactic.LeadingDoorId == s.Door.Id)
-        {
-            s.LeaderGoneTime = -1f;
-            return true;
-        }
-        if (s.LeaderGoneTime < 0f)
-        {
-            s.LeaderGoneTime = time;
-        }
-        if (time - s.LeaderGoneTime > 2f)
-        {
-            End("leaderDone");
-            return false;
-        }
-        return true;
     }
 
     // ---------------------------------------------------------------- third party
@@ -418,15 +207,15 @@ public partial class DoorTacticClass
                 return true;
             }
             var hearing = other.KnownPlaces.LastHeardPlace;
-            if (hearing != null && hearing.TimeSincePositionUpdated < 3f)
+            if (hearing != null && hearing.TimeSincePositionUpdated >= 0f && hearing.TimeSincePositionUpdated <= Settings.ThirdPartySoundAge)
             {
                 Vector3 heardAt = hearing.Position;
-                if (Vector3.Dot(heardAt - doorCenter, botSide) < -0.3f && HorizontalDistance(heardAt, doorCenter) < MAX_ENEMY_DOOR_DIST + 4f)
+                if (Vector3.Dot(heardAt - doorCenter, botSide) < -0.3f && HorizontalDistance(heardAt, doorCenter) < Settings.ApproachContactDistance + 4f)
                 {
                     continue;
                 }
-                float dist = HorizontalDistance(heardAt, Bot.Position);
-                if (dist < 25f)
+                float dist = Vector3.Distance(heardAt, Bot.Position);
+                if (Settings.ThirdPartySoundDistance > 0f && dist <= Settings.ThirdPartySoundDistance)
                 {
                     if (!other.IsVisible && (Bot.Memory.Location.IsIndoors && Mathf.Abs(heardAt.y - Bot.Position.y) >= 2.5f)
                         && hearing.SoundType != SAINSoundType.Shot && hearing.SoundType != SAINSoundType.SuppressedShot)
@@ -445,7 +234,7 @@ public partial class DoorTacticClass
     /// <summary>
     /// Someone other than the room enemy was heard shooting close by (any side of the door).
     /// </summary>
-    private bool CloseThirdPartyGunfire(Session s, out string what)
+    private bool CloseThirdPartyGunfire(Enemy goal, out string what)
     {
         what = string.Empty;
         float maxDist = Settings.CloseGunfireDistance;
@@ -457,12 +246,12 @@ public partial class DoorTacticClass
         for (int i = 0; i < enemies.Count; i++)
         {
             Enemy other = enemies[i];
-            if (other == null || ReferenceEquals(other, s.Enemy))
+            if (other == null || ReferenceEquals(other, goal))
             {
                 continue;
             }
             var hearing = other.KnownPlaces.LastHeardPlace;
-            if (hearing == null || hearing.TimeSincePositionUpdated > 2f)
+            if (hearing == null || hearing.TimeSincePositionUpdated < 0f || hearing.TimeSincePositionUpdated > Settings.CloseGunfireAge)
             {
                 continue;
             }
@@ -470,8 +259,8 @@ public partial class DoorTacticClass
             {
                 continue;
             }
-            float dist = HorizontalDistance(hearing.Position, Bot.Position);
-            if (dist < maxDist)
+            float dist = Vector3.Distance(hearing.Position, Bot.Position);
+            if (dist <= maxDist)
             {
                 what = $"third party {other.EnemyName} shooting {dist:0}m away";
                 return true;
@@ -483,43 +272,28 @@ public partial class DoorTacticClass
     // ---------------------------------------------------------------- listening
 
     /// <summary>
-    /// True if running footsteps (sprint) were just heard from ANY known enemy within 20m of the bot or 7m of the
-    /// door (user: "running sounds cancel everything"), or the room enemy jumped / landed / used the door near it.
-    /// Plain walking doesn't count - someone sneaking up isn't committing yet.
+    /// Only personal, recent sounds on this floor can interrupt a door animation.
     /// </summary>
     private bool EnemyComingOut(Session s, out string what)
     {
         what = string.Empty;
+        var settings = Settings;
+        if (!settings.EmergencyInterruptions) return false;
         var enemies = Bot.EnemyController.KnownEnemies;
-        for (int i = 0; i < enemies.Count; i++)
+        for (int i = 0; i < enemies.Count && i < 32; i++)
         {
             Enemy enemy = enemies[i];
             var hearing = enemy?.KnownPlaces.LastHeardPlace;
-            if (hearing == null || hearing.TimeSincePositionUpdated > 1.2f)
+            if (hearing == null || !enemy.EnemyKnown || Mathf.Abs(hearing.Position.y - s.Center.y) > 2f)
             {
                 continue;
             }
-            float toDoor = HorizontalDistance(hearing.Position, s.Center);
-            float toBot = HorizontalDistance(hearing.Position, Bot.Position);
-            bool near;
-            switch (hearing.SoundType)
+            float distance = Vector3.Distance(hearing.Position, s.Center);
+            if (hearing.SoundType is SAINSoundType.Sprint or SAINSoundType.Jump or SAINSoundType.Land or SAINSoundType.Door or SAINSoundType.DoorBreach
+                && DoorRecoveryWindow.PersonalCue(enemy.Heard, hearing.TimeSincePositionUpdated, distance,
+                    settings.EmergencySoundAge, settings.EmergencySoundDoorDistance))
             {
-                case SAINSoundType.Sprint:
-                    near = toBot < 20f || toDoor < 7f;
-                    break;
-                case SAINSoundType.Jump:
-                case SAINSoundType.Land:
-                case SAINSoundType.Door:
-                case SAINSoundType.DoorBreach:
-                    near = ReferenceEquals(enemy, s.Enemy) && toDoor < 7f;
-                    break;
-                default:
-                    near = false;
-                    break;
-            }
-            if (near)
-            {
-                what = $"{hearing.SoundType} from {enemy.EnemyName} {toBot:0.0}m away ({toDoor:0.0}m from the door)";
+                what = $"{hearing.SoundType} from {enemy.EnemyName} {distance:0.0}m from the door";
                 return true;
             }
         }
@@ -529,68 +303,62 @@ public partial class DoorTacticClass
     // ---------------------------------------------------------------- emergency retreat
 
     private float _emergencyWindowUntil;
-    private float _retreatUntil;
+    private DoorRecoveryWindow _retreat;
+    private int _emergencyDoorId = -1;
+
+    private void ObserveHandsWindow(float duration)
+    {
+        _emergencyDoorId = _session?.Door.Id ?? -1;
+        _emergencyWindowUntil = Time.time + duration;
+    }
 
     /// <summary>
-    /// Checked by EnemyDecisionClass before anything else (right after the ammo check). Right after a
-    /// fake grenade/heal the bot's gun isn't up; if the enemy takes the bait and comes at the bot faster
-    /// than it can shoot, run back to cover (SAIN Retreat) and re-take the fight from there. If the gun
-    /// is already up this returns false and SAIN's normal StandAndShoot takes the shot.
+    /// Owns the animation handoff only while the native item has not recovered or is stabilizing.
     /// </summary>
     public bool ShallEmergencyRetreat(Enemy enemy, out string reason)
     {
         float time = Time.time;
-        if (_retreatUntil > time)
-        {
-            if (!WeaponReady() || time < _retreatUntil - (3f - EMERGENCY_MIN_RETREAT_TIME))
-            {
-                reason = "emergencyRetreatActive";
-                return true;
-            }
-            _retreatUntil = 0f;
-            if (LogOn) Log($"{Who()} emergency retreat over: gun ready={WeaponReady()}, back to normal SAIN decisions");
-        }
-        if (_emergencyWindowUntil < time || enemy == null || WeaponReady())
+        if (_recovery == null && _emergencyWindowUntil <= time)
         {
             reason = string.Empty;
             return false;
         }
-        Vector3? known = enemy.KnownPlaces.LastKnownPosition;
-        bool close = known != null && HorizontalDistance(known.Value, Bot.Position) < Settings.EmergencyRetreatDistance;
-        // Only when the enemy is actually out and visible: a heard rush may be a fake, the tactic's own
-        // sound check already cancels the trick and re-holds the door for that.
-        bool coming = enemy.IsVisible;
-        if (!close || !coming)
+        if (!Settings.EmergencyInterruptions)
+        {
+            ReleaseRecovery();
+            _emergencyWindowUntil = 0f;
+            reason = string.Empty;
+            return false;
+        }
+        bool ready = HasReadyWeapon;
+        if (_recovery != null && _retreat.Waiting(time, ready) && ReferenceEquals(enemy, _recovery.Enemy))
+        {
+            reason = "emergencyAnimationRecovery";
+            return PlanRecovery();
+        }
+        if (_recovery != null) ReleaseRecovery();
+        if (_emergencyWindowUntil <= time || enemy == null || ready)
+        {
+            reason = string.Empty;
+            return false;
+        }
+        var seen = enemy.KnownPlaces.LastSeenPlace;
+        if (seen == null || !enemy.EnemyKnown || !DoorRecoveryWindow.PersonalCue(enemy.IsVisible, seen.TimeSincePositionUpdated,
+                Vector3.Distance(seen.Position, Bot.Position), .5f, Settings.EmergencyRetreatDistance)
+            || BotOwner.WeaponManager?.Grenades?.ThrowindNow == true || Bot.Grenade.GrenadeReactionClass.TryGetOwnProjectile(out _))
         {
             reason = string.Empty;
             return false;
         }
         _emergencyWindowUntil = 0f;
-        _retreatUntil = time + 3f;
-        if (LogOn) Log(
-            $"{Who()} EMERGENCY RETREAT: enemy {(enemy.IsVisible ? "visible" : "heard")} at "
-                + $"{HorizontalDistance(known.Value, Bot.Position):0.0}m while gun not ready (hands={Player.HandsController?.GetType().Name})"
-        );
-        Record("emergencyRetreat.start");
+        _retreat = new DoorRecoveryWindow(time, Settings.EmergencyDuration, Settings.EmergencyStabilization);
+        _recovery = new RecoveryMove { Enemy = enemy, Origin = Bot.Position, Contact = seen.Position };
+        Record("emergencyRetreat.start", doorId: _emergencyDoorId);
         CancelFakeHeal("emergencyRetreat");
         ForceRestoreWeapon();
         End("emergencyRetreat");
         reason = "emergencyRetreatStart";
-        return true;
-    }
-
-    private bool WeaponReady()
-    {
-        var weaponManager = BotOwner.WeaponManager;
-        if (weaponManager == null)
-        {
-            return false;
-        }
-        if (Player.HandsController is IGrenadeController || Player.HandsController is IMedsController)
-        {
-            return false;
-        }
-        return !weaponManager.Selector.IsChanging;
+        return PlanRecovery();
     }
 
     // ---------------------------------------------------------------- lifecycle

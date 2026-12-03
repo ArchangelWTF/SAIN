@@ -301,6 +301,16 @@ Expect(!NativeHit(offRoute), "ordinary off-route door remains excluded with no m
 SAINPlugin.LoadedPreset.Doors.DoorTransitEnabled = false;
 Scan(offRoute);
 Expect(NativeHit(offRoute), "without C01 original SAIN can choose its raycast hit");
+LayersMaskController.DoorLayer = 17;
+Physics.RequiredMask = 1 << LayersMaskController.DoorLayer;
+Physics.Hit = new Collider { ParentComponent=offRoute.Door };
+Expect(fallback.SelectDoor(out var childAction,out var childDoor,fallbackPath)
+    && childDoor.Door==offRoute.Door && childAction==EInteractionType.Open,
+    "native door-only layer finds a moving child leaf when the primary collider misses");
+Physics.Hit = new Collider { ParentComponent=unreadable.Door };
+Expect(!fallback.SelectDoor(out _,out _,fallbackPath),
+    "a nearby child leaf cannot select a different eligible door");
+Physics.RequiredMask = null;
 SAINPlugin.LoadedPreset.Doors.DoorTransitEnabled = true;
 Physics.Hit = null;
 Console.WriteLine($"Door transit: {passed} checks passed");

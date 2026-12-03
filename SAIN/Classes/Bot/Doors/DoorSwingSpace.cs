@@ -10,10 +10,14 @@ namespace SAIN.SAINComponent.Classes.Mover;
 internal static class DoorSwingSpace
 {
     private static readonly Collider[] swingHits = new Collider[32];
-    internal static bool LeafFrame(Door door, out Vector3 local, out float half)
+    internal static bool LeafFrame(Door door, out Vector3 local, out float half) =>
+        LeafFrame(door, out local, out half, out _);
+
+    private static bool LeafFrame(Door door, out Vector3 local, out float half, out Bounds bounds)
     {
         local = default;
         half = 0;
+        bounds = default;
         if (door.transform.parent == null)
             return false;
         var panels = door.CollisionColliders;
@@ -28,9 +32,10 @@ internal static class DoorSwingSpace
                 || !panel.gameObject.activeInHierarchy
             )
                 continue;
+            bounds = panel.bounds;
             local =
                 Quaternion.Inverse(door.transform.rotation)
-                * (panel.bounds.center - door.transform.position);
+                * (bounds.center - door.transform.position);
             var flat = local;
             flat.y = 0;
             half = flat.magnitude;
@@ -44,7 +49,8 @@ internal static class DoorSwingSpace
     internal static bool SwingClear(Door door, float from, float to, BotComponent owner, bool protectHuman)
     {
         float delta = Math.Abs(to - from);
-        if (!float.IsFinite(delta) || delta > 360 || !LeafFrame(door, out var local, out var half))
+        if (!float.IsFinite(delta) || delta > 360 || !LeafFrame(door, out var local, out var half, out var bounds)
+            || !DoorMotion.TrySweepHeights(bounds.min.y, bounds.max.y, out float lower, out float upper))
             return false;
         var players = Singleton<GameWorld>.Instance?.AllAlivePlayersList;
         if (players == null || players.Count > 256)
@@ -61,7 +67,7 @@ internal static class DoorSwingSpace
             var offset = position - hinge;
             if (protectHuman && !player.IsAI && offset.sqrMagnitude < humanRange * humanRange)
                 return false;
-            if (Math.Abs(offset.y - .9f) > 2 || offset.x * offset.x + offset.z * offset.z > reach * reach)
+            if (position.y > bounds.max.y || position.y + 2f < bounds.min.y || offset.x * offset.x + offset.z * offset.z > reach * reach)
                 continue;
             if (nearbyCount == nearby.Length) return false;
             if (player == owner.Player) ownerIndex = nearbyCount;
@@ -81,11 +87,11 @@ internal static class DoorSwingSpace
                 {
                     var segment = local * (j * .6f);
                     var point = hinge + q * segment;
-                    point.y = hinge.y + .9f;
+                    point.y = lower;
+                    var top = point;
+                    top.y = upper;
                     int count = Physics.OverlapCapsuleNonAlloc(
-                        point - Vector3.up * .5f,
-                        point + Vector3.up * .5f,
-                        .12f,
+                        point, top, DoorMotion.SweepRadius,
                         swingHits,
                         LayersMaskController.PlayerStaticDoorMask,
                         QueryTriggerInteraction.Ignore

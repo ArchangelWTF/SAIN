@@ -11,9 +11,34 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [Description("Master switch. When the enemy was last known inside a room behind a nearby door, GigaChad/Chad/SnappingTurtle/Rat bots use door tactics.")]
     public bool Enabled = true;
 
+    [DataMember, Name("Maximum distance to the door (m)"), MinMax(2f,15f)]
+    public float ApproachDoorDistance = 8f;
+    [DataMember, Name("Maximum contact distance from the door (m)"), MinMax(2f,25f)]
+    public float ApproachContactDistance = 12f;
+    [DataMember, Name("Delay after losing sight (s)"), MinMax(.5f,5f)]
+    public float ApproachUnseenDelay = 1.5f;
+    [DataMember, Name("Maximum combat contact age (s)"), MinMax(3f,120f)]
+    public float ApproachContactLifetime = 60f;
+    [DataMember, Name("Time to reach the next door position (s)"), MinMax(3f,20f)]
+    public float ApproachMoveLimit = 12f;
+
+    [DataMember, Name("Allow feints during room entry")]
+    public bool RoomClearAllowsFeints = true;
+    [DataMember, Name("Allow feints while searching a room")]
+    public bool SearchRoomClearAllowsFeints = true;
+    [DataMember, Name("Allow feints while holding a door")]
+    public bool RoomTrapAllowsFeints = true;
+
+    [DataMember, Name("Reserve doors within a squad")]
+    public bool ReservationsEnabled = true;
+    [DataMember, Name("Door reservation renewal interval (s)"), MinMax(.1f, 1f)]
+    public float ReservationRenewInterval = .5f;
+    [DataMember, Name("Retry a teammate's busy door after (s)"), MinMax(.5f, 10f)]
+    public float ReservationBusyRetry = 2f;
+
     [DataMember]
     [Name("Door reservation duration")]
-    [MinMax(1f, 150f)]
+    [MinMax(1f, 300f)]
     public float ReservationDuration = 150f;
 
     [DataMember, Name("Prepared entry kick chance (%)"), MinMax(0f, 100f)]
@@ -48,6 +73,12 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [Description("GigaChad/Chad at the door frame: start a heal (only when actually hurt) or a stim injection and cancel it the moment the item is in hand (0.3-0.4s cap), so it never actually goes in. Same conditions as the fake grenade; running footsteps cancel it.")]
     public bool FakeHeal = true;
 
+    [DataMember, Name("Allow stimulant feints")]
+    public bool FakeStimulators = true;
+
+    [DataMember, Name("Medical preference when both feints are available (%)"), MinMax(0f, 100f)]
+    public float FakeMedicalPreference = 50f;
+
     [DataMember]
     [Name("Room Trap")]
     [Description("GigaChad/SnappingTurtle stack beside the door and hold it (the door is left as it is). Rat holds beside the door silently.")]
@@ -64,10 +95,46 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [MinMax(3f, 20f, 1f)]
     public float EmergencyRetreatDistance = 10f;
 
+    [DataMember, Name("Interrupt door gestures on contact")]
+    public bool EmergencyInterruptions = true;
+
+    [DataMember, Name("Recent door sound age (seconds)"), MinMax(.1f, 2f, .1f)]
+    public float EmergencySoundAge = 1.2f;
+
+    [DataMember, Name("Recent sound distance from the door (meters)"), MinMax(1f, 10f, .5f)]
+    public float EmergencySoundDoorDistance = 7f;
+
+    [DataMember, Name("Maximum door recovery path length (meters)"), MinMax(1f, 8f, .5f)]
+    public float EmergencyMaxPath = 5f;
+
+    [DataMember, Name("Maximum door interruption duration (seconds)"), MinMax(.5f, 5f, .1f)]
+    public float EmergencyDuration = 3f;
+
+    [DataMember, Name("Door interruption stabilization (seconds)"), MinMax(0f, 1f, .1f)]
+    public float EmergencyStabilization = .5f;
+
     [DataMember]
     [Name("Squad And Flank Checks")]
     [Description("One bot per door; abort if a teammate is inside the room or pushing through the door, or if another enemy shows up on the bot's side (flank).")]
     public bool SquadChecks = true;
+
+    [DataMember]
+    [Name("Door interruption sound distance")]
+    [Description("Maximum distance in meters for a recently heard third party to interrupt a door tactic. Zero disables this sound check.")]
+    [MinMax(0f, 40f, 1f)]
+    public float ThirdPartySoundDistance = 25f;
+
+    [DataMember]
+    [Name("Door interruption sound age")]
+    [Description("How many seconds a personal sound observation can interrupt a door tactic.")]
+    [MinMax(0.1f, 5f, 0.1f)]
+    public float ThirdPartySoundAge = 3f;
+
+    [DataMember]
+    [Name("Close gunfire observation age")]
+    [Description("How many seconds a nearby gunshot can interrupt a door tactic, even on the room side.")]
+    [MinMax(0.1f, 5f, 0.1f)]
+    public float CloseGunfireAge = 2f;
 
     [DataMember]
     [Name("Close Gunfire Abort Distance")]
@@ -83,7 +150,7 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [DataMember]
     [Name("Resume Window")]
     [Description("Seconds. How long after dropping the door the bot may still come back to it (the room enemy may have been last heard up to this long ago).")]
-    [MinMax(10f, 180f, 1f)]
+    [MinMax(1f, 180f, 1f)]
     public float ResumeWindow = 90f;
 
     [DataMember]
@@ -96,6 +163,15 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [Description("Meters. Teammates farther than this from the door are not given a role.")]
     [MinMax(5f, 40f, 1f)]
     public float SquadRoleMaxDistance = 20f;
+
+    [DataMember, Name("Maximum door supports"), MinMax(1, 2, 1)]
+    public int SquadRoleLimit = 2;
+
+    [DataMember, Name("Door support offer duration"), MinMax(.5f, 5f, 10f)]
+    public float SquadRoleOfferLifetime = 3f;
+
+    [DataMember, Name("Maximum door support duration"), MinMax(3f, 300f, 1f)]
+    public float SquadRoleDuration = 150f;
 
     [DataMember]
     [Name("GigaChad Chance")]
@@ -176,12 +252,12 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
 
     [DataMember]
     [Name("Search: Clear The Room First")]
-    [Description("A bot that goes searching for an enemy who has gone quiet in a room behind a door (camping) clears that room on the way in - fakes, a real grenade or a dash, picked as in a room clear - instead of opening the door and walking in. Any personality that searches. The normal door tactics stop once the enemy has been quiet for 25s, which is exactly when a camper is in there.")]
+    [Description("When SAIN chooses to search a room behind a door, the bot can use the room entry plan. Applies to any personality that searches, within the configured search contact age.")]
     public bool SearchRoomClear = true;
 
     [DataMember]
     [Name("Search: Clear The Room Chance")]
-    [Description("Percent, rolled once per door (times the chance multiplier above). A failed roll walks in as before (door cooldown 25s).")]
+    [Description("Percent chance per door. The same chance applies throughout the search contact window.")]
     [MinMax(0f, 100f, 1f)]
     public float SearchRoomClearChance = 70f;
 

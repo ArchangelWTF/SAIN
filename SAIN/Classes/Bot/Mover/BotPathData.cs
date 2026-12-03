@@ -44,7 +44,10 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
 
     public void TickPath(float deltaTime, float CurrentTime)
     {
-        Vector3 botPosition = BotPosition();
+        bool entryEndpoint = OnLastCorner && Bot.DoorOpener.OwnsEntryRoute(NavMeshPath);
+        // The door action observes the character's feet. A projected NavMesh
+        // point can reach the last corner while the body is still outside it.
+        Vector3 botPosition = entryEndpoint ? Bot.Position : BotPosition();
         BotPathCorner currentCorner = GetCurrentCorner();
 
         if (!CanProceedWithPath(botPosition))
@@ -98,7 +101,9 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
         bool slowAtCorners =
             Bot.GoalEnemy != null && Bot.GoalEnemy.Events.OnSearch.Value && Bot.Info.PersonalitySettings.Search.SlowAtCorners;
         Vector3 startSlowDestination = slowAtCorners ? currentCorner.Position : Destination;
-        float startSlowDist = slowAtCorners ? 2f : 0.85f;
+        // Maintain walking speed up to the requested stop radius on this short
+        // owned approach or crossing. Normal paths keep their gradual terminal slowdown.
+        float startSlowDist = entryEndpoint ? DestinationReachDistance : slowAtCorners ? 2f : 0.85f;
         float stopSprintDist = slowAtCorners ? 2f : 1.1f;
 
         Bot.PlayerComponent.CharacterController.SetTargetMoveDirection(
@@ -122,7 +127,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             Bot.Suppression.ResetSuppressing();
         }
 
-        if (CheckCornerComplete())
+        if (CheckCornerComplete(entryEndpoint))
         {
             CompleteCorner(CurrentIndex);
             CurrentIndex++;
@@ -141,10 +146,11 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
         Bot.BotOwner.Mover.Pause = false;
     }
 
-    private bool CheckCornerComplete()
+    private bool CheckCornerComplete(bool entryEndpoint)
     {
         float currentDist = CurrentCornerMoveData.Magnitude;
-        if (currentDist <= CornerReachDist())
+        float reach = entryEndpoint ? Mathf.Min(CornerReachDist(), DestinationReachDistance) : CornerReachDist();
+        if (currentDist <= reach)
         {
             return true;
         }

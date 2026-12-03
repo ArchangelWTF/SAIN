@@ -4,6 +4,8 @@ using System.Diagnostics;
 using EFT;
 using EFT.Interactive;
 using EFT.InventoryLogic;
+using SAIN.Layers;
+using SAIN.Layers.Combat.Solo;
 using SAIN.Models.Enums;
 using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
@@ -21,12 +23,16 @@ public partial class DoorOpener
         internal Doorway Frame;
         internal Vector3 Start, Approach, Exit;
         internal NavMeshPath ToDoor, Through, OwnedPath;
+        internal Vector3[] ApproachCorners, ThroughCorners;
+        internal IBotPathData OwnedMove;
         internal DoorEntryAttempt Attempt;
         internal DoorReservations Board;
         internal DoorReservations.Lease Lease;
         internal bool Prepared;
+        internal IBotAction Action;
+        internal ESAINLayer Layer;
         internal ECombatDecision Decision;
-        internal float RenewAt;
+        internal float RenewAt, NextClearance;
     }
 
     private Entry _entry;
@@ -36,8 +42,19 @@ public partial class DoorOpener
     private bool _issuingEntryPath;
     private DoorTacticSettings EntrySettings => SAINPlugin.LoadedPreset.GlobalSettings.General.DoorTactics;
     internal bool HasTacticalEntry => _entry != null;
+    internal object TacticalEntryOwner => _entry;
     internal ECombatDecision TacticalEntryDecision => _entry?.Decision ?? ECombatDecision.None;
+    internal bool EntryBreachObserved => _entry?.Attempt.OwnBreach == true;
+    internal DoorEntryAttempt.Stage? ActiveEntryPhase =>
+        _entry is { Action: not null } entry && entry.Data.Door != null &&
+        ReferenceEquals(entry.Action, Bot.CurrentAction) && Bot.ActiveLayer == entry.Layer &&
+        Bot.Decision.CurrentCombatDecision == entry.Decision && HasBreachContact() &&
+        (!entry.Prepared || entry.Action is DoorTacticAction action && action.IsExecuting(Bot.DoorTactic.LiveSession))
+            ? entry.Attempt.ExecutionAt(Time.time) : null;
     internal bool ProtectEntryPath => HasTacticalEntry && !_issuingEntryPath;
+    internal bool OwnsEntryRoute(NavMeshPath route) => route != null && _entry != null &&
+        (_entry.Attempt.Phase == DoorEntryAttempt.Stage.Approaching && ReferenceEquals(_entry.ToDoor, route) ||
+         _entry.Attempt.Phase == DoorEntryAttempt.Stage.Crossing && ReferenceEquals(_entry.Through, route));
 
     private bool TrySelectTacticalEntry(DoorDataStruct data, EInteractionType type, IBotPathData path)
     {
@@ -76,7 +93,7 @@ public partial class DoorOpener
         float time = Time.time;
         _nextEntryProbe = time + .25f;
         if (!EntryAllowed() || Bot.GoalEnemy.KnownPlaces.LastKnownPosition == null || data.Door == null ||
-            data.Link == null || Interacting || BotOwner.DoorOpener.Interacting ||
+            data.Link == null || Interacting || BotOwner.DoorOpener.Interacting || InNativeDoorAnimation() ||
             (_entryRetry.TryGetValue(data.Id, out float retry) && time < retry) ||
             !TryDoorway(data.Link, out var frame) ||
             (goal.HasValue && frame.Side(PointOf(Bot.Position)) * frame.Side(PointOf(goal.Value)) >= 0f))
@@ -86,60 +103,94 @@ public partial class DoorOpener
         long start = Stopwatch.GetTimestamp();
         try
         {
-            if (_entryRetry.Count >= 16) _entryRetry.Clear();
+            if (_entryRetry.Count >= 32) _entryRetry.Clear();
             _entryRetry[data.Id] = time + EntrySettings.EntryRetry;
             var source = door.GetBreakInParameters(Bot.Position).InteractionPosition;
+            float stamina = Player.Physical.Stamina.NormalValue * 100f;
             if (ModDetection.ProjectFikaLoaded && door.ForceLocalInteraction || !CanKick(door, source) ||
-                Player.Physical.Stamina.NormalValue * 100f < EntrySettings.EntryMinimumStamina ||
+                !float.IsFinite(stamina) || stamina < EntrySettings.EntryMinimumStamina ||
                 Bot.DoorTactic.DoorReservedByAnother(data.Id))
                 return false;
             var entry = new Entry
             {
-                Start = Bot.Position, Data = data, Frame = frame, Prepared = prepared,
-                Decision = Bot.Decision.CurrentCombatDecision, Attempt = new(time, EntrySettings.EntryCrossingLimit),
+                Start = Bot.Position,
+                Data = data,
+                Frame = frame,
+                Prepared = prepared,
+                Action = Bot.CurrentAction,
+                Layer = Bot.ActiveLayer,
+                Decision = Bot.Decision.CurrentCombatDecision,
+                Attempt = new(time, EntrySettings.EntryCrossingLimit),
             };
-            if (!PlanEntry(entry, source) || UnityEngine.Random.value * 100f >= chance ||
+            string refusal = PlanEntry(entry, source);
+            if (refusal != null)
+            {
+                RecordTransit(door.Id, refusal, time);
+                return false;
+            }
+            if (UnityEngine.Random.value * 100f >= chance ||
                 !Bot.DoorTactic.ClaimEntry(data.Id, entry.Attempt.Deadline, prepared, out entry.Board, out entry.Lease))
                 return false;
             _entry = entry;
-            RecordTransit(door.Id, prepared ? "entry-reservation-inherited" : "entry-reservation-acquired", time);
+            if (!prepared) Bot.DoorTactic.OfferEntrySupport(data, entry);
+            if (entry.Lease != null)
+                RecordTransit(door.Id, prepared ? "entry-reservation-inherited" : "entry-reservation-acquired", time);
             RecordTransit(door.Id, entry.Attempt.Result, time);
             if ((Bot.Position - entry.Approach).sqrMagnitude <= .16f || IssueEntryPath(entry, false))
+            {
+                entry.Attempt.ConfirmExecution(DoorEntryAttempt.Stage.Approaching);
                 return true;
+            }
             FinishEntry("entry-approach-refused");
             return false;
         }
         finally { EntryProbeBudget.Charge(Stopwatch.GetTimestamp() - start); }
     }
 
-    private bool PlanEntry(Entry entry, Vector3 nativePoint)
+    private string PlanEntry(Entry entry, Vector3 nativePoint)
     {
         var frame = entry.Frame;
         var center = new Vector3(frame.Center.X, frame.Center.Y, frame.Center.Z);
         var axis = new Vector3(frame.Axis.X, 0f, frame.Axis.Z);
         var normal = Vector3.Cross(Vector3.up, axis) * Mathf.Sign(frame.Side(PointOf(entry.Start)));
         if (!NavMesh.SamplePosition(nativePoint, out var near, .3f, NavMesh.AllAreas) ||
-            !NavMesh.SamplePosition(center - normal * 2.5f, out var far, .3f, NavMesh.AllAreas)) return false;
+            !NavMesh.SamplePosition(center - normal * 2.5f, out var far, .3f, NavMesh.AllAreas)) return "entry-no-navmesh-lane";
         entry.Approach = near.position;
         entry.Exit = far.position;
         float approachDepth = Vector3.Dot(entry.Approach - center, normal);
         float exitDepth = Vector3.Dot(center - entry.Exit, normal);
-        if (Mathf.Abs(frame.Side(PointOf(entry.Start))) <= .15f || approachDepth is < .35f or > 2f ||
-            exitDepth is < 1.5f or > 3.5f || Mathf.Abs(entry.Approach.y - entry.Exit.y) > .6f ||
-            !DoorPanelClearance.CanStandAt(entry.Data.Door, entry.Exit) ||
-            !Bot.Mover.CanGoToPoint(entry.Approach, out entry.ToDoor, true, .1f)) return false;
+        if (!DoorEntryAttempt.ValidLane(frame.HalfWidth, frame.Side(PointOf(entry.Start)), approachDepth, exitDepth,
+            Vector3.Dot(entry.Approach - center, axis), Vector3.Dot(entry.Exit - center, axis), entry.Approach.y - entry.Exit.y))
+            return "entry-bad-alignment";
+        if (!DoorPanelClearance.CanStandAt(entry.Data.Door, entry.Exit)) return "entry-exit-blocked";
+        if (!Bot.Mover.CanGoToPoint(entry.Approach, out entry.ToDoor, true, .1f)) return "entry-no-approach-route";
         entry.Through = new NavMeshPath();
         if (!NavMesh.CalculatePath(entry.Approach, entry.Exit, NavMesh.AllAreas, entry.Through) ||
-            entry.Through.status != NavMeshPathStatus.PathComplete) return false;
-        var approach = entry.ToDoor.corners;
-        var through = entry.Through.corners;
-        if (through.Length < 2 || RouteLength(through) > 7f || RouteLength(approach) > 6f) return false;
+            entry.Through.status != NavMeshPathStatus.PathComplete) return "entry-no-through-route";
+        var approach = entry.ApproachCorners = entry.ToDoor.corners;
+        var through = entry.ThroughCorners = entry.Through.corners;
+        if (through.Length < 2 || through.Length > 64 || RouteLength(through) > 7f) return "entry-no-through-route";
+        if (approach.Length > 64 || RouteLength(approach) > 6f) return "entry-no-approach-route";
         foreach (var p in approach)
-            if (Vector3.Dot(p - center, normal) < .2f) return false;
+            if (Vector3.Dot(p - center, normal) < .2f) return "entry-approach-crosses-door";
         foreach (var p in through)
             if (Mathf.Abs(Vector3.Dot(p - center, axis)) > frame.HalfWidth - .2f || Mathf.Abs(p.y - center.y) > .6f)
-                return false;
-        return true;
+                return "entry-route-leaves-door-corridor";
+        entry.NextClearance = Time.time + .2f;
+        return CheckEntryGeometry(entry);
+    }
+
+    private bool InNativeDoorAnimation() => Player.MovementContext.CurrentState.Name is EPlayerState.BreachDoor or
+        EPlayerState.Approach or EPlayerState.DoorInteraction or EPlayerState.Open;
+
+    private string CheckEntryGeometry(Entry entry)
+    {
+        var door = entry.Data.Door;
+        if (door == null || !TryDoorway(entry.Data.Link, out var current) ||
+            (current.Center - entry.Frame.Center).LengthSquared() > .01f) return "entry-door-frame-changed";
+        if (door.DoorState is not (EDoorState.Shut or EDoorState.Open or EDoorState.Breaching or EDoorState.Interacting))
+            return "entry-door-unavailable";
+        return DoorEntryClearance.Check(Player, door, entry.Frame, entry.ApproachCorners, entry.ThroughCorners);
     }
 
     private static float RouteLength(Vector3[] points)
@@ -158,7 +209,11 @@ public partial class DoorOpener
             bool accepted = crossing
                 ? Bot.Mover.RunToPointByWay(path, true, .35f, ESprintUrgency.High, false)
                 : Bot.Mover.WalkToPointByWay(path, true, .25f, false);
-            if (accepted) entry.OwnedPath = path;
+            if (accepted)
+            {
+                entry.OwnedPath = path;
+                entry.OwnedMove = Bot.Mover.FindTacticalRoute(path);
+            }
             return accepted;
         }
         finally { _issuingEntryPath = false; }
@@ -174,26 +229,47 @@ public partial class DoorOpener
         if (!EntryAllowed() || door == null || entry.Prepared && !Bot.DoorTactic.Active)
         { FinishEntry("entry-native-priority"); return; }
         if (!attempt.Tick(now)) { FinishEntry(attempt.Result); return; }
-        if (now >= entry.RenewAt)
+        bool crossing = attempt.Phase == DoorEntryAttempt.Stage.Crossing;
+        if (attempt.Phase != DoorEntryAttempt.Stage.Interacting &&
+            (Bot.Position - (crossing ? entry.Exit : entry.Approach)).sqrMagnitude > (crossing ? .25f : .16f) &&
+            (entry.OwnedMove == null || !ReferenceEquals(Bot.Mover.FindTacticalRoute(entry.OwnedPath), entry.OwnedMove)) &&
+            !(Bot.Mover.ActivePath == null && entry.OwnedMove?.Status == EBotMoveStatus.Complete))
+        { FinishEntry("entry-route-replaced"); return; }
+        if (entry.Lease != null && now >= entry.RenewAt)
         {
-            if (!entry.Board.Renew(entry.Lease, now, EntrySettings.ReservationDuration))
+            if (!Bot.DoorTactic.RenewReservation(entry.Board, entry.Lease, now))
             { FinishEntry("entry-reservation-expired"); return; }
-            entry.RenewAt = now + .5f;
+            entry.RenewAt = now + Bot.DoorTactic.ReservationRenewInterval;
+        }
+        if (now >= entry.NextClearance)
+        {
+            if (!EntryProbeBudget.TryBegin(Time.frameCount, Bot.GetInstanceID())) return;
+            long start = Stopwatch.GetTimestamp();
+            try
+            {
+                entry.NextClearance = now + .2f;
+                string problem = CheckEntryGeometry(entry);
+                if (problem != null) { FinishEntry(problem); return; }
+            }
+            finally { EntryProbeBudget.Charge(Stopwatch.GetTimestamp() - start); }
         }
         if (attempt.Phase == DoorEntryAttempt.Stage.Approaching && door.DoorState == EDoorState.Shut &&
             (Bot.Position - entry.Approach).sqrMagnitude <= .16f)
         {
             var data = entry.Data;
             data.ManualUpdate(Bot.Position, true);
-            if (!CanKick(door, Bot.Position) || !data.Link.ShallInteract() || !data.InRangeToInteract(door) ||
+            if (!float.IsFinite(Player.Physical.Stamina.NormalValue) || !CanKick(door, Bot.Position) ||
+                InNativeDoorAnimation() || !data.Link.ShallInteract() || !data.InRangeToInteract(door) ||
                 !data.CanInteractByTime(now) || Interacting || BotOwner.DoorOpener.Interacting ||
                 !attempt.Request(now))
             { FinishEntry("entry-native-request-refused"); return; }
             Bot.Mover.CancelTacticalRoute(entry.ToDoor);
             entry.OwnedPath = null;
+            entry.OwnedMove = null;
             RecordTransit(door.Id, attempt.Result, now);
             if (!InteractWithDoor(ref data, EInteractionType.Breach))
             { FinishEntry("entry-native-request-refused"); return; }
+            attempt.ConfirmExecution(DoorEntryAttempt.Stage.Interacting);
             RememberTransitInteraction(data, now);
         }
         if (door.DoorState == EDoorState.Open)
@@ -210,14 +286,17 @@ public partial class DoorOpener
                 RecordTransit(door.Id, attempt.Result, now);
                 if (!DoorPanelClearance.CanStandAt(door, entry.Exit) || !IssueEntryPath(entry, true))
                 { FinishEntry("entry-crossing-refused"); return; }
+                attempt.ConfirmExecution(DoorEntryAttempt.Stage.Crossing);
             }
         }
         if (attempt.Phase == DoorEntryAttempt.Stage.Crossing)
         {
             int side = Math.Sign(entry.Frame.Side(PointOf(entry.Start)));
             attempt.Movement(now, side * entry.Frame.Side(PointOf(Bot.Position)) < -.4f, (Bot.Position - entry.Exit).sqrMagnitude <= .25f);
-            if (attempt.Phase == DoorEntryAttempt.Stage.Completed) FinishEntry(attempt.Result);
+            if (attempt.Phase == DoorEntryAttempt.Stage.Completed) { FinishEntry(attempt.Result); return; }
         }
+        if (attempt.Phase != DoorEntryAttempt.Stage.Interacting)
+            Bot.Steering.LookToPoint(entry.Exit + Vector3.up * 1.2f);
     }
 
     internal void ObserveTacticalBreach(Door door)
@@ -242,7 +321,7 @@ public partial class DoorOpener
         if (entry == null) return;
         _entry = null;
         Bot.Mover.CancelTacticalRoute(entry.OwnedPath);
-        if (!entry.Prepared && entry.Board.Release(entry.Lease))
+        if (!entry.Prepared && entry.Board?.Release(entry.Lease) == true)
             RecordTransit(entry.Data.Door?.Id, "entry-reservation-released", Time.time);
         RecordTransit(entry.Data.Door?.Id, reason, Time.time);
         if (entry.Prepared && Bot.DoorTactic.Active) Bot.DoorTactic.End(reason);

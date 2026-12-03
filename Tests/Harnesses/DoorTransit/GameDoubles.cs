@@ -19,7 +19,8 @@ namespace UnityEngine
         public bool isTrigger, enabled = true;
         public GameObject gameObject = new();
         public Bounds bounds;
-        public T GetComponentInParent<T>() where T:class => null;
+        public object ParentComponent;
+        public T GetComponentInParent<T>() where T:class => ParentComponent as T;
         public T GetComponent<T>() where T:class => null;
         public bool Raycast(Ray ray, out RaycastHit hit, float distance)
         {
@@ -37,12 +38,13 @@ namespace UnityEngine
     public static class Physics
     {
         public static Collider Hit;
+        public static int? RequiredMask;
         public static bool SphereCast(Ray ray,float radius,out RaycastHit hit,float distance,int mask) =>
             SphereCast(ray.origin,radius,ray.direction,out hit,distance,mask,QueryTriggerInteraction.Ignore);
         public static bool SphereCast(Vector3 from,float radius, Vector3 direction,out RaycastHit hit,float distance,int mask,QueryTriggerInteraction trigger)
         {
             hit = new RaycastHit {collider = Hit};
-            return Hit != null;
+            return Hit != null && (!RequiredMask.HasValue || mask==RequiredMask.Value);
         }
     }
 }

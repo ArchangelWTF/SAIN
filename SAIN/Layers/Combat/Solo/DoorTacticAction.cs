@@ -12,8 +12,12 @@ namespace SAIN.Layers.Combat.Solo;
 /// </summary>
 internal class DoorTacticAction(BotOwner bot) : BotAction(bot, nameof(DoorTacticAction)), IBotAction
 {
+    private object _executingSession;
+    internal bool IsExecuting(object session) => session != null && ReferenceEquals(_executingSession, session);
+
     public override void Update(CustomLayer.ActionData data)
     {
+        _executingSession = Bot.DoorTactic.LiveSession;
         Bot.DoorTactic.Tick();
     }
 
@@ -46,6 +50,7 @@ internal class DoorTacticAction(BotOwner bot) : BotAction(bot, nameof(DoorTactic
 
     public override void Stop()
     {
+        _executingSession = null;
         base.Stop();
         Bot.DoorTactic.OnActionStopped();
     }

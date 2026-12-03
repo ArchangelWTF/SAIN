@@ -13,6 +13,24 @@ internal sealed class DoorEntryAttempt(float now, float crossingLimit)
     internal readonly float Deadline = now + 3f + 8f + crossingLimit;
     private float _phaseUntil = now + 3f;
     private float _last = now;
+    private Stage? _executing;
+
+    // The native request or path may still refuse a phase after the attempt selects it.
+    internal void ConfirmExecution(Stage stage)
+    {
+        if (Phase == stage) _executing = stage;
+    }
+
+    internal Stage? ExecutionAt(float time) =>
+        _executing == Phase && Phase is Stage.Approaching or Stage.Interacting or Stage.Crossing &&
+        time >= _last && time < _phaseUntil && time < Deadline ? Phase : null;
+
+    internal static bool ValidLane(float halfWidth, float initialSide, float approachDepth, float exitDepth,
+        float approachLateral, float exitLateral, float heightDifference) =>
+        float.IsFinite(halfWidth) && float.IsFinite(initialSide) &&
+        halfWidth >= .3f && Math.Abs(initialSide) > .15f && approachDepth is >= .35f and <= 2f &&
+        exitDepth is >= 1.5f and <= 3.5f && Math.Abs(approachLateral) < Math.Max(.1f, halfWidth - .25f) &&
+        Math.Abs(exitLateral) < Math.Max(.1f, halfWidth - .25f) && Math.Abs(heightDifference) <= .6f;
 
     internal bool Tick(float time)
     {

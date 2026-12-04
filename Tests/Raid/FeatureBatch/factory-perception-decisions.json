@@ -1,0 +1,11 @@
+[
+  {
+    "case":"sain-lot35-factory","map":"factory4_day","seconds":305,"firstEpisode":0,
+    "cards":[
+      {"card":1,"variant":"contact-pair","seconds":45},
+      {"card":4,"variant":"floor-pair","seconds":65},
+      {"card":1,"variant":"contact-pair","seconds":45},
+      {"card":4,"variant":"floor-pair","seconds":55}
+    ]
+  }
+]

@@ -137,6 +137,8 @@ public class SAINShootData : BotComponentClassBase
 
     private bool AimAndShootAtEnemy(Enemy Enemy, BotComponent bot)
     {
+        if (Enemy?.IsVisible == true && Enemy.CanShoot)
+            bot.AimDownSightsController.GivePriorityToFire();
         if (Enemy == null)
         {
             return false;

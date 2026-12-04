@@ -154,6 +154,13 @@ public partial class GrenadeReactionClass
         return _ownProjectiles.Count != 0;
     }
 
+    internal bool TryGetOwnProjectileDangerPoint(out Vector3 position)
+    {
+        SampleOwnProjectiles();
+        position = _ownDanger == null ? default : _ownDanger.DangerPoint;
+        return _ownDanger != null;
+    }
+
     internal bool OwnProjectileThreatens(Vector3 position)
     {
         SampleOwnProjectiles();

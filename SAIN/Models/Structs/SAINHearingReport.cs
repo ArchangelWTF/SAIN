@@ -11,4 +11,5 @@ public struct SAINHearingReport
     public EEnemyPlaceType placeType;
     public bool isDanger;
     public bool shallReportToSquad;
+    internal bool movementPlayback;
 }

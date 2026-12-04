@@ -20,7 +20,11 @@ internal static class DoorEntryClearance
         if (blocked != null) return blocked;
         var hinge = door.transform.position;
         hinge.y = frame.Center.Y + 1f;
-        var forward = WorldInteractiveObject.GetRotationAxis(door.DoorForward, door.transform);
+        // EFT applies each absolute door angle to the fixed parent. Using the
+        // moving leaf here would add its current rotation a second time.
+        var parent = door.transform.parent;
+        if (parent == null) return "entry-swing-blocked";
+        var forward = WorldInteractiveObject.GetRotationAxis(door.DoorForward, parent);
         for (int i = 1; i <= 6; i++)
         {
             var rotation = door.GetDoorRotation(Mathf.Lerp(door.CloseAngle, door.OpenAngle, i / 6f));

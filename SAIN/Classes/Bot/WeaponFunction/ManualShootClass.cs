@@ -67,6 +67,7 @@ public class ManualShootClass : BotComponentClassBase
 
     public bool TryShoot(Enemy Enemy, Vector3 targetPos, bool checkFF = true, EShootReason reason = EShootReason.None)
     {
+        Bot.AimDownSightsController.GivePriorityToFire();
         if (
             Enemy != null
             && CanShoot(checkFF)

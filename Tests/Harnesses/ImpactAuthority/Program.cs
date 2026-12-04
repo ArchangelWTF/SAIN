@@ -18,6 +18,7 @@ Orbit.Api.OrbitTelemetry.Throw = mode == "throws";
 var bot = new BotComponent { ProfileId = "awake", BotActive = true };
 bool enabled = mode == "solo" || mode == "host" || mode == "orbit" || mode == "questing";
 Expect(TacticalIntegration.Allows(bot) == enabled, "awake");
+Expect(TacticalIntegration.CanRecordDeath(new EFT.Player()) == enabled, "authority over observed deaths");
 Expect(TacticalIntegration.ProviderStatus == (mode == "standalone" ? "standalone" :
     mode is "throws" or "missing-api" ? "integration-failed" : "native"), "reported integration capability");
 bot.ProfileId = "sleeping";
@@ -36,7 +37,9 @@ if (mode == "host")
     Expect(TacticalIntegration.Read(bot) == TacticalIntegration.Availability.Downed, "downed precedes dead health");
     bot.IsDead = false;
     Expect(!TacticalIntegration.Allows(bot), "downed with living health");
+    Expect(!TacticalIntegration.CanRecordDeath(fika), "a downed player has not died");
     fika.Downed = false;
+    Expect(TacticalIntegration.CanRecordDeath(fika), "host may record a later death");
     Expect(TacticalIntegration.Allows(bot), "revived");
 }
 if (mode == "solo")
@@ -71,7 +74,8 @@ namespace SAIN.Components
 {
     internal sealed class BotComponent { public string ProfileId; public bool BotActive, IsDead, GameEnding; public object Player = new(); }
 }
-namespace Fika { public class TestPlayer { public bool Downed { get; set; } } }
+namespace EFT { public class Player { } }
+namespace Fika { public class TestPlayer : EFT.Player { public bool Downed { get; set; } } }
 namespace SAIN
 {
     internal static class Logger { internal static void LogWarning(object message) => Console.WriteLine(message); }

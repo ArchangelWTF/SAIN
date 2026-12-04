@@ -353,6 +353,16 @@ public partial class EnemyDecisionClass : BotBase
             reason = "lowAmmo";
             return false;
         }
+        var opportunities = SAINPlugin.LoadedPreset.GlobalSettings.General.HeardOpportunities;
+        bool personal = opportunities.Enabled && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        if (personal && enemy.Events.PersonalOpportunity.HasEpisode && enemy.EnemyKnown && enemy.Status.VulnerableAction != EEnemyAction.HasGrenade &&
+            Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal &&
+            enemy.Events.PersonalOpportunity.Reachable(UnityEngine.Time.time, enemy.Path.PathLength,
+                Bot.Info.Personality, BotOwner.Memory.IsUnderFire, HasOtherVisibleThreat(enemy), opportunities))
+        {
+            reason = "heardOpportunity";
+            return true;
+        }
         if (!checkInRangeForRush(enemy))
         {
             reason = "outOfRange";
@@ -372,7 +382,9 @@ public partial class EnemyDecisionClass : BotBase
             return false;
         }
 
-        if (enemy.Status.VulnerableAction != EEnemyAction.None)
+        var vulnerableAction = enemy.Status.VulnerableAction;
+        if (vulnerableAction != EEnemyAction.None &&
+            (!personal || vulnerableAction != EEnemyAction.HasGrenade && (enemy.IsVisible || !enemy.Events.PersonalOpportunity.HasEpisode)))
         {
             reason = "enemyVulnerable";
             return true;
@@ -389,6 +401,14 @@ public partial class EnemyDecisionClass : BotBase
             return true;
         }
         reason = "notGoodTimeTo";
+        return false;
+    }
+
+    private bool HasOtherVisibleThreat(Enemy target)
+    {
+        foreach (var other in Bot.EnemyController.KnownEnemies)
+            if (other != null && other != target && other.EnemyKnown && other.IsVisible)
+                return true;
         return false;
     }
 

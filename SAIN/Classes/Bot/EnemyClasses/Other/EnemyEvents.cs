@@ -6,8 +6,9 @@ using SAIN.Preset.Shared.Enums;
 
 namespace SAIN.SAINComponent.Classes.EnemyClasses;
 
-public class EnemyEvents
+public partial class EnemyEvents
 {
+    internal HeardOpportunity PersonalOpportunity { get; } = new();
     public EnemyToggleEventTimeTracked OnEnemyLineOfSightChanged { get; }
     public EnemyToggleEventTimeTracked OnEnemyKnownChanged { get; }
     public EnemyToggleEventTimeTracked OnActiveThreatChanged { get; }
@@ -77,10 +78,16 @@ public class EnemyEvents
 
     public void EnemyHeard(SAINSoundType type, bool gunFire, EnemyPlace place)
     {
+        var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.HeardOpportunities;
+        if (settings.Enabled && place != null && float.IsFinite(place.Position.x) && float.IsFinite(place.Position.y) &&
+            float.IsFinite(place.Position.z) && ReferenceEquals(place, Enemy.KnownPlaces.LastHeardPlace) &&
+            TacticalRoleScope.Supports(Enemy.Bot) && TacticalIntegration.Allows(Enemy.Bot))
+            PersonalOpportunity.Hear(type, UnityEngine.Time.time, settings);
+        RecordHeardInjury(type, place);
         OnEnemyHeard?.Invoke(Enemy, type, gunFire, place);
     }
 
-    private void enemyHit(DamageInfo damage, EBodyPart _, float _2)
+    private void enemyHit(DamageInfo damage, EBodyPart part, float _2)
     {
         var damageSource = damage.Player?.iPlayer;
         if (damageSource == null)
@@ -89,6 +96,7 @@ public class EnemyEvents
         }
         if (damageSource.ProfileId == Enemy.Bot.ProfileId)
         {
+            RecordSeenImpact(part);
             OnEnemyShot?.Invoke(Enemy);
         }
     }

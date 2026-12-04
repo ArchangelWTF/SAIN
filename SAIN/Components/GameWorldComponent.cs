@@ -7,6 +7,7 @@ using EFT.Game.Spawning;
 using EFT.InventoryLogic;
 using SAIN.Components.PlayerComponentSpace;
 using SAIN.Helpers;
+using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
 
 namespace SAIN.Components;
@@ -113,6 +114,33 @@ public class GameWorldComponent : MonoBehaviour
 
     public static GameWorldComponent Instance => ActiveRaidOwner<GameWorldComponent>.Current;
     internal RaidBotEligibility BotEligibility { get; } = new();
+    internal SAINComponent.Classes.Decision.CombatFearHistory FearHistory { get; } = new();
+    private SceneExposure _exposure;
+    private float _exposureRetry;
+    internal SceneExposure RequestExposure() => _exposure ??= new SceneExposure();
+
+    private void TickExposure(float now)
+    {
+        if (_exposure == null || now < _exposureRetry) return;
+        if (!SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalEnvironment.LightBasedDetection)
+        {
+            _exposure.EndRaid();
+            _exposure = null;
+            return;
+        }
+        try
+        {
+            _exposure.RefreshFixtures(now);
+            _exposure.MeasurePendingAi(now);
+        }
+        catch (Exception ex)
+        {
+            _exposure.Reset();
+            _exposureRetry = now + 30f;
+            Logger.LogWarning("Local lighting unavailable: " + ex.Message);
+        }
+    }
+
     private bool _disposing;
     public GameWorld GameWorld { get; private set; }
     public PlayerSpawnTracker PlayerTracker { get; private set; }
@@ -134,6 +162,7 @@ public class GameWorldComponent : MonoBehaviour
     {
         if (_activated)
         {
+            TickExposure(CurrentTime);
             ExtractFinder.ManualUpdate(CurrentTime, DeltaTime);
             Doors.ManualUpdate(CurrentTime, DeltaTime);
             Location.ManualUpdate(CurrentTime, DeltaTime);
@@ -223,6 +252,7 @@ public class GameWorldComponent : MonoBehaviour
             }
         }
         events.Clear();
+        Player.SoundController?.DispatchAiMovement();
     }
 
     private void findSpawnPointMarkers()
@@ -315,6 +345,8 @@ public class GameWorldComponent : MonoBehaviour
             return;
         _disposing = true;
         ActiveRaidOwner<GameWorldComponent>.Release(this);
+        _exposure?.EndRaid();
+        _exposure = null;
         BotEligibility.Clear();
         try
         {

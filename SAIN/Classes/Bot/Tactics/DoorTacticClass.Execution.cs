@@ -438,8 +438,7 @@ public partial class DoorTacticClass
             case EStep.ClearWait:
                 // Wait for the engine event for this inventory item and projectile.
                 s.LookTarget = s.InsidePoint;
-                bool live = Bot.Grenade.GrenadeReactionClass.TryGetOwnProjectile(out Vector3 nadePos);
-                if (live && Bot.Grenade.GrenadeReactionClass.OwnProjectileThreatens(Bot.Position))
+                if (Bot.Grenade.GrenadeReactionClass.TryGetOwnProjectileDangerPoint(out Vector3 nadePos))
                 {
                     Vector3 away = Bot.Position - nadePos;
                     away.y = 0f;

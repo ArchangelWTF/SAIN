@@ -29,7 +29,7 @@ public enum ECoverSeekingState
     HoldInCover,
 }
 
-public class SAINCoverClass : BotComponentClassBase
+public partial class SAINCoverClass : BotComponentClassBase
 {
     public ECoverSeekingState CoverSeekingState { get; private set; }
 
@@ -182,6 +182,12 @@ public class SAINCoverClass : BotComponentClassBase
 
     public void UpdateCover(Enemy enemy)
     {
+        UpdateNativeCover(enemy);
+        UpdateTravelFacing(enemy);
+    }
+
+    private void UpdateNativeCover(Enemy enemy)
+    {
         if (Time.time - _timeLastUpdate < GetInterval())
         {
             return;
@@ -300,6 +306,7 @@ public class SAINCoverClass : BotComponentClassBase
 
     public void StopSeekingCover()
     {
+        ReleaseTravelFacing(Bot.GoalEnemy);
         SetCoverSeekingState(ECoverSeekingState.None);
     }
 

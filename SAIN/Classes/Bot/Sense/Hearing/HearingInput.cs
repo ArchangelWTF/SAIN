@@ -108,6 +108,17 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
                 return;
             }
 
+            if (Sound.IsAI && enemy != null && Sound.SoundType is
+                (SAINSoundType.FootStep or SAINSoundType.Sprint or SAINSoundType.Jump or SAINSoundType.Land))
+            {
+                var options = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.MovementSounds;
+                bool enabled = options?.Enabled == true;
+                if (Sound.IsMovementPlayback && (!enabled || Time.time - Sound.TimeCreated > 1f))
+                    return;
+                if (enabled && !enemy.Hearing.AcceptMovementSound(Sound.SoundType, Sound.IsMovementPlayback,
+                    Sound.TimeCreated, options.MinimumInterval)) return;
+            }
+
             AISoundData Data = new(Sound, Bot, PlayerDistance, enemy);
 
             switch (Sound.SoundType)

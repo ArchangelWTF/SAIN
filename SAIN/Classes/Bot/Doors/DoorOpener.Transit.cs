@@ -253,7 +253,8 @@ public partial class DoorOpener
         && Time.time - _lastTransitProbe <= .35f;
 
     private bool SuppressDoorSelection(IBotPathData path) =>
-        TransitAppliesTo(path) && ((_routeDoor == null && _unmeasuredTransitLinks.Count == 0)
+        TransitAppliesTo(path) && ((_routeDoor == null && _unmeasuredTransitLinks.Count == 0
+                && !SAINPlugin.LoadedPreset.GlobalSettings.General.Doors.CloseBlockingDoors)
             || _transitProgress.State == DoorTransitState.Waiting);
 
     private bool IsUnmeasuredTransitDoor(NavMeshDoorLink link)
@@ -295,13 +296,21 @@ public partial class DoorOpener
         // Only a native physics hit from RaycastToDoors can admit an unmeasured door.
         // Never synthesize a retry for it or attribute its normal interaction to C01.
         bool nativeOnly = selected && IsUnmeasuredTransitDoor(data.Link);
-        var link = nativeOnly ? data.Link : _routeDoor;
+        // An open panel can obstruct a parallel corridor even when the path
+        // never crosses the doorway. C05 rechecks the closed pose and sweep before acting.
+        bool obstructingLeaf = selected && !nativeOnly && type == EInteractionType.Close && _routeDoor == null
+            && SAINPlugin.LoadedPreset.GlobalSettings.General.Doors.CloseBlockingDoors
+            && data.Door?.DoorState == EDoorState.Open && _transitPath != null
+            && LeafBlocksRoute(data.Door, _transitPath.GetCurrentCorner().Position);
+        var link = nativeOnly || obstructingLeaf ? data.Link : _routeDoor;
         if (link == null || link.Door == null || (link.Opening != null && link.Opening != BotOwner) || link.Door.NoInteractionsAllowed)
             return false;
         var door = link.Door;
         foreach (var request in _recentTransitRequests)
             if (request.Door == door && !request.CanInteractByTime(now))
                 return false;
+        if (obstructingLeaf)
+            return data.CanInteractByTime(now);
         if (nativeOnly)
             return data.CanInteractByTime(now) && CanInteract(link);
         if (selected && data.Door == door)

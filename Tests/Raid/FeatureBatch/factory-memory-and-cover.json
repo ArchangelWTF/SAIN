@@ -1,0 +1,10 @@
+[
+  {
+    "case": "sain-lot35-factory", "map": "factory4_day", "seconds": 300, "firstEpisode": 0,
+    "cards": [
+      {"card": 1, "variant": "equipment-memory", "seconds": 50},
+      {"card": 4, "variant": "heard-and-cover", "seconds": 75},
+      {"card": 4, "variant": "heard-and-cover", "seconds": 45}
+    ]
+  }
+]

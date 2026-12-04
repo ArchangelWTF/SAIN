@@ -1,4 +1,5 @@
 using SAIN.Helpers;
+using SAIN.Classes.Bot.Sense.Hearing;
 using SAIN.Models.Enums;
 using SAIN.Models.Structs;
 using SAIN.Preset.Shared.Enums;
@@ -10,6 +11,16 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 
 public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.Enemy.Bot)
 {
+    private MovementSoundStamp step, jump, landing;
+
+    internal bool AcceptMovementSound(SAINSoundType type, bool added, float emitted, float interval) => type switch
+    {
+        SAINSoundType.FootStep or SAINSoundType.Sprint => step.Accept(emitted, added, interval),
+        SAINSoundType.Jump => jump.Accept(emitted, added, interval),
+        SAINSoundType.Land => landing.Accept(emitted, added, interval),
+        _ => true,
+    };
+
     public bool Heard { get; private set; }
     public bool EnemyHeardFromPeace { get; set; }
     public float TimeSinceHeard
@@ -141,7 +152,7 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
         if (report.shallReportToSquad && place != null && _nextReportHeardTime < currentTime)
         {
             _nextReportHeardTime = currentTime + REPORT_HEARD_FREQUENCY;
-            Bot.Squad?.SquadInfo?.ReportEnemyPosition(Enemy, place, false, currentTime);
+            Bot.Squad?.SquadInfo?.ReportEnemyPosition(Enemy, place, false, currentTime, report.movementPlayback);
         }
         return place;
     }

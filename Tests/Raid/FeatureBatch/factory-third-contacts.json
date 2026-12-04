@@ -1,0 +1,9 @@
+[
+  {
+    "case": "sain-lot35-factory", "map": "factory4_day", "seconds": 300, "firstEpisode": 0,
+    "cards": [
+      {"card": 1, "variant": "third-contact", "seconds": 95},
+      {"card": 4, "variant": "third-contact", "seconds": 95}
+    ]
+  }
+]

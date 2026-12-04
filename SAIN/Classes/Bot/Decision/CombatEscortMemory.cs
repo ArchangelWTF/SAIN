@@ -68,11 +68,9 @@ internal sealed class CombatEscortMemory
     private static EnemyIdentity IdentityOf(Player player) =>
         identifications.GetValue(player, p => new Identification(p)).Identity;
 
-    private EnemyIdentity lastGroup;
-    private UnityEngine.Vector3 lastPosition;
-    private float lastSeen = float.NegativeInfinity;
+    private EscortSighting sighting;
 
-    internal void Clear() { lastSeen = float.NegativeInfinity; lastGroup = default; }
+    internal void Clear() => sighting = default;
 
     internal double Caution(BotComponent bot, Enemy enemy, UnityEngine.Vector3 mark, float now,
         int groupContacts, int allies, double aggression)
@@ -88,16 +86,11 @@ internal sealed class CombatEscortMemory
             if (identity.ExpectsGroup && (enemy.IsVisible || seen != null))
             {
                 float at = enemy.IsVisible ? now : now - seen.TimeSincePositionUpdated;
-                if (at >= lastSeen)
-                {
-                    lastGroup = identity;
-                    lastPosition = enemy.IsVisible ? enemy.EnemyPosition : seen.Position;
-                    lastSeen = at;
-                }
+                var location = enemy.IsVisible ? enemy.EnemyPosition : seen.Position;
+                sighting.Observe(identity, new(location.x, location.y, location.z), at);
             }
         }
-        var cue = now >= lastSeen && now - lastSeen <= 30f && (mark-lastPosition).sqrMagnitude <= 35f*35f
-            ? lastGroup : default;
+        var cue = sighting.Near(new(mark.x, mark.y, mark.z), now);
         if (!(identity.ExpectsGroup || cue.ExpectsGroup)) return 0;
         var timer = Singleton<AbstractGame>.Instance?.GameTimer;
         double? elapsed = timer?.SessionTime is TimeSpan t && t.TotalSeconds > 0 ? timer.PastTime.TotalSeconds / t.TotalSeconds : null;

@@ -37,6 +37,30 @@ public struct HearingDelaySettings(
 [DataContract]
 public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
 {
+    [DataMember, Name("AI movement sounds")]
+    public MovementHearingSettings MovementSounds = new();
+
+    [DataMember, Name("Hearing between floors")]
+    public FloorHearingSettings FloorHearing = new();
+
+    [DataMember, Category("Distant gunfire"), Name("React to distant gunfire")]
+    public bool TacticalGunfire = true;
+
+    [DataMember, Category("Distant gunfire"), Name("Allow distant searches")]
+    public bool AllowDistantGunfireSearch = true;
+
+    [DataMember, Category("Distant gunfire"), Name("Maximum interest distance (m)"), MinMax(10f, 500f)]
+    public float GunfireInterestDistance = 250f;
+
+    [DataMember, Category("Distant gunfire"), Name("Minimum interval between glances (s)"), MinMax(3f, 60f)]
+    public float GunfireLookInterval = 8f;
+
+    [DataMember, Category("Distant gunfire"), Name("Minimum interval between searches (s)"), MinMax(15f, 300f)]
+    public float GunfireSearchInterval = 60f;
+
+    [DataMember, Category("Distant gunfire"), Name("Incoming fire memory (s)"), MinMax(1f, 15f)]
+    public float IncomingGunfireMemory = 5f;
+
     static HearingSettings()
     {
         // Hearing Dispersion
@@ -702,6 +726,8 @@ public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
         Helpers.ListHelpers.CloneEntries(HEAR_DISPERSION_VALUES_Defaults, HEAR_DISPERSION_VALUES);
         Helpers.ListHelpers.CloneEntries(HearingDistancesDefaults, HearingDistances);
         list.Add(this);
+        list.Add(FloorHearing ??= new());
+        list.Add(MovementSounds ??= new());
     }
 
     [IgnoreDataMember]

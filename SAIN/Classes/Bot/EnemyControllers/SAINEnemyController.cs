@@ -6,8 +6,16 @@ using SAIN.Preset.Shared.Helpers;
 
 namespace SAIN.SAINComponent.Classes.EnemyClasses;
 
-public class SAINEnemyController : BotComponentClassBase
+public partial class SAINEnemyController : BotComponentClassBase
 {
+    private float nextOpponentSample;
+
+    internal void ObserveVisibleOpponent(Enemy enemy)
+    {
+        if (enemy.IsCurrentEnemy && !enemy.IsZombie)
+            enemy.Events.ObserveVisibleOpponent(enemy.RealDistance, ref nextOpponentSample);
+    }
+
     public override void Init()
     {
         Events.OnEnemyAdded += EnemyAdded;
@@ -61,6 +69,7 @@ public class SAINEnemyController : BotComponentClassBase
     {
         UpdateEnemies(Bot, UnityEngine.Time.time);
         _listController.ManualUpdate();
+        SampleEncounterAngle(UnityEngine.Time.time);
         checkDiscrepency();
         base.ManualUpdate();
     }
@@ -101,6 +110,7 @@ public class SAINEnemyController : BotComponentClassBase
         EnemyEvents events = enemy.Events;
         KnownEnemies.Subscribe(ref events.OnEnemyKnownChanged.OnToggle);
         VisibleEnemies.Subscribe(ref events.OnVisionChange.OnToggle);
+        events.OnVisionChange.OnToggle += OnThreatVisibility;
         EnemiesInLineOfSight.Subscribe(ref events.OnEnemyLineOfSightChanged.OnToggle);
     }
 
@@ -109,6 +119,7 @@ public class SAINEnemyController : BotComponentClassBase
         EnemyEvents events = enemy.Events;
         KnownEnemies.Unsubscribe(ref events.OnEnemyKnownChanged.OnToggle, enemy);
         VisibleEnemies.Unsubscribe(ref events.OnVisionChange.OnToggle, enemy);
+        events.OnVisionChange.OnToggle -= OnThreatVisibility;
         EnemiesInLineOfSight.Unsubscribe(ref events.OnEnemyLineOfSightChanged.OnToggle, enemy);
         if (GoalEnemy != null && GoalEnemy == enemy)
         {
@@ -236,8 +247,10 @@ public class SAINEnemyController : BotComponentClassBase
     {
         if (Bot.Decision.DogFightDecision.CheckShallDogFight(KnownEnemies, out Enemy dogFightEnemy))
         {
+            chosenThreat = null;
             return dogFightEnemy;
         }
+        if (PrioritizeThreat() is { } tacticalEnemy) return tacticalEnemy;
         const float CHANGE_ENEMY_DIST_RATIO_SHOOTER = 0.75f;
         const float CHANGE_ENEMY_DIST_RATIO_NON_SHOOTER = 0.33f;
         const float CHANGE_ENEMY_KNOWN_KNOWN_DIST_RATIO = 0.5f;

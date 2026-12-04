@@ -16,6 +16,7 @@ namespace SAIN.SAINComponent.Classes.Decision;
 public partial class EnemyDecisionClass
 {
     private readonly CombatRanking hiddenRanking = new(), visibleRanking = new();
+    private CombatChoiceVariation choiceVariation;
     private readonly CombatEscortMemory escorts = new();
     private readonly HiddenCombatMovement hiddenMovement = new();
     private float holdThreatBan, noCoverSince = -1f, noCoverLast = -10f, noCoverBan;
@@ -76,6 +77,7 @@ public partial class EnemyDecisionClass
             {
                 CombatUtilityScores.Visible(ranking, c, aggression);
                 ranking.ApplySettings(settings, true);
+                (choiceVariation ??= new()).Apply(ranking, Bot.ProfileId, enemy.EnemyProfileId, Bot.Info.Personality, settings, true, now);
                 rankedVisible = enemy;
                 rescoreVisible = now + UnityEngine.Random.Range(2f, 3f);
                 lastHitScored = Bot.Medical.TimeLastShot;
@@ -89,7 +91,15 @@ public partial class EnemyDecisionClass
                 var prior = same ? ranking[0] : default;
                 CombatUtilityScores.Hidden(ranking, c, aggression, held, bannedHoldStamp >= 0f);
                 ranking.ApplySettings(settings, false);
-                if (same) ranking.Retain(prior, shotAt ? 15 : 8);
+                if (c.Health > .35 && !Bot.Suppression.IsSuppressed &&
+                    !Bot.Decision.SelfActionDecisions.LowOnAmmo(.3f) && c.Fear < settings.TacticalFear.PanicThreshold)
+                    ranking.ApplyHoldBonus(Bot.EnemyController.GetEncounterHoldBonus(enemy));
+                if (ranking.Count > 0)
+                {
+                    double maximum = ranking.Score(ranking[0]);
+                    (choiceVariation ??= new()).Apply(ranking, Bot.ProfileId, enemy.EnemyProfileId, Bot.Info.Personality, settings, false, now);
+                    if (same) ranking.Retain(prior, shotAt ? 15 : 8, maximum);
+                }
                 bool holding = ranking.Count > 0 && ranking[0] == CombatTactic.Hold;
                 if (!holding && Bot.Decision.CurrentCombatDecision != ECombatDecision.Freeze) holdSince = -1f;
                 else if (held <= 0f) holdSince = now;
@@ -253,7 +263,6 @@ public partial class EnemyDecisionClass
         noCoverBan = now + 20f;
         return false;
     }
-
     private CombatContact CaptureCombatContact(Enemy enemy, EnemyList known, double aggression)
     {
         Vector3 position = Bot.Position, mark = enemy.KnownPlaces.LastKnownPlace.Position;
@@ -301,12 +310,12 @@ public partial class EnemyDecisionClass
                 if (mate.GoalEnemy.IsVisible) sightedMates++;
             }
         foreach (var other in known)
-            if (other != null && other != enemy && other.TimeSinceLastKnownUpdated < 20 && other.LastKnownPosition is Vector3 p)
-            {
-                float d = (p-mark).sqrMagnitude;
-                if (d < 400f) others++;
-                if (d <= 35f*35f) groupContacts++;
-            }
+        {
+            if (other == null || other == enemy || other.TimeSinceLastKnownUpdated >= 20f) continue;
+            if ((other.EnemyPosition - enemy.EnemyPosition).sqrMagnitude < 400f) others++;
+            if (other.LastKnownPosition is Vector3 p && (p-mark).sqrMagnitude <= 35f*35f) groupContacts++;
+        }
+        c.Fear = ReadFear(enemy, c.Health, others > mates);
         c.Caution = escorts.Caution(Bot, enemy, mark, Time.time, groupContacts, mates, aggression);
         c.Numbers = Mathf.Clamp(mates - others, -2, 2) / 2d;
         c.VisibleMates = Mathf.Min(sightedMates, 2) / 2d;
@@ -339,16 +348,10 @@ public partial class EnemyDecisionClass
     private void CaptureWeapon(ref CombatContact c)
     {
         if (Bot.Info.WeaponInfo.CurrentWeapon is not Weapon weapon) { c.Cqb = .5; c.IdealRange = 30; return; }
-        var cls = Bot.Info.WeaponInfo.EWeaponClass;
         var info = Bot.PlayerComponent?.Equipment?.CurrentWeaponInfo;
-        bool bolt = weapon.BoltAction, optic = info?.HasOptic == true, dot = info?.HasRedDot == true;
-        bool close = cls is EWeaponClass.smg or EWeaponClass.shotgun;
-        bool sniper = cls == EWeaponClass.sniperRifle, dmr = cls == EWeaponClass.marksmanRifle;
-        bool automatic = weapon.WeapFireType?.Contains(Weapon.EFireMode.fullauto) == true;
-        c.Cqb = bolt ? 0 : close ? 1 : automatic ? (weapon.FireRate >= 700 ? .9 : .7) : dmr || sniper ? .25 : .45;
-        c.Long = (bolt || sniper) && optic ? 1 : dmr && optic ? .8 : bolt || sniper || dmr ? .55 : optic ? .5 : close || cls == EWeaponClass.pistol ? .05 : .25;
-        c.IdealRange = sniper || dmr && bolt ? (optic ? 70 : 40) : dmr ? (optic ? 50 : 30) :
-            cls is EWeaponClass.shotgun or EWeaponClass.pistol ? 8 : cls == EWeaponClass.smg ? 12 : optic ? 35 : dot ? 25 : 20;
-        if (bolt && !sniper && !dmr) c.IdealRange = Math.Max(c.IdealRange, optic ? 60 : 35);
+        (c.Cqb, c.Long, c.IdealRange) = CombatLoadout.Read(GlobalSettings.General.TacticalLoadout,
+            Bot.Info.WeaponInfo.EWeaponClass, weapon.BoltAction,
+            weapon.WeapFireType?.Contains(Weapon.EFireMode.fullauto) == true, weapon.FireRate,
+            info?.HasOptic == true, info?.HasRedDot == true);
     }
 }

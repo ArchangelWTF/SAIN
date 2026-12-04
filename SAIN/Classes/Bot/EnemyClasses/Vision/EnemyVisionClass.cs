@@ -146,6 +146,7 @@ public class EnemyVisionClass(EnemyData enemyData) : EnemyBase(enemyData, enemyD
 
             TimeLastSeen = currentTime;
             Enemy.UpdateCurrentEnemyPos(EnemyTransform.Position, currentTime);
+            Bot.EnemyController.ObserveVisibleOpponent(Enemy);
         }
 
         if (!IsVisible)

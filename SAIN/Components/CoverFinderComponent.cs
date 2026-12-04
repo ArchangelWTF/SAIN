@@ -6,6 +6,7 @@ using SAIN.Models.Enums;
 using SAIN.Plugin;
 using SAIN.Preset;
 using SAIN.Preset.Shared.GlobalSettings;
+using SAIN.SAINComponent.Classes;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.SubComponents.CoverFinder;
 using UnityEngine;
@@ -19,7 +20,9 @@ public class CoverFinderComponent : BotComponentBase
     public ECoverFinderStatus CurrentStatus { get; private set; }
 
     public BotComponent Bot { get; private set; }
-    public List<CoverPoint> CoverPoints { get; } = [];
+    private readonly CoverScanResults<CoverPoint> results = new();
+    public List<CoverPoint> CoverPoints => results.Published;
+    internal bool UsesCompletedResults => results.Buffered;
     private CoverAnalyzer CoverAnalyzer { get; set; }
 
     public void Init(BotComponent bot)
@@ -100,8 +103,8 @@ public class CoverFinderComponent : BotComponentBase
             CurrentStatus = ECoverFinderStatus.None;
             StopCoroutine(_findCoverPointsCoroutine);
             _findCoverPointsCoroutine = null;
-            CoverPoints.Clear();
         }
+        results.Clear();
     }
 
     private float _nextGetCollidersTime;
@@ -113,6 +116,15 @@ public class CoverFinderComponent : BotComponentBase
         while (Bot != null)
         {
             Enemy enemy = Bot.EnemyController.GoalEnemy;
+            var mode = ScanMode();
+            if (mode == ScanOwnership.Suspend || mode == ScanOwnership.Buffered && enemy?.LastKnownPosition == null)
+            {
+                results.Clear();
+                CurrentStatus = ECoverFinderStatus.None;
+                yield return wait;
+                continue;
+            }
+            if (results.Buffered && mode == ScanOwnership.Native) results.Clear();
             if (enemy != null)
             {
                 int max = 5;
@@ -135,12 +147,18 @@ public class CoverFinderComponent : BotComponentBase
 
                 _totalChecked = 0;
 
-                CoverPoints.Clear();
+                string target = mode == ScanOwnership.Buffered ? enemy.EnemyProfileId : null;
+                var candidates = results.Begin(target);
                 CurrentStatus = ECoverFinderStatus.SearchingColliders;
                 List<SainBotColliderData> validCollders = CoverData.ValidCollidersList;
                 int validCount = validCollders.Count;
                 for (int i = 0; i < validCount; i++)
                 {
+                    if (mode == ScanOwnership.Buffered && !CanFinish(target))
+                    {
+                        results.Clear();
+                        break;
+                    }
                     SainBotColliderData colliderData = validCollders[i];
                     Collider collider = colliderData.Collider;
                     if (collider == null)
@@ -180,7 +198,7 @@ public class CoverFinderComponent : BotComponentBase
                         else
                         {
                             colliderData.CoverPoint.CoverData.IsBad = false;
-                            CoverPoints.Add(colliderData.CoverPoint);
+                            candidates.Add(colliderData.CoverPoint);
                         }
                     }
                     else if (
@@ -194,18 +212,20 @@ public class CoverFinderComponent : BotComponentBase
                         )
                     )
                     {
-                        CoverPoints.Add(newPoint);
+                        candidates.Add(newPoint);
                         colliderData.CoverPoint = newPoint;
                         CoverData.ValidCollidersList[i] = colliderData;
                     }
-                    if (CoverPoints.Count >= max)
+                    if (candidates.Count >= max)
                     {
                         break;
                     }
 
                     yield return null;
                 }
-                sort(CoverPoints.Count, CoverPoints);
+                sort(candidates.Count, candidates);
+                if (mode == ScanOwnership.Buffered && !CanFinish(target)) results.Clear();
+                else results.Complete();
 #if DEBUG
                 log(CoverPoints.Count);
 #endif
@@ -213,6 +233,26 @@ public class CoverFinderComponent : BotComponentBase
             CurrentStatus = ECoverFinderStatus.None;
             yield return wait;
         }
+    }
+
+    private enum ScanOwnership { Native, Buffered, Suspend }
+
+    private bool CanFinish(string target)
+    {
+        var enemy = Bot.GoalEnemy;
+        return enemy?.LastKnownPosition != null && enemy.EnemyProfileId == target && ScanMode() == ScanOwnership.Buffered;
+    }
+
+    private ScanOwnership ScanMode()
+    {
+        if (!SAINPlugin.LoadedPreset.GlobalSettings.General.Cover.KeepCompletedSearch || !TacticalRoleScope.Supports(Bot))
+            return ScanOwnership.Native;
+        return TacticalIntegration.Read(Bot) switch
+        {
+            TacticalIntegration.Availability.Alive => ScanOwnership.Buffered,
+            TacticalIntegration.Availability.ExternalAuthority => ScanOwnership.Native,
+            _ => ScanOwnership.Suspend
+        };
     }
 
     private void sort(int coverCount, List<CoverPoint> points)

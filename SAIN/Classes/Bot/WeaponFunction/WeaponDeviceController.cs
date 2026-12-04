@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using EFT;
+using EFT.InventoryLogic;
+using SAIN.Components;
+using SAIN.Preset.Shared.Enums;
+using SAIN.Preset.Shared.GlobalSettings.Categories;
+using UnityEngine;
+
+namespace SAIN.SAINComponent.Classes.WeaponFunction;
+
+internal sealed class WeaponDeviceController
+{
+    private sealed class Entry(LightComponent light)
+    {
+        internal readonly LightComponent Light = light;
+        internal readonly DeviceCommandClock Clock = new();
+    }
+
+    private readonly List<Entry> current = new(4), refreshed = new(4);
+    private readonly List<LightsState> commands = new(4);
+    private readonly LightDiscipline discipline = new();
+    private Weapon weapon;
+    private float lastTick, nextScan, nextPoll, nextAmbushRequest;
+    private bool wanted, unsupported, faulted;
+
+    internal void Release()
+    {
+        weapon = null;
+        nextPoll = nextScan = 0;
+        current.Clear();
+        refreshed.Clear();
+        commands.Clear();
+        unsupported = false;
+        nextAmbushRequest = 0;
+        discipline.Release();
+    }
+
+    internal void InventoryChanged() => nextScan = nextPoll = 0;
+
+    internal void BeforeHolster(BotComponent bot, Player.FirearmController hand, TacticalDeviceSettings settings)
+    {
+        if (faulted || settings?.Enabled != true || !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot) ||
+            !ReferenceEquals(bot.Player.HandsController, hand) || hand.Item is not Weapon held || !HandsReady(bot, hand))
+            return;
+        InventoryChanged();
+        TurnOffActive(hand, held, Time.time);
+        Release();
+    }
+
+    private static bool HandsReady(BotComponent bot, Player.FirearmController hand)
+    {
+        var owner = bot.BotOwner;
+        return owner.WeaponManager.Selector?.IsWeaponReady == true && !hand.IsInRemoveOperation() &&
+            !hand.IsInReloadOperation() && !hand.IsInSpawnOperation() && !hand.IsInventoryOpen() &&
+            !hand.IsInInteractionStrictCheck() && !hand.IsHandsProcessing() && !owner.Medecine.Using &&
+            !owner.WeaponManager.Reload.Reloading && !owner.DoorOpener.Interacting && !bot.DoorOpener.Interacting;
+    }
+
+    private void SuspendCommands()
+    {
+        foreach (var entry in current) entry.Clock.Suspend();
+    }
+
+    internal bool Update(BotComponent bot, bool desired, TacticalDeviceSettings settings)
+    {
+        if (faulted || settings == null || !(settings.Enabled || settings.StayDark || settings.RestLights) ||
+            !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
+        {
+            if (weapon != null) Release();
+            return false;
+        }
+        var owner = bot.BotOwner;
+        if (bot.Player.HandsController is not Player.FirearmController hand ||
+            hand.Item is not Weapon held || !ReferenceEquals(held,owner.WeaponManager?.CurrentWeapon))
+        {
+            if (weapon != null) Release();
+            return settings.Enabled && (bot.SAINLayersActive || bot.HasEnemy);
+        }
+        float now = Time.time;
+        if (!ReferenceEquals(weapon,held) || now < lastTick)
+        {
+            Release();
+            weapon = held;
+        }
+        lastTick = now;
+        var enemy = bot.GoalEnemy;
+        bool resting = !bot.SAINLayersActive && enemy?.IsVisible != true;
+        float speed = bot.Player.Velocity.magnitude;
+        bool restDue = discipline.RestDue(settings, now, resting, speed);
+        bool ambush = bot.SAINLayersActive && enemy != null && LightDiscipline.StayDark(settings,
+            enemy.Seen || enemy.Heard, enemy.IsVisible, bot.Decision.CurrentCombatDecision == ECombatDecision.Search,
+            enemy.TimeSinceLastKnownUpdated, enemy.RealDistance, speed);
+        if (ambush || restDue)
+        {
+            SuspendCommands();
+            if (restDue || now >= nextAmbushRequest)
+            {
+                if (ambush) nextAmbushRequest = now + .5f;
+                TurnOffActive(hand, held, now);
+            }
+            return true;
+        }
+        if (!settings.Enabled || !bot.SAINLayersActive && !bot.HasEnemy)
+        {
+            SuspendCommands();
+            return false;
+        }
+        if (now < nextPoll && wanted == desired) return true;
+        wanted = desired;
+        nextPoll = now + .05f;
+        var flash = SAINPlugin.LoadedPreset.GlobalSettings.General.Flashlight;
+        var native = owner.BotLight;
+        bool dark = native._isInDarkPlace && flash.AllowLightOnForDarkBuildings;
+        bool offWithoutEnemy = bot.Info.Profile.IsPlayerScav ? flash.TurnLightOffNoEnemySCAV : flash.TurnLightOffNoEnemyPMC;
+        bool blockedByNative = desired ? !native.CanUseBySettings || !dark && owner.Memory.GoalEnemy == null && offWithoutEnemy : dark;
+        if (blockedByNative || !HandsReady(bot, hand))
+        {
+            SuspendCommands();
+            return true;
+        }
+        try
+        {
+            if (now >= nextScan) Scan(held, now);
+            if (unsupported) return true;
+            commands.Clear();
+            foreach (var e in current)
+            {
+                var light = e.Light;
+                if (!e.Clock.ShouldSend(desired, light.IsActive, now, settings)) continue;
+                commands.Add(new LightsState { Id=light.Item.Id, IsActive=desired, LightMode=light.SelectedMode });
+                e.Clock.Sent(now,settings);
+            }
+            if (commands.Count != 0) hand.SetLightsState(commands.ToArray());
+            return true;
+        }
+        catch (Exception ex)
+        {
+            faulted = true;
+            Release();
+            Logger.LogWarning($"Weapon device control yielded on {bot.ProfileId}: {ex.GetBaseException().Message}");
+            return false;
+        }
+    }
+
+    private void TurnOffActive(Player.FirearmController hand, Weapon held, float now)
+    {
+        try
+        {
+            if (now >= nextScan) Scan(held, now);
+            if (unsupported) return;
+            commands.Clear();
+            foreach (var e in current)
+                if (e.Light.IsActive)
+                    commands.Add(new LightsState { Id=e.Light.Item.Id, IsActive=false, LightMode=e.Light.SelectedMode });
+            if (commands.Count != 0) hand.SetLightsState(commands.ToArray());
+        }
+        catch (Exception ex)
+        {
+            faulted = true;
+            Release();
+            Logger.LogWarning($"Weapon device switch-off yielded: {ex.GetBaseException().Message}");
+        }
+    }
+
+    private void Scan(Weapon held, float now)
+    {
+        nextScan = now + 5;
+        unsupported = false;
+        refreshed.Clear();
+        foreach (var mod in held.Mods)
+        {
+            if (mod.GetItemComponent<LightComponent>() is not { } light) continue;
+            if (refreshed.Count >= 16) { unsupported = true; break; }
+            Entry existing = null;
+            foreach (var e in refreshed)
+                if (e.Light.Item.Id == light.Item.Id) { unsupported = true; break; }
+            if (unsupported) break;
+            foreach (var e in current)
+                if (ReferenceEquals(e.Light,light)) { existing = e; break; }
+            refreshed.Add(existing ?? new Entry(light));
+        }
+        current.Clear();
+        if (!unsupported) current.AddRange(refreshed);
+        refreshed.Clear();
+    }
+}

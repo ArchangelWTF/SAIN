@@ -6,6 +6,9 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories.General;
 [DataContract]
 public class CoverSettings : SAINSettingsBase<CoverSettings>, ISAINSettings
 {
+    [DataMember, Name("Keep completed cover results during a search")]
+    public bool KeepCompletedSearch = true;
+
     [DataMember]
     [Name("Take cover after a distant hit")]
     [Description("A PMC hit by a distant shooter it has never seen can seek nearby cover for up to three seconds.")]

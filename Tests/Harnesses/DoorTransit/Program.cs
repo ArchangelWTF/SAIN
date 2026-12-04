@@ -298,6 +298,22 @@ Scan(duplicate,offRoute);
 Expect(!NativeHit(duplicate), "invalid duplicate link cannot bypass a measured off-route door frame");
 Scan(offRoute);
 Expect(!NativeHit(offRoute), "ordinary off-route door remains excluded with no malformed links");
+offRoute.Door.DoorState = EDoorState.Open;
+Physics.Hit = offRoute.Door.Collider;
+Scan(offRoute);
+Expect(!fallback.SelectDoor(out _,out _,fallbackPath), "closing is opt-in even for a blocking panel");
+SAINPlugin.LoadedPreset.Doors.CloseBlockingDoors = true;
+Expect(fallback.SelectDoor(out var closeLeaf,out var leafData,fallbackPath)
+    && closeLeaf == EInteractionType.Close && leafData.Door == offRoute.Door,
+    "the open leaf can block a corridor that never crosses its frame");
+offRoute.Opening = new Owner();
+Expect(!fallback.SelectDoor(out _,out _,fallbackPath), "another door owner prevents the maintenance close");
+offRoute.Opening = null;
+Physics.Hit = null;
+Expect(!fallback.SelectDoor(out _,out _,fallbackPath), "no physical blocker cannot synthesize a close");
+offRoute.Door.DoorState = EDoorState.Shut;
+Expect(!NativeHit(offRoute), "maintenance never opens an off-route door");
+SAINPlugin.LoadedPreset.Doors.CloseBlockingDoors = false;
 SAINPlugin.LoadedPreset.Doors.DoorTransitEnabled = false;
 Scan(offRoute);
 Expect(NativeHit(offRoute), "without C01 original SAIN can choose its raycast hit");

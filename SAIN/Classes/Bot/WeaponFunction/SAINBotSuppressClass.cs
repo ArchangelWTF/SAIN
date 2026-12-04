@@ -230,7 +230,10 @@ public class SAINBotSuppressClass : BotComponentClassBase
             return 0f;
         }
         currentAmmoCount = weaponManager.Reload.BulletCount;
-        return (float)currentAmmoCount / weaponManager.Reload.MaxBulletCount;
+        // EFT's native count includes the chamber. MaxBulletCount dereferences the magazine during a swap.
+        int capacity = item.ReloadMode == EFT.InventoryLogic.Weapon.EReloadMode.OnlyBarrel
+            ? item.Chambers?.Length ?? 0 : item.GetCurrentMagazine()?.MaxCount ?? 0;
+        return capacity > 0 ? (float)currentAmmoCount / capacity : 0f;
     }
 
     public float TimeSinceSeenToSuppress

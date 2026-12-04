@@ -1,0 +1,78 @@
+using EFT;
+using EFT.InventoryLogic;
+using SAIN.Components;
+using SAIN.Preset.Shared.GlobalSettings.Categories;
+using SAIN.SAINComponent.Classes.WeaponFunction;
+using UnityEngine;
+
+var bot = new BotComponent();
+var gun = new Weapon();
+var lamp = gun.Add("lamp", true, 3);
+var laser = gun.Add("laser", false, 1);
+var hand = new Player.FirearmController(gun);
+bot.Player.HandsController = hand;
+bot.BotOwner.WeaponManager.CurrentWeapon = gun;
+var controller = new WeaponDeviceController();
+var settings = new TacticalDeviceSettings();
+int checks = 0;
+void Check(bool valid, string name)
+{
+    if (!valid) throw new Exception(name);
+    checks++;
+}
+bool Tick(float now, bool on)
+{
+    Time.time = now;
+    return controller.Update(bot, on, settings);
+}
+bool Batch(params (string id, bool on, int mode)[] expected) =>
+    hand.Sent.Last().Select(c => (c.Id, c.IsActive, c.LightMode)).SequenceEqual(expected);
+
+Check(Tick(0, true) && Batch(("laser", true, 1)), "Only the disagreeing laser receives the initial command");
+Tick(.1f, true);
+Check(hand.Sent.Count == 1 && laser.IsActive && lamp.IsActive, "Confirmed devices remain quiet");
+hand.Ignores = "laser";
+Tick(.3f, false);
+Check(Batch(("lamp", false, 3), ("laser", false, 1)) && !lamp.IsActive && laser.IsActive,
+    "Each command carries its own mode even when one accessory ignores the request");
+Tick(.5f, false);
+Check(hand.Sent.Count == 2, "Unconfirmed change is given time to settle");
+Tick(1.2f, false);
+Check(Batch(("laser", false, 1)) && hand.Sent.Count == 3, "Only the unconfirmed accessory is retried");
+Tick(2.1f, false);
+Check(hand.Sent.Count == 3, "Two unsuccessful commands pause this accessory");
+lamp.IsActive = true;
+Tick(2.3f, false);
+Check(Batch(("lamp", false, 3)) && hand.Sent.Count == 4, "Paused laser does not block the lamp");
+
+gun.Mods.Remove(laser.Item);
+gun.Add("replacement", true, 2);
+controller.InventoryChanged();
+Tick(2.4f, false);
+Check(Batch(("replacement", false, 2)), "Attachment replacement is visible before a periodic scan");
+hand.Busy = true;
+Tick(3, true);
+Check(hand.Sent.Count == 5, "Busy hands do not send a command");
+hand.Busy = false;
+Tick(3.1f, true);
+Check(Batch(("lamp", true, 3), ("replacement", true, 2)), "Both mounts are restored when hands are ready");
+controller.BeforeHolster(bot, new Player.FirearmController(new Weapon()), settings);
+Check(hand.Sent.Count == 6, "An unrelated firearm callback cannot switch off the held weapon");
+controller.BeforeHolster(bot, hand, settings);
+Check(Batch(("lamp", false, 3), ("replacement", false, 2)), "Holstering extinguishes both mounts in their selected modes");
+bot.Owned = false;
+Check(!Tick(4, true) && hand.Sent.Count == 7, "No action after a control handoff");
+bot.Owned = true;
+gun.Add("lamp", false, 0);
+Tick(5, true);
+Check(hand.Sent.Count == 7, "Duplicate IDs are refused without issuing ambiguous commands");
+gun.Mods.RemoveAt(2);
+for (int i = 0; i < 15; i++) gun.Add("extra-" + i, false, 0);
+controller.InventoryChanged();
+Tick(6, true);
+Check(hand.Sent.Count == 7, "Oversized mount list cannot issue a partial command");
+gun.Mods.RemoveAt(16);
+controller.InventoryChanged();
+Tick(7, true);
+Check(hand.Sent.Count == 8 && hand.Sent.Last().Length == 16, "Supported mount count recovers without changing weapons");
+Console.WriteLine($"{checks} multi-device checks passed against the native controller.");

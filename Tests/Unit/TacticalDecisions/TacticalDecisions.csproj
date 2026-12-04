@@ -2,9 +2,15 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
     <None Update="comet-scores.tsv" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="comet-targets.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/ThreatPriority.cs" Link="ThreatPriority.cs" />
     <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/LastSeenAngle.cs" Link="LastSeenAngle.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatUtilityScores.cs" Link="CombatUtilityScores.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/EncounterAngle.cs" Link="EncounterAngle.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatChoiceVariation.cs" Link="CombatChoiceVariation.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatLoadout.cs" Link="CombatLoadout.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatFear.cs" Link="CombatFear.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatPlanProgress.cs" Link="CombatPlanProgress.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/HiddenCombatMovement.cs" Link="HiddenCombatMovement.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatEscortIdentity.cs" Link="CombatEscortIdentity.cs" />

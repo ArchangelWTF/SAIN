@@ -74,7 +74,7 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories.General
 {
     public class DoorSettings
     {
-        public bool DoorTransitEnabled = true;
+        public bool DoorTransitEnabled = true, CloseBlockingDoors;
         public float DoorTransitSpeedCap = .25f, DoorTransitAnticipation = 3f, DoorTransitSlowDistance = 1.5f, DoorTransitBlockedLimit = 4f;
     }
 }

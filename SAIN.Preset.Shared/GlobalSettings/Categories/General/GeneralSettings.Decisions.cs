@@ -1,10 +1,59 @@
 using System.Runtime.Serialization;
+using System.Collections.Generic;
 using SAIN.Preset.Shared.Attributes;
+using SAIN.Preset.Shared.Models.Preset.Personalities;
 
 namespace SAIN.Preset.Shared.GlobalSettings.Categories.General;
 
 public partial class GeneralSettings
 {
+    [DataMember, Category("Combat tactics"), Name("Target priority")]
+    public TacticalThreatSettings ThreatPriority = new();
+
+    [DataMember, Category("Combat tactics"), Name("Repeated peeks")]
+    public EncounterAngleSettings EncounterAngles = new();
+
+    [DataMember, Category("Combat tactics"), Name("Moving to cover")]
+    public TacticalCoverTravelSettings CoverTravel = new();
+
+    [DataMember, Category("Combat tactics"), Name("Sights while moving")]
+    public TacticalTravelAimSettings TravelAim = new();
+
+    [DataMember, Category("Combat tactics"), Name("Opponent observations")]
+    public TacticalOpponentSettings OpponentObservations = new();
+
+    [DataMember, Category("Combat tactics"), Name("Heard opportunities")]
+    public TacticalOpportunitySettings HeardOpportunities = new();
+
+    [DataMember, Category("Combat tactics"), Name("Weapon lights and lasers")]
+    public TacticalDeviceSettings TacticalDevices = new();
+
+    [DataMember, Category("Combat tactics"), Name("Weapon profiles")]
+    public TacticalLoadoutSettings TacticalLoadout = new();
+
+    [DataMember, Category("Combat tactics"), Name("Fear and panic")]
+    public TacticalFearSettings TacticalFear = new();
+
+    [DataMember, Category("Combat tactics"), Name("Vary hidden contact decisions")]
+    public bool UseDecisionVariety = true;
+
+    [DataMember, Category("Combat tactics"), Name("Hidden choice intensity"), MinMax(0f, 3f)]
+    public float HiddenChoiceIntensity = 1f;
+
+    [DataMember, Category("Combat tactics"), Name("Allow occasional tactical mistakes")]
+    public bool AllowTacticalMistakes = true;
+
+    [DataMember, Category("Combat tactics"), Name("Mistake chances by personality")]
+    public Dictionary<EPersonality, float> TacticalMistakeChances = new()
+    {
+        [EPersonality.Timmy] = .12f, [EPersonality.Wreckless] = .08f, [EPersonality.Coward] = .06f,
+        [EPersonality.Normal] = .05f, [EPersonality.Chad] = .04f, [EPersonality.Rat] = .03f,
+        [EPersonality.SnappingTurtle] = .03f, [EPersonality.GigaChad] = .02f
+    };
+
+    [DataMember, Category("Combat tactics"), Name("Mistake chance multiplier"), MinMax(0f, 3f)]
+    public float TacticalMistakeMultiplier = 1f;
+
     [DataMember, Category("Combat tactics"), Name("Hidden contact tactics")]
     public bool UseHiddenContactTactics = true;
 

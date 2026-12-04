@@ -55,6 +55,18 @@ internal sealed class CombatRanking
         scores[(int)option] = score;
         order[Count++] = option;
     }
+
+    internal void ApplyHoldBonus(float bonus)
+    {
+        if (!(bonus > 0) || !float.IsFinite(bonus)) return;
+        for (int i = 0; i < Count; ++i)
+            if (order[i] == CombatTactic.Hold)
+            {
+                scores[(int)CombatTactic.Hold] += bonus;
+                Sort();
+                return;
+            }
+    }
     internal void Sort()
     {
         for (int i = 1; i < Count; i++)
@@ -69,9 +81,18 @@ internal sealed class CombatRanking
             order[pos] = option;
         }
     }
-    internal void Retain(CombatTactic old, double margin)
+    internal void Prefer(int index)
     {
-        if (Count == 0 || Score(old) < Score(order[0]) - margin) return;
+        var choice = order[index];
+        Array.Copy(order, 0, order, 1, index);
+        order[0] = choice;
+    }
+
+    internal void SwapFirst(int index) => (order[0], order[index]) = (order[index], order[0]);
+
+    internal void Retain(CombatTactic old, double margin, double? maximum = null)
+    {
+        if (Count == 0 || Score(old) < (maximum ?? Score(order[0])) - margin) return;
         for (int i = 1; i < Count; i++)
             if (order[i] == old)
             {

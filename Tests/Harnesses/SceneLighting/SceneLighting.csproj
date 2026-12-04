@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Vision/AiLightingFrameCounts.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Vision/SceneExposure.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Vision/ExposureResponse.cs" />
+    <Reference
+      Include="UnityEngine.CoreModule"
+      Aliases="MathUnity"
+      HintPath="C:/Games/SPT-4.1/EscapeFromTarkov_Data/Managed/UnityEngine.CoreModule.dll"
+    />
+  </ItemGroup>
+</Project>

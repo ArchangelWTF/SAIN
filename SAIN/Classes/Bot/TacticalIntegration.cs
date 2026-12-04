@@ -29,6 +29,34 @@ internal static class TacticalIntegration
 
     internal static bool Allows(BotComponent bot) => Read(bot) == Availability.Alive;
 
+    internal static bool CanRecordDeath(EFT.Player player)
+    {
+        try
+        {
+            return !StandaloneOwnsTactics && !integrationFailed &&
+                (IsFikaServer == null || IsFikaServer() && !IsDowned(player));
+        }
+        catch (Exception ex)
+        {
+            Disable(ex);
+            return false;
+        }
+    }
+
+    internal static bool IsAwakeTarget(string profileId)
+    {
+        try
+        {
+            return !integrationFailed && !(IsOrbitDormant?.Invoke(profileId) ?? false)
+                && !(IsQuestingBotAsleep?.Invoke(profileId) ?? false);
+        }
+        catch (Exception ex)
+        {
+            Disable(ex);
+            return false;
+        }
+    }
+
     internal static Availability Read(BotComponent bot)
     {
         if (StandaloneOwnsTactics || integrationFailed)

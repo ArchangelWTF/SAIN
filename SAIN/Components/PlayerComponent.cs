@@ -284,6 +284,7 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         if (IsActive)
         {
             WeaponInfo WeaponInfo = Equipment.CurrentWeaponInfo;
+            BotComponent?.AimDownSightsController?.GivePriorityToFire();
             if (WeaponInfo != null)
             {
                 OnShoot?.Invoke(WeaponInfo, Force);
@@ -315,6 +316,8 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
             AIData = new SAINAIData(Equipment.GearInfo, this);
             SoundController = new PlayerSoundController(this);
             Player.MovementContext.OnStateChanged += SoundController.HandleMovementState;
+            fearWorld = GameWorldComponent.Instance;
+            Player.OnPlayerDead += RecordTacticalDeath;
             ActivationClass.OnPlayerActiveChanged += HandleCoroutines;
             HandleCoroutines(true);
         }
@@ -358,6 +361,21 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         StopAllCoroutines();
     }
 
+    private GameWorldComponent fearWorld;
+    private bool deathRecorded;
+
+    private void RecordTacticalDeath(Player victim, IPlayer aggressor, DamageInfo damage, EBodyPart part)
+    {
+        if (deathRecorded || fearWorld == null || !ReferenceEquals(fearWorld, GameWorldComponent.Instance) ||
+            victim.HealthController?.IsAlive != false ||
+            SAINPlugin.LoadedPreset?.GlobalSettings.General.TacticalFear?.Enabled != true ||
+            !SAINComponent.Classes.TacticalIntegration.CanRecordDeath(victim)) return;
+        deathRecorded = true;
+        var pos = victim.Position;
+        fearWorld.FearHistory.Record(victim.AIData?.BotOwner?.BotsGroup,
+            new System.Numerics.Vector3(pos.x, pos.y, pos.z), aggressor?.IsAI == false, Time.timeAsDouble);
+    }
+
     public void Dispose()
     {
 #if DEBUG
@@ -366,6 +384,8 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         );
 #endif
         OnComponentDestroyed?.Invoke(this);
+        if (Player != null) Player.OnPlayerDead -= RecordTacticalDeath;
+        fearWorld = null;
         StopAllCoroutines();
         ActivationClass.Disable();
         ActivationClass.OnPlayerActiveChanged -= HandleCoroutines;

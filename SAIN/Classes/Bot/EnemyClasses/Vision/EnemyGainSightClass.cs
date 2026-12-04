@@ -10,7 +10,25 @@ public static class EnemyGainSightClass
 {
     public static float GetGainSightModifier(Enemy enemy)
     {
-        return CalcModifier(enemy) * CalcRepeatSeenCoef(enemy.KnownPlaces);
+        float modifier = CalcModifier(enemy);
+        var world = GameWorldComponent.Instance;
+        if (world != null && modifier > 0f && !float.IsInfinity(modifier)
+            && enemy.EnemyPlayer != null && SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalEnvironment.LightBasedDetection
+            && TacticalRoleScope.Supports(enemy.Bot) && TacticalIntegration.Allows(enemy.Bot))
+        {
+            float now = Time.time;
+            var reason = ExposureResponse.Check(now, enemy.RealDistance, enemy.IsVisible, enemy.Seen,
+                enemy.Vision.TimeLastSeen, enemy.EnemyInfo.LastGetHitTime, enemy.EnemyInfo.LastDoHitTime,
+                enemy.Bot.BotOwner.NightVision?.UsingNow == true, enemy.EnemyPlayerComponent?.Flashlight?.WhiteLight == true);
+            if (reason == ExposureReason.Sample)
+            {
+                var exposure = world.RequestExposure();
+                float local = exposure.Read(enemy.EnemyPlayer, enemy.EnemyTransform.EyePosition, now, enemy.IsAI);
+                float adjusted = modifier * ExposureResponse.Multiplier(local, enemy.RealDistance);
+                if (!float.IsInfinity(adjusted)) modifier = adjusted;
+            }
+        }
+        return modifier * CalcRepeatSeenCoef(enemy.KnownPlaces);
     }
 
     private const float UNDER_FIRE_FROM_ME_COEF = 0.5f;
@@ -175,6 +193,11 @@ public static class EnemyGainSightClass
         //        "");
         //}
 
+        var close = Settings.CloseDetection;
+        if (close?.Enabled == true && close.ReductionPercent > 0f && enemy.RealDistance < close.StartDistance
+            && enemy.EnemyPlayer?.HealthController?.IsAlive == true && TacticalRoleScope.Supports(enemy.Bot)
+            && TacticalIntegration.Allows(enemy.Bot) && TacticalIntegration.IsAwakeTarget(enemy.EnemyProfileId))
+            return TacticalPerception.SightModifier(close, result, enemy.RealDistance, thirdPartyMod, unknownMod);
         return result;
     }
 

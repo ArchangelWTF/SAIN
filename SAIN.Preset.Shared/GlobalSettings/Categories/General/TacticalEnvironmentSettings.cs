@@ -9,6 +9,9 @@ public class TacticalEnvironmentSettings : SAINSettingsBase<TacticalEnvironmentS
     [DataMember, Name("Observe tactical environment")]
     public bool Enabled = true;
 
+    [DataMember, Name("Account for local light at first contact")]
+    public bool LightBasedDetection = true;
+
     [DataMember, Name("Environment sample lifetime (seconds)"), MinMax(.1f, 2f, 100f)]
     public float Refresh = .5f;
 

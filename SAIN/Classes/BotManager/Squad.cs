@@ -9,6 +9,7 @@ using SAIN.Models.Enums;
 using SAIN.Models.Structs;
 using SAIN.Plugin;
 using SAIN.Preset;
+using SAIN.SAINComponent.Classes;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
@@ -88,6 +89,9 @@ public class Squad
     }
 
     public void ReportEnemyPosition(Enemy reportedEnemy, EnemyPlace place, bool seen, float currentTime)
+        => ReportEnemyPosition(reportedEnemy, place, seen, currentTime, false);
+
+    internal void ReportEnemyPosition(Enemy reportedEnemy, EnemyPlace place, bool seen, float currentTime, bool movementPlayback)
     {
         if (Members == null || Members.Count <= 1)
         {
@@ -112,6 +116,7 @@ public class Squad
 
         foreach (var member in Members.Values)
         {
+            if (movementPlayback && (!TacticalRoleScope.Supports(member) || !TacticalIntegration.Allows(member))) continue;
             if (EFTMath.RandomBool(finalChance))
             {
                 if (
@@ -164,7 +169,7 @@ public class Squad
 
     public void AddPointToSearch(Enemy Enemy, Vector3 EstimatedPosition, AISoundData Sound, BotComponent sain)
     {
-        AddPlaceForCheck(EstimatedPosition, Sound.SoundType, sain, Enemy, true, CheckSoundIsDanger(Sound), Time.time);
+        AddPlaceForCheck(EstimatedPosition, Sound.SoundType, sain, Enemy, true, CheckSoundIsDanger(Sound), Time.time, Sound.Sound.IsMovementPlayback);
     }
 
     private static bool CheckSoundIsDanger(AISoundData sound)
@@ -194,7 +199,8 @@ public class Squad
         Enemy enemy,
         bool heard,
         bool isDanger,
-        float currentTime
+        float currentTime,
+        bool movementPlayback = false
     )
     {
         BotsGroup ??= bot.BotOwner.BotsGroup;
@@ -213,6 +219,7 @@ public class Squad
             placeType = EEnemyPlaceType.Hearing,
             isDanger = isDanger,
             shallReportToSquad = true,
+            movementPlayback = movementPlayback,
         };
         EnemyPlace place = enemy.Hearing.SetHeard(report, currentTime);
 

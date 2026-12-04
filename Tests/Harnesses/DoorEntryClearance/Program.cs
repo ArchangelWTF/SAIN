@@ -27,6 +27,22 @@ if (Physics.Calls.Count(c=>Math.Abs(c.radius-.08f)<.001f)!=6 || Physics.Calls.Co
 Case("different actor standing at the destination",(_,_,_)=>[other],"entry-approach-or-exit-blocked");
 Case("route intersects a scene object",(s,_,_)=>s?[prop]:[],"entry-corridor-blocked");
 Case("another door in the swing",(s,r,_)=>!s && r<.1f?[new Collider(new Door())]:[],"entry-swing-blocked");
+door.transform.parent.heading = 37f;
+door.CloseAngle = -15f;
+foreach (float nativeAngle in new[]{-15f, 27f, 90f})
+{
+    door.transform.heading = door.transform.parent.heading + nativeAngle;
+    Physics.SwingTips.Clear();
+    Case("moving leaf on a rotated frame",(_,_,_)=>[],null);
+    for (int i=0;i<6;i++)
+    {
+        float sample = Mathf.Lerp(door.CloseAngle,door.OpenAngle,(i+1)/6f);
+        var expected = new Rotation(37f+sample)*new Vector3(frame.HalfWidth*1.8f,0,0);
+        var actual = Physics.SwingTips[i];
+        if (Math.Abs(expected.x-actual.x)>.0001f || Math.Abs(expected.z-actual.z)>.0001f)
+            throw new Exception("Sweep drifted with the animated leaf");
+    }
+}
 Case("dense inner query retried",(_,_,size)=>size==24?Enumerable.Repeat(self,24).ToArray():[self],null);
 Case("dense retry exposes a hidden obstacle",(_,_,size)=>size==24?Enumerable.Repeat(self,24).ToArray():[self,prop],"entry-approach-or-exit-blocked");
 Case("fully saturated retry is inconclusive",(_,_,size)=>Enumerable.Repeat(self,size).ToArray(),"entry-approach-or-exit-blocked");

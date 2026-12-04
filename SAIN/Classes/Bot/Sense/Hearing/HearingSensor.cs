@@ -4,6 +4,7 @@ using SAIN.Components.PlayerComponentSpace;
 using SAIN.Helpers;
 using SAIN.SAINComponent;
 using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes;
 using UnityEngine;
 
 namespace SAIN.Classes.Bot.Sense.Hearing;
@@ -67,7 +68,7 @@ public class HearingSensor : BotComponentClassBase
         Vector3 EstimatedPosition;
         if (HearingAnalysis.CheckIfSoundHeard(sound))
         {
-            if (sound.IsGunShot && !ShallChaseGunshot(sound.PlayerDistance))
+            if (sound.IsGunShot && !ReactToGunshot(sound))
             {
                 return;
             }
@@ -75,6 +76,27 @@ public class HearingSensor : BotComponentClassBase
             Bot.Squad.SquadInfo?.AddPointToSearch(sound.Enemy, EstimatedPosition, sound, Bot);
             OnEnemySoundHeard?.Invoke(sound, sound.Enemy);
         }
+    }
+
+    private readonly DistantGunfireReaction distantGunfire = new();
+
+    private bool ReactToGunshot(AISoundData sound)
+    {
+        var settings = SAINPlugin.LoadedPreset.GlobalSettings.Hearing;
+        if (!settings.TacticalGunfire || sound.Enemy == null || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
+            return ShallChaseGunshot(sound.PlayerDistance);
+        float now = Time.time;
+        var enemy = sound.Enemy;
+        var search = Bot.Info.PersonalitySettings.Search;
+        var reaction = distantGunfire.Decide(settings, now, sound.Sound.TimeCreated, sound.PlayerDistance,
+            search.AudioStraightDistanceToIgnore, enemy.Status.TimeLastShotAtMe, enemy.Status.TimeLastShotMe,
+            Bot.HasEnemy && Bot.GoalEnemy != null && Bot.GoalEnemy.EnemyProfileId != enemy.EnemyProfileId,
+            search.WillChaseDistantGunshots, !Bot.Player.IsSprintEnabled);
+        if (reaction == GunfireResponse.Native)
+            return ShallChaseGunshot(sound.PlayerDistance);
+        if (reaction == GunfireResponse.Glance)
+            BotOwner.Steering?.LookToPoint(sound.Position + Vector3.up * 1.2f);
+        return reaction == GunfireResponse.Search;
     }
 
     private bool ShallChaseGunshot(float Distance)

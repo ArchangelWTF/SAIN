@@ -103,6 +103,19 @@ var late = new EnemyRoleAssessment(boss, default, .95, 0, 0);
 Check(early.Caution(.5)>late.Caution(.5));
 Check(new EnemyRoleAssessment(default,guard,.1,0,2).Caution(.5)<early.Caution(.5));
 Check(new EnemyRoleAssessment(default,default,.1,3,2).Caution(.5)==0);
+var sighting = new EscortSighting();
+var lastGuard = new System.Numerics.Vector3(12, 4, 8);
+sighting.Observe(guard, lastGuard, 10);
+sighting.Observe(EnemyIdentity.Identify("assault"), lastGuard, 18);
+sighting.Observe(boss, lastGuard + new System.Numerics.Vector3(100, 0, 0), 5);
+sighting.Observe(boss, new System.Numerics.Vector3(float.NaN, 0, 0), 19);
+sighting.Observe(boss, lastGuard, float.PositiveInfinity);
+Check(sighting.Near(lastGuard, 25).Role == ContactRole.Guard);
+Check(sighting.Near(lastGuard + new System.Numerics.Vector3(35,0,0), 40).Role == ContactRole.Guard);
+Check(!sighting.Near(lastGuard + new System.Numerics.Vector3(35.1f,0,0), 25).ExpectsGroup);
+Check(!sighting.Near(lastGuard, 40.1f).ExpectsGroup && !sighting.Near(lastGuard, 9.9f).ExpectsGroup);
+sighting = default;
+Check(!sighting.Near(lastGuard, 10).ExpectsGroup);
 Console.WriteLine($"{checks} tactical decision checks including escorts passed.");
 
 var w = new HiddenCombatMovement();
@@ -122,3 +135,8 @@ rank.ApplySettings(weights,false);Check(rank.Count==2 && rank[0]==CombatTactic.S
 rank.Clear();rank.Add(CombatTactic.Push,28);rank.ApplySettings(weights,true);Check(rank.Count==1 && rank.Score(CombatTactic.Push)==28);
 Console.WriteLine($"{checks} tactical decision checks including stalls and weights passed.");
 CombatScoreCase.VerifyReference(Path.Combine(AppContext.BaseDirectory, "comet-scores.tsv"));
+ChoiceVariationCases.Run();
+LoadoutCases.Run();
+FearCases.Run();
+EncounterCases.Run();
+ThreatCases.Run();

@@ -34,9 +34,13 @@ def close_card(variant, grades):
 def audit(rows):
     results = {feature: {} for feature in FEATURES}
     groups = defaultdict(list)
+    starts = defaultdict(list)
     for row in rows:
         if row.get("id") and isinstance(row.get("data"), dict):
             groups[row.get("episode"),row["id"]].append(row)
+            data = row["data"]
+            if row.get("kind") == "door-maintenance" and data.get("phase") in {"started","requested"}:
+                starts[row.get("episode"),data.get("door")].append(row)
 
     for (episode, actor), events in groups.items():
         events.sort(key=lambda r:r["t"])
@@ -116,6 +120,14 @@ def audit(rows):
             if r: store("C05","occupied-sweep",r)
             r=chain(setup("enable-close"),phase("C05","clear-to-close"),phase("C05","requested"),
                     [r for r in phase("C05","confirmed-shut") if r["data"].get("native")=="Shut"])
+            if not r:
+                for request in phase("C05","requested"):
+                    start=chain(setup("enable-close"),phase("C05","clear-to-close"),[request])
+                    if start:
+                        transition=sampled_closure(request,matches("env-door",door=d),starts[episode,d])
+                        if transition:
+                            r=sorted(start+transition,key=lambda e:e["t"])
+                            break
             if r: store("C05","cleared-route",r)
 
         targets={r["data"]["target"] for r in events if r.get("kind") in ("engine-arc","engine-arc-result") and r["data"].get("target")}
@@ -165,6 +177,51 @@ def audit(rows):
     return {"features":{f:{"result":"observed" if all(k in results[f] for k in required) else
                            "partial" if results[f] else "not-demonstrated","observations":results[f],
                            "missing":[k for k in required if k not in results[f]]} for f,required in FEATURES.items()}}
+
+
+def sampled_closure(request, samples, starts):
+    """The path watcher can retire before EFT finishes animating the very same door."""
+    data = request["data"]
+    def finite_angle(value):
+        return type(value) in (float,int) and isfinite(value)
+    if data.get("native") != "Interacting" or not all(finite_angle(data.get(k)) for k in ("angle","open","shut")):
+        return []
+    def distance(angle, target):
+        return abs((angle-target+180) % 360-180)
+    span=distance(data["open"],data["shut"])
+    if span<10 or distance(data["angle"],data["open"])>.5:
+        return []
+    before=next((r for r in reversed(samples) if 0<=request["t"]-r["t"]<=1 and r["data"].get("native")=="Open"
+                 and finite_angle(r["data"].get("angle")) and distance(r["data"]["angle"],data["open"])<=.5),None)
+    if not before:
+        return []
+    last_t, last_gap = request["t"], span
+    moving = settled = None
+    for r in samples:
+        if r["t"]<=request["t"]:
+            continue
+        if r["t"]-request["t"]>8 or r["t"]-last_t>1:
+            break
+        angle, state = r["data"].get("angle"),r["data"].get("native")
+        if not finite_angle(angle) or r["data"].get("closing") is not True:
+            break
+        gap=distance(angle,data["shut"])
+        if gap>last_gap+.5:
+            break
+        if state=="Interacting" and not settled:
+            if .5<gap<span-.5:
+                moving=r
+        elif state=="Shut" and gap<=.5 and moving:
+            if settled and r["t"]>settled["t"]:
+                if any(request["t"]<other["t"]<=r["t"] or
+                       other["t"]==request["t"] and other["id"]!=request["id"] for other in starts):
+                    return []
+                return [before,moving,settled,r]
+            settled=r
+        else:
+            break
+        last_t,last_gap=r["t"],gap
+    return []
 
 
 def normal_transition(notifications, bodies):

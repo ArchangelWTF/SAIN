@@ -136,6 +136,27 @@ internal readonly struct EnemyIdentity
         role.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 }
 
+// One sighting per observer, retained when the target changes. Reports can arrive out of order.
+internal struct EscortSighting
+{
+    private EnemyIdentity identity;
+    private System.Numerics.Vector3 position;
+    private float lastSeen;
+
+    internal void Observe(EnemyIdentity observed, System.Numerics.Vector3 point, float at)
+    {
+        if (!observed.ExpectsGroup || !float.IsFinite(at) || (identity.ExpectsGroup && at < lastSeen) ||
+            !float.IsFinite(point.X) || !float.IsFinite(point.Y) || !float.IsFinite(point.Z)) return;
+        identity = observed;
+        position = point;
+        lastSeen = at;
+    }
+
+    internal EnemyIdentity Near(System.Numerics.Vector3 point, float now) =>
+        identity.ExpectsGroup && now >= lastSeen && now - lastSeen <= 30f &&
+        System.Numerics.Vector3.DistanceSquared(point, position) <= 35f * 35f ? identity : default;
+}
+
 internal readonly struct EnemyRoleAssessment
 {
     public EnemyIdentity Target { get; }

@@ -464,6 +464,9 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool GoToCoverPoint(CoverPoint point, bool sprint, ESprintUrgency urgency = ESprintUrgency.Low)
     {
+        if (Bot.Cover.CoverFinder.UsesCompletedResults &&
+            (point == null || point.Collider == null || point.CoverData.IsBad || point.Spotted))
+            return false;
         if (CanGoToCoverPoint(point, Bot.Transform.NavData))
         {
             if (sprint)

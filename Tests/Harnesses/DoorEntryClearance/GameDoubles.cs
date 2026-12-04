@@ -21,7 +21,7 @@ namespace UnityEngine
         }
         private float Degrees=>degrees;
     }
-    public class Transform { public Vector3 position; }
+    public class Transform { public Vector3 position; public Transform parent; public float heading; }
     public class Collider(object owner) { public T GetComponentInParent<T>() where T:class=>owner as T; }
     public struct RaycastHit { public Collider collider; }
     public enum QueryTriggerInteraction { Ignore }
@@ -30,9 +30,11 @@ namespace UnityEngine
     {
         public static Func<bool,float,int,Collider[]> Results;
         public static readonly List<(bool sweep,float radius,int capacity)> Calls=[];
+        public static readonly List<Vector3> SwingTips=[];
         public static int OverlapCapsuleNonAlloc(Vector3 a,Vector3 b,float radius,Collider[] hits,int mask,QueryTriggerInteraction trigger)
         {
             Calls.Add((false,radius,hits.Length));
+            if (radius < .1f) SwingTips.Add(b);
             var injected=Results(false,radius,hits.Length);
             int n=Math.Min(hits.Length,injected.Length);
             Array.Copy(injected,hits,n);
@@ -54,13 +56,13 @@ namespace EFT.Interactive
     using UnityEngine;
     public class WorldInteractiveObject
     {
-        public static Vector3 GetRotationAxis(int forward,Transform transform)=>new(1f,0f,0f);
+        public static Vector3 GetRotationAxis(int forward,Transform transform)=>new Rotation(transform.heading)*new Vector3(1f,0f,0f);
     }
     public class Door : WorldInteractiveObject
     {
         public int DoorForward;
         public float CloseAngle,OpenAngle=90f;
-        public Transform transform=new();
+        public Transform transform=new(){ parent = new Transform() };
         public Rotation GetDoorRotation(float a)=>new(a);
     }
 }

@@ -20,6 +20,33 @@ def cases(feature, rows):
 
 
 class PhysicalEvidence(unittest.TestCase):
+    def test_confirm_closure_from_the_native_animation_after_a_route_change(self):
+        def sample(t,state,angle):
+            return event("env-door",t,door="office",native=state,angle=angle,closing=True)
+        rows=[action(1,"enable-close"),sample(1.7,"Open",90),
+              door_event("C05","clear-to-close",1.9),
+              door_event("C05","requested",2,native="Interacting",angle=90,open=90,shut=0),
+              sample(2.4,"Interacting",58),sample(2.7,"Interacting",23),
+              sample(3,"Shut",0),sample(3.3,"Shut",0)]
+        self.assertIn("cleared-route",cases("C05",rows))
+        invalid = {
+            "wrong leaf":[*rows[:-1],event("env-door",3.3,door="hall",native="Shut",angle=0,closing=True)],
+            "wrong observer":[*rows[:-1],dict(rows[-1],id="second")],
+            "wrong episode":[*rows[:-1],dict(rows[-1],episode=2)],
+            "only one closed sample":rows[:-1],
+            "no interpolated angle":rows[:4]+rows[-2:],
+            "callback missing":rows[:3]+rows[4:],
+            "reopens during swing":rows[:6]+[sample(2.9,"Interacting",80)]+rows[6:],
+            "nonfinite":rows[:5]+[sample(2.7,"Interacting",float("nan"))]+rows[6:],
+            "different client request":rows+[door_event("C02","started",2.5)],
+            "other bot takes over":rows+[dict(door_event("C05","requested",2.5),id="second")],
+            "gap in capture":rows[:-1]+[sample(7,"Shut",0)],
+            "closed state with open angle":rows[:-1]+[sample(3.3,"Shut",90)],
+        }
+        for case,observations in invalid.items():
+            with self.subTest(case=case):
+                self.assertNotIn("cleared-route",cases("C05",observations))
+
     def test_scoped_completion_requires_every_named_case(self):
         full = {key: {"observations": {case: object() for case in cases}} for key, cases in FEATURES.items()}
         for variant, expected in {

@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using EFT;
 using SAIN.Components;
 using SAIN.Models.Enums;
@@ -57,6 +57,10 @@ public partial class EnemyDecisionClass : BotBase
 #endif
 
         BotWeaponManager weaponManager = BotOwner.WeaponManager;
+        bool tacticsAllowed = TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        bool nativeHandsBusy = weaponManager == null || weaponManager.Selector?.IsChanging == true || weaponManager.Grenades?.ThrowindNow == true
+            || Bot.Player.HandsController is IMedsController or IGrenadeController;
+        ObserveOutcome(enemy, tacticsAllowed, nativeHandsBusy || !weaponManager.HaveBullets || weaponManager.Reload.Reloading);
         if (weaponManager == null || !weaponManager.HaveBullets || weaponManager.Reload.Reloading)
         {
             result = ECombatDecision.Retreat;
@@ -71,7 +75,7 @@ public partial class EnemyDecisionClass : BotBase
         }
 #endif
 
-        bool tacticsAllowed = TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        if (tacticsAllowed && GlobalSettings.General.TacticalEnvironment.Relocation) Bot.ActiveContactMotion()?.RememberIncoming(enemy);
         if (tacticsAllowed && Bot.DoorTactic.ShallEmergencyRetreat(enemy, out reason))
         {
             result = Bot.DoorTactic.RecoveryDecision;
@@ -86,9 +90,18 @@ public partial class EnemyDecisionClass : BotBase
             return true;
         }
 
-        bool nativeHandsBusy = weaponManager.Selector.IsChanging || weaponManager.Grenades.ThrowindNow
-            || Bot.Player.HandsController is IMedsController or IGrenadeController;
         if (nativeHandsBusy) sight.Clear();
+        if (tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && Bot.ContactMotion?.FeintPullBack(enemy) == true)
+        {
+            result = ECombatDecision.Retreat;
+            RequestTactic(enemy, result, "M14");
+            return true;
+        }
+        if (tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && TryAvoidFight(enemy, out result))
+        {
+            RequestTactic(enemy, result, "A14-CLIENT");
+            return true;
+        }
         if (tacticsAllowed && !nativeHandsBusy && KeepLastSeenAngle(enemy, knownEnemies, out result))
         {
             RequestTactic(enemy, result, "A03");
@@ -109,6 +122,13 @@ public partial class EnemyDecisionClass : BotBase
         }
 #endif
 
+        if (tacticsAllowed && !nativeHandsBusy && canTakeAggressiveAction && !Bot.DoorTactic.Active
+            && Bot.ActiveContactMotion()?.SelectCoverAction(enemy) is string coverFeature)
+        {
+            result = ECombatDecision.Freeze;
+            RequestTactic(enemy, result, coverFeature);
+            return true;
+        }
         if (tacticsAllowed && canTakeAggressiveAction && TryCombatUtility(enemy, knownEnemies, nativeHandsBusy, out result))
         {
             RequestTactic(enemy, result, result == ECombatDecision.DoorTactic ? "D01" : choseVisible ? "A02" : "A01");

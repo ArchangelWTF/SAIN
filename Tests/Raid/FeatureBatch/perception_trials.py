@@ -6,11 +6,14 @@ from pathlib import Path
 
 
 def audit(rows):
-    observations = {key: [] for key in ("A04", "A05", "A06", "A07", "A08", "A09", "A10", "P01", "P03", "P04", "P05", "L01", "L02", "L03", "C07", "E03", "M09", "M10")}
+    observations = {key: [] for key in ("A04", "A05", "A14", "A06", "A07", "A08", "A09", "A10", "P01", "P03", "P04", "P05", "L01", "L02", "L03", "C07", "E03", "M09", "M10")}
     pairs = {}
+    self_actions = {}
     cover_samples = {}
     seen_weapons, retained_weapons, opportunity, departures = {}, set(), {}, {}
     played = {}
+    lowered_at = {}
+    last_travel = {}
     # Scope is emitted by each bot's update. A measurement can precede its target's first update.
     # Profile IDs identify a single actor in this archived raid.
     rows = list(rows)
@@ -20,6 +23,7 @@ def audit(rows):
         kind, actor, episode = row["kind"], row["id"], row["episode"]
         data = row.get("data") or {}
         if kind == "pair":
+            lowered_at.pop((episode, actor, data["hostile"]), None)
             pairs[episode] = (actor, data["hostile"], data["variant"])
             continue
         if not kind.startswith("lot2-") or episode not in pairs or actor not in seen:
@@ -30,7 +34,33 @@ def audit(rows):
         def append(key, **extra):
             observations[key].append(dict(actor=actor, episode=episode, time=row["t"], **data, **extra))
         pair_key = (episode, actor, hostile)
-        if variant == "repeated-opening" and kind == "lot2-opening" and data.get("target") == hostile:
+        if variant == "self-action-choice" and data.get("target") == hostile and kind in ("lot2-medical-choice","lot2-reload-choice"):
+            parts = self_actions.setdefault(pair_key, {})
+            if kind == "lot2-medical-choice" and (data.get("hpBefore",0) > data.get("hpAfter",0) > 0
+                    and data.get("carriesAid") is True and data.get("controlledTreatmentOffer") is True
+                    and data.get("urgent") is False and data.get("baseline") == data.get("after") == "proceed"
+                    and data.get("alternative") == "wait" and 1 <= data.get("seconds",0) < 5):
+                parts["medical"] = dict(data)
+                append("A05",phase="medical offer delayed then released")
+            if kind == "lot2-reload-choice" and (data.get("spare") is True and data.get("nativeAccepted") is True
+                    and data.get("weapon") and 0 < data.get("rounds",0) < data.get("capacity",0)
+                    and .2 <= data.get("ratio",0) < .8 and data.get("alternative") == "hold"
+                    and data.get("after") == "native reload"):
+                parts["reload"] = dict(data)
+                append("A05",phase="spare accepted after optional hold")
+            if len(parts) == 2 and parts["medical"].get("nativeFirstAid") is True and parts["medical"].get("nativeBaseline") is True:
+                append("A05",phase="medical and reload consumers verified",medical=parts["medical"],reload=parts["reload"])
+            continue
+        if variant == "escort-assault" and kind == "lot2-escort-assault" and data.get("target") == hostile:
+            if (data.get("role") == "bossBully" and len({actor,hostile,data.get("boss"),data.get("ally")}) == 4
+                    and data.get("boss") and data.get("ally") and data.get("sharedSquad") is True
+                    and data.get("sawBoss") is True and 0 < data.get("direct",0) <= 1 and 0 < data.get("cue",0) <= 1
+                    and .98 <= data.get("roll",0) <= 1 and data.get("baselineAccepted") is True
+                    and data.get("directAccepted") is False and data.get("cueAccepted") is False
+                    and data.get("lowAccepted") is True and data.get("controlledOpportunity") is True):
+                append("A14",phase="squad commitment changed on recognized escort")
+            continue
+        if variant in ("repeated-opening", "maneuver-corner") and kind == "lot2-opening" and data.get("target") == hostile:
             if (data["goal"] == hostile and data["personal"] and data["near"] and not data["visible"] and not data["show"]
                     and data["phase"] >= 2 * data["required"] - 1 and 0 < data["bonus"] <= data["cap"]):
                 append("E03")
@@ -53,13 +83,26 @@ def audit(rows):
                 append("P01", phase="personal-step")
                 del played[pair_key]
             continue
+        if kind == "lot2-controlled-input" or kind == "lot2-place":
+            lowered_at.pop(pair_key, None)
+        if kind == "lot2-travel" and data.get("goal") != hostile:
+            lowered_at.pop(pair_key, None)
         if kind == "lot2-travel" and variant in ("travel-pair","heard-and-cover") and data.get("goal") == hostile:
+            # ADS is handed back to SAIN. It can choose to take aim much later.
+            # Require continuous observation from the lowering through the new native wish.
+            if not 0 < row["t"] - last_travel.get(pair_key, -math.inf) <= 1:
+                lowered_at.pop(pair_key, None)
+            last_travel[pair_key] = row["t"]
             if (data["facing"] and data["cover"] and data["coverRange"] > 8 and
                     not data["sprint"] and data["speed"] > .5 and data["decision"] in ("SeekCover","Retreat")):
                 append("M09", phase="facing")
             if (data["sightLowered"] and data["physicalAds"] is False and data["speed"] > .5
                     and not data["firing"] and data["route"] in ("SeekCoverAction","RushEnemyAction","AvoidGrenadeAction")):
                 append("M10", phase="lowered")
+                lowered_at[pair_key] = row["t"]
+            elif (pair_key in lowered_at and row["t"] > lowered_at[pair_key]
+                  and data["sightLowered"] is False and data["physicalAds"] is True and data.get("nativeAim") is True):
+                append("M10", phase="native-aim-restored", loweredAt=lowered_at.pop(pair_key))
             continue
         if variant == "equipment-memory" and data.get("target") == hostile:
             if (kind == "lot2-opponent-seen" and data["actual"] and data["actual"] == data["clue"]

@@ -27,6 +27,11 @@ internal static class EncounterCases
             return track;
         }
         var track = Repeated();
+        var justBehindCover = seen + Vector3.UnitX * 1.6f;
+        Check(track.OpeningProbePoint(false,eye,justBehindCover,settings)==seen, "probe the observed opening after the native loss update");
+        Check(track.OpeningProbePoint(true,eye,justBehindCover,settings)==justBehindCover, "resumed sight uses the new visible position");
+        Check(track.OpeningProbePoint(false,eye,seen+Vector3.UnitX*5,settings)==seen+Vector3.UnitX*5, "a different contact position cannot borrow the old opening");
+        Check(new EncounterAngle().OpeningProbePoint(false,eye,justBehindCover,settings)==justBehindCover, "no opening before a confirmed appearance");
         Check(track.MatchesContact(eye, seen, settings), "decision reads the same contact between samples");
         Check(!track.MatchesContact(eye, seen + Vector3.UnitX * 5, settings), "contact moved between samples");
         Check(!track.MatchesContact(eye + Vector3.UnitY * 2, seen, settings), "observer moved between samples");

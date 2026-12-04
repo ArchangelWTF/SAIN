@@ -95,3 +95,19 @@ class CardErrors(unittest.TestCase):
             execution_coverage(rows[:2]+[self.rows[7]],self.plan,"observed")
         with self.assertRaises(ValueError):
             execution_coverage(rows,[dict(card=4)],"observed")
+
+    def test_setup_retry_requires_verified_retirement_and_two_fresh_actors(self):
+        timeout = dict(self.rows[1], kind="setup-timeout", id="a", data=dict(subject="a",hostile="b",variant="lane",retry=True))
+        cleanup = dict(self.rows[5], data=self.registry.replace("subject=pmc hostile=bear","subject=a hostile=b"))
+        sequence = [self.rows[0], timeout, cleanup, self.rows[1], self.rows[5]]
+        self.assertTrue(execution_coverage(sequence, self.plan[:1], "observed")["complete"])
+        for bad in (sequence[:2]+sequence[3:], sequence[:3]+[dict(self.rows[1],id="a"),self.rows[5]]):
+            with self.assertRaises(ValueError):
+                execution_coverage(bad, self.plan[:1], "observed")
+        expired = dict(timeout, id="c", data=dict(subject="c",hostile="d",variant="lane",retry=False))
+        clean_again = dict(cleanup, data=cleanup["data"].replace("subject=a hostile=b","subject=c hostile=d"))
+        following = [self.rows[7], dict(self.rows[5],episode=1,data=self.registry.replace("subject=pmc hostile=bear","subject=pmc2 hostile=bear2"))]
+        result = execution_coverage(sequence[:3]+[expired,clean_again]+following,self.plan,"observed")
+        self.assertEqual([0],result["failed"])
+        self.assertEqual([1],result["completed"])
+        self.assertFalse(result["complete"])

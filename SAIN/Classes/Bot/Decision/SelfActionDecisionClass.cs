@@ -1,5 +1,6 @@
 using EFT;
 using EFT.InventoryLogic;
+using EFT.HealthSystem;
 using SAIN.Components;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -47,6 +48,11 @@ public class SelfActionDecisionClass : BotBase
         }
         return StartBotHeal(ref Decision);
     }
+
+    private readonly SelfActionVariation variation = new();
+    private static readonly System.Func<double> rollChoice = () => Random.value;
+    private double MistakeChance => Bot.Info.Profile.IsPMC
+        ? CombatChoiceVariation.Probability(GlobalSettings.General, Bot.Info.Personality) : 0;
 
     private float _lastReloadTime;
 
@@ -138,10 +144,11 @@ public class SelfActionDecisionClass : BotBase
 
         if (CheckReloadRatiosCanReload(enemy, RELOAD_AMMORATIO_MIN_PEACE, RELOAD_AMMORATIO_MAX, _ammoRatio))
         {
-            if (TryReload(botOwner, reload))
+            if (TryReload(botOwner, reload, enemy, _ammoRatio, out bool deferred))
             {
                 return true;
             }
+            if (deferred) return false;
             if (
                 enemy != null
                 && enemy.IsVisible
@@ -156,10 +163,13 @@ public class SelfActionDecisionClass : BotBase
         return false;
     }
 
-    private bool TryReload(BotOwner botOwner, BotReload reload)
+    private bool TryReload(BotOwner botOwner, BotReload reload, Enemy enemy, float ammoRatio, out bool deferred)
     {
-        if (reload.CanReload(true, out var Magazine, out var list))
+        deferred = false;
+        if (reload.CanReload(true, out var Magazine, out var list) && (Magazine != null || list?.Count > 0))
         {
+            deferred = variation.HoldReload(Time.time, MistakeChance, ammoRatio, enemy?.EnemyKnown == true, rollChoice);
+            if (deferred) return false;
             botOwner.ShootData.EndShoot();
             reload.Reloading = true;
             _lastReloadTime = Time.time;
@@ -246,14 +256,14 @@ public class SelfActionDecisionClass : BotBase
             }
             if (startFirstAid())
             {
+                if (ShouldDelayFirstAid())
+                {
+                    _nextCheckHealTime = Time.time + .25f;
+                    return false;
+                }
                 Decision = ESelfActionType.FirstAid;
                 return true;
             }
-            //if (Bot.Medical.TryUseMedItem())
-            //{
-            //    Decision = ESelfActionType.FirstAid;
-            //    return true;
-            //}
             if (Bot.Medical.Surgery.CheckCanStartUsingKit())
             {
                 Decision = ESelfActionType.Surgery;
@@ -261,6 +271,18 @@ public class SelfActionDecisionClass : BotBase
             }
         }
         return false;
+    }
+
+    private bool ShouldDelayFirstAid()
+    {
+        double chance = MistakeChance;
+        if (!(chance > 0)) return false;
+        var health = Player.HealthController;
+        bool urgent = Bot.Memory.Health.BadlyInjured || Bot.Memory.Health.Dying
+            || health.GetBodyPartHealth(EBodyPart.Head, false).Normalized <= .25f
+            || health.GetBodyPartHealth(EBodyPart.Chest, false).Normalized <= .25f
+            || health.FindActiveEffect<IHeavyBleeding>() != null;
+        return variation.HoldTreatment(Time.time, chance, urgent, rollChoice);
     }
 
     private float _nextCheckHealTime;

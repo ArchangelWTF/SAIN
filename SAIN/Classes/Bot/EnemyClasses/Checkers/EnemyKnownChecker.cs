@@ -15,6 +15,7 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
     public void TickEnemy(float currentTime, float forgetEnemyTime, bool botSearching)
     {
         bool enemyKnown = ShallKnowEnemy(currentTime, forgetEnemyTime, botSearching);
+        if (enemyKnown && Enemy.Bot.Decision.EnemyDecisions.LeaveQuietly(Enemy)) enemyKnown = false;
         LastSearchRelease = enemyKnown ? CheckTacticalSearch(currentTime) : null;
         if (!enemyKnown) ClearSearchWatch();
         bool released = LastSearchRelease != null && Enemy.Events.OnEnemyKnownChanged.Value;

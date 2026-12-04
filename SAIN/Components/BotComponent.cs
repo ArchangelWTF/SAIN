@@ -123,6 +123,16 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     public SAINBotMedicalClass Medical { get; private set; }
     public SAINActivationClass BotActivation { get; private set; }
     public DoorTacticClass DoorTactic { get; private set; }
+    public event System.Action<string,string> TacticalManeuverExecuted;
+    internal void OnTacticalManeuver(string feature, string stage) => TacticalManeuverExecuted?.Invoke(feature, stage);
+    public event System.Action<string,bool,float,float> LocalExposureSampled;
+    internal void OnLocalExposure(string target, bool ai, float local, float factor) => LocalExposureSampled?.Invoke(target, ai, local, factor);
+    internal ContactManeuvers ContactMotion { get; private set; }
+    internal ContactManeuvers ActiveContactMotion()
+    {
+        if (!TacticalRoleScope.Supports(this) || !TacticalIntegration.Allows(this)) return null;
+        return ContactMotion ??= new ContactManeuvers(this);
+    }
     public DoorOpener DoorOpener { get; private set; }
     public ManualShootClass ManualShoot { get; private set; }
     public BotFlashedClass Flashed { get; private set; }

@@ -1,4 +1,4 @@
-﻿using DrakiaXYZ.BigBrain.Brains;
+using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -11,7 +11,29 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
     {
         Bot.DoorTactic?.TickRecovery(ECombatDecision.Freeze);
         Enemy Enemy = Bot.GoalEnemy;
+        if (Bot.ContactMotion?.TickCover(Enemy) == true) return;
         Bot.Mover.Pose.SetPoseToCover(Enemy);
+    }
+
+    public override void OnSteeringTicked()
+    {
+        var enemy = Bot.GoalEnemy;
+        if (enemy == null || enemy.IsVisible)
+        {
+            base.OnSteeringTicked();
+            return;
+        }
+        if (TryShootAnyTarget(enemy)) return;
+        if (Bot.ContactMotion?.CoverLookPoint is { } look)
+            Bot.Steering.LookToPoint(look);
+        else if (Bot.ContactMotion?.OwnsCoverAction == true || Bot.ActiveContactMotion()?.WatchApproach(enemy) != true)
+            Bot.Steering.SteerByPriority(enemy);
+    }
+
+    public override void Stop()
+    {
+        Bot.ContactMotion?.EndCover("freeze-ended");
+        base.Stop();
     }
 
     public override void Start()

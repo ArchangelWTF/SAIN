@@ -14,5 +14,7 @@
     <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatPlanProgress.cs" Link="CombatPlanProgress.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/HiddenCombatMovement.cs" Link="HiddenCombatMovement.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/CombatEscortIdentity.cs" Link="CombatEscortIdentity.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/SelfActionVariation.cs" Link="SelfActionVariation.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/SquadAssaultWillingness.cs" Link="SquadAssaultWillingness.cs" />
   </ItemGroup>
 </Project>

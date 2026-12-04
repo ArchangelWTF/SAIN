@@ -9,6 +9,48 @@ public class TacticalEnvironmentSettings : SAINSettingsBase<TacticalEnvironmentS
     [DataMember, Name("Observe tactical environment")]
     public bool Enabled = true;
 
+    [DataMember, Name("Combat steps")]
+    public bool CombatSteps = true;
+
+    [DataMember, Name("Pause to fire")]
+    public bool FirePauses = true;
+
+    [DataMember, Name("Peek from cover")]
+    public bool CornerPeeks = true;
+
+    [DataMember, Name("Combat head movement")]
+    public bool CombatLeans = true;
+
+    [DataMember, Name("Pursue around a corner")]
+    public bool CornerChases = true;
+
+    [DataMember, Name("Prefire during a corner chase")]
+    public bool CornerPrefire = true;
+
+    [DataMember, Name("Watch known approaches")]
+    public bool WatchApproach = true;
+
+    [DataMember, Name("Step or stand to see an approach")]
+    public bool OpenAngles = true;
+
+    [DataMember, Name("Weave during retreats")]
+    public bool RetreatWeave = true;
+
+    [DataMember, Name("Tactical jumps")]
+    public bool TacticalJumps = true;
+
+    [DataMember, Name("Relocate outdoors")]
+    public bool Relocation = true;
+
+    [DataMember, Name("Feint at cover")]
+    public bool CoverFeints = true;
+
+    [DataMember, Name("Avoid unfavorable fights")]
+    public bool AvoidConflicts = true;
+
+    [DataMember, Name("Use local tactical outcomes")]
+    public bool LearnOutcomes = true;
+
     [DataMember, Name("Account for local light at first contact")]
     public bool LightBasedDetection = true;
 

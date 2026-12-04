@@ -310,6 +310,17 @@ public partial class SAINCoverClass : BotComponentClassBase
         SetCoverSeekingState(ECoverSeekingState.None);
     }
 
+    internal void HoldRelocationPoint(CoverPoint point)
+    {
+        if (point?.Collider == null || point.Spotted || point.CoverData.IsBad) return;
+        Vector3 offset = point.Position - Bot.Position;
+        if (Mathf.Abs(offset.y) > 1.2f || offset.x * offset.x + offset.z * offset.z >= .49f) return;
+        CoverInUse = point;
+        CoverPoint_MovingTo = null;
+        _shallSprint = false;
+        SetCoverSeekingState(ECoverSeekingState.HoldInCover);
+    }
+
     private void OnStartMoveToCover()
     {
         _startRunCoverTimer = Time.time + (_runToCoverTime * UnityEngine.Random.Range(_runToCoverTimeRandomMin, _runToCoverTimeRandomMax));

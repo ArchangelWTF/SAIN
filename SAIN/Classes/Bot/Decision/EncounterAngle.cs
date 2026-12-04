@@ -30,6 +30,11 @@ internal sealed class EncounterAngle
         count > 0 && Near(vantage, observer, 2, .75f) &&
         Near(anchor, contact, settings.PositionTolerance, settings.HeightTolerance);
 
+    // At sight loss EFT can update LastSeenPlace to just behind the cover. Verify
+    // the opening where the bot actually saw the target while it remains relevant.
+    internal Vector3 OpeningProbePoint(bool visible, Vector3 observer, Vector3 contact, EncounterAngleSettings settings) =>
+        !visible && MatchesContact(observer,contact,settings) ? anchor : contact;
+
     internal static bool Near(Vector3 a, Vector3 b, float horizontal, float vertical)
     {
         Vector3 d = a - b;

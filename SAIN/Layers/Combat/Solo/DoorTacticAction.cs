@@ -1,3 +1,4 @@
+using SAIN.SAINComponent.Classes.Tactics;
 using UnityEngine;
 using System.Text;
 using DrakiaXYZ.BigBrain.Brains;
@@ -33,7 +34,7 @@ internal class DoorTacticAction(BotOwner bot) : BotAction(bot, nameof(DoorTactic
         if (lookTarget != null)
         {
             // Door / room look points kept level (crouched bots aimed up at "door center + 1.2m" from close).
-            Bot.Steering.LookToPoint(ClampPitch(Bot.Transform.WeaponRoot, lookTarget.Value, Bot.Transform.LookDirection, 12f));
+            Bot.Steering.LookToPoint(CornerSightline.ClampPitch(Bot.Transform.WeaponRoot, lookTarget.Value, Bot.Transform.LookDirection, 12f));
             return;
         }
         Bot.Steering.SteerByPriority(enemy);
@@ -53,19 +54,5 @@ internal class DoorTacticAction(BotOwner bot) : BotAction(bot, nameof(DoorTactic
         _executingSession = null;
         base.Stop();
         Bot.DoorTactic.OnActionStopped();
-    }
-    private static Vector3 ClampPitch(Vector3 from, Vector3 target, Vector3 forward, float maxDeg = 10f)
-    {
-        Vector3 d = target - from;
-        Vector3 flat = new(d.x, 0f, d.z);
-        float h = flat.magnitude;
-        if (h < 0.3f)
-        {
-            // Right under / over the point: nothing sensible to aim at up there - keep looking ahead, level.
-            Vector3 f = new(forward.x, 0f, forward.z);
-            return from + (f.sqrMagnitude > 0.001f ? f.normalized : Vector3.forward) * 2f;
-        }
-        float maxRise = Mathf.Max(h, 1.5f) * Mathf.Tan(maxDeg * Mathf.Deg2Rad);
-        return new Vector3(target.x, from.y + Mathf.Clamp(d.y, -maxRise, maxRise), target.z);
     }
 }

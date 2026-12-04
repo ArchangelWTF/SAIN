@@ -68,11 +68,15 @@ public partial class SAINEnemyController
             (angleTracks ??= new(8)).Add(track);
         }
         Vector3 eye = Bot.Player.PlayerBones.Head.position;
+        var observer=Coordinates(Bot.Position);
+        var contact=Coordinates(seen.Position);
+        var probe=track.Angle.OpeningProbePoint(enemy.IsVisible,observer,contact,settings);
+        var probePoint=new Vector3(probe.X,probe.Y,probe.Z);
         bool watching = Vector3.Angle(Bot.PlayerComponent.CharacterController.CurrentControlLookDirection,
-            seen.Position + Vector3.up - eye) <= 60;
-        var opening = watching ? ProbeOpening(enemy,eye,seen.Position,now) : default;
+            probePoint + Vector3.up - eye) <= 60;
+        var opening = watching ? ProbeOpening(enemy,eye,probePoint,now) : default;
         track.Angle.Sample(now,enemy.IsVisible,enemy.KnownPlaces.LatestIsPersonalSight,
-            watching,Coordinates(Bot.Position),Coordinates(seen.Position),opening,settings);
+            watching,observer,contact,opening,settings);
         sampledEnemy = enemy;
         sampledAngle = track.Angle;
         lastAngle = now;

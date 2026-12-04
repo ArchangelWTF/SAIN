@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Reflection;
 using EFT;
 using HarmonyLib;
@@ -372,6 +372,7 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
         }
         if (profileId == Bot.ProfileId)
         {
+            Bot.ContactMotion?.ProjectileReleased(grenade);
             RegisterOwnProjectile(grenade);
             return;
         }

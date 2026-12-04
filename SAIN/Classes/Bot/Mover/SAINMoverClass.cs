@@ -28,6 +28,17 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         if (ReferenceEquals(_preparedPath2.NavMeshPath, route)) _preparedPath2.Cancel();
     }
 
+    internal bool TryStopForFiringPause(NavMeshPath ownedRoute)
+    {
+        if (_activePath == null) return true;
+        if (ownedRoute == null || !ReferenceEquals(_activePath.NavMeshPath, ownedRoute)) return false;
+        var queued = ReferenceEquals(_activePath, _preparedPath1) ? _preparedPath2 : _preparedPath1;
+        if (queued.Status == EBotMoveStatus.ReadyToMove) return false;
+        // Normal cancellation lets the path drive for at least 0.33 s, longer than a short firing pause.
+        _activePath.Stop(false, "firing pause");
+        return _activePath == null;
+    }
+
     internal IBotPathData FindTacticalRoute(NavMeshPath route)
     {
         if (route == null || _activePath == null) return null;

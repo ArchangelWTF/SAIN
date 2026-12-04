@@ -1,0 +1,10 @@
+[
+  {
+    "case":"sain-lot35-factory", "map":"factory4_day", "seconds":500, "firstEpisode":0,
+    "cards":[
+      {"card":1,"variant":"chase-corner","seconds":45},
+      {"card":4,"variant":"hold-corner","seconds":45},
+      {"card":4,"variant":"chase-corner","seconds":45}
+    ]
+  }
+]

@@ -140,3 +140,5 @@ LoadoutCases.Run();
 FearCases.Run();
 EncounterCases.Run();
 ThreatCases.Run();
+
+SelfActionAndAssaultCases.Run();

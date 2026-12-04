@@ -13,3 +13,5 @@ Run `./Tests/Verify.ps1` from the checkout to execute every local unit project, 
 
 Add the command to run each suite in its project directory. For a raid scenario, also record the setup conditions and what the observer must see for a pass.
 Use `Artifacts/` for generated results, clips and full journals.
+
+For ported features, define the intended outcome before comparing implementations. For a live tactic, record both the opportunity and the action the bot actually completed. Use COMET and the zzap fork as historical comparisons when behavior differs, and document any intentional divergence alongside the raid evidence.

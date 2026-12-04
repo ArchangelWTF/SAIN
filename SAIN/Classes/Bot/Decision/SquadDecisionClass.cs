@@ -101,6 +101,21 @@ public class SquadDecisionClass : BotBase
     private static readonly float PushSuppressedEnemyMaxPathDistanceSprint = 100f;
     private static readonly float PushSuppressedEnemyLowAmmoRatio = 0.5f;
 
+    private readonly SquadAssaultWillingness assault = new();
+    private static readonly System.Func<double> rollAssault = () => Random.value;
+
+    private bool CommitAssault(Enemy enemy)
+    {
+        if (Bot.Decision.CurrentSquadDecision == ESquadDecision.PushSuppressedEnemy &&
+            ReferenceEquals(committedAssaultTarget, enemy)) return true;
+        double caution = Bot.Decision.EnemyDecisions.AssaultCaution(enemy);
+        bool accept = assault.Accept(enemy.EnemyProfileId, Time.time, 1, caution, rollAssault);
+        committedAssaultTarget = accept ? enemy : null;
+        return accept;
+    }
+
+    private Enemy committedAssaultTarget;
+
     private bool shallPushSuppressedEnemy(Enemy enemy)
     {
         if (
@@ -127,20 +142,10 @@ public class SquadDecisionClass : BotBase
                 && suppressingMember != Bot
             )
             {
-                var enemyStatus = enemy.Status;
-                if (enemy.Status.VulnerableAction != EEnemyAction.None)
-                {
-                    return true;
-                }
-                ETagStatus enemyHealth = enemy.EnemyPlayer.HealthStatus;
-                if (enemyHealth == ETagStatus.Dying || enemyHealth == ETagStatus.BadlyInjured)
-                {
-                    return true;
-                }
-                else if (enemy.EnemyPlayer.IsInPronePose)
-                {
-                    return true;
-                }
+                var health = enemy.EnemyPlayer.HealthStatus;
+                bool opportunity = enemy.Status.VulnerableAction != EEnemyAction.None
+                    || health is ETagStatus.Dying or ETagStatus.BadlyInjured || enemy.EnemyPlayer.IsInPronePose;
+                return opportunity && CommitAssault(enemy);
             }
         }
         return false;

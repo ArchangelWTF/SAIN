@@ -16,11 +16,55 @@ def setup_pair(variant):
 
 
 class PerceptionTrialTests(unittest.TestCase):
+    def test_medical_and_reload_need_the_same_pmc_episode_and_native_eligibility(self):
+        pair=setup_pair("self-action-choice")
+        med=dict(target="b",hpBefore=60,hpAfter=32,carriesAid=True,controlledTreatmentOffer=True,urgent=False,
+                 baseline="proceed",alternative="wait",after="proceed",seconds=1.2,nativeFirstAid=True,nativeBaseline=True)
+        mag=dict(target="b",weapon="weapon",rounds=15,capacity=30,spare=True,ratio=.5,
+                 alternative="hold",after="native reload",nativeAccepted=True)
+        def verified(m,r):
+            rows=pair+[event("lot2-medical-choice","a",**m),event("lot2-reload-choice","a",**r)]
+            return any(x["phase"]=="medical and reload consumers verified" for x in audit(rows)["A05"])
+        self.assertTrue(verified(med,mag))
+        for change in ({"nativeFirstAid":False},{"nativeBaseline":False},{"urgent":True},{"target":"third"},{"seconds":.5}):
+            self.assertFalse(verified(med|change,mag))
+        for change in ({"spare":False},{"ratio":0},{"nativeAccepted":False}):
+            self.assertFalse(verified(med,mag|change))
+
+    def test_assault_needs_identification_real_ally_and_both_verdicts(self):
+        data=dict(target="b",role="bossBully",boss="boss",ally="ally",sharedSquad=True,sawBoss=True,
+                  direct=.8,cue=.7,roll=.99,baselineAccepted=True,directAccepted=False,cueAccepted=False,
+                  lowAccepted=True,controlledOpportunity=True)
+        def result(change):
+            return audit(setup_pair("escort-assault")+[event("lot2-escort-assault","a",**(data|change))])["A14"]
+        self.assertEqual(len(result({})),1)
+        for change in ({"ally":"boss"},{"boss":"b"},{"sawBoss":False},{"cue":0},{"baselineAccepted":False},{"lowAccepted":False}):
+            self.assertFalse(result(change))
+
     def test_opening_requires_concealment_after_distinct_peeks_by_the_observed_opponent(self):
         data = dict(target="b",goal="b",personal=True,near=True,visible=False,show=False,phase=5,required=3,bonus=15,cap=15)
         rows = [event("lot2-opening","a",**(data | change)) for change in
                 [{},{"goal":"c"},{"show":True},{"visible":True},{"personal":False},{"phase":3},{"bonus":0},{"bonus":16}]]
         self.assertEqual(len(audit(setup_pair("repeated-opening")+rows)["E03"]),1)
+        self.assertEqual(len(audit(setup_pair("maneuver-corner")+rows)["E03"]),1)
+        self.assertFalse(audit(setup_pair("travel-pair")+rows)["E03"])
+
+    def test_only_independent_aim_can_complete_a_lowered_sight_sequence(self):
+        setup = setup_pair("travel-pair")
+        sample = dict(target="b", goal="b", facing=False, cover=None, sightLowered=True,
+                      physicalAds=False, speed=1, firing=False, route="SeekCoverAction")
+        lower = event("lot2-travel","a",**sample)
+        restore = event("lot2-travel","a",**(sample | dict(sightLowered=False, physicalAds=True, nativeAim=True))) | {"t":13}
+        self.assertEqual([x["phase"] for x in audit(setup+[lower,restore])["M10"]], ["lowered","native-aim-restored"])
+        idle = [event("lot2-travel","a",**(sample | dict(sightLowered=False,nativeAim=False))) | {"t":t}
+                for t in range(13,31)]
+        late = restore | {"t":31}
+        self.assertEqual(audit(setup+[lower,*idle,late])["M10"][-1]["phase"],"native-aim-restored")
+        self.assertEqual(len(audit(setup+[lower,*idle[:-2],late])["M10"]),1)
+        self.assertEqual(len(audit(setup+[lower,*idle,late | {"data":late["data"] | {"nativeAim":False}}])["M10"]),1)
+        for interruption in (event("lot2-controlled-input","a",target="b",input="ads-raised-on-native-route"),
+                             event("lot2-travel","a",goal="third")):
+            self.assertEqual([x["phase"] for x in audit(setup+[lower,interruption,restore])["M10"]], ["lowered"])
 
     def test_threat_requires_the_actual_goal_and_two_known_opponents(self):
         data = dict(third="c",paired="b",enemies=["b","c"],selected="c",goal="c",active=True,known=True,source="Vision")

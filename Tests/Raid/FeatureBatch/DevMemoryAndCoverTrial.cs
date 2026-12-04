@@ -21,6 +21,8 @@ internal sealed class DevMemoryAndCoverTrial
     private int episode = -1;
     private float next, nextPlace, seenAt, cueAt, nextRoute;
     private bool placed, hidden, heard, cancelled, walking;
+    private float nextAdsInput;
+    internal bool TravelLoweredSights { get; private set; }
     private string seenWeapon;
     private int collider;
     private Vector3 origin, destination;
@@ -49,6 +51,8 @@ internal sealed class DevMemoryAndCoverTrial
             nextSample = nextPlayback = 0;
             next = nextPlace = nextRoute = 0;
             placed = hidden = heard = cancelled = walking = false;
+            nextAdsInput = 0;
+            TravelLoweredSights = false;
             seenWeapon = null;
             collider = 0;
         }
@@ -63,6 +67,8 @@ internal sealed class DevMemoryAndCoverTrial
             !SAINEnableClass.GetSAIN(subject.ProfileId,out var bot)) return;
         var enemy = bot.EnemyController.CheckAddEnemy(hostile);
         if (enemy == null) return;
+        if (scenario=="travel-pair" && bot.GoalEnemy==enemy && bot.AimDownSightsController.SightsLoweredWhileMoving)
+            TravelLoweredSights=true;
         if (scenario == "footstep-pair")
         {
             if (!placed && now >= nextPlace)
@@ -92,9 +98,20 @@ internal sealed class DevMemoryAndCoverTrial
             }
             return;
         }
+        if (scenario == "travel-pair" && now >= nextAdsInput && !bot.AimDownSightsController.SightsLoweredWhileMoving
+            && bot.GoalEnemy == enemy && bot.CurrentAction?.GetType().Name == "SeekCoverAction"
+            && bot.Mover.ActivePath?.Moving == true && !bot.Mover.Running && !subject.IsSprintEnabled
+            && bot.Cover.CoverInUse == null && !bot.BotOwner.ShootData.Shooting && bot.Aim.AimStatus.ToString() == "NoTarget"
+            && !bot.AimDownSightsController.AimingDownSights)
+        {
+            nextAdsInput = now + 5;
+            bot.AimDownSightsController.SetADS(true, true);
+            record("lot2-controlled-input", subject.ProfileId, new {target=hostile.ProfileId, input="ads-raised-on-native-route",
+                physicalAds=bot.BotOwner.WeaponManager.ShootController?.IsAiming});
+        }
         if (now >= nextSample)
         {
-            nextSample = now + .5f;
+            nextSample = now + (scenario == "travel-pair" ? .2f : .5f);
             if (scenario == "equipment-memory" && enemy.IsVisible)
             {
                 object Limb(EBodyPart part) => enemy.Vision.EnemyParts.Parts.TryGetValue(part,out var limb)

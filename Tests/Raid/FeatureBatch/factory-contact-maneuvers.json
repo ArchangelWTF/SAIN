@@ -1,0 +1,16 @@
+[
+  {
+    "case":"sain-lot35-factory","map":"factory4_day","seconds":780,"firstEpisode":0,
+    "cards":[
+      {"card":1,"variant":"maneuver-pair","seconds":45},
+      {"card":4,"variant":"repeated-opening","seconds":42},
+      {"card":4,"variant":"travel-pair","seconds":43},
+      {"card":1,"variant":"third-contact","seconds":42},
+      {"card":1,"variant":"equipment-memory","seconds":40},
+      {"card":4,"variant":"maneuver-corner","seconds":48},
+      {"card":1,"variant":"contact-pair","seconds":42},
+      {"card":4,"variant":"maneuver-cover","seconds":48},
+      {"card":1,"variant":"light-contact","seconds":38}
+    ]
+  }
+]

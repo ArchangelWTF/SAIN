@@ -323,6 +323,23 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
         return Random.Range(-maxJitter, maxJitter);
     }
 
+    // Relocation can reuse a live EFT preparation once. Other combat actions own any pending trajectory search.
+    internal bool TryPreparedRelocation(Enemy enemy, Vector3 destination,out Vector3 target)
+    {
+        target = default;
+        if (!_grenadesEnabled || !_canThrowGrenades || enemy.IsAI && !GlobalSettings.General.BotVsBotGrenade ||
+            !CheckCanThrow(out _) || !CanThrowAtEnemy(enemy,out _)) return false;
+        var equipment = BotOwner.WeaponManager.Grenades;
+        var item = equipment.grenade;
+        var arc = equipment.AIGreanageThrowData;
+        if (item == null || item.IsDummy || item.GetExplDelay < 2.5 || item.ThrowType.ToString().IndexOf("smoke",System.StringComparison.OrdinalIgnoreCase)>=0 ||
+            arc == null || !arc.CanThrow || !arc.IsUpToDate() || !enemy.LastKnownPosition.HasValue) return false;
+        target = arc.Target;
+        return float.IsFinite(target.sqrMagnitude) && (target-enemy.LastKnownPosition.Value).sqrMagnitude <= 36f
+            && (target-Bot.Position).sqrMagnitude > 36f && (target-destination).sqrMagnitude > 36f &&
+            CheckFriendlyDistances(target) && TryThrowGrenade();
+    }
+
     private bool TryThrowGrenade()
     {
         if (Bot.DoorTactic?.BlocksItemUse == true) return false;

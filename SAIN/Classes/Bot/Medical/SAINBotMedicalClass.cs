@@ -218,6 +218,7 @@ public class SAINBotMedicalClass : BotComponentClassBase
 
     public void GetHit(DamageInfo DamageInfo, EBodyPart bodyPart, float floatVal)
     {
+        Bot.Decision?.EnemyDecisions?.RecordEncounterDamage(DamageInfo, floatVal);
         TimeLastShot = Time.time;
         HitByEnemy.GetHit(DamageInfo, bodyPart, floatVal);
         HitReaction.GetHit(DamageInfo, bodyPart, floatVal);

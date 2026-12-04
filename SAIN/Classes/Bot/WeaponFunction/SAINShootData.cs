@@ -187,6 +187,7 @@ public class SAINShootData : BotComponentClassBase
 
     private void ShootWhenAimComplete(Enemy Enemy, BotComponent bot, bool AimComplete)
     {
+        if (AimComplete && (bot.Decision.EnemyDecisions.WithholdShot(Enemy) || bot.ContactMotion?.AirFireHeld() == true)) return;
         if (AimComplete)
         {
             var shootData = bot.BotOwner.ShootData;

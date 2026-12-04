@@ -581,6 +581,11 @@ public class Squad
         }
 #endif
 
+        int survivors = 0;
+        foreach (var mate in Members.Values)
+            if (mate != null && !mate.IsDead && mate.Player != player) survivors++;
+        foreach (var mate in Members.Values)
+            mate?.Decision?.EnemyDecisions?.WitnessLoss(player, lastAggressor, survivors);
         OnMemberKilled?.Invoke(lastAggressor, lastDamageInfoStruct, Time.time);
 
         if (MemberInfos.TryGetValue(player?.ProfileId, out var member) && member != null)

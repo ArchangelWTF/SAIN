@@ -24,7 +24,9 @@ public static class EnemyGainSightClass
             {
                 var exposure = world.RequestExposure();
                 float local = exposure.Read(enemy.EnemyPlayer, enemy.EnemyTransform.EyePosition, now, enemy.IsAI);
-                float adjusted = modifier * ExposureResponse.Multiplier(local, enemy.RealDistance);
+                float factor = ExposureResponse.Multiplier(local, enemy.RealDistance);
+                enemy.Bot.OnLocalExposure(enemy.EnemyProfileId, enemy.IsAI, local, factor);
+                float adjusted = modifier * factor;
                 if (!float.IsInfinity(adjusted)) modifier = adjusted;
             }
         }

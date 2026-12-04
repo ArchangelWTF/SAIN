@@ -22,14 +22,17 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
         _enemy = Bot.GoalEnemy;
         if (_enemy == null)
         {
+            Bot.ContactMotion?.ObserveChaseSight(null);
             Bot.Steering.SteerByPriority(null, true);
         }
         else if (_enemy.InLineOfSight)
         {
+            Bot.ActiveContactMotion()?.ObserveChaseSight(_enemy);
             enemyInSight();
         }
         else
         {
+            if (Bot.ActiveContactMotion()?.Pursue(_enemy) == true) return;
             checkUpdateMove();
             checkJump();
         }
@@ -50,12 +53,19 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
     {
         if (!Shoot.ShootAnyVisibleEnemies(_enemy))
         {
+            if (Bot.ContactMotion?.SteerChase() == true) return;
             Bot.Suppression.TrySuppressAnyEnemy(_enemy, Bot.EnemyController.KnownEnemies);
         }
         if (!Bot.Steering.SteerByPriority(_enemy, false))
         {
             Bot.Steering.LookToLastKnownEnemyPosition(_enemy);
         }
+    }
+
+    private void TryRushJump()
+    {
+        if (Bot.ActiveContactMotion() is { } motion) motion.NativeRushJump();
+        else Bot.Mover.TryJump();
     }
 
     private void checkJump()
@@ -72,7 +82,7 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
             if (cornerCount > 2 && (corners[cornerCount - 2] - Bot.Position).sqrMagnitude < 1f)
             {
                 TryJumpTimer = Time.time + 3f;
-                Bot.Mover.TryJump();
+                TryRushJump();
             }
         }
     }
@@ -87,7 +97,7 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
         {
             if (_shallBunnyHop)
             {
-                Bot.Mover.TryJump();
+                TryRushJump();
             }
             else if (TryJumpTimer < Time.time && Bot.Player.IsSprintEnabled)
             {
@@ -96,7 +106,7 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
                 {
                     _shallBunnyHop = true;
                 }
-                Bot.Mover.TryJump();
+                TryRushJump();
             }
         }
     }

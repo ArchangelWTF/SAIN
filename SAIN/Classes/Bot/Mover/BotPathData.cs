@@ -379,7 +379,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
     /// <summary>
     /// Cancel the move immedietly.
     /// </summary>
-    private void Stop(bool success, string reason)
+    internal void Stop(bool success, string reason)
     {
         Status = EBotMoveStatus.Complete;
         PathFinder.PathComplete(new OperationResult(success, reason), this);

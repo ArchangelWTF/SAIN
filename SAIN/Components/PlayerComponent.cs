@@ -284,6 +284,7 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         if (IsActive)
         {
             WeaponInfo WeaponInfo = Equipment.CurrentWeaponInfo;
+            BotComponent?.ContactMotion?.Shot();
             BotComponent?.AimDownSightsController?.GivePriorityToFire();
             if (WeaponInfo != null)
             {

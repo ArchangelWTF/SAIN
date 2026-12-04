@@ -41,8 +41,7 @@ internal sealed class CombatChoiceVariation
             }
         }
         if (!settings.AllowTacticalMistakes || ranking.Score(ranking[1]) <= 0) return;
-        float chance = settings.TacticalMistakeChances?.TryGetValue(personality, out var value) == true ? value : .05f;
-        double probability = Math.Clamp(chance, 0f, 1f) * Math.Clamp(settings.TacticalMistakeMultiplier, 0f, 3f);
+        double probability = Probability(settings, personality);
         if (!(probability > 0)) return;
         ref var verdict = ref (visible ? ref visibleVerdict : ref hiddenVerdict);
         if (now >= verdict.Until || verdict.Best != ranking[0])
@@ -62,6 +61,13 @@ internal sealed class CombatChoiceVariation
                 break;
             }
         }
+    }
+
+    internal static double Probability(GeneralSettings settings, EPersonality personality)
+    {
+        if (!settings.AllowTacticalMistakes) return 0;
+        float chance = settings.TacticalMistakeChances?.TryGetValue(personality, out var value) == true ? value : .05f;
+        return Math.Clamp(chance, 0f, 1f) * Math.Clamp(settings.TacticalMistakeMultiplier, 0f, 3f);
     }
 
     private int Weighted(CombatRanking ranking, double temperature)

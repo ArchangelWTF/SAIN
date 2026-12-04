@@ -124,6 +124,7 @@ public class PlayerMovementController
         _targetMoveSpeed = Mathf.Clamp01(value);
     }
 
+    internal float TargetMoveSpeed => _targetMoveSpeed;
     private float _targetMoveSpeed;
 
     private Vector3 RandomSwayOffset;
@@ -212,6 +213,7 @@ public class PlayerMovementController
         Player player = playerComp.Player;
         float playerSpeed = player.Speed;
 
+        if (player.IsSprintEnabled) playerComp.BotComponent?.ActiveContactMotion()?.FilterRetreat(ref direction, finalMoveDestination);
         float destinationDistance = (finalMoveDestination - playerComp.Position).magnitude;
         bool canSprint = player.MovementContext.CanSprint && CheckCanSprintByDistanceRemaining(destinationDistance, STOP_SPRINT_DIST);
         bool shallSprint = canSprint && _wantToSprint;

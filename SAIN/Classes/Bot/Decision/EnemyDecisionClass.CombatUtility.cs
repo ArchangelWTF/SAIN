@@ -77,6 +77,7 @@ public partial class EnemyDecisionClass
             {
                 CombatUtilityScores.Visible(ranking, c, aggression);
                 ranking.ApplySettings(settings, true);
+                AdjustOutcomes(ranking, enemy, c, shotAt || hit);
                 (choiceVariation ??= new()).Apply(ranking, Bot.ProfileId, enemy.EnemyProfileId, Bot.Info.Personality, settings, true, now);
                 rankedVisible = enemy;
                 rescoreVisible = now + UnityEngine.Random.Range(2f, 3f);
@@ -91,6 +92,7 @@ public partial class EnemyDecisionClass
                 var prior = same ? ranking[0] : default;
                 CombatUtilityScores.Hidden(ranking, c, aggression, held, bannedHoldStamp >= 0f);
                 ranking.ApplySettings(settings, false);
+                AdjustOutcomes(ranking, enemy, c, shotAt || hit);
                 if (c.Health > .35 && !Bot.Suppression.IsSuppressed &&
                     !Bot.Decision.SelfActionDecisions.LowOnAmmo(.3f) && c.Fear < settings.TacticalFear.PanicThreshold)
                     ranking.ApplyHoldBonus(Bot.EnemyController.GetEncounterHoldBonus(enemy));
@@ -126,6 +128,9 @@ public partial class EnemyDecisionClass
                 flankRefused |= option == CombatTactic.Flank;
                 continue;
             }
+            acceptedEnemy = enemy;
+            acceptedTactic = option;
+            acceptedDecision = result;
             if (visible && option == CombatTactic.Cover)
             {
                 coverIntentEnemy = enemy;
@@ -263,6 +268,34 @@ public partial class EnemyDecisionClass
         noCoverBan = now + 20f;
         return false;
     }
+    internal double AssaultCaution(Enemy enemy)
+    {
+        if (!Bot.Info.Profile.IsPMC || enemy?.KnownPlaces.LastKnownPlace == null) return 0;
+        Vector3 mark = enemy.KnownPlaces.LastKnownPlace.Position;
+        KnownNumbers(enemy, Bot.EnemyController.KnownEnemies, Bot.Position, mark, out int mates, out _, out _, out int groupContacts);
+        return escorts.Caution(Bot, enemy, mark, Time.time, groupContacts, mates,
+            Bot.Info.PersonalitySettings.General.GetContactTacticAggression(Bot.Info.Personality));
+    }
+
+    private void KnownNumbers(Enemy enemy, EnemyList known, Vector3 position, Vector3 mark,
+        out int mates, out int sightedMates, out int others, out int groupContacts)
+    {
+        mates = sightedMates = others = groupContacts = 0;
+        if (Bot.Squad?.Members != null)
+            foreach (var mate in Bot.Squad.Members.Values)
+            {
+                if (mate == null || mate == Bot || mate.IsDead || mate.GoalEnemy?.EnemyProfileId != enemy.EnemyProfileId) continue;
+                if ((mate.Position - position).sqrMagnitude <= 900) mates++;
+                if (mate.GoalEnemy.IsVisible) sightedMates++;
+            }
+        foreach (var other in known)
+        {
+            if (other == null || other == enemy || other.TimeSinceLastKnownUpdated >= 20f) continue;
+            if ((other.EnemyPosition - enemy.EnemyPosition).sqrMagnitude < 400f) others++;
+            if (other.LastKnownPosition is Vector3 p && (p-mark).sqrMagnitude <= 35f*35f) groupContacts++;
+        }
+    }
+
     private CombatContact CaptureCombatContact(Enemy enemy, EnemyList known, double aggression)
     {
         Vector3 position = Bot.Position, mark = enemy.KnownPlaces.LastKnownPlace.Position;
@@ -301,20 +334,7 @@ public partial class EnemyDecisionClass
         var med = BotOwner.Medecine;
         c.MedicalRetreatBonus = !c.InCover && c.Health <= .35 && carriedMeds > 0 &&
             ((med?.FirstAid?.Damaged == true && med.FirstAid.HaveSmth2Use) || med?.SurgicalKit?.HaveWork == true);
-        int mates = 0, sightedMates = 0, others = 0, groupContacts = 0;
-        if (Bot.Squad?.Members != null)
-            foreach (var mate in Bot.Squad.Members.Values)
-            {
-                if (mate == null || mate == Bot || mate.IsDead || mate.GoalEnemy?.EnemyProfileId != enemy.EnemyProfileId) continue;
-                if ((mate.Position - position).sqrMagnitude <= 900) mates++;
-                if (mate.GoalEnemy.IsVisible) sightedMates++;
-            }
-        foreach (var other in known)
-        {
-            if (other == null || other == enemy || other.TimeSinceLastKnownUpdated >= 20f) continue;
-            if ((other.EnemyPosition - enemy.EnemyPosition).sqrMagnitude < 400f) others++;
-            if (other.LastKnownPosition is Vector3 p && (p-mark).sqrMagnitude <= 35f*35f) groupContacts++;
-        }
+        KnownNumbers(enemy, known, position, mark, out int mates, out int sightedMates, out int others, out int groupContacts);
         c.Fear = ReadFear(enemy, c.Health, others > mates);
         c.Caution = escorts.Caution(Bot, enemy, mark, Time.time, groupContacts, mates, aggression);
         c.Numbers = Mathf.Clamp(mates - others, -2, 2) / 2d;

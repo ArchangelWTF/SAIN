@@ -15,6 +15,7 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
     public override void Update(CustomLayer.ActionData data)
     {
         Enemy enemy = Bot.GoalEnemy;
+        if (Bot.ActiveContactMotion()?.CloseFight(Bot.GoalEnemy,"StandAndShoot") == true) return;
         //if (!shallMoveShoot)
         //{
         Bot.Mover.Pose.SetPoseToCover(enemy);

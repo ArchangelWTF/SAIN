@@ -224,7 +224,7 @@ public partial class DoorTacticClass
                 s.LookTarget = s.InsidePoint;
                 if (!s.Jumped)
                 {
-                    s.Jumped = s.PeekStyle != 3 && MovingToward(s.PeekPoint - Bot.Position, 1.2f) && JumpSafe(s.PeekPoint) && Bot.Mover.TryJump();
+                    s.Jumped = s.PeekStyle != 3 && MovingToward(s.PeekPoint - Bot.Position, 1.2f) && JumpSafe(s.PeekPoint) && (Bot.ActiveContactMotion()?.TryJump("D02","door-out",s.PeekPoint,1.2f) ?? Bot.Mover.TryJump());
                     if (s.Jumped)
                     {
                         Record("door.jumpOut");
@@ -246,7 +246,7 @@ public partial class DoorTacticClass
                 }
                 if (!s.JumpedBack)
                 {
-                    s.JumpedBack = s.PeekStyle != 3 && MovingToward(s.Stack - Bot.Position, 1.2f) && JumpSafe(s.Stack) && Bot.Mover.TryJump();
+                    s.JumpedBack = s.PeekStyle != 3 && MovingToward(s.Stack - Bot.Position, 1.2f) && JumpSafe(s.Stack) && (Bot.ActiveContactMotion()?.TryJump("D02","door-back",s.Stack,1.2f) ?? Bot.Mover.TryJump());
                     if (s.JumpedBack)
                     {
                         Record("door.jumpBack");

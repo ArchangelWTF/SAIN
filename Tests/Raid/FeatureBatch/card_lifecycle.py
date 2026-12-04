@@ -4,32 +4,49 @@
 def execution_coverage(rows, cards, reason):
     """Report execution independently of feature verdicts or the successful return to menu."""
     completed, pairs, errors = set(), {}, set()
+    waiting, retired_setup = {}, {}
     if cards:
         _, failures = recoverable_cards(rows, cards, reason == "observed")
         errors = {failure["episode"] for failure in failures}
         for row in rows:
-            ep, data = row["episode"], row["data"]
-            if row["kind"] not in ("pair","actors-retired"):
+            ep, data, kind = row["episode"], row["data"], row["kind"]
+            if kind not in ("pair", "setup-timeout", "actors-retired"):
                 continue
             if type(ep) is not int or not 0 <= ep < len(cards):
                 raise ValueError("Unexpected card in raid journal")
-            if row["kind"] == "pair":
-                if (ep in pairs or (ep > 0 and ep-1 not in completed) or
-                    data.get("card") != cards[ep]["card"] or (data.get("variant") or "") != (cards[ep].get("variant") or "") or
-                    not row["id"] or not data.get("hostile") or row["id"] == data["hostile"]):
-                    raise ValueError("Pair or variant does not match the requested raid plan")
-                pairs[ep] = row["id"], data["hostile"]
+            if kind in ("pair", "setup-timeout"):
+                if ep in pairs or ep in waiting or ep in completed or (ep > 0 and ep-1 not in completed):
+                    raise ValueError("Card advanced before its previous actors retired")
+                identity = (row["id"], data.get("hostile"))
+                if (not all(identity) or identity[0] == identity[1] or
+                    set(identity).intersection(retired_setup.get(ep, ())) or
+                    (data.get("variant") or "") != (cards[ep].get("variant") or "")):
+                    raise ValueError("Incorrect pair or variant")
+                if kind == "pair":
+                    if data.get("card") != cards[ep]["card"]:
+                        raise ValueError("Incorrect card")
+                    pairs[ep] = identity
+                else:
+                    if data.get("subject") != identity[0] or data.get("retry") is not (ep not in retired_setup):
+                        raise ValueError("Invalid setup retry")
+                    waiting[ep] = identity, data["retry"]
             else:
                 counts = dict(token.split("=", 1) for token in data.split() if "=" in token)
-                if (ep not in pairs or ep in completed or not data.startswith("ready:retired previous actors ") or
-                    (counts.get("subject"),counts.get("hostile")) != pairs[ep] or
+                expected = waiting[ep][0] if ep in waiting else pairs.get(ep)
+                if (not expected or ep in completed or not data.startswith("ready:retired previous actors ") or
+                    (counts.get("subject"),counts.get("hostile")) != expected or
                     any(counts.get(k) != "0" for k in ("registered","alive","indexed","spawner","SAIN","HORIZON"))):
                     raise ValueError("Retirement does not match the scheduled pair")
+                if ep in waiting:
+                    retired_setup[ep], retry = waiting.pop(ep)
+                    if retry:
+                        continue
+                    errors.add(ep)
                 completed.add(ep)
     return {"complete": reason == "observed" and len(completed) == len(cards) and not errors,
             "completed": sorted(completed - errors), "failed": sorted(errors),
             "activeAtEnd": sorted(set(pairs) - completed - errors),
-            "unstarted": sorted(set(range(len(cards))) - set(pairs))}
+            "unstarted": sorted(set(range(len(cards))) - set(pairs) - errors)}
 
 
 def recoverable_cards(rows, cards, finished):

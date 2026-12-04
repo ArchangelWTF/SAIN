@@ -67,6 +67,16 @@ internal sealed class CombatRanking
                 return;
             }
     }
+    internal void ApplyOutcome(CombatTactic tactic, double delta)
+    {
+        for (int i = 0; i < Count; ++i)
+            if (order[i] == tactic)
+            {
+                scores[(int)tactic] = Math.Max(0, scores[(int)tactic] + delta);
+                return;
+            }
+    }
+
     internal void Sort()
     {
         for (int i = 1; i < Count; i++)

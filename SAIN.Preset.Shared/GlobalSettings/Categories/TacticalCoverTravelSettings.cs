@@ -6,9 +6,13 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories;
 [DataContract]
 public sealed class TacticalCoverTravelSettings : SAINSettingsBase<TacticalCoverTravelSettings>, ISAINSettings
 {
+    [Description("Lets a bot face an enemy it recently saw while moving toward cover.")]
     [DataMember, Name("Face a recent contact while moving to cover")] public bool Enabled = true;
+    [Description("Maximum distance in metres to the remembered enemy for the bot to face it on the way to cover.")]
     [DataMember, Name("Maximum contact distance (m)"), MinMax(5f, 60f)] public float CloseDistance = 30;
+    [Description("Seconds after the bot's own sighting that it can still face the remembered position.")]
     [DataMember, Name("Personal sight memory (s)"), MinMax(.5f, 5f)] public float VisionAge = 4;
+    [Description("When cover is within this many metres, the bot keeps its usual sprint to reach it quickly.")]
     [DataMember, Name("Keep native sprint within this distance (m)"), MinMax(2f, 12f)] public float ShortDash = 8;
 
     [OnDeserialized]

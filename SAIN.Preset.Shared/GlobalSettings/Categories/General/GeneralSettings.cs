@@ -7,14 +7,16 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories.General;
 [DataContract]
 public partial class GeneralSettings : SAINSettingsBase<GeneralSettings>, ISAINSettings
 {
+    [Description("Lets USEC and BEAR PMCs use the tactics in this profile.")]
     [DataMember]
     [Category("Combat tactics")]
-    [Name("Use ported tactics for PMCs")]
+    [Name("Use tactics for PMCs")]
     public bool TacticsForPmcs = true;
 
+    [Description("Lets AI-controlled player scavs use the tactics in this profile.")]
     [DataMember]
     [Category("Combat tactics")]
-    [Name("Use ported tactics for AI player scavs")]
+    [Name("Use tactics for AI player scavs")]
     public bool TacticsForAiPlayerScavs = true;
 
     [DataMember]

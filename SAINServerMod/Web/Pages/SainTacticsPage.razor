@@ -8,124 +8,322 @@
 @using SAIN.Preset.Shared.Tactics
 @using SAINServerMod.Ws
 @inject TacticalPresetService Service
+@inject SainPresetEditService Presets
 @inject SAINPresetWebSocketHandler Sync
 
 <PageTitle>SAIN Combat Tactics</PageTitle>
 <HeadContent><link rel="stylesheet" href="/SAIN/css/sain.css" /></HeadContent>
-<div class="spt-page">
-  <MudContainer MaxWidth="MaxWidth.Large" Class="sain-container pa-4">
-    <SainNav Current="tactics" />
-    <MudPaper Class="spt-panel pa-4">
-      <h2>Combat tactics</h2>
-      <p>Active tactics: <strong>@library.Active</strong>. Changes apply at the menu and carry across SAIN presets.</p>
-      <label>Open profile <select value="@selected" @onchange="SelectProfile">
-        @foreach (var name in Names()) { <option value="@name">@name</option> }
-      </select></label>
-      <MudButton OnClick="Activate" Disabled="@(dirty || selected == library.Active)" Variant="Variant.Outlined">Activate saved profile</MudButton>
-      <hr />
-      <label>Profile name <input @bind="draft.Name" @bind:after="MarkDirty" maxlength="80" /></label>
-      <label>Base difficulty <select @bind="draft.Base" @bind:after="MarkDirty">
-        @foreach (var name in BuiltIns) { <option value="@name">@name</option> }
-      </select></label>
-      <MudButton OnClick="Save" Variant="Variant.Filled" Color="Color.Primary">Save profile</MudButton>
-      <MudButton OnClick="Discard" Disabled="@(!dirty)">Discard edits</MudButton>
-      <a href="@ExportUri()" download="@(draft.Name + ".tactics.json")">Export JSON</a>
-      <label class="ml-3">Import JSON <InputFile OnChange="Import" accept="application/json,.json" /></label>
-      @if (message.Length>0) { <p role="status">@message</p> }
-      @if (draft.LegacyValues.Count>0) {
-        <details><summary>@draft.LegacyValues.Count original COMET settings retained for later migration</summary>
-          <ul>@foreach(var pair in draft.LegacyValues) { <li>@pair.Key = @pair.Value</li> }</ul>
-        </details>
-      }
-      <hr />
-      <label>Find a setting <input @bind="search" @bind:event="oninput" placeholder="Name, description or COMET setting" /></label>
-      <label>Group <select @bind="group">
-        <option value="">All groups</option>
-        @foreach(var g in Groups) { <option value="@g">@g</option> }
-      </select></label>
-      <label>Show <select @bind="view">
-        <option value="all">All settings</option>
-        <option value="switches">Feature switches</option>
-        <option value="overrides">Personal overrides</option>
-      </select></label>
-      <label>Compare with <select @bind="comparison">
-        <option value="">No comparison</option>
-        @foreach (var name in BuiltIns) { <option value="@name">@name</option> }
-      </select></label>
-      <div class="my-2">@draft.Values.Count personal overrides</div>
-      @{ var matches = TacticalEditorIndex.Find(group,search,view,draft).ToArray(); }
-      @if (matches.Length==0) { <p role="status">No settings match these filters.</p> }
-      @foreach (var item in matches)
-      {
-        var f=item.Field;
-        <TacticalSettingField @key="f.Path" Field="f" Help="@item.Help" Value="@Value(f)" BaseValue="@TacticalCatalog.DefaultValue(draft.Base,f)" Comparison="@comparison"
-            HasOverride="@draft.Values.ContainsKey(f.Path)" Changed="value => Set(f,value)" Reset="() => Reset(f)" />
-      }
-    </MudPaper>
-  </MudContainer>
+<div class="spt-page tactics-page">
+    <MudContainer MaxWidth="MaxWidth.False" Class="sain-container pa-4">
+        <SainNav Current="tactics" />
+        <MudPaper Elevation="0" Class="spt-panel sain-hero pa-4 mb-4">
+            <MudStack Row AlignItems="AlignItems.Center" Spacing="3">
+                <div class="sain-hero-icon"><MudIcon Icon="@Icons.Material.Filled.Tune" Color="Color.Warning" Size="Size.Large" /></div>
+                <div>
+                    <MudText Typo="Typo.h5" Class="spt-title">Combat tactics</MudText>
+                    <div class="tactics-status" role="status">Active tactics: <strong>@library.Active</strong><span>SAIN preset: <strong>@Presets.ActiveName</strong></span></div>
+                </div>
+            </MudStack>
+        </MudPaper>
+
+        <MudPaper Elevation="0" Class="spt-panel pa-4 mb-4">
+            <MudText Typo="Typo.h6">Tactical difficulty</MudText>
+            <MudText Typo="Typo.body2" Class="spt-muted">Choose a profile to apply it to all players at the game menu. Your SAIN preset stays selected.</MudText>
+            <div class="tactics-profiles">
+                @foreach (var name in BuiltIns)
+                {
+                    bool active = name == library.Active;
+                    <button type="button" class="tactics-profile" aria-pressed="@(active ? "true" : "false")"
+                            aria-label="@($"Use {name} tactics")" @onclick="() => Choose(name)">
+                        <span class="tactics-profile-title">@name @if (active) { <span class="tactics-active">Active</span> }</span>
+                        <span class="tactics-profile-description">@DifficultyHint(name)</span>
+                    </button>
+                }
+            </div>
+            @if (library.Profiles.Count > 0)
+            {
+                <MudStack Row Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="2" Class="mt-3">
+                    <MudText Typo="Typo.caption" Class="spt-muted">Custom profiles</MudText>
+                    @foreach (var profile in library.Profiles.OrderBy(p => p.Name))
+                    {
+                        <MudButton Variant="@(profile.Name == library.Active ? Variant.Filled : Variant.Outlined)"
+                                   Color="Color.Primary" OnClick="() => Choose(profile.Name)">@profile.Name</MudButton>
+                    }
+                </MudStack>
+            }
+        </MudPaper>
+
+        @if (draft.Base == TacticalCatalog.Off)
+        {
+            @if (!string.IsNullOrEmpty(message)) { <MudAlert Severity="@(error ? Severity.Warning : Severity.Success)" Dense="true" role="status">@message</MudAlert> }
+        }
+        else
+        {
+        <MudPaper Elevation="0" Class="spt-panel pa-4">
+            <div class="tactics-editor-head">
+                <div>
+                    <MudText Typo="Typo.h6">Tactic settings</MudText>
+                    <MudText Typo="Typo.body2" Class="spt-muted">@EditorHint</MudText>
+                </div>
+                @if (dirty)
+                {
+                    <MudButton Variant="Variant.Text" OnClick="Discard">Discard edits</MudButton>
+                }
+            </div>
+            @if (dirty)
+            {
+                <div class="tactics-save">
+                    <MudTextField T="string" Label="Profile name" @bind-Value="draft.Name" Immediate="true" MaxLength="80" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Save"
+                               Disabled="@string.IsNullOrWhiteSpace(draft.Name)" OnClick="Save">Save profile</MudButton>
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <MudAlert Severity="@(error ? Severity.Warning : Severity.Success)" Dense="true" Class="my-2" role="status">@message</MudAlert>
+            }
+            <div class="tactics-toolbar">
+                <MudTextField T="string" @bind-Value="search" @bind-Value:after="filteredFolds.Clear" Immediate="true" DebounceInterval="180" Clearable="true"
+                              Placeholder="Search all tactics" aria-label="Search all tactics" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Outlined.Search" Class="sain-editor-search" />
+                <MudSelect T="string" @bind-Value="view" @bind-Value:after="filteredFolds.Clear" Label="Show" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                    <MudSelectItem Value="@("all")">All settings</MudSelectItem>
+                    <MudSelectItem Value="@("numbers")">Numeric values</MudSelectItem>
+                    <MudSelectItem Value="@("switches")">Switches</MudSelectItem>
+                    <MudSelectItem Value="@("overrides")">Personal overrides</MudSelectItem>
+                </MudSelect>
+            </div>
+            <details class="tactics-tools">
+                <summary>Profile tools</summary>
+                <div class="tactics-tool-grid">
+                    <MudSelect T="string" Value="@draft.Base" ValueChanged="ChangeBase" Label="Inherit values from" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        @foreach (var name in TacticalCatalog.Difficulties) { <MudSelectItem Value="@name">@name</MudSelectItem> }
+                    </MudSelect>
+                    <MudSelect T="string" @bind-Value="comparison" Label="Compare values with" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem Value="@("")">No comparison</MudSelectItem>
+                        @foreach (var name in TacticalCatalog.Difficulties) { <MudSelectItem Value="@name">@name</MudSelectItem> }
+                    </MudSelect>
+                    <MudButton Variant="Variant.Outlined" Disabled="@dirty" OnClick="CreateCopy">Create a copy</MudButton>
+                    <MudButton Href="@ExportUri()" download="@(draft.Name + ".tactics.json")" Variant="Variant.Text">Export JSON</MudButton>
+                    <label class="tactics-import">Import JSON <InputFile OnChange="Import" accept="application/json,.json" /></label>
+                </div>
+                @if (draft.LegacyValues.Count > 0)
+                {
+                    <details><summary>@draft.LegacyValues.Count retained COMET settings</summary>
+                        <ul>@foreach (var pair in draft.LegacyValues) { <li>@pair.Key = @pair.Value</li> }</ul>
+                    </details>
+                }
+            </details>
+            <div class="sain-editor-body">
+                @if (!AcrossGroups)
+                {
+                    <nav class="sain-editor-nav" aria-label="Tactic categories">
+                        <MudList T="string" SelectedValue="@group" SelectedValueChanged="v => group = v!" Dense="true" Color="Color.Primary">
+                            @foreach (var name in Groups) { <MudListItem T="string" Value="@name" Text="@name" /> }
+                        </MudList>
+                    </nav>
+                    <div class="tactics-mobile-nav">
+                        <MudSelect T="string" @bind-Value="group" Label="Category" Variant="Variant.Outlined" Margin="Margin.Dense">
+                            @foreach (var name in Groups) { <MudSelectItem Value="@name">@name</MudSelectItem> }
+                        </MudSelect>
+                    </div>
+                }
+                <div class="sain-editor-content">
+                    @{ var matches = TacticalEditorLayout.Find(AcrossGroups ? "" : group, search ?? "", view, draft).GroupBy(b => b.Group).ToArray(); }
+                    @if (matches.Length == 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="spt-muted pa-3">@(view == "overrides" ? "No personal overrides match this view." : "No settings match this view.")</MudText>
+                    }
+                    @foreach (var section in matches)
+                    {
+                        <MudText Typo="Typo.overline" Class="sain-category">@section.Key</MudText>
+                        @foreach (var block in section)
+                        {
+                            bool off = block.Owner.IsBoolean && bool.TryParse(Value(block.Owner), out var enabled) && !enabled;
+                            string blockLabel = off ? $"{block.Title} (Off)" : block.Title;
+                            bool ownerVisible = block.Entries[0].Item.Field.Path == block.Key;
+                            bool hasOptions = !ownerVisible || block.Entries.Length > 1;
+                            bool expanded = Filtered ? !filteredFolds.Contains(block.Key) : openBlocks.Contains(block.Key);
+                            string panelId = $"options-{block.Key}";
+                            RenderFragment? title = hasOptions ? Disclosure(block, ownerVisible ? block.Title : blockLabel, panelId, expanded) : null;
+                            <section @key="block.Key" class="sain-leaf-group tactics-block" data-owner="@block.Key" data-state="@(off ? "off" : null)" aria-label="@blockLabel">
+                                @if (ownerVisible)
+                                {
+                                    @RenderSetting(block.Entries[0], title)
+                                }
+                                else
+                                {
+                                    <div class="tactics-block-context">@title</div>
+                                }
+                                @if (hasOptions)
+                                {
+                                    <div id="@panelId" class="tactics-block-options" hidden="@(!expanded)">
+                                        @if (expanded)
+                                        {
+                                            @foreach (var entry in block.Entries.Where(e => e.Personality == null && e.Item.Field.Path != block.Key))
+                                            {
+                                                @Setting(entry)
+                                            }
+                                            var cells = block.Entries.Where(e => e.Personality != null && e.Item.Field.Path != block.Key).ToArray();
+                                            @if (cells.Length != 0)
+                                            {
+                                                <TacticalPersonalityTable Title="@block.Title" Entries="cells" Cell="Setting" />
+                                            }
+                                        }
+                                    </div>
+                                }
+                            </section>
+                        }
+                    }
+                </div>
+            </div>
+        </MudPaper>
+        }
+    </MudContainer>
 </div>
+
 @code {
-    private static readonly string[] BuiltIns=["Easy","Normal","Hard"];
-    private static readonly string[] Groups=TacticalEditorIndex.Items.Select(i=>i.Group).Distinct().Order().ToArray();
-    private string group="", search="", view="switches", selected="Hard", message="";
-    private string comparison = "";
-    private bool dirty;
-    private TacticalLibrary library=new();
-    private TacticalProfile draft=new();
-    protected override void OnInitialized() { library=Service.Read(); Open(library.Active); }
-    private IEnumerable<string> Names()=>BuiltIns.Concat(library.Profiles.Select(p=>p.Name).Order());
-    private void MarkDirty()=>dirty=true;
-    private string Value(TacticalSetting field)=>draft.Values.GetValueOrDefault(field.Path,TacticalCatalog.DefaultValue(draft.Base,field));
-    private void Reset(TacticalSetting field) { draft.Values.Remove(field.Path); dirty=true; message=""; }
-    private void Set(TacticalSetting field,string? value)
+    private static readonly IReadOnlyList<string> BuiltIns = TacticalCatalog.BuiltInNames;
+    private static readonly string[] Groups = TacticalEditorLayout.Groups;
+    private string group = "Bot roles", view = "all", selected = "", comparison = "", message = "";
+    private string? search;
+    private bool dirty, error, personalEdit;
+    private TacticalLibrary library = new();
+    private TacticalProfile draft = new();
+    private readonly HashSet<string> openBlocks = new(), filteredFolds = new();
+    private bool Filtered => !string.IsNullOrWhiteSpace(search) || view != "all";
+    private void ToggleBlock(string key)
     {
-        value??="";
-        draft.Values[field.Path]=value;
-        dirty=true;
-        try {
-            field.Parse(value);
-            if (value==TacticalCatalog.DefaultValue(draft.Base,field)) draft.Values.Remove(field.Path);
-            message="";
-        } catch (ArgumentException ex) { message=ex.Message; }
+        var choices = Filtered ? filteredFolds : openBlocks;
+        if (!choices.Remove(key)) choices.Add(key);
     }
+
+    private RenderFragment Disclosure(TacticalBlock block, string label, string panelId, bool expanded) =>
+        @<button type="button" class="tactics-disclosure" aria-controls="@panelId" aria-expanded="@(expanded ? "true" : "false")"
+                 @onclick="() => ToggleBlock(block.Key)"><span class="tactics-chevron" aria-hidden="true"></span>@label</button>;
+
+    private RenderFragment<TacticalEntry> Setting => entry => RenderSetting(entry);
+    private RenderFragment RenderSetting(TacticalEntry entry, RenderFragment? title = null) => @<TacticalSettingField @key="entry.Item.Field.Path" Field="entry.Item.Field" TitleContent="title"
+        Compact="@(entry.Personality != null)" Help="@entry.Item.Help" Value="@Value(entry.Item.Field)" BaseValue="@TacticalCatalog.DefaultValue(draft.Base, entry.Item.Field)"
+        Comparison="@comparison" HasOverride="draft.Values.ContainsKey(entry.Item.Field.Path)" Changed="v => Set(entry.Item.Field, v)" Reset="() => Reset(entry.Item.Field)" />;
+    private bool AcrossGroups => !string.IsNullOrWhiteSpace(search) || view == "overrides";
+    private string EditorHint => dirty ? $"Unsaved edits based on {draft.Base}." :
+        TacticalCatalog.IsBuiltIn(selected) ? $"Editing {selected}. Changes can be saved as a custom profile." :
+        $"Editing {selected}, based on {draft.Base}.";
+
+    protected override void OnInitialized() { library = Service.Read(); Open(library.Active); }
+
     private void Open(string name)
     {
-        selected=name;
-        draft=TacticalCatalog.IsBuiltIn(name) ? TacticalCatalog.BuiltIn(name) : library.Profiles.Single(p=>p.Name.Equals(name,StringComparison.OrdinalIgnoreCase)).Copy();
-        selected=draft.Name;
-        dirty=false;
+        draft = TacticalCatalog.IsBuiltIn(name) ? TacticalCatalog.BuiltIn(name) :
+            library.Profiles.Single(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Copy();
+        selected = draft.Name;
+        personalEdit = !TacticalCatalog.IsBuiltIn(selected);
+        dirty = false;
     }
-    private void SelectProfile(ChangeEventArgs args)
+
+    private string CopyName(string name)
     {
-        if (dirty) { message="Save or discard this draft before opening another profile.";return; }
-        Open(args.Value!.ToString()!); message="";
+        string prefix = name[..Math.Min(name.Length, 64)] + " (custom)";
+        string candidate = prefix;
+        for (int n = 2; library.Profiles.Any(p => SameName(p.Name, candidate)); n++) candidate = $"{prefix} {n}";
+        return candidate;
     }
-    private void Discard() { library=Service.Read(); Open(selected); message="Edits discarded."; }
+
+    private static bool SameName(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+    private static string DifficultyHint(string name) => name switch
+    {
+        TacticalCatalog.Off => "Play with your SAIN preset alone. All combat tactics on this page are disabled.",
+        "Easy" => "Bots try eligible tactics less often and wait longer to retry.",
+        "Normal" => "Bots use tactics more often than on Easy, with shorter waits.",
+        _ => "Bots have the highest chances and shortest retry delays."
+    };
+    private void CreateCopy() { draft.Name = CopyName(draft.Name); personalEdit = false; dirty = true; message = ""; }
+    private void Edit()
+    {
+        if (!dirty && TacticalCatalog.IsBuiltIn(selected)) CreateCopy();
+        dirty = true;
+        message = "";
+    }
+
+    private string Value(TacticalSetting field) => draft.Values.GetValueOrDefault(field.Path, TacticalCatalog.DefaultValue(draft.Base, field));
+    private void Reset(TacticalSetting field) { Edit(); draft.Values.Remove(field.Path); }
+    private void ChangeBase(string name) { if (draft.Base != name) { Edit(); draft.Base = name; } }
+    private void Set(TacticalSetting field, string raw)
+    {
+        if (raw == Value(field)) return;
+        Edit();
+        draft.Values[field.Path] = raw;
+        try
+        {
+            var parsed = field.Parse(raw);
+            if (parsed.Equals(field.Parse(TacticalCatalog.DefaultValue(draft.Base, field)))) draft.Values.Remove(field.Path);
+        }
+        catch (ArgumentException) { /* Keep invalid input visible. The field and Save validate it. */ }
+    }
+
+    private void Notice(string text, bool failed = false) { message = text; error = failed; }
+    private void Discard() { library = Service.Read(); Open(selected); Notice("Edits discarded."); }
+
+    private async Task Choose(string name)
+    {
+        if (dirty) { Notice("Save or discard your edits before switching profiles.", true); return; }
+        try
+        {
+            if (name != library.Active)
+            {
+                Service.Activate(name, library.Revision);
+                library = Service.Read();
+                Open(library.Active);
+                await Sync.BroadcastPresetChanged(name, EPresetSyncChange.TacticsChanged);
+                Notice($"{name} tactics applied. Players in raid switch at the menu.");
+            }
+            else { Open(name); message = ""; }
+        }
+        catch (Exception ex) { Notice(ex.Message, true); }
+    }
+
     private async Task Save()
     {
-        try {
-            Service.Save(draft,library.Revision); library=Service.Read(); Open(draft.Name); message="Profile saved.";
-            if (selected==library.Active) await Sync.BroadcastPresetChanged(selected,EPresetSyncChange.TacticsChanged);
-        } catch (Exception ex) { message=ex.Message; }
+        try
+        {
+            draft.Name = draft.Name.Trim();
+            if ((!personalEdit || !SameName(selected, draft.Name)) && library.Profiles.Any(p => SameName(p.Name, draft.Name)))
+            { Notice("A profile with that name already exists. Choose another name.", true); return; }
+            Service.Save(draft, library.Revision);
+            library = Service.Read();
+            Open(draft.Name);
+            if (selected == library.Active)
+            {
+                await Sync.BroadcastPresetChanged(selected, EPresetSyncChange.TacticsChanged);
+                Notice($"{selected} saved. Players in raid get the changes at the menu.");
+            }
+            else Notice($"{selected} saved. Select it under Custom profiles to apply it.");
+        }
+        catch (Exception ex) { Notice(ex.Message, true); }
     }
-    private async Task Activate()
-    {
-        try {
-            Service.Activate(selected,library.Revision); library=Service.Read();
-            await Sync.BroadcastPresetChanged(selected,EPresetSyncChange.TacticsChanged);
-            message="Tactics active. Clients already in raid apply the change at the menu.";
-        } catch (Exception ex) { message=ex.Message; }
-    }
-    private string ExportUri()=>"data:application/json;base64,"+Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(draft)));
+
+    private string ExportUri() => "data:application/json;base64," + Convert.ToBase64String(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(draft)));
     private async Task Import(InputFileChangeEventArgs args)
     {
-        if (dirty) { message="Save or discard this draft before importing.";return; }
-        try {
-            using var stream=args.File.OpenReadStream(512*1024);
-            using var json=await JsonDocument.ParseAsync(stream);
-            var imported=TacticalPresetImport.Preview(json.RootElement);
-            draft=imported.Profile; dirty=true;
-            message="Imported as a draft. Review the values and save with a personal name.";
-        } catch (Exception ex) { message=ex.Message; }
+        if (dirty) { Notice("Save or discard your edits before importing.", true); return; }
+        try
+        {
+            using var stream = args.File.OpenReadStream(512 * 1024);
+            using var json = await JsonDocument.ParseAsync(stream);
+            var imported = TacticalPresetImport.Preview(json.RootElement).Profile;
+            if (imported.Base == TacticalCatalog.Off)
+            {
+                Notice("Select Off under Tactical difficulty to disable combat tactics.");
+                return;
+            }
+            draft = imported;
+            if (BuiltIns.Any(n => SameName(n, draft.Name)) || library.Profiles.Any(p => SameName(p.Name, draft.Name)))
+                draft.Name = CopyName(draft.Name);
+            personalEdit = false;
+            dirty = true;
+            Notice("Imported as a draft. Review the settings before saving.");
+        }
+        catch (Exception ex) { Notice(ex.Message, true); }
     }
 }

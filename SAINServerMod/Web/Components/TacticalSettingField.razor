@@ -1,37 +1,79 @@
 @namespace SAINServerMod.Web.Components
+@using System.Globalization
 @using SAIN.Preset.Shared.Tactics
 
-<div class="py-2">
-    <label>
+<div class="@(Compact ? "tactics-cell" : "sain-field tactics-field")" data-setting="@Field.Path" title="@(Compact ? Help : null)">
+    @if (!Compact)
+    {
+        <div>
+            <MudText Typo="Typo.body2" Class="sain-field-name">@if (TitleContent != null) { @TitleContent } else { @Field.Title }</MudText>
+            <MudText Typo="Typo.caption" Class="spt-muted">@(Help ?? Field.Description)</MudText>
+        </div>
+    }
+    <div class="sain-field-control">
         @if (Field.IsBoolean)
         {
-            <input type="checkbox" checked="@(bool.TryParse(Value, out var enabled) && enabled)" @onchange="Change" />
+            <MudSwitch T="bool" Value="Enabled" ValueChanged="ChangeSwitch" Color="Color.Primary"
+                       aria-label="@Field.Title" Label="@(Enabled ? "On" : "Off")" />
         }
-        @Field.Title
-        @if (!Field.IsBoolean)
+        else
         {
-            <input type="text" inputmode="decimal" value="@Value" @onchange="Change" />
+            <div class="sain-slider-row">
+                @if (!Compact && Field.Min is double min && Field.Max is double max && max > min)
+                {
+                    <MudSlider T="double" Min="min" Max="max" Step="Step" Value="NumericValue"
+                               ValueChanged="ChangeSlider" Color="Color.Primary" aria-label="@($"{Field.Title} slider")" />
+                }
+                <MudTextField T="string" Value="@Value" ValueChanged="Changed" Variant="Variant.Outlined"
+                              Margin="Margin.Dense" Class="sain-num" aria-label="@Field.Title" InputMode="@(InputMode.@decimal)"
+                              HelperText="@Range" HelperTextOnFocus="true" Error="@invalid" ErrorText="@(Range ?? "Enter a valid number.")" />
+            </div>
         }
-    </label>
-    @if (HasOverride)
+    </div>
+    @if (!Compact || HasOverride)
     {
-        <button type="button" class="ml-2" @onclick="Reset">Use base value (@BaseValue)</button>
+        <div class="sain-field-reset">
+            @if (HasOverride)
+            {
+                <MudIconButton Icon="@Icons.Material.Outlined.RestartAlt" Size="Size.Small" OnClick="Reset"
+                               title="@($"Use base value ({BaseValue})")" aria-label="@($"Reset {Field.Title} to {BaseValue}")" />
+            }
+        </div>
     }
-    @if (!string.IsNullOrEmpty(Help ?? Field.Description)) { <small class="d-block">@(Help ?? Field.Description)</small> }
-    @if (Field.Min.HasValue && Field.Max.HasValue) { <small class="d-block">Allowed range: @Field.Min to @Field.Max</small> }
     @if (TacticalCatalog.IsBuiltIn(Comparison))
     {
-        <small class="d-block">@Comparison reference: @TacticalCatalog.DefaultValue(Comparison, Field)</small>
+        <MudText Typo="Typo.caption" Class="tactics-reference spt-muted">@Comparison reference: @TacticalCatalog.DefaultValue(Comparison, Field)</MudText>
     }
 </div>
+
 @code {
     [Parameter, EditorRequired] public TacticalSetting Field { get; set; } = default!;
     [Parameter] public string? Help { get; set; }
+    [Parameter] public RenderFragment? TitleContent { get; set; }
     [Parameter] public string Comparison { get; set; } = "";
     [Parameter, EditorRequired] public string Value { get; set; } = "";
     [Parameter, EditorRequired] public string BaseValue { get; set; } = "";
     [Parameter] public bool HasOverride { get; set; }
+    [Parameter] public bool Compact { get; set; }
     [Parameter] public EventCallback<string> Changed { get; set; }
     [Parameter] public EventCallback Reset { get; set; }
-    private Task Change(ChangeEventArgs args) => Changed.InvokeAsync(args.Value?.ToString() ?? "");
+
+    private bool invalid;
+    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+    private bool Enabled => bool.TryParse(Value, out var enabled) && enabled;
+    private double NumericValue => double.TryParse(Value, System.Globalization.NumberStyles.Float, Culture, out var number)
+        && double.IsFinite(number) ? number : Field.Min ?? 0;
+    private double Step => Field.Parse(Field.HardValue) is int ? 1 :
+        Field.Max - Field.Min >= 10 ? 0.1 : 0.01;
+    private string? Range => Field.Min.HasValue && Field.Max.HasValue
+        ? $"Allowed range: {Field.Min} to {Field.Max}" : null;
+
+    protected override void OnParametersSet()
+    {
+        try { Field.Parse(Value); invalid = false; }
+        catch (ArgumentException) { invalid = true; }
+    }
+
+    private Task ChangeSwitch(bool enabled) => Changed.InvokeAsync(enabled.ToString());
+    private Task ChangeSlider(double value) => Changed.InvokeAsync(value.ToString("0.##########", Culture));
 }

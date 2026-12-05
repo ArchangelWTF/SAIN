@@ -18,7 +18,7 @@ internal static class TacticalRoleScope
     private static bool MatchesRole(BotComponent bot, bool allowOtherRoles)
     {
         var profile = bot?.Info?.Profile;
-        if (profile == null || bot.Player?.IsAI != true)
+        if (profile == null || bot.Player?.IsAI != true || !TacticalIntegration.Enabled)
             return false;
         var settings = SAINPlugin.LoadedPreset.GlobalSettings.General;
         return profile.WildSpawnType switch

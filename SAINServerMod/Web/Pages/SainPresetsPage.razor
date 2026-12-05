@@ -22,6 +22,7 @@
                     </div>
                     <div>
                         <MudText Typo="Typo.h5" Class="spt-title">SAIN Presets</MudText>
+                        <div role="status">Active preset: <strong>@Presets.ActiveName</strong></div>
                         <MudText Typo="Typo.caption" Class="spt-muted">
                             @if (_bundle != null)
                             {
@@ -33,7 +34,7 @@
                             }
                             else
                             {
-                                <text>Pick a preset to edit. Default presets clone into an editable copy on first edit.</text>
+                                <text>Select a preset to apply it to the server.</text>
                             }
                         </MudText>
                     </div>
@@ -65,13 +66,13 @@
         <div class="sain-shell">
             <div class="sain-shell-nav">
                 <MudPaper Elevation="0" Class="spt-panel pa-4">
-                    <MudList T="string" SelectedValue="_selectedName" SelectedValueChanged="SelectAsync" Dense="true" Color="Color.Primary">
+                    <MudList T="string" SelectedValue="@Presets.ActiveName" Dense="true" Color="Color.Primary">
                         <MudListSubheader>
                             <MudText Typo="Typo.overline" Class="spt-muted">Default</MudText>
                         </MudListSubheader>
                         @foreach (var item in _items.Where(i => !i.IsCustom))
                         {
-                            <MudListItem T="string" Value="@item.Name" Class="@(item.Disabled ? "sain-preset-disabled" : null)">
+                            <MudListItem T="string" Value="@item.Name" OnClick="@(() => SelectAsync(item.Name))" Disabled="@(item.Disabled && item.Name != Presets.ActiveName)">
                                 <div class="sain-preset-item">
                                     <div class="sain-preset-name">
                                         <MudText Typo="Typo.body2">@item.Name</MudText>
@@ -80,10 +81,10 @@
                                             <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Outlined">Hidden</MudChip>
                                         }
                                     </div>
-                                    <MudTooltip Text="Duplicate">
+                                    <span @onclick:stopPropagation="true"><MudTooltip Text="Duplicate">
                                         <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small"
-                                                       OnClick="@(() => DuplicateAsync(item.Name))" OnClick:stopPropagation="true" />
-                                    </MudTooltip>
+                                                       OnClick="@(() => DuplicateAsync(item.Name))" />
+                                    </MudTooltip></span>
                                 </div>
                             </MudListItem>
                         }
@@ -98,26 +99,26 @@
                         }
                         @foreach (var item in _items.Where(i => i.IsCustom))
                         {
-                            <MudListItem T="string" Value="@item.Name">
+                            <MudListItem T="string" Value="@item.Name" OnClick="@(() => SelectAsync(item.Name))">
                                 <div class="sain-preset-item">
                                     <MudText Typo="Typo.body2">@item.Name</MudText>
-                                    <span>
+                                    <span @onclick:stopPropagation="true">
                                         <MudTooltip Text="Duplicate">
                                             <MudIconButton Icon="@Icons.Material.Outlined.ContentCopy" Size="Size.Small"
-                                                           OnClick="@(() => DuplicateAsync(item.Name))" OnClick:stopPropagation="true" />
+                                                           OnClick="@(() => DuplicateAsync(item.Name))" />
                                         </MudTooltip>
                                         @if (_pendingDelete == item.Name)
                                         {
                                             <MudIconButton Icon="@Icons.Material.Filled.Check" Size="Size.Small" Color="Color.Error"
-                                                           OnClick="@(() => DeleteAsync(item.Name))" OnClick:stopPropagation="true" />
+                                                           OnClick="@(() => DeleteAsync(item.Name))" />
                                             <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small"
-                                                           OnClick="@(() => _pendingDelete = null)" OnClick:stopPropagation="true" />
+                                                           OnClick="@(() => _pendingDelete = null)" />
                                         }
-                                        else
+                                        else if (item.Name != Presets.ActiveName)
                                         {
                                             <MudTooltip Text="Delete">
                                                 <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" Color="Color.Error"
-                                                               OnClick="@(() => _pendingDelete = item.Name)" OnClick:stopPropagation="true" />
+                                                               OnClick="@(() => _pendingDelete = item.Name)" />
                                             </MudTooltip>
                                         }
                                     </span>
@@ -184,11 +185,13 @@
     {
         Reload();
         PresetService.CustomPresetsChanged += OnPresetsChangedExternally;
+        Presets.ActiveChanged += OnPresetsChangedExternally;
     }
 
     public void Dispose()
     {
         PresetService.CustomPresetsChanged -= OnPresetsChangedExternally;
+        Presets.ActiveChanged -= OnPresetsChangedExternally;
     }
 
     // A save/delete from another web session or an in-game client: refresh the sidebar list without
@@ -211,18 +214,32 @@
         }
     }
 
-    private async Task SelectAsync(string? name)
+    private async Task SelectAsync(string name)
     {
-        if (string.IsNullOrEmpty(name))
+        var opened = await Presets.OpenAsync(name);
+        if (opened == null)
         {
+            Snackbar.Add("This preset is no longer available.", Severity.Warning);
             return;
         }
+        try { await Presets.ActivateAsync(name); }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Could not activate '{name}': {ex.Message}", Severity.Error);
+            return;
+        }
+        if (_selectedName == name && _dirty) return;
+        OpenEditor(name, opened);
+    }
+
+    private void OpenEditor(string name, OpenedPreset? opened)
+    {
         if (_dirty)
         {
             Snackbar.Add("Discarded unsaved changes.", Severity.Info);
         }
         _selectedName = name;
-        _opened = await Presets.OpenAsync(name);
+        _opened = opened;
         _bundle = _opened?.Bundle;
         _dirty = false; // defaults stay untouched until an actual edit; the working copy is deep-cloned
         _pendingDelete = null;
@@ -254,12 +271,14 @@
 
         var renamedFrom = _opened.IsNewCustom ? null : _opened.OriginalName;
         var savedName = _bundle.Info.Name;
+        var wasActive = Presets.ActiveName == _opened.OriginalName;
         await Presets.SaveAsync(_bundle, renamedFrom);
+        if (wasActive && savedName != Presets.ActiveName) await Presets.ActivateAsync(savedName);
         Snackbar.Add($"Saved '{savedName}'. Connected game clients will reload it.", Severity.Success);
 
         Reload();
-        await SelectAsync(savedName); // re-open as an existing custom so further edits don't re-clone
         _dirty = false;
+        OpenEditor(savedName, await Presets.OpenAsync(savedName));
     }
 
     private async Task CreateAsync()
@@ -279,7 +298,7 @@
         {
             _newName = string.Empty;
             Reload();
-            await SelectAsync(created);
+            OpenEditor(created, await Presets.OpenAsync(created));
             Snackbar.Add($"Created '{created}'.", Severity.Success);
         }
     }
@@ -296,7 +315,7 @@
         if (created != null)
         {
             Reload();
-            await SelectAsync(created);
+            OpenEditor(created, await Presets.OpenAsync(created));
             Snackbar.Add($"Duplicated to '{created}'.", Severity.Success);
         }
     }

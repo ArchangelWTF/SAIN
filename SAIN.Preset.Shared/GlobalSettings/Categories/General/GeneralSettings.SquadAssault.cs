@@ -16,6 +16,7 @@ public partial class GeneralSettings
     [Description("Squadmates can advance together when one of them has personally observed an opening.")]
     public bool CoordinateSquadAssault = true;
 
+    [Description("Raise this to require stronger signs of weakness before squadmates advance together.")]
     [DataMember, Category("Combat tactics"), Name("Observed weakness required for a squad assault"), MinMax(.1f, 1f)]
     public float SquadAssaultWeakness = .5f;
 }

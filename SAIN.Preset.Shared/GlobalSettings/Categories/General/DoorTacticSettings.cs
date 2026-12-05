@@ -12,50 +12,70 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [Description("Master switch. When the enemy was last known inside a room behind a nearby door, GigaChad/Chad/SnappingTurtle/Rat bots use door tactics.")]
     public bool Enabled = true;
 
+    [Description("How close the bot must be to the doorway, in metres, to consider a door tactic.")]
     [DataMember, Name("Maximum distance to the door (m)"), MinMax(2f,15f)]
     public float ApproachDoorDistance = 8f;
+    [Description("How close the enemy's last known position must be to the door, in metres.")]
     [DataMember, Name("Maximum contact distance from the door (m)"), MinMax(2f,25f)]
     public float ApproachContactDistance = 12f;
+    [Description("Seconds the enemy must be out of sight before the bot can start a doorway approach.")]
     [DataMember, Name("Delay after losing sight (s)"), MinMax(.5f,5f)]
     public float ApproachUnseenDelay = 1.5f;
+    [Description("Oldest enemy information, in seconds, the bot will still use to plan a combat doorway approach.")]
     [DataMember, Name("Maximum combat contact age (s)"), MinMax(3f,120f)]
     public float ApproachContactLifetime = 60f;
+    [Description("Seconds allowed to reach the next position in the door tactic before abandoning that move.")]
     [DataMember, Name("Time to reach the next door position (s)"), MinMax(3f,20f)]
     public float ApproachMoveLimit = 12f;
 
+    [Description("Lets the bot bait a reaction at the doorway before entering an enemy's room.")]
     [DataMember, Name("Allow feints during room entry")]
     public bool RoomClearAllowsFeints = true;
+    [Description("Lets a searching bot try a feint before entering the room it wants to check.")]
     [DataMember, Name("Allow feints while searching a room")]
     public bool SearchRoomClearAllowsFeints = true;
+    [Description("Lets a bot waiting beside the door bait the enemy into coming out.")]
     [DataMember, Name("Allow feints while holding a door")]
     public bool RoomTrapAllowsFeints = true;
 
+    [Description("Lets a squad claim a doorway so two teammates avoid starting competing door actions there.")]
     [DataMember, Name("Reserve doors within a squad")]
     public bool ReservationsEnabled = true;
+    [Description("Seconds between renewals while a squadmate is still using its reserved door.")]
     [DataMember, Name("Door reservation renewal interval (s)"), MinMax(.1f, 1f)]
     public float ReservationRenewInterval = .5f;
+    [Description("How many seconds a bot waits before checking a door already claimed by a teammate.")]
     [DataMember, Name("Retry a teammate's busy door after (s)"), MinMax(.5f, 10f)]
     public float ReservationBusyRetry = 2f;
 
+    [Description("How many seconds a door stays claimed without a renewal from its owner.")]
     [DataMember]
     [Name("Door reservation duration")]
     [MinMax(1f, 300f)]
     public float ReservationDuration = 150f;
 
+    [Description("Percentage chance to kick a suitable door during a planned entry.")]
     [DataMember, Name("Prepared entry kick chance (%)"), MinMax(0f, 100f)]
     public float EntryPreparedChance = 40f;
+    [Description("Percentage chance to kick a suitable door while rushing an enemy.")]
     [DataMember, Name("Rush entry kick chance (%)"), MinMax(0f, 100f)]
     public float EntryRushChance = 50f;
+    [Description("Percentage chance to kick a suitable door that blocks the bot's retreat.")]
     [DataMember, Name("Retreat entry kick chance (%)"), MinMax(0f, 100f)]
     public float EntryRetreatChance = 60f;
+    [Description("Percentage chance to kick a suitable door while searching for an enemy that is out of sight.")]
     [DataMember, Name("Search entry kick chance (%)"), MinMax(0f, 100f)]
     public float EntrySearchChance = 15f;
+    [Description("Percentage chance to kick a suitable door while moving to engage or changing cover.")]
     [DataMember, Name("Moving entry kick chance (%)"), MinMax(0f, 100f)]
     public float EntryMoveChance = 10f;
+    [Description("Minimum percentage of stamina a bot needs before it will try a door kick.")]
     [DataMember, Name("Minimum stamina for a door kick (%)"), MinMax(20f, 80f)]
     public float EntryMinimumStamina = 35f;
+    [Description("Seconds allowed to get through the doorway after kicking it.")]
     [DataMember, Name("Time to cross after a kick (seconds)"), MinMax(1f, 5f)]
     public float EntryCrossingLimit = 3.5f;
+    [Description("Seconds before a bot can try another kick on the same door.")]
     [DataMember, Name("Retry same door after (seconds)"), MinMax(10f, 120f)]
     public float EntryRetry = 10f;
 
@@ -74,9 +94,11 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [Description("GigaChad/Chad at the door frame: start a heal (only when actually hurt) or a stim injection and cancel it the moment the item is in hand (0.3-0.4s cap), so it never actually goes in. Same conditions as the fake grenade; running footsteps cancel it.")]
     public bool FakeHeal = true;
 
+    [Description("Lets a bot pretend to use a stimulant to draw an opponent out at a door.")]
     [DataMember, Name("Allow stimulant feints")]
     public bool FakeStimulators = true;
 
+    [Description("When both medical and stimulant feints are available, this is the percentage chance to choose the medical one.")]
     [DataMember, Name("Medical preference when both feints are available (%)"), MinMax(0f, 100f)]
     public float FakeMedicalPreference = 50f;
 
@@ -96,21 +118,27 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [MinMax(3f, 20f, 1f)]
     public float EmergencyRetreatDistance = 10f;
 
+    [Description("Lets the bot interrupt a doorway gesture and react when a nearby threat demands its attention.")]
     [DataMember, Name("Interrupt door gestures on contact")]
     public bool EmergencyInterruptions = true;
 
+    [Description("Maximum age in seconds of a sound that can still interrupt the doorway action.")]
     [DataMember, Name("Recent door sound age (seconds)"), MinMax(.1f, 2f, .1f)]
     public float EmergencySoundAge = 1.2f;
 
+    [Description("Maximum distance in metres from the door at which a recent sound can interrupt the tactic.")]
     [DataMember, Name("Recent sound distance from the door (meters)"), MinMax(1f, 10f, .5f)]
     public float EmergencySoundDoorDistance = 7f;
 
+    [Description("Maximum route length in metres the bot will accept when recovering from a door interruption.")]
     [DataMember, Name("Maximum door recovery path length (meters)"), MinMax(1f, 8f, .5f)]
     public float EmergencyMaxPath = 5f;
 
+    [Description("Maximum seconds the interruption can take before the bot gives up the recovery action.")]
     [DataMember, Name("Maximum door interruption duration (seconds)"), MinMax(.5f, 5f, .1f)]
     public float EmergencyDuration = 3f;
 
+    [Description("Seconds the bot waits to settle after a doorway interruption.")]
     [DataMember, Name("Door interruption stabilization (seconds)"), MinMax(0f, 1f, .1f)]
     public float EmergencyStabilization = .5f;
 
@@ -165,12 +193,15 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [MinMax(5f, 40f, 1f)]
     public float SquadRoleMaxDistance = 20f;
 
+    [Description("Maximum number of squadmates that can support the bot working a doorway.")]
     [DataMember, Name("Maximum door supports"), MinMax(1, 2, 1)]
     public int SquadRoleLimit = 2;
 
+    [Description("Seconds a teammate has to accept a support role at the door.")]
     [DataMember, Name("Door support offer duration"), MinMax(.5f, 5f, 10f)]
     public float SquadRoleOfferLifetime = 3f;
 
+    [Description("Maximum seconds a teammate stays assigned to support that door tactic.")]
     [DataMember, Name("Maximum door support duration"), MinMax(3f, 300f, 1f)]
     public float SquadRoleDuration = 150f;
 
@@ -218,6 +249,7 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [DifficultyValue("DoorFakeGrenade.Chances.Chad", DifficultyScale.Chance)]
     public float ChadFakeTrickChance = 20f;
 
+    [Description("Percentage chance for a bot with the Normal personality to try a feint at a door.")]
     [DataMember, Name("Normal door feint chance (%)"), MinMax(0f,100f,1f)]
     [DifficultyValue("DoorFakeGrenade.Chances.Normal", DifficultyScale.Chance)]
     public float NormalFakeTrickChance = 10f;
@@ -291,10 +323,12 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [Description("After the jump peek, 2-3 quick short steps into the doorway line and back alternating stance and the corner of the room being checked, before holding. Only when the door is open.")]
     public bool StepPeek = true;
 
+    [Description("Lets a bot watching a doorway shift a short distance to get a clearer view.")]
     [DataMember]
     [Name("Adjust the position while watching a door")]
     public bool HoldStepToOpenAngle = true;
 
+    [Description("Farthest the bot can shift, in metres, to see past the door frame.")]
     [DataMember]
     [Name("Maximum observation adjustment")]
     [MinMax(0.3f, 4f, 0.1f)]

@@ -39,6 +39,20 @@ foreach (string name in new[] {"Easy","Normal","Hard"})
     foreach(var field in all) field.Parse(TacticalCatalog.DefaultValue(name,field));
 }
 var custom=TacticalCatalog.BuiltIn("Normal"); custom.Name="Late raids";
+var off = TacticalCatalog.BuiltIn(TacticalCatalog.Off);
+TacticalCatalog.Apply(off,sample);
+Require(!sample.CombatTacticsEnabled && !sample.General.TacticsForPmcs && !sample.General.TacticsForAiPlayerScavs,
+    "Off releases every role and the tactical runtime");
+object ReadField(TacticalSetting setting) => setting.Path.Split('.').Aggregate((object)sample,
+    (parent, name) => parent.GetType().GetField(name)!.GetValue(parent)!);
+Require(all.Where(f=>f.IsBoolean).All(f=>Equals(ReadField(f),false)) && !sample.General.BotsUseGrenades,
+    "Off disables every tactical switch and preserves the SAIN preset");
+var changedOff = off.Copy();
+changedOff.Values["General.TacticsForPmcs"] = "true";
+Reject(()=>TacticalCatalog.Apply(changedOff,sample),"Off cannot acquire enabled overrides");
+TacticalCatalog.Apply(TacticalCatalog.BuiltIn("Hard"),sample);
+Require(sample.CombatTacticsEnabled && sample.General.TacticsForPmcs && sample.General.TacticalDifficulty.PrefireChance==60 &&
+    !sample.General.BotsUseGrenades,"Hard re-enables tactics and leaves ordinary settings alone");
 custom.Values["General.TacticsForPmcs"]="false";
 custom.Values["General.TacticalFear.Base.Rat"]="0.42";
 TacticalCatalog.Apply(custom,sample);
@@ -147,6 +161,23 @@ try
     Require(adjustment.Unmapped.Count==0 && sample.General.TacticalDifficulty.FeintRetry==32 && sample.General.TacticalDifficulty.PeekChance==7,"source controls reach native settings");
     adjustment.Profile.Values["General.TacticalDifficulty.ThrowRetryMin"]="10";
     Reject(()=>TacticalCatalog.Validate(adjustment.Profile),"reversed interval");
+
+    var beforeOff = restored.Read();
+    restored.Activate(TacticalCatalog.Off,beforeOff.Revision);
+    var reboot = new TacticalPresetStore(file);
+    Require(reboot.Active().Base==TacticalCatalog.Off && reboot.Read().Profiles.Count==beforeOff.Profiles.Count,
+        "Off survives a restart and preserves custom presets");
+    reboot.Activate(changedCase.Name,reboot.Read().Revision);
+    Require(reboot.Active().Values.SequenceEqual(changedCase.Values),"switching back restores custom settings");
+    var legacyFile = Path.Combine(folder.FullName,"old-off.json");
+    var legacyOff = custom.Copy();
+    legacyOff.Name="off";
+    File.WriteAllText(legacyFile, JsonSerializer.Serialize(new TacticalLibrary {Active="off", Profiles=[legacyOff]}));
+    var legacyStore = new TacticalPresetStore(legacyFile);
+    Require(legacyStore.Active().Base=="Normal" && legacyStore.Active().Name=="Off (custom)",
+        "a formerly valid custom name keeps its active selection");
+    legacyStore.Activate(TacticalCatalog.Off,legacyStore.Read().Revision);
+    Require(new TacticalPresetStore(legacyFile).Active().Base==TacticalCatalog.Off,"fixed Off and old custom persist independently");
 }
 finally {folder.Delete(true);}
 Console.WriteLine($"{checks} tactical profile lifecycle checks passed across {all.Length} settings.");

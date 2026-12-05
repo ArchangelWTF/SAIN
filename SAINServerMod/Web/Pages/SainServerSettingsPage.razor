@@ -29,7 +29,7 @@
                     </div>
                     <div>
                         <MudText Typo="Typo.h5" Class="spt-title">Server Settings</MudText>
-                        <MudText Typo="Typo.caption" Class="spt-muted">Admin controls for SAIN presets and in-game editing.</MudText>
+                        <MudText Typo="Typo.caption" Class="spt-muted">Manage the presets available to players and client editing permissions.</MudText>
                     </div>
                 </MudStack>
                 <MudButton Variant="Variant.Filled" Color="Color.Warning" StartIcon="@Icons.Material.Filled.Save" OnClick="SaveAsync">Save</MudButton>
@@ -43,53 +43,33 @@
                     <div>
                         <MudText Typo="Typo.overline" Class="spt-muted mb-1">Available default presets</MudText>
                         <MudText Typo="Typo.caption" Class="spt-muted d-block mb-2">Turn individual defaults off to hide them from players in-game.</MudText>
-                        @if (IsForced)
-                        {
-                            <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-2">
-                                A preset is forced below, so hiding individual defaults has no effect while a force is set.
-                            </MudAlert>
-                        }
-                        else if (!HasCustomPresets)
+                        @if (!HasCustomPresets)
                         {
                             <MudAlert Severity="Severity.Info" Variant="Variant.Outlined" Dense="true" Class="mb-2">
                                 Players always need at least one preset, so the last available one can't be turned off. Add a custom preset to hide more.
                             </MudAlert>
                         }
-                        <div class="sain-toggle-list @(IsForced ? "sain-toggle-list-disabled" : null)">
+                        <div class="sain-toggle-list">
                             @foreach (var preset in _presets.Where(p => !p.IsCustom))
                             {
                                 <div class="sain-toggle-row">
                                     <MudText Typo="Typo.body2">@preset.Name</MudText>
                                     <MudSwitch T="bool" Value="@IsPresetEnabled(preset.Name)" ValueChanged="@(v => SetPresetEnabled(preset.Name, v))"
-                                               Color="Color.Primary" Disabled="@(IsForced || IsLastAvailable(preset.Name))" />
+                                               Color="Color.Primary" Disabled="@(preset.Name == Presets.ActiveName || IsLastAvailable(preset.Name))" />
                                 </div>
                             }
                         </div>
-                    </div>
-                    <MudDivider />
-                    <div>
-                        <MudSelect T="string" Value="ForcedValue" ValueChanged="OnForcedChanged" Label="Force a preset for all players"
-                                   Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Style="max-width:360px;">
-                            <MudSelectItem T="string" Value="@NoneOption">Not forced (players choose)</MudSelectItem>
-                            @foreach (var item in _presets)
-                            {
-                                <MudSelectItem T="string" Value="@item.Name">@item.Name @(item.IsCustom ? "(custom)" : "(default)")</MudSelectItem>
-                            }
-                        </MudSelect>
-                        <MudText Typo="Typo.caption" Class="spt-muted">
-                            When set, every player is locked onto this preset and can't change it in-game.
-                        </MudText>
                     </div>
                 </MudStack>
             </MudPaper>
 
             <MudPaper Elevation="0" Class="spt-panel pa-4">
-                <MudText Typo="Typo.subtitle1" Class="spt-title mb-1">In-game editing</MudText>
+                <MudText Typo="Typo.subtitle1" Class="spt-title mb-1">Client API editing access</MudText>
                 <MudStack Spacing="3">
                     <div>
                         <MudSwitch T="bool" @bind-Value="ServerConfig.Config.AllowClientEditing" Color="Color.Primary" Label="Allow all players to edit presets" />
                         <MudText Typo="Typo.caption" Class="spt-muted">
-                            When off, only the players allowlisted below can save changes from the in-game editor.
+                            When off, only the listed players can save custom presets through the game client API.
                         </MudText>
                     </div>
                     <MudDivider />
@@ -128,7 +108,6 @@
 </div>
 
 @code {
-    private const string NoneOption = "\0none";
 
     private sealed record ProfileRow(string Id, string Nickname);
 
@@ -166,20 +145,6 @@
 
     private bool HasCustomPresets => _presets.Any(p => p.IsCustom);
 
-    private bool IsForced
-    {
-        get { return !string.IsNullOrEmpty(ServerConfig.Config.ForcedPresetName); }
-    }
-
-    private string ForcedValue
-    {
-        get { return string.IsNullOrEmpty(ServerConfig.Config.ForcedPresetName) ? NoneOption : ServerConfig.Config.ForcedPresetName!; }
-    }
-
-    private void OnForcedChanged(string value)
-    {
-        ServerConfig.Config.ForcedPresetName = value == NoneOption ? null : value;
-    }
 
     private bool IsPresetEnabled(string name)
     {
@@ -199,6 +164,7 @@
 
     private void SetPresetEnabled(string name, bool enabled)
     {
+        if (!enabled && name == Presets.ActiveName) return;
         var list = ServerConfig.Config.DisabledPresets;
         if (enabled)
         {

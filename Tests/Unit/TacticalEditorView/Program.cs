@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.JSInterop;
+using MudBlazor.Services;
 using SAIN.Preset.Shared.Tactics;
 using SAINServerMod.Services;
 using SAINServerMod.Web.Components;
@@ -16,7 +18,9 @@ if (args.Contains("--catalog"))
         f.Path, f.Title, f.Description, f.LegacyPath, f.IsBoolean, f.Min, f.Max })));
     return;
 }
-await using var services = new ServiceCollection().AddLogging().BuildServiceProvider();
+var registration = new ServiceCollection().AddLogging().AddSingleton<IJSRuntime, StaticJsRuntime>();
+registration.AddMudServices();
+await using var services = registration.BuildServiceProvider();
 await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
 int checks = 0;
 void Require(bool ok, string detail)
@@ -44,19 +48,43 @@ foreach (string expected in new[]{"Corner prefire chance", "Chance to prefire an
     "value=\"27\"", "Use base value (30)"})
     Require(number.Contains(expected), expected);
 var disabled = await Field("General.CoordinateSquadAssault", "false", false);
-Require(disabled.Contains("type=\"checkbox\"") && !disabled.Contains("checked"), "unchecked value");
+Require(disabled.Contains("type=\"checkbox\"") && !disabled.Contains(" checked"), "unchecked value");
 Require(!disabled.Contains("Use base value"), "base value has no reset control");
 var enabled = await Field("General.CoordinateSquadAssault", "true", true);
-Require(enabled.Contains("checked") && enabled.Contains("Coordinate squad assaults"), "labelled live switch");
+Require(enabled.Contains(" checked") && enabled.Contains("Coordinate squad assaults"), "labelled live switch");
 Require(typeof(SainTacticsPage).GetCustomAttributes<AuthorizeAttribute>().Any(x => x.Policy == "Administrator"), "administrators only");
 Require(typeof(SainTacticsPage).GetCustomAttributes<RouteAttribute>().Any(x => x.Template == "/sain/tactics"), "stable editor route");
 var draft=TacticalCatalog.BuiltIn("Hard");
 var journal=TacticalEditorIndex.Items;
 Require(journal.Length==catalog.Count && journal.Select(i=>i.Field.Path).Distinct().Count()==catalog.Count,"all live fields once");
 Require(journal.All(i=>!string.IsNullOrWhiteSpace(i.Help) && !string.IsNullOrWhiteSpace(i.Group)),"help and section for every field");
+foreach (var field in catalog.Values)
+    Require(!string.IsNullOrWhiteSpace(field.Description), $"Missing player-facing description: {field.Path}");
+foreach (var sameHelp in journal.GroupBy(item => item.Help))
+{
+    // Columns of one personality setting intentionally use the same explanation.
+    var definitions = sameHelp.Select(item => item.Field.Title.Split(" (")[0]).Distinct().ToArray();
+    Require(definitions.Length == 1, $"Different settings share one description: {string.Join(", ", definitions)}");
+}
 Require(!journal.Any(i=>i.Field.Path.Contains("WriteTacticalJournal")),"diagnostic flag is not an editable tactical setting");
 Require(TacticalEditorIndex.Find("Grenades","GrenadeJudgment.BaseChance","all",draft).Single().Field.Path=="General.GrenadeJudgmentChance","legacy name search");
 Require(TacticalEditorIndex.Find("","", "switches",draft).All(i=>i.Field.IsBoolean),"switches only");
+Require(TacticalEditorIndex.Find("","", "numbers",draft).Count() == catalog.Values.Count(f=>!f.IsBoolean),"all numeric settings discoverable");
+var blocks = TacticalEditorLayout.Find("","","all",draft).ToArray();
+var displayed = blocks.SelectMany(b => b.Entries).Select(e => e.Item.Field.Path).ToArray();
+Require(displayed.Length == catalog.Count && catalog.Keys.ToHashSet().SetEquals(displayed), "all settings displayed exactly once");
+foreach (var block in blocks)
+{
+    Require(block.Entries[0].Item.Field.Path == block.Key, $"owner first in {block.Key}");
+    var cells = block.Entries.Where(e => e.Personality != null).Select(e => (e.Row,e.Personality)).ToList();
+    Require(cells.Count == cells.Distinct().Count(), $"unique cells in {block.Key}");
+}
+Require(blocks.Single(b => b.Key == "General.TacticalEnvironment.CornerPrefire").Entries.Last().Item.Field.Path ==
+    "General.TacticalDifficulty.PrefireChance", "difficulty value grouped with its native switch");
+Require(blocks.Single(b => b.Key == "General.TacticalFear.Enabled").Entries.Count(e => e.Personality != null) ==
+    catalog.Keys.Count(p => p.StartsWith("General.TacticalFear.Base.") || p.StartsWith("General.TacticalFear.Sensitivity.")), "fear matrix");
+Require(blocks.Single(b => b.Key == "General.DoorTactics.RoomClear").Entries.Count(e => e.Personality == "GigaChad / Chad") == 1,
+    "two personalities share a single room clear setting");
 Require(!TacticalEditorIndex.Find("Doors","SquadStorm.Enabled","all",draft).Any(),"group and search intersect");
 draft.Values["General.GrenadeJudgmentChance"]="41.5";
 Require(TacticalEditorIndex.Find("","","overrides",draft).Single().Field.Path=="General.GrenadeJudgmentChance","only personal override");
@@ -71,3 +99,9 @@ foreach (var item in journal)
         Require(item.Field.Parse(TacticalCatalog.DefaultValue(level, item.Field)) != null,
             $"reference value for {item.Field.Path} in {level}");
 Console.WriteLine($"{checks} rendered tactical editor checks passed across {catalog.Count} published fields.");
+
+sealed class StaticJsRuntime : IJSRuntime
+{
+    public ValueTask<T> InvokeAsync<T>(string identifier, object?[]? args) => ValueTask.FromResult(default(T)!);
+    public ValueTask<T> InvokeAsync<T>(string identifier, CancellationToken token, object?[]? args) => InvokeAsync<T>(identifier, args);
+}

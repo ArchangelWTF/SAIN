@@ -6,6 +6,7 @@ using SAIN.SAINComponent.Classes;
 
 // Each run gets the same one-time plugin discovery as a fresh game process.
 var mode = args[0];
+SAIN.SAINPlugin.LoadedPreset.GlobalSettings.CombatTacticsEnabled = mode != "off";
 void Load(string guid, object instance) => Chainloader.PluginInfos.Add(guid, new PluginInfo { Instance = instance });
 if (mode == "standalone") Load("com.chazut.comet", new BotComponent());
 if (mode == "host" || mode == "client") Load("com.fika.core", new BotComponent());
@@ -20,7 +21,7 @@ bool enabled = mode == "solo" || mode == "host" || mode == "orbit" || mode == "q
 Expect(TacticalIntegration.Allows(bot) == enabled, "awake");
 Expect(TacticalIntegration.CanRecordDeath(new EFT.Player()) == enabled, "authority over observed deaths");
 Expect(TacticalIntegration.ProviderStatus == (mode == "standalone" ? "standalone" :
-    mode is "throws" or "missing-api" ? "integration-failed" : "native"), "reported integration capability");
+    mode is "throws" or "missing-api" ? "integration-failed" : mode == "off" ? "off" : "native"), "reported integration capability");
 bot.ProfileId = "sleeping";
 Expect(TacticalIntegration.Allows(bot) == (mode == "solo" || mode == "host"), "sleeping");
 Orbit.Api.OrbitTelemetry.Throw = false;
@@ -78,6 +79,9 @@ namespace EFT { public class Player { } }
 namespace Fika { public class TestPlayer : EFT.Player { public bool Downed { get; set; } } }
 namespace SAIN
 {
+    internal static class SAINPlugin { internal static TestPreset LoadedPreset = new(); }
+    internal sealed class TestPreset { internal TestSettings GlobalSettings = new(); }
+    internal sealed class TestSettings { internal bool CombatTacticsEnabled = true; }
     internal static class Logger { internal static void LogWarning(object message) => Console.WriteLine(message); }
 }
 namespace BepInEx.Bootstrap

@@ -101,7 +101,10 @@ public static class TacticalCatalog
     private static readonly Dictionary<string,TacticalSetting> ByPath = Build();
     public static IEnumerable<TacticalSetting> Settings => ByPath.Values;
     public static bool OwnsField(FieldInfo field) => OwnedRoots.Contains(field);
-    public static bool IsBuiltIn(string name) => name is "Hard" or "Normal" or "Easy";
+    public const string Off = "Off";
+    public static IReadOnlyList<string> Difficulties { get; } = Array.AsReadOnly(new[] { "Easy", "Normal", "Hard" });
+    public static IReadOnlyList<string> BuiltInNames { get; } = Array.AsReadOnly(new[] { Off }.Concat(Difficulties).ToArray());
+    public static bool IsBuiltIn(string name) => BuiltInNames.Contains(name, StringComparer.Ordinal);
 
     private static Dictionary<string,TacticalSetting> Build()
     {
@@ -165,6 +168,7 @@ public static class TacticalCatalog
     public static string DefaultValue(string profile, TacticalSetting field)
     {
         if (!IsBuiltIn(profile)) throw new ArgumentException("Unknown tactical base: " + profile);
+        if (profile == Off) return field.IsBoolean ? "False" : field.HardValue;
         if (profile == "Hard") return field.HardValue;
         double chance = profile == "Easy" ? .5 : .75;
         // Only scale COMET's admission roll. Leave the mix of individual door styles alone.
@@ -186,6 +190,8 @@ public static class TacticalCatalog
             string.IsNullOrWhiteSpace(profile.Name) || profile.Name.Length > 80 || profile.Name.Trim() != profile.Name ||
             profile.Name.Any(char.IsControl) || profile.Values == null || profile.Values.Count > ByPath.Count)
             throw new ArgumentException("Invalid tactical profile name, format, version or base.");
+        if (profile.Base == Off && (profile.Name != Off || profile.Values.Count != 0))
+            throw new ArgumentException("Off is a fixed mode. Choose a difficulty to customize tactics.");
         if (profile.LegacyValues == null || profile.LegacyValues.Count > 4096 ||
             profile.LegacyValues.Any(p => string.IsNullOrEmpty(p.Key) || p.Key.Length > 512 || p.Value == null) ||
             profile.LegacyValues.Sum(p => (long)p.Key.Length + p.Value.Length) > 512 * 1024)
@@ -207,6 +213,7 @@ public static class TacticalCatalog
     public static void RestoreOwned(GlobalSettingsClass source, GlobalSettingsClass target)
     {
         foreach (var field in Settings) field.Write(target,field.Read(source));
+        target.CombatTacticsEnabled = source.CombatTacticsEnabled;
     }
 
     public static void Apply(TacticalProfile profile, GlobalSettingsClass target)
@@ -214,5 +221,6 @@ public static class TacticalCatalog
         Validate(profile);
         foreach (var field in Settings)
             field.Write(target,field.Parse(profile.Values.TryGetValue(field.Path,out var value) ? value : DefaultValue(profile.Base,field)));
+        target.CombatTacticsEnabled = profile.Base != Off;
     }
 }

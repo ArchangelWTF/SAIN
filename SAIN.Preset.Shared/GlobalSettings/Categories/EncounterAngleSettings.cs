@@ -7,14 +7,23 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories;
 [DataContract]
 public sealed class EncounterAngleSettings : SAINSettingsBase<EncounterAngleSettings>, ISAINSettings
 {
+    [Description("If an enemy repeatedly peeks from the same spot, the bot can hold that angle and wait for another peek.")]
     [DataMember, Name("Remember an opponent peeking the same angle")] public bool Enabled = true;
+    [Description("How many separate sightings at the same spot count as a repeated peek.")]
     [DataMember, Name("Appearances required"), MinMax(2, 10)] public int Appearances = 3;
+    [Description("How many seconds can pass while the bot counts sightings toward a repeated peek.")]
     [DataMember, Name("Observation window (s)"), MinMax(3f, 60f)] public float Window = 20;
+    [Description("Horizontal distance in metres that two sightings can differ and still count as the same peek.")]
     [DataMember, Name("Horizontal tolerance (m)"), MinMax(.5f, 3f)] public float PositionTolerance = 2;
+    [Description("Vertical distance in metres that two sightings can differ and still count as the same angle.")]
     [DataMember, Name("Vertical tolerance (m)"), MinMax(.25f, 1.5f)] public float HeightTolerance = 1;
+    [Description("How long the enemy must stay visible, in seconds, for a peek to count.")]
     [DataMember, Name("Confirm sight after (s)"), MinMax(.1f, 1f)] public float SightConfirmation = .2f;
+    [Description("How long the enemy must disappear, in seconds, before another sighting counts as a new peek.")]
     [DataMember, Name("Confirm disappearance after (s)"), MinMax(.2f, 3f)] public float SightLoss = .5f;
+    [Description("Largest boost that repeated peeks can give the bot's preference for holding that angle.")]
     [DataMember, Name("Maximum Hold score bonus"), MinMax(0f, 25f)] public float ScoreCap = 15;
+    [Description("Seconds the bot remembers a repeated peek angle before forgetting it.")]
     [DataMember, Name("Forget angle after (s)"), MinMax(3f, 60f)] public float Retention = 30;
 
     [OnDeserialized]

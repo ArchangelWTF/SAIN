@@ -24,8 +24,11 @@ internal static class TacticalIntegration
 
     static TacticalIntegration() { }
 
+    internal static bool Enabled => SAINPlugin.LoadedPreset?.GlobalSettings?.CombatTacticsEnabled == true;
+
     internal static string ProviderStatus => StandaloneOwnsTactics ? "standalone"
-        : integrationFailed ? "integration-failed" : "native";
+        : integrationFailed ? "integration-failed"
+        : SAINPlugin.LoadedPreset?.GlobalSettings?.CombatTacticsEnabled == false ? "off" : "native";
 
     internal static bool Allows(BotComponent bot) => Read(bot) == Availability.Alive;
 
@@ -33,7 +36,7 @@ internal static class TacticalIntegration
     {
         try
         {
-            return !StandaloneOwnsTactics && !integrationFailed &&
+            return Enabled && !StandaloneOwnsTactics && !integrationFailed &&
                 (IsFikaServer == null || IsFikaServer() && !IsDowned(player));
         }
         catch (Exception ex)
@@ -59,7 +62,7 @@ internal static class TacticalIntegration
 
     internal static Availability Read(BotComponent bot)
     {
-        if (StandaloneOwnsTactics || integrationFailed)
+        if (!Enabled || StandaloneOwnsTactics || integrationFailed)
             return Availability.ExternalAuthority;
         if (bot == null)
             return Availability.Inactive;

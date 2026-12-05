@@ -16,15 +16,33 @@ public sealed class SainServerConfigService(ModHelper modHelper, JsonFileStoreUt
     );
 
     public SAINServerConfig Config { get; private set; } = new();
+    private readonly SemaphoreSlim writeGate = new(1, 1);
 
     public async Task OnLoadAsync(CancellationToken cancellationToken = default)
     {
         Config = await jsonFileStore.ReadAsync<SAINServerConfig>(_path) ?? new SAINServerConfig();
     }
 
-    public async Task SaveAsync()
+    public async Task SaveAsync(string? activePreset = null)
     {
-        await jsonFileStore.WriteAsync(_path, Config);
+        await writeGate.WaitAsync();
+        var previous = Config.ForcedPresetName;
+        var temporary = _path + ".tmp";
+        try
+        {
+            if (activePreset != null) Config.ForcedPresetName = activePreset;
+            await File.WriteAllTextAsync(temporary, SAINJsonUtil.Serialize(Config));
+            File.Move(temporary, _path, overwrite: true);
+        }
+        catch
+        {
+            Config.ForcedPresetName = previous;
+            throw;
+        }
+        finally
+        {
+            writeGate.Release();
+        }
     }
 
     /// <summary>A session may save presets when editing is open to all, or the session is allowlisted.</summary>

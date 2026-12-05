@@ -6,6 +6,7 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories.General;
 [DataContract]
 public class CoverSettings : SAINSettingsBase<CoverSettings>, ISAINSettings
 {
+    [Description("Bots can use the last completed list of cover positions while looking for new ones.")]
     [DataMember, Name("Keep completed cover results during a search")]
     public bool KeepCompletedSearch = true;
 

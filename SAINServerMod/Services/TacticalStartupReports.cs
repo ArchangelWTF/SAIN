@@ -17,7 +17,7 @@ public sealed class TacticalStartupReports
         if (string.IsNullOrWhiteSpace(session) || session.Length > 128 || session.All(c => c == '0') ||
             report is not { Schema: 1 } || report.Launch == Guid.Empty || report.Module == Guid.Empty ||
             string.IsNullOrWhiteSpace(report.Version) || report.Version.Length > 100 || report.Error?.Length > 120 ||
-            report.Provider is not ("native" or "standalone" or "startup-incomplete" or "integration-failed") ||
+            report.Provider is not ("native" or "off" or "standalone" or "startup-incomplete" or "integration-failed") ||
             report.Step is not ("patch-manager" or "presets" or "core-settings" or "bot-exclusions" or
                 "client-configuration" or "patches" or "brain-layers" or "complete"))
             return false;

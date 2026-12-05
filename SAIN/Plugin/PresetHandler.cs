@@ -25,6 +25,19 @@ internal class PresetHandler
     public static readonly List<SAINPresetDefinition> CustomPresetOptions = new();
 
     public static SAINPresetClass LoadedPreset;
+    private static readonly BepInEx.Logging.ManualLogSource SelectionLog = BepInEx.Logging.Logger.CreateLogSource("SAIN Presets");
+    private static string lastSelection;
+
+    internal static void ReportSelection()
+    {
+        if (LoadedPreset?.Info == null || ServerConfigClient.Tactics == null) return;
+        var selection = $"SAIN '{LoadedPreset.Info.Name}', tactics '{ServerConfigClient.Tactics.Name}'";
+        selection += LoadedPreset.GlobalSettings.CombatTacticsEnabled
+            ? $", corner prefire {LoadedPreset.GlobalSettings.General.TacticalDifficulty.PrefireChance}%." : ".";
+        if (selection == lastSelection) return;
+        lastSelection = selection;
+        SelectionLog.LogInfo(selection);
+    }
 
     public static PresetEditorDefaults EditorDefaults;
 
@@ -339,6 +352,7 @@ internal class PresetHandler
 
     public static void UpdateExistingBots()
     {
+        ReportSelection();
         OnPresetUpdated?.Invoke(LoadedPreset);
         LoadedPreset?.GlobalSettings.Update();
         LoadedPreset?.PersonalityManager.Update();

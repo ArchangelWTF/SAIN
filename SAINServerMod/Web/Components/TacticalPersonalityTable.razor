@@ -1,0 +1,44 @@
+@namespace SAINServerMod.Web.Components
+
+<div class="tactics-matrix-scroll" tabindex="0" role="region" aria-label="@($"{Title} by personality")">
+    <table class="tactics-matrix">
+        <caption>By personality</caption>
+        <thead><tr>
+            <th scope="col">Setting</th>
+            @foreach (var name in columns) { <th scope="col">@name</th> }
+        </tr></thead>
+        <tbody>
+            @foreach (var row in rows)
+            {
+                <tr @key="row.Key">
+                    <th scope="row">@row.Key</th>
+                    @foreach (var name in columns)
+                    {
+                        <td @key="name">
+                            @if (row.Value.TryGetValue(name, out var entry)) { @Cell(entry) }
+                            else { <span aria-label="Not applicable">—</span> }
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter, EditorRequired] public TacticalEntry[] Entries { get; set; } = [];
+    [Parameter, EditorRequired] public RenderFragment<TacticalEntry> Cell { get; set; } = default!;
+
+    private static readonly string[] Order = ["GigaChad / Chad", "GigaChad", "Chad", "Wreckless", "Normal", "Timmy", "Rat", "SnappingTurtle", "Coward"];
+    private string[] columns = [];
+    private Dictionary<string, Dictionary<string, TacticalEntry>> rows = new();
+
+    protected override void OnParametersSet()
+    {
+        var roles = Entries.Select(e => e.Personality!).Distinct().ToArray();
+        columns = Order.Intersect(roles).Concat(roles.Except(Order).Order()).ToArray();
+        rows = Entries.GroupBy(e => e.Row!).OrderBy(g => g.Key)
+            .ToDictionary(g => g.Key, g => g.ToDictionary(e => e.Personality!));
+    }
+}

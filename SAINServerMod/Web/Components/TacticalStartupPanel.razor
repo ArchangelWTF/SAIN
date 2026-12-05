@@ -38,6 +38,7 @@
     private static string ProviderLabel(string provider) => provider switch
     {
         "native" => "SAIN ready",
+        "off" => "SAIN ready (combat tactics off)",
         "standalone" => "COMET standalone owns tactics",
         "startup-incomplete" => "SAIN startup failed",
         "integration-failed" => "Tactical integration unavailable",

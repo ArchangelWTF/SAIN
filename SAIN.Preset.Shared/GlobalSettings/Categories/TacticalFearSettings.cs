@@ -9,15 +9,24 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories;
 [DataContract]
 public sealed class TacticalFearSettings : SAINSettingsBase<TacticalFearSettings>, ISAINSettings
 {
+    [Description("Lets injury, suppression and squad losses make bots more cautious in a fight. Each personality has its own starting fear.")]
     [DataMember, Name("Enable tactical fear")] public bool Enabled = true;
+    [Description("Scales the final fear level across all personalities. At 0, combat pressure adds no fear.")]
     [DataMember, Name("Fear multiplier"), MinMax(0, 3)] public double Multiplier = 1;
+    [Description("Raise this to make missing health cause more fear. An uninjured bot gets no fear from this setting.")]
     [DataMember, Name("Injury contribution"), MinMax(0, 1)] public double Injury = .25;
+    [Description("How much extra fear a bot feels after a nearby squadmate dies.")]
     [DataMember, Name("Nearby squad death contribution"), MinMax(0, 1)] public double AllyDeath = .30;
+    [Description("How many seconds a squadmate's death continues to affect the bot's fear.")]
     [DataMember, Name("Squad death memory (s)"), MinMax(1, 120)] public double DeathMemory = 30;
+    [Description("Raise this to give the bot more fear when known enemies outnumber its side.")]
     [DataMember, Name("Outnumbered contribution"), MinMax(0, 1)] public double Outnumbered = .15;
+    [Description("How much extra fear the bot feels under heavy suppression.")]
     [DataMember, Name("Heavy suppression contribution"), MinMax(0, 1)] public double HeavySuppression = .10;
+    [Description("Fear level at which the bot counts as panicked. Lower values make it reach that point sooner.")]
     [DataMember, Name("Panic threshold"), MinMax(.01f, 1f)] public double PanicThreshold = .75;
 
+    [Description("Starting fear for this personality before anything happens in the encounter.")]
     [DataMember, Name("Base fear by personality")]
     public Dictionary<EPersonality, double> Base = new()
     {
@@ -26,6 +35,7 @@ public sealed class TacticalFearSettings : SAINSettingsBase<TacticalFearSettings
         [EPersonality.Chad] = .05, [EPersonality.GigaChad] = 0, [EPersonality.Wreckless] = 0
     };
 
+    [Description("How strongly injury, losses and other pressure change fear for this personality.")]
     [DataMember, Name("Fear sensitivity by personality")]
     public Dictionary<EPersonality, double> Sensitivity = new()
     {

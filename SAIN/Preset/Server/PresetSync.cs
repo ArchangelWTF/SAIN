@@ -129,6 +129,7 @@ public static class PresetSync
         tacticsPending=false;
         ServerConfigClient.Fetch();
         PresetHandler.LoadedPreset?.ApplyTactics();
+        PresetHandler.ReportSelection();
     }
 
     public static void ProcessDeferred()
@@ -144,6 +145,7 @@ public static class PresetSync
             _configReapplyPending = false;
             var target = _pendingConfigTarget;
             _pendingConfigTarget = null;
+            _liveReapplyPending = false;
             Logger.LogInfo("[SAIN] Applying the server preset change from during the raid.");
             PresetHandler.ApplyDefinition(target);
         }
@@ -185,6 +187,8 @@ public static class PresetSync
             var loaded = PresetHandler.LoadedPreset?.Info;
             if (loaded == null || loaded.IsCustom || PresetHandler.IsDefaultAvailable(loaded.Name))
             {
+                _configReapplyPending = false;
+                _pendingConfigTarget = null;
                 return;
             }
             target = PresetHandler.NearestAvailableDefault(loaded.BaseSAINDifficulty);
@@ -194,6 +198,8 @@ public static class PresetSync
         string currentName = PresetHandler.LoadedPreset?.Info?.Name;
         if (string.Equals(currentName, target?.Name, StringComparison.Ordinal))
         {
+            _configReapplyPending = false;
+            _pendingConfigTarget = null;
             return;
         }
 

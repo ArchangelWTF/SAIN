@@ -68,6 +68,14 @@ bot.Player.IsAI = true;
 bot.Info.Profile.WildSpawnType = WildSpawnType.pmcUSEC;
 settings.TacticsForPmcs = true;
 Expect(TacticalRoleScope.OwnsNativeCorrections(bot), "native owner");
+TacticalIntegration.Enabled = false;
+foreach (var role in Enum.GetValues<WildSpawnType>())
+{
+    bot.Info.Profile.WildSpawnType = role;
+    Expect(!TacticalRoleScope.Supports(bot) && !TacticalRoleScope.AllowsCustomRole(bot) && !TacticalRoleScope.OwnsNativeCorrections(bot), $"Off excludes {role}");
+}
+TacticalIntegration.Enabled = true;
+bot.Info.Profile.WildSpawnType = WildSpawnType.pmcUSEC;
 bot.GameEnding=true;
 Expect(!TacticalRoleScope.OwnsNativeCorrections(bot), "world teardown");
 bot.GameEnding=false;
@@ -96,6 +104,7 @@ namespace SAIN.SAINComponent.Classes
 {
     internal static class TacticalIntegration
     {
+        internal static bool Enabled = true;
         internal static bool Allows(SAIN.Components.BotComponent bot) => bot.LocalOwner;
     }
 }

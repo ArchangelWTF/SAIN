@@ -32,6 +32,8 @@ async Task<string> Render(Reports reports)
 }
 
 var reports = new Reports();
+var off = new Reports();
+Require(off.Receive("session-one",Launch("off"),now) && (await Render(off)).Contains("SAIN ready (combat tactics off)"), "disabled tactics at startup");
 string empty = await Render(reports);
 Require(empty.Contains("No client startup report received") && !empty.Contains("SAIN ready"),"empty state");
 Require(typeof(SainServerSettingsPage).GetCustomAttributes<AuthorizeAttribute>().Any(x => x.Policy == "Administrator"),"admin only");

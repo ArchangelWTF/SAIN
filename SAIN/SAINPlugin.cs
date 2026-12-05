@@ -1,6 +1,5 @@
 global using EFTMath = MyExtensions;
 using BepInEx;
-using BepInEx.Configuration;
 using System;
 using SAIN.Components.BotController;
 using SAIN.Editor;
@@ -12,7 +11,6 @@ using SAIN.Preset.Shared;
 using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 using SPT.Reflection.Patching;
-using UnityEngine;
 using static SAIN.AssemblyInfoClass;
 
 namespace SAIN;
@@ -96,8 +94,6 @@ public partial class SAINPlugin : BaseUnityPlugin
         }
         _startupStep = "bot-exclusions";
         BotSpawnController.LoadExclusionList();
-        _startupStep = "client-configuration";
-        BindConfigs();
         _startupStep = "patches";
         _patchManager.EnablePatches();
         _startupStep = "brain-layers";
@@ -105,22 +101,6 @@ public partial class SAINPlugin : BaseUnityPlugin
         _initialized = true;
         _startupStep = "complete";
     }
-
-    private void BindConfigs()
-    {
-        string category = "SAIN Editor";
-        OpenEditorButton = Config.Bind(category, "Open Editor", false, "Opens the Editor on press");
-        OpenEditorConfigEntry = Config.Bind(
-            category,
-            "Open Editor Shortcut",
-            new KeyboardShortcut(KeyCode.F6),
-            "The keyboard shortcut that toggles editor"
-        );
-    }
-
-    public static ConfigEntry<bool> OpenEditorButton { get; private set; }
-
-    public static ConfigEntry<KeyboardShortcut> OpenEditorConfigEntry { get; private set; }
 
     public static SAINPresetClass LoadedPreset
     {
@@ -132,7 +112,6 @@ public partial class SAINPlugin : BaseUnityPlugin
         PresetSyncWebSocket.Resync();
 
         ModDetection.ManualUpdate();
-        SAINEditor.ManualUpdate();
         DebugGizmos.ManualUpdate();
     }
 
@@ -145,7 +124,6 @@ public partial class SAINPlugin : BaseUnityPlugin
         if (NativeStartupComplete && provider == "native") Interop.GasIntegration.Start();
         Logger.LogInfo($"[SAIN] Tactical provider: {provider}, module {typeof(SAINPlugin).Module.ModuleVersionId}");
         ReportStartup(provider, null);
-        SAINEditor.Init();
     }
 
     public void OnDestroy()
@@ -153,15 +131,5 @@ public partial class SAINPlugin : BaseUnityPlugin
         Interop.GasIntegration.Stop();
         NativeStartupComplete = false;
         PresetSyncWebSocket.Instance?.Close();
-    }
-
-    public void LateUpdate()
-    {
-        SAINEditor.LateUpdate();
-    }
-
-    public void OnGUI()
-    {
-        SAINEditor.OnGUI();
     }
 }

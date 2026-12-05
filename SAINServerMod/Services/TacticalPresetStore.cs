@@ -29,7 +29,17 @@ public sealed class TacticalPresetStore(string path)
         var state=JsonSerializer.Deserialize<TacticalLibrary>(input,Json) ?? throw new InvalidDataException("Empty tactics library.");
         if (state.Version!=1 || state.Revision<0 || state.Profiles==null || state.Profiles.Count>LibraryLimit)
             throw new InvalidDataException("Unsupported tactics library.");
-        var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase) {"Easy","Normal","Hard"};
+        // A personal profile could be named "Off" before the fixed mode existed.
+        var oldOff = state.Profiles.FirstOrDefault(p => string.Equals(p.Name,TacticalCatalog.Off,StringComparison.OrdinalIgnoreCase));
+        if (oldOff != null)
+        {
+            string renamed = "Off (custom)";
+            for (int n = 2; state.Profiles.Any(p => string.Equals(p.Name,renamed,StringComparison.OrdinalIgnoreCase)); n++)
+                renamed = $"Off (custom) {n}";
+            if (string.Equals(state.Active,oldOff.Name,StringComparison.OrdinalIgnoreCase)) state.Active = renamed;
+            oldOff.Name = renamed;
+        }
+        var names=new HashSet<string>(TacticalCatalog.BuiltInNames,StringComparer.OrdinalIgnoreCase);
         foreach (var item in state.Profiles)
         {
             TacticalCatalog.Validate(item);
@@ -46,7 +56,7 @@ public sealed class TacticalPresetStore(string path)
     public void Save(TacticalProfile draft,long revision)
     {
         TacticalCatalog.Validate(draft);
-        if (new[] {"Easy","Normal","Hard"}.Contains(draft.Name,StringComparer.OrdinalIgnoreCase))
+        if (TacticalCatalog.BuiltInNames.Contains(draft.Name,StringComparer.OrdinalIgnoreCase))
             throw new ArgumentException("Save a personal copy using a different name.");
         Change(revision,state=>
         {

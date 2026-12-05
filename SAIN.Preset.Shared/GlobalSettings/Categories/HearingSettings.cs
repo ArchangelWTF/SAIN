@@ -43,21 +43,27 @@ public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
     [DataMember, Name("Hearing between floors")]
     public FloorHearingSettings FloorHearing = new();
 
+    [Description("Lets bots notice distant shots and look toward them or investigate them.")]
     [DataMember, Category("Distant gunfire"), Name("React to distant gunfire")]
     public bool TacticalGunfire = true;
 
+    [Description("Lets distant shots prompt a bot to investigate their source.")]
     [DataMember, Category("Distant gunfire"), Name("Allow distant searches")]
     public bool AllowDistantGunfireSearch = true;
 
+    [Description("Farthest distance in metres at which distant gunfire can draw the bot's attention.")]
     [DataMember, Category("Distant gunfire"), Name("Maximum interest distance (m)"), MinMax(10f, 500f)]
     public float GunfireInterestDistance = 250f;
 
+    [Description("Minimum seconds between glances toward distant gunfire.")]
     [DataMember, Category("Distant gunfire"), Name("Minimum interval between glances (s)"), MinMax(3f, 60f)]
     public float GunfireLookInterval = 8f;
 
+    [Description("Minimum seconds between searches triggered by distant gunfire.")]
     [DataMember, Category("Distant gunfire"), Name("Minimum interval between searches (s)"), MinMax(15f, 300f)]
     public float GunfireSearchInterval = 60f;
 
+    [Description("Seconds the bot remembers that gunfire was directed at it.")]
     [DataMember, Category("Distant gunfire"), Name("Incoming fire memory (s)"), MinMax(1f, 15f)]
     public float IncomingGunfireMemory = 5f;
 

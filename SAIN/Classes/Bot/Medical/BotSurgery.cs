@@ -1,4 +1,5 @@
-﻿using SAIN.Components;
+using SAIN.Components;
+using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
 
@@ -32,13 +33,123 @@ public class BotSurgery : BotBase
 
     public bool CheckAreaClearForSurgery()
     {
-        return CheckCanStartUsingKit() && CheckEnemies();
+        if (!Tactical)
+            return CheckCanStartUsingKit() && CheckEnemies();
+        AreaClearForSurgery = CheckCanStartUsingKit() && (CheckEnemies() || CheckRelaxed());
+        return AreaClearForSurgery;
+    }
+
+    internal bool Tactical => GlobalSettings.General.TacticalSurgery && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+
+    private bool interrupted;
+    private EBodyPart? operationPart;
+    private object operationItem;
+    private float nextSafetyCheck;
+
+    public override void ManualUpdate()
+    {
+        base.ManualUpdate();
+        if (UnityEngine.Time.time < nextSafetyCheck) return;
+        nextSafetyCheck = UnityEngine.Time.time + .2f;
+        var kit = BotOwner.Medecine?.SurgicalKit;
+        if (kit?.Using != true || !Tactical)
+        {
+            interrupted = false;
+            operationItem = null;
+            operationPart = null;
+            return;
+        }
+        if (operationPart != kit._bodyPartToHeal || !ReferenceEquals(operationItem,kit.CurUsingMeds))
+        {
+            interrupted = false;
+            operationItem = kit.CurUsingMeds;
+            operationPart = kit._bodyPartToHeal;
+        }
+        if (interrupted || kit._lastIsCanceled || !operationPart.HasValue ||
+            !Bot.Player.HealthController.IsBodyPartDestroyed(operationPart.Value)) return;
+        if (BotOwner.Memory.IsUnderFire || Bot.Medical.TimeSinceShot < 1f || NearestPath(0f,out _) < 12f)
+        {
+            interrupted = true;
+            kit.CancelCurrent();
+            Bot.OnTacticalManeuver("H02","interrupted unsafe surgery");
+        }
     }
 
     public bool CheckCanStartUsingKit()
     {
-        return BotOwner?.Medecine?.FirstAid?.IsBleeding == false && BotOwner?.Medecine?.SurgicalKit?.ShallStartUse() == true;
+        var med = BotOwner?.Medecine;
+        var kit = med?.SurgicalKit;
+        return med?.FirstAid?.IsBleeding == false && kit != null && ((Tactical && kit.Using) || kit.ShallStartUse());
     }
+
+    private static (float chance, float quiet, float dist) Relaxed(EPersonality p) => p switch
+    {
+        EPersonality.Rat => (80f, 20f, 30f),
+        EPersonality.Coward => (80f, 20f, 35f),
+        EPersonality.SnappingTurtle => (70f, 20f, 30f),
+        EPersonality.Timmy => (60f, 25f, 40f),
+        EPersonality.Chad => (35f, 30f, 45f),
+        EPersonality.GigaChad => (25f, 30f, 50f),
+        EPersonality.Wreckless => (15f, 35f, 50f),
+        _ => (50f, 25f, 40f),
+    };
+
+    private bool CheckRelaxed()
+    {
+        var (chance, quiet, dist) = Relaxed(Bot.Info.Personality);
+        if (BotOwner.Medecine.SurgicalKit.Using && _relaxedActive)
+        {
+            bool keep = Bot.Medical.TimeSinceShot >= 1f && NearestPath(0f, out _) >= dist * 0.5f;
+            if (!keep)
+            {
+                _relaxedActive = false;
+            }
+            return keep;
+        }
+        _relaxedActive = false;
+        var cover = Bot.Cover.CoverInUse;
+        if (cover == null || !cover.BotInThisCover || NearestPath(quiet, out bool quietOk) < dist || !quietOk)
+        {
+            return false;
+        }
+        if (Time.time >= _relaxedRollUntil)
+        {
+            _relaxedRollUntil = Time.time + 20f;
+            _relaxedRollHit = Random.value * 100f < chance;
+        }
+        if (!_relaxedRollHit)
+        {
+            return false;
+        }
+        _relaxedActive = true;
+        return true;
+    }
+
+    /// <summary>Shortest path to a living known enemy (0 when one is in sight); quietOk = none seen or heard within quiet s.</summary>
+    private float NearestPath(float quiet, out bool quietOk)
+    {
+        quietOk = true;
+        float nearest = float.MaxValue;
+        foreach (Enemy enemy in Bot.EnemyController.KnownEnemies)
+        {
+            if (enemy.IsVisible)
+            {
+                quietOk = false;
+                return 0f;
+            }
+            if ((enemy.Seen && enemy.TimeSinceSeen < quiet) || enemy.TimeSinceLastKnownUpdated < quiet)
+            {
+                quietOk = false;
+            }
+            nearest = Mathf.Min(nearest, enemy.Path.PathLength);
+        }
+        return nearest;
+    }
+
+    private bool _relaxedActive;
+    private bool _relaxedRollHit;
+    private float _relaxedRollUntil;
+
 
     private bool CheckEnemies()
     {

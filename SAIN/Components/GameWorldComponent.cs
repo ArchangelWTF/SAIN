@@ -14,6 +14,7 @@ namespace SAIN.Components;
 
 public class GameWorldComponent : MonoBehaviour
 {
+    public TacticalRaidJournal TacticalJournal { get; } = new();
     public static bool TryGetPlayerComponent(IPlayer Player, out PlayerComponent PlayerComponent)
     {
         if (Player == null)
@@ -358,6 +359,7 @@ public class GameWorldComponent : MonoBehaviour
         }
 
         DisposePart(() => PlayerTracker?.Dispose());
+        DisposePart(TacticalJournal.Dispose);
         DisposePart(() => Doors?.Dispose());
         DisposePart(() => Location?.Dispose());
         DisposePart(() => JobManager?.Dispose());

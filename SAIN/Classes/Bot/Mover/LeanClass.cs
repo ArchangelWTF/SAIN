@@ -36,7 +36,12 @@ public class LeanClass : BotBase
     public override void ManualUpdate()
     {
         float time = Time.time;
-        UpdateLeanSetting(time);
+        if (Bot.Medical?.ProtectPosture == true)
+        {
+            ResetHoldLean();
+            ResetLean();
+        }
+        else UpdateLeanSetting(time);
         SetTilt();
     }
 
@@ -64,6 +69,7 @@ public class LeanClass : BotBase
 
     public void FastLean(LeanSetting value)
     {
+        if (value != LeanSetting.None && Bot.Medical?.ProtectPosture == true) value = LeanSetting.None;
         if (value != LeanSetting.None)
         {
             _timeLastLeaned = Time.time;
@@ -102,7 +108,7 @@ public class LeanClass : BotBase
     private bool CheckCanLeanByState(out bool resetLean)
     {
         resetLean = true;
-        if (!Bot.Info.FileSettings.Move.LEAN_TOGGLE || !GlobalSettingsClass.Instance.Move.LEAN_TOGGLE)
+        if (!Bot.Info.FileSettings.Move.LEAN_TOGGLE || !TacticalPresetPermissions.Lean)
         {
             return false;
         }

@@ -1,4 +1,4 @@
-﻿using Comfort.Common;
+using Comfort.Common;
 using EFT;
 using SAIN.Components;
 using SAIN.Components.CoverFinder;
@@ -114,8 +114,20 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         out NavMeshHit navMeshHit
     )
     {
+        bool seasonal = SeasonalCover.Active(Bot);
+        if (seasonal && SeasonalCover.FoliageCoverCollider(collider))
+        {
+            navMeshHit = default;
+            reason = "seasonal-foliage";
+            return false;
+        }
         if (!FindNavMesh(collider.bounds.size, out reason, collider.transform.position, targetPosition, out navMeshHit))
         {
+            return false;
+        }
+        if (seasonal && SeasonalCover.BareFoliageAt(navMeshHit.position,targetPosition))
+        {
+            reason = "unprotected-foliage";
             return false;
         }
         if (!checkDistToTarget(navMeshHit.position, targetPosition))

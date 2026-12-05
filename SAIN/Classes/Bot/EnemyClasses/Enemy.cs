@@ -186,7 +186,7 @@ public class Enemy : BotBase, ISPlayer
     {
         get
         {
-            if (!GlobalSettingsClass.Instance.Mind.TARGET_SUPPRESS_TOGGLE)
+            if (!TacticalPresetPermissions.Suppress)
             {
                 return null;
             }

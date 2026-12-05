@@ -3,10 +3,11 @@ using SAIN.Layers.Combat.Solo;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 
 int checks = 0;
-void Case(string label, bool? visible, bool shot, bool cover, int? aim, bool watch, string expected)
+void Case(string label, bool? visible, bool shot, bool cover, int? aim, bool watch, string expected,int? support=null)
 {
     var actor = new BotOwner { GoalEnemy = visible is bool v ? new Enemy { IsVisible = v } : null,
         CanShoot = shot, ContactMotion = new Motion { OwnsCoverAction = cover, CoverLookPoint = aim, Watch = watch } };
+    actor.AfterContact.CombatSupportLook=support;
     new FreezeAction(actor).OnSteeringTicked();
     var calls = string.Join(",", actor.Calls);
     if (calls != expected) throw new Exception($"{label}: got {calls}, expected {expected}");
@@ -22,3 +23,13 @@ Case("Relocation holds the last known contact direction on arrival", false, fals
 Case("Approach accepted", false, false, false, null, true, "shoot,watch");
 Case("Approach declined", false, false, false, null, false, "shoot,watch,steer");
 Console.WriteLine($"{checks} native FreezeAction steering scenarios passed.");
+Case("Guard looks towards the known threat", false,false,false,null,false,"shoot,aim:31",31);
+Case("Visible secondary takes precedence over supporting angle",false,true,false,null,false,"shoot",31);
+var patient=new SAIN.Layers.TeammateCoverClaim();
+if (!patient.Take("one",0) || patient.Take("two",.1f)) throw new Exception("Two guards claimed one patient");
+patient.Release("two");
+if (!patient.Take("one",.5f) || patient.Take("two",.8f)) throw new Exception("Renewal or foreign release");
+if (!patient.Take("two",1.3f)) throw new Exception("Expired guard blocked a handoff");
+patient.Release("two");
+if (!patient.Take("one",1.31f) || !patient.Take("three",0)) throw new Exception("Release or clock reset");
+Console.WriteLine("Squad support steering, claim renewal, handoff and release passed.");

@@ -205,7 +205,10 @@ public class PlayerMovementController
         float STOP_SPRINT_DIST = 1f
     )
     {
-        if (direction.sqrMagnitude < Mathf.Epsilon)
+        if (playerComp == null || playerComp.Player == null || playerComp.Player.MovementContext == null ||
+            playerComp.Player.CharacterController == null || playerComp.Player.Transform?.Original == null ||
+            playerComp.Player.HealthController?.IsAlive != true || !float.IsFinite(direction.sqrMagnitude) ||
+            !float.IsFinite(finalMoveDestination.sqrMagnitude) || direction.sqrMagnitude < Mathf.Epsilon)
         {
             return;
         }

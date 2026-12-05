@@ -70,7 +70,7 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
 
     private void checkJump()
     {
-        if (!Bot.Info.FileSettings.Move.JUMP_TOGGLE || !GlobalSettingsClass.Instance.Move.JUMP_TOGGLE)
+        if (!Bot.Info.FileSettings.Move.JUMP_TOGGLE || !TacticalPresetPermissions.Jump)
         {
             return;
         }
@@ -89,7 +89,7 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
 
     private void checkJumpEnemyInSight()
     {
-        if (!Bot.Info.FileSettings.Move.JUMP_TOGGLE || !GlobalSettingsClass.Instance.Move.JUMP_TOGGLE)
+        if (!Bot.Info.FileSettings.Move.JUMP_TOGGLE || !TacticalPresetPermissions.Jump)
         {
             return;
         }

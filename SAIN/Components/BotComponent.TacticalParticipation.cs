@@ -9,6 +9,7 @@ public partial class BotComponent
     public event Action<string, int> TacticalOwnerChanged;
     public string TacticalOwner => _participation.Owner;
     public int TacticalGeneration => _participation.Generation;
+    internal SAIN.Layers.AfterContactRecovery AfterContact { get; } = new();
 
     private readonly TacticalParticipation _participation = new();
     private float _nextParticipationSample;
@@ -20,6 +21,7 @@ public partial class BotComponent
     {
         if (_disposed || now < _nextParticipationSample) return;
         _nextParticipationSample = now + .25f;
+        AfterContact.Sample(this);
         if (!TacticalRoleScope.Supports(this))
         {
             if (_detachLayer != null) ChangeTacticalOwner("inactive");
@@ -45,7 +47,13 @@ public partial class BotComponent
 
     private void ChangeTacticalOwner(string owner)
     {
+        var previous = _participation.Owner;
         if (!_participation.Change(owner, out var release)) return;
+        RecentTactic.Clear();
+        float now = UnityEngine.Time.time;
+        GameWorldComponent.Instance?.TacticalJournal.Record(this, "control", owner, previous,
+            _ownerSince.HasValue ? now - _ownerSince.Value : 0f);
+        _ownerSince = now;
         if (release || owner is "downed" or "dead" or "removed" or "sleep")
         {
             DoorTactic?.ReleaseOwnership();
@@ -67,6 +75,8 @@ public partial class BotComponent
             }
         }
     }
+
+    private float? _ownerSince;
 
     private void DetachTacticalParticipation()
     {

@@ -7,6 +7,8 @@ namespace EFT
     using SAIN.SAINComponent.Classes.EnemyClasses;
     public class BotOwner
     {
+        public sealed class Support { public int? CombatSupportLook; }
+        public Support AfterContact = new();
         public readonly List<string> Calls = new();
         public bool CanShoot;
         public Enemy GoalEnemy;

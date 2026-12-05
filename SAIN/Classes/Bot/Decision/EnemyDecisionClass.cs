@@ -102,6 +102,17 @@ public partial class EnemyDecisionClass : BotBase
             RequestTactic(enemy, result, "A14-CLIENT");
             return true;
         }
+        if (tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && TryReactToLoss(enemy,out result))
+        {
+            RequestTactic(enemy,result,"S05");
+            return true;
+        }
+        if (tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && Bot.AfterContact.CoverMateInCombat(Bot))
+        {
+            result=ECombatDecision.Freeze;
+            RequestTactic(enemy,result,"S04");
+            return true;
+        }
         if (tacticsAllowed && !nativeHandsBusy && KeepLastSeenAngle(enemy, knownEnemies, out result))
         {
             RequestTactic(enemy, result, "A03");

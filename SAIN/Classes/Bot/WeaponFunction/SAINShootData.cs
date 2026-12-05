@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace SAIN.SAINComponent.Classes;
 
-public class SAINShootData : BotComponentClassBase
+public partial class SAINShootData : BotComponentClassBase
 {
     public Enemy LastShotEnemy { get; private set; }
 
@@ -172,6 +172,7 @@ public class SAINShootData : BotComponentClassBase
         }
 
         Vector3? target = GetAimTarget(Enemy);
+        OpeningAimPoint(Enemy, ref target);
         if (target != null && Enemy != null)
         {
             bot.BotLight.HandleLightForEnemy(Enemy);
@@ -187,6 +188,7 @@ public class SAINShootData : BotComponentClassBase
 
     private void ShootWhenAimComplete(Enemy Enemy, BotComponent bot, bool AimComplete)
     {
+        OpeningTrigger(Enemy, bot, ref AimComplete);
         if (AimComplete && (bot.Decision.EnemyDecisions.WithholdShot(Enemy) || bot.ContactMotion?.AirFireHeld() == true)) return;
         if (AimComplete)
         {

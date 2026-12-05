@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using EFT;
 using SAIN.Components;
 using SAIN.Models.Enums;
@@ -78,6 +78,8 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public override void ManualUpdate()
     {
+        if (Bot.ActiveLayer is ESAINLayer.Combat or ESAINLayer.AvoidThreat or ESAINLayer.Flashed)
+            _lastCombatTime = Time.time;
         Pose.ManualUpdate();
         Lean.ManualUpdate();
         BlindFire.ManualUpdate();
@@ -393,8 +395,21 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         return WalkToPoint(_activePath.Destination, true, -1, false);
     }
 
+    private float _lastCombatTime = float.NegativeInfinity;
+    internal bool HoldingPostCombatReady
+    {
+        get
+        {
+            float sinceCombat = Time.time - _lastCombatTime;
+            var settings = GlobalSettings.General;
+            return settings.HoldPostCombatReady && sinceCombat >= 0f && sinceCombat <= settings.PostCombatReadySeconds &&
+                TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        }
+    }
+
     private bool WantsPatrolStance()
     {
+        if (HoldingPostCombatReady) return false;
         return !Player.MovementContext.IsSprintEnabled
             && Bot.GoalEnemy == null
             && (BotOwner.Mover.CurrentState != EBotMoverState.NearDoor && !BotOwner.DoorOpener.Interacting) // Door interact animations won't play
@@ -451,6 +466,12 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool CanGoToPoint(Vector3 point, out NavMeshPath path, bool mustHaveCompletePath = true, float navSampleRange = 0.5f)
     {
+        if (!float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z) ||
+            !float.IsFinite(navSampleRange) || navSampleRange < 0f || Bot == null || Bot.IsDead || Bot.GameEnding)
+        {
+            path = null;
+            return false;
+        }
         var navData = Bot.Transform.NavData;
         if (!navData.IsOnNavMesh)
         {
@@ -475,6 +496,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool GoToCoverPoint(CoverPoint point, bool sprint, ESprintUrgency urgency = ESprintUrgency.Low)
     {
+        if (!Bot.Cover.CanKeepCover(point)) return false;
         if (Bot.Cover.CoverFinder.UsesCompletedResults &&
             (point == null || point.Collider == null || point.CoverData.IsBad || point.Spotted))
             return false;
@@ -560,6 +582,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool TryJump()
     {
+        if (Bot.Medical?.ProtectPosture == true) return false;
         if (_nextJumpTime < Time.time && Player.MovementContext?.CanJump == true)
         {
             _nextJumpTime = Time.time + 0.5f;

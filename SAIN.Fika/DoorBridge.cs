@@ -32,6 +32,7 @@ public sealed class DoorBridge : IDisposable
     private Harmony? harmony;
     private long generation;
     private Func<bool>? readyCallback;
+    private Func<EFT.Player, Vector3, bool>? teleportCallback;
     private ManualLogSource Logger = null!;
     private bool initialized;
 
@@ -43,6 +44,7 @@ public sealed class DoorBridge : IDisposable
         Logger = logger;
         instance = this;
         FikaEventDispatcher.OnFikaEvent += OnEvent;
+        MovementRecoveryNetwork.Teleport = teleportCallback = Relocate;
         DoorMotionNetwork.Changed += Changed;
         DoorMotionNetwork.RaidEnded += EndRaid;
         DoorMotionNetwork.Ready = readyCallback = () =>
@@ -111,6 +113,31 @@ public sealed class DoorBridge : IDisposable
         consumed.Clear();
         applyAt = 0;
         previous?.UnregisterPacket<DoorPacket>();
+    }
+
+    private bool Relocate(EFT.Player player, Vector3 target)
+    {
+        if (
+            !host
+            || network == null
+            || !peers.SetEquals(ready)
+            || player is not FikaBot bot
+            || bot.BotPacketSender == null
+            || !bot.BotPacketSender.SendState
+            || !bot.BotPacketSender.isActiveAndEnabled
+            || bot.HealthController?.IsAlive != true
+            || !float.IsFinite(target.x)
+            || !float.IsFinite(target.y)
+            || !float.IsFinite(target.z)
+            || Vector3.Distance(bot.Position, target) > 2
+        )
+            return false;
+        bot.Teleport(target);
+        // Fika's authoritative bot snapshot serializes Player.Position. Observed clients apply it through
+        // their normal snapshot/interpolation pipeline; never issue a second recovery decision there.
+        // Do not use ClearSnapshotterPacket: it also clears the remote health bar's effects.
+        bot.BotPacketSender.SendPlayerState();
+        return true;
     }
 
     private void EndRaid() => Reset();
@@ -280,6 +307,9 @@ public sealed class DoorBridge : IDisposable
         if (ReferenceEquals(DoorMotionNetwork.Ready, readyCallback))
             DoorMotionNetwork.Ready = null;
         readyCallback = null;
+        if (ReferenceEquals(MovementRecoveryNetwork.Teleport, teleportCallback))
+            MovementRecoveryNetwork.Teleport = null;
+        teleportCallback = null;
         try
         {
             Reset();

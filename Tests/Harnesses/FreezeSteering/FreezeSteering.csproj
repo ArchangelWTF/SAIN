@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../SAIN/Layers/Combat/Solo/FreezeAction.cs" Link="FreezeAction.cs" />
+    <Compile Include="../../../SAIN/Layers/TeammateCoverClaim.cs" Link="TeammateCoverClaim.cs" />
   </ItemGroup>
 </Project>

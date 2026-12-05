@@ -195,6 +195,8 @@ public partial class SAINCoverClass : BotComponentClassBase
 
         _timeLastUpdate = Time.time;
 
+        if (CoverInUse != null && !CanKeepCover(CoverInUse)) CoverInUse = null;
+        if (CoverPoint_MovingTo != null && !CanKeepCover(CoverPoint_MovingTo)) CoverPoint_MovingTo = null;
         _shallSprint = CheckStartRun(enemy, out string reason);
 
         if (CoverInUse != null)
@@ -246,7 +248,8 @@ public partial class SAINCoverClass : BotComponentClassBase
             if (CoverPoint_MovingTo == null)
             {
                 const bool AGGRESSIVE_NO_COVER = true;
-                Bot.Mover.DogFight.DogFightMove(AGGRESSIVE_NO_COVER, enemy);
+                if (!(ExposureActive && CurrentEscape(Bot) is { Repeated: true } escape && TryEscapeExposedCover(Bot, escape)))
+                    Bot.Mover.DogFight.DogFightMove(AGGRESSIVE_NO_COVER, enemy);
                 SetCoverSeekingState(ECoverSeekingState.NoCover);
                 _shallSprint = false;
             }
@@ -403,6 +406,19 @@ public partial class SAINCoverClass : BotComponentClassBase
                 _spottedTime = Time.time + SpottedCoverPoint.SPOTTED_PERIOD;
                 OnSpottedInCover?.Invoke();
             }
+        }
+        AfterCoverDamage(DamageInfo);
+    }
+
+    private void AfterCoverDamage(DamageInfo hit)
+    {
+        if (!ExposureActive || hit.DamageType != EDamageType.Bullet || hit.DidBodyDamage <= 0f || hit.DelayedDamage) return;
+        ObserveEscapeHit(Bot,CoverInUse,hit);
+        if (CoverInUse?.Spotted == true)
+        {
+            Bot.OnTacticalManeuver("C16","spotted cover released");
+            if (ReferenceEquals(CoverPoint_MovingTo,CoverInUse)) CoverPoint_MovingTo = null;
+            CoverInUse = null;
         }
     }
 

@@ -36,18 +36,31 @@ public class BotFlashedClass : BotComponentClassBase
         get { return _blindFireTime < Time.time; }
     }
 
+    // A continuous exposure can extend the current blindness without repeating the original
+    // search point, remembered target, blind-fire delay or initial modifier application.
+    public bool RefreshFlash(float baseTime)
+    {
+        if (!IsFlashed || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)) return false;
+        float end = Time.time + GetDuration(baseTime);
+        if (!float.IsFinite(end) || end <= _flashEndTime) return false;
+        _flashEndTime = end;
+        return true;
+    }
+
+    private float GetDuration(float baseTime)
+    {
+        var settings = Settings;
+        float duration = baseTime * settings.DurationMultiplier * Bot.Info.FileSettings.Look.FlashDurationMulti;
+        if (BotOwner.NightVision.UsingNow) duration *= settings.NightVisionMultiplier;
+        return Mathf.Min(duration, settings.MaxDuration);
+    }
+
     public void ApplyFlash(float baseTime, Vector3 position)
     {
         var settings = Settings;
 
-        float duration = baseTime * settings.DurationMultiplier * Bot.Info.FileSettings.Look.FlashDurationMulti;
-        if (BotOwner.NightVision.UsingNow)
-        {
-            duration *= settings.NightVisionMultiplier;
-        }
-        duration = Mathf.Min(duration, settings.MaxDuration);
-
-        if (duration <= 0f)
+        float duration = GetDuration(baseTime);
+        if (!float.IsFinite(duration) || duration <= 0f)
         {
             return;
         }

@@ -64,7 +64,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
     private static Vector3 V(TacticPoint p) => new((float)p.X,(float)p.Y,(float)p.Z);
 
     private void Report(string feature, string stage) => bot.OnTacticalManeuver(feature, stage);
-    private bool HandsFree => bot.Player.HandsController?.Item is Weapon && !bot.BotOwner.WeaponManager.Reload.Reloading
+    private bool HandsFree => bot.Medical?.ProtectPosture != true && bot.Player.HandsController?.Item is Weapon && !bot.BotOwner.WeaponManager.Reload.Reloading
         && !bot.BotOwner.WeaponManager.Selector.IsChanging && !bot.BotOwner.WeaponManager.Grenades.ThrowindNow;
     private bool Eligible(Enemy e) => e != null && !e.IsZombie && e.EnemyKnown && bot.SAINLayersActive
         && !bot.DoorTactic.Active && !bot.BotOwner.DoorOpener.Interacting && HandsFree

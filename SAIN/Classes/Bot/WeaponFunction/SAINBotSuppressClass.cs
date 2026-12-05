@@ -109,7 +109,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
         bool withBehaviorChecks = true
     )
     {
-        if (!GlobalSettingsClass.Instance.Mind.TARGET_SUPPRESS_TOGGLE)
+        if (!TacticalPresetPermissions.Suppress)
         {
             if (SuppressingTarget)
             {
@@ -153,6 +153,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
         }
 
         float ratio = CalcAmmoRatio(BotOwner, out int currentAmmo);
+        if (Disciplined) minimumAmmoRatio = Mathf.Max(.6f, minimumAmmoRatio);
         bool ammoGoodForSupp = ratio >= minimumAmmoRatio && currentAmmo >= minimumBullets;
         if (!ammoGoodForSupp)
         {
@@ -270,16 +271,17 @@ public class SAINBotSuppressClass : BotComponentClassBase
 
     private bool CanSuppressEnemy(Enemy Enemy)
     {
-        if (Enemy.Seen && Enemy.TimeSinceSeen <= TimeSinceSeenToSuppress)
+        float cap = Disciplined ? 3f : float.PositiveInfinity;
+        if (Enemy.Seen && Enemy.TimeSinceSeen <= Mathf.Min(cap,TimeSinceSeenToSuppress))
         {
             return true;
         }
         var status = Enemy.Status;
-        if (status.ShotAtMe && Time.time - status.TimeLastShotAtMe <= TimeSinceShotAtToSuppress)
+        if (status.ShotAtMe && Time.time - status.TimeLastShotAtMe <= Mathf.Min(cap,TimeSinceShotAtToSuppress))
         {
             return true;
         }
-        if (status.ShotMe && Time.time - status.TimeLastShotMe <= TimeSinceShotToSuppress)
+        if (status.ShotMe && Time.time - status.TimeLastShotMe <= Mathf.Min(cap,TimeSinceShotToSuppress))
         {
             return true;
         }
@@ -288,7 +290,8 @@ public class SAINBotSuppressClass : BotComponentClassBase
 
     public bool SuppressPosition(Vector3 position, Enemy Enemy)
     {
-        if (Enemy == null || !Bot.ManualShoot.TryShoot(Enemy, position, true, EShootReason.Suppress))
+        if (Enemy == null || Time.time < _suppressionPauseUntil && Disciplined ||
+            !Bot.ManualShoot.TryShoot(Enemy, position, true, EShootReason.Suppress))
         {
             ResetSuppressing();
             return false;
@@ -326,6 +329,23 @@ public class SAINBotSuppressClass : BotComponentClassBase
     private Enemy LastSuppressedEnemy;
 
     public bool SuppressingTarget;
+    private bool Disciplined => GlobalSettings.General.TacticalLoadout.DisciplineSuppression &&
+        TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+    private int _suppressionRounds;
+    private float _lastSuppressionShot, _suppressionPauseUntil;
+
+    internal void OnConfirmedShot()
+    {
+        if (Bot.ManualShoot.Reason != EShootReason.Suppress || !Disciplined) return;
+        float now = Time.time;
+        if (now - _lastSuppressionShot > 1.5f) _suppressionRounds = 0;
+        _lastSuppressionShot = now;
+        if (++_suppressionRounds < 5) return;
+        _suppressionRounds = 0;
+        _suppressionPauseUntil = now + UnityEngine.Random.Range(2.1f, 3.9f);
+        ResetSuppressing();
+        Bot.OnTacticalManeuver("W07","suppression burst paused");
+    }
     private float _suppressTime;
 
     public void CheckAddSuppression(Enemy enemy, float distance, float amount = -1)

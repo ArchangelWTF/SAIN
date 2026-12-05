@@ -77,7 +77,7 @@ internal sealed partial class ContactManeuvers
             cf.PathLength=e.Path.PathLength;
             cf.RealCorner=true; cf.Healthy=bot.Memory.Health.HealthStatus==ETagStatus.Healthy; cf.Hurt=!cf.Healthy;
             cf.CanJump=bot.Player.MovementContext.CanJump && bot.Player.MovementContext.CanSprint && bot.Info.FileSettings.Move.JUMP_TOGGLE
-                && SAIN.Preset.Shared.GlobalSettings.GlobalSettingsClass.Instance.Move.JUMP_TOGGLE;
+                && TacticalPresetPermissions.Jump;
             cf.Weakness=EnemyWeakness.Score(bot,e);
             var ammo=bot.BotOwner.WeaponManager.Reload;
             cf.AmmoRatio=ammo.MaxBulletCount>0?(double)ammo.BulletCount/ammo.MaxBulletCount:0;

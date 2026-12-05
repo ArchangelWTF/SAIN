@@ -75,6 +75,11 @@ existing.KnownPlaces.ObserverThrows = false;
 failingObserver.Hit();
 Require(failingObserver.HitByEnemy.CustomRoleInjuryCount == 1 && existing.Status.Hits == 2,
     "the next hit still reaches both registered and native handlers");
+var journal=GameWorldComponent.Instance.TacticalJournal;
+Require(journal.Hits==0,"Disabled journal received no hit events");
+journal.Recording=true;
+new Trial("base").Hit();
+Require(journal.Hits==1,"Enabled journal receives one event per hit");
 Console.WriteLine($"{checks} P07 checks passed.");
 
 sealed class Trial

@@ -1,3 +1,4 @@
+param([string]$SptVersion = '4.1.6')
 $ErrorActionPreference = 'Stop'
 
 foreach ($section in 'Unit', 'Harnesses') {
@@ -8,7 +9,7 @@ foreach ($section in 'Unit', 'Harnesses') {
             & $runner
         } else {
             $projectFile = Join-Path $project.FullName ($project.Name + '.csproj')
-            dotnet run --project $projectFile -c Release
+            dotnet run --project $projectFile -c Release "-p:SptVersion=$SptVersion" -p:BuildInParallel=false
         }
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }

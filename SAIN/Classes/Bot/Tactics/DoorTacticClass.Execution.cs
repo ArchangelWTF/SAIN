@@ -35,6 +35,13 @@ public partial class DoorTacticClass
         }
         // The native entry controller owns an accepted kick through its crossing.
         if (Bot.DoorOpener.HasTacticalEntry) return;
+        if ((s.Step is EStep.StepPeekOut or EStep.StepPeekBack or EStep.RunByAcross or EStep.RunByTurn or
+            EStep.RunByBack or EStep.RunBySettle or EStep.PeekOut or EStep.PeekBack) &&
+            Bot.Player.MovementContext.IsGrounded && Bot.Medical?.ProtectPosture == true)
+        {
+            End("medical-posture");
+            return;
+        }
         if (!s.IsSupport && _lease != null && time >= _nextRenew)
         {
             if (!RenewReservation(_board, _lease, time))

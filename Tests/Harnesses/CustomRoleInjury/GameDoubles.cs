@@ -141,6 +141,20 @@ namespace SAIN.Components
             Position = position;
         }
     }
+    internal sealed class GameWorldComponent
+    {
+        internal static GameWorldComponent Instance { get; } = new();
+        internal HitJournal TacticalJournal { get; } = new();
+    }
+    internal sealed class HitJournal
+    {
+        internal bool Recording { get; set; }
+        internal int Hits { get; private set; }
+        internal void Record(BotComponent bot,string kind,string stage,string part,float damage,string source)
+        {
+            if (kind=="combat" && stage=="hit") Hits++;
+        }
+    }
     public sealed class BotComponent
     {
         public BotComponent() => EnemyController = new EnemyController(BotOwner);

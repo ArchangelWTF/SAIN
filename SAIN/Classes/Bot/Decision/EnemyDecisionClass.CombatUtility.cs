@@ -120,6 +120,13 @@ public partial class EnemyDecisionClass
                 score < ranking.Score(ranking[0]) - 12 && !(holdSkipped && option == CombatTactic.FallBack))
                 continue;
             bool available = TryExecuteTactic(option, enemy, known, visible, shotAt, out result, out var reason);
+            var journal = SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
+            if (journal?.Recording == true)
+            {
+                string name = option.ToString();
+                journal.Record(Bot,"decision","considered",name,(float)score,enemy.EnemyProfileId);
+                journal.Record(Bot,"decision",available ? "accepted" : "declined",name,(float)score,enemy.EnemyProfileId);
+            }
             UtilityEvaluated?.Invoke(enemy.EnemyProfileId, option, score, available ? "accepted" : reason);
             if (!available)
             {

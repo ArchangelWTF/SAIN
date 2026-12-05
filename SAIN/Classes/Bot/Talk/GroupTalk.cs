@@ -52,7 +52,7 @@ public class GroupTalk : BotBase
         }
         if (
             !BotSquad.BotInGroup
-            || !Bot.Info.FileSettings.Mind.SquadTalk
+            || !Bot.Info.FileSettings.Mind.SquadTalk || !Bot.Talk.AllowSquadCallouts
             || SAINPlugin.LoadedPreset.GlobalSettings.Talk.DisableBotTalkPatching
         )
         {

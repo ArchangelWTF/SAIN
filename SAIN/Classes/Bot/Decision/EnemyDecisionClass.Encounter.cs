@@ -99,7 +99,7 @@ public partial class EnemyDecisionClass
 
     internal void WitnessLoss(Player mate, IPlayer attacker, int survivors)
     {
-        if (mate == null || mate == Bot.Player || !GlobalSettings.General.TacticalEnvironment.AvoidConflicts
+        if (mate == null || mate == Bot.Player || (!GlobalSettings.General.TacticalEnvironment.AvoidConflicts && !GlobalSettings.General.ReactToSquadLoss)
             || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)) return;
         var eye = Bot.Transform.EyePosition;
         var to = mate.Position + Vector3.up * .9f - eye;
@@ -107,7 +107,52 @@ public partial class EnemyDecisionClass
             || Physics.Linecast(eye, eye + to, LayersMaskController.HighPolyWithTerrainMask)) return;
         string killer = attacker?.ProfileId;
         if (killer == null || !Bot.EnemyController.Enemies.TryGetValue(killer, out Enemy seen) || !seen.IsVisible) killer = "";
-        withdrawal.Death(Time.time, RuntimeHelpers.GetHashCode(Bot.Squad), mate.ProfileId, Math.Max(0,survivors - 1), killer);
+        if (GlobalSettings.General.TacticalEnvironment.AvoidConflicts)
+            withdrawal.Death(Time.time, RuntimeHelpers.GetHashCode(Bot.Squad), mate.ProfileId, Math.Max(0,survivors - 1), killer);
+        if (!GlobalSettings.General.ReactToSquadLoss || to.sqrMagnitude > 1600f || !mate.IsAI ||
+            mate.HealthController?.IsAlive != false || !TacticalIntegration.CanRecordDeath(mate) ||
+            lastCasualty == mate.ProfileId) return;
+        lastCasualty = mate.ProfileId;
+        var known = Bot.GoalEnemy;
+        if (known?.EnemyKnown != true || known.TimeSinceLastKnownUpdated>5f || known.LastKnownPosition==null) return;
+        lossContact=known.EnemyProfileId;
+        lossAt=Time.time;
+        bool identified=killer.Length!=0 && killer==lossContact;
+        var chance=Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal ? .6f : .2f;
+        pressAfterLoss=identified && UnityEngine.Random.value<chance;
+        lossReactionAt=lossAt+UnityEngine.Random.Range(.3f,.8f);
+        Bot.OnTacticalManeuver("S05",identified ? "witnessed identified attacker" : "witnessed loss, known sector only");
+    }
+
+    private string lastCasualty, lossContact;
+    private float lossAt,lossReactionAt;
+    private bool pressAfterLoss;
+
+    private bool TryReactToLoss(Enemy enemy,out ECombatDecision result)
+    {
+        result=ECombatDecision.None;
+        if (!GlobalSettings.General.ReactToSquadLoss || lossContact==null || enemy.EnemyProfileId!=lossContact ||
+            Time.time-lossAt>10f || Time.time<lossReactionAt || enemy.IsVisible || !enemy.EnemyKnown ||
+            ImmediateDanger(enemy) || Bot.Decision.CurrentSelfDecision!=ESelfActionType.None ||
+            Bot.Decision.CurrentSquadDecision!=ESquadDecision.None || !enemy.LastKnownPosition.HasValue) return false;
+        var point=enemy.LastKnownPosition.Value;
+        if ((point-Bot.Position).sqrMagnitude>1600f || enemy.TimeSinceLastKnownUpdated>10f) return false;
+        var reload=BotOwner.WeaponManager.Reload;
+        if (reload.Reloading || BotOwner.Medecine.Using) return false;
+        if (pressAfterLoss && reload.BulletCount>=.5f*reload.MaxBulletCount &&
+            Bot.Mover.CanGoToPoint(point,out var path))
+        {
+            var corners=path.corners;
+            float length=0;
+            for(int i=1;i<corners.Length;i++) length+=Vector3.Distance(corners[i-1],corners[i]);
+            if (corners.Length>=2 && length<=25f) result=ECombatDecision.MoveToEngage;
+        }
+        if (result==ECombatDecision.None)
+        {
+            if (!CoverAvailable) return false;
+            result=Bot.Cover.CoverInUse?.BotInThisCover==true ? ECombatDecision.Freeze : ECombatDecision.SeekCover;
+        }
+        return true;
     }
 
     private bool TryAvoidFight(Enemy e, out ECombatDecision decision)
@@ -170,8 +215,14 @@ public partial class EnemyDecisionClass
             bool leaving = LeavingRaid;
             var chance = ConflictEncounter.Chance(personality, Loaded(cfg.CargoThreshold(personality), now), leaving, hurt,
                 !looking && e.EnemyPlayer.Profile?.Info?.Settings?.Role == WildSpawnType.assault, cfg.ChanceScale);
-            if (chance > 0) choice.Start(now, chance, UnityEngine.Random.value, looking,
-                (leaving || hurt) && Bot.Cover.CoverInUse?.BotInThisCover != true, CoverAvailable);
+            if (chance > 0)
+            {
+                var roll=UnityEngine.Random.value;
+                choice.Start(now,chance,roll,looking,(leaving || hurt) && Bot.Cover.CoverInUse?.BotInThisCover != true,CoverAvailable);
+                var journal=SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
+                if (journal?.Recording==true)
+                    journal.Record(Bot,"decision",roll<chance ? "roll passed" : "roll declined","avoid conflict",roll,e.EnemyProfileId);
+            }
         }
         if (!choice.Continue(now, danger || BotOwner.ShootData.Shooting, looking, CoverAvailable)) return false;
         avoiding = e;

@@ -30,4 +30,16 @@ public partial class GeneralSettings
     [DataMember, Category("Combat tactics"), Name("Third doorway target depth"), MinMax(.8f, 4f)]
     public float DoorThrowDepthThird = 2.6f;
 
+    [DataMember, Category("Combat tactics"), Name("Identify nearby hostile grenade throwers")]
+    public bool HearNearbyThrower = true;
+
+    [DataMember, Category("Combat tactics"), Name("Explosion contact radius (m)"), MinMax(5f, 100f)]
+    public float ExplosionContactRange = 25f;
+
+    [DataMember, Category("Combat tactics"), Name("Filter offensive grenades")]
+    public bool FilterOffensiveGrenades = true;
+
+    [DataMember, Category("Combat tactics"), Name("Allow offensive flash grenades")]
+    public bool AllowOffensiveFlash = true;
+
 }

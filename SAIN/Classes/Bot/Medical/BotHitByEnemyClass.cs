@@ -22,6 +22,9 @@ public partial class BotHitByEnemyClass : BotBase
     public void GetHit(DamageInfo DamageInfo, EBodyPart bodyPart, float floatVal)
     {
         var player = DamageInfo.Player?.iPlayer;
+        var journal = GameWorldComponent.Instance?.TacticalJournal;
+        if (journal?.Recording == true)
+            journal.Record(Bot,"combat","hit",bodyPart.ToString(),floatVal,player?.ProfileId ?? "");
         if (player == null)
         {
             return;

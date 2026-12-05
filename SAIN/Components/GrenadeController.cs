@@ -7,6 +7,7 @@ using EFT;
 using HarmonyLib;
 using SAIN.Components.PlayerComponentSpace;
 using SAIN.Helpers;
+using SAIN.SAINComponent.Classes;
 using SAIN.Models.Structs;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -102,6 +103,19 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
                 if (distance < range)
                 {
                     Enemy enemy = bot.EnemyController.GetEnemy(playerProfileID, true);
+                    var settings = SAINPlugin.LoadedPreset.GlobalSettings.General;
+                    if (enemy == null && settings.HearNearbyThrower && distance < settings.ExplosionContactRange &&
+                        bot.ProfileId != playerProfileID && bot.Squad?.Members?.ContainsKey(playerProfileID) != true &&
+                        TacticalRoleScope.Supports(bot) && TacticalIntegration.Allows(bot) &&
+                        bot.BotOwner.BotsGroup is { } group && group.IsPlayerEnemy(player))
+                    {
+                        enemy = bot.EnemyController.CheckAddEnemy(player);
+                        if (enemy == null && !group.Enemies.ContainsKey(player))
+                        {
+                            group.AddEnemy(player, EBotEnemyCause.checkAddTODO);
+                            enemy = bot.EnemyController.CheckAddEnemy(player);
+                        }
+                    }
                     if (enemy != null)
                     {
                         float dispersion = distance / 10f;

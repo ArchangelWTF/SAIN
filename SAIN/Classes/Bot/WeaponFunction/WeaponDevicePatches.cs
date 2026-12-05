@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using EFT;
+using EFT.InventoryLogic;
 using HarmonyLib;
 using SPT.Reflection.Patching;
 
@@ -11,10 +12,13 @@ internal sealed class WeaponDeviceInventoryPatch : ModulePatch
     protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(Player), nameof(Player.OnItemAddedOrRemoved));
 
     [PatchPostfix]
-    private static void InventoryChanged(Player __instance)
+    private static void InventoryChanged(Player __instance, Item item)
     {
         if (__instance?.IsAI == true && SAINEnableClass.GetSAIN(__instance.ProfileId, out var bot))
+        {
             bot?.BotLight?.InventoryChanged();
+            bot?.PlayerComponent?.Equipment?.OnInventoryChanged(item);
+        }
     }
 }
 

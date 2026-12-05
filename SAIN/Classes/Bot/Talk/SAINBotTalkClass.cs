@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using EFT;
 using EFT.Ballistics;
 using SAIN.Components;
@@ -245,8 +245,13 @@ public class SAINBotTalkClass : BotComponentClassBase
         return true;
     }
 
+    internal bool AllowSquadCallouts => GlobalSettings.General.TacticalSquadCallouts ||
+        !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot);
+
     public bool GroupSay(EPhraseTrigger phrase, ETagStatus? additionalMask = null, bool withGroupDelay = false, float chance = 60)
     {
+        if (!AllowSquadCallouts && phrase is not (EPhraseTrigger.OnBeingHurt or EPhraseTrigger.OnAgony or EPhraseTrigger.OnDeath))
+            return false;
         var squadSettings = Bot.Squad.SquadInfo?.SquadPersonalitySettings;
         if (squadSettings != null)
         {

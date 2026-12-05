@@ -7,6 +7,49 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories.General;
 
 public partial class GeneralSettings
 {
+    [DataMember, Category("Combat tactics"), Name("Steady the first shot against an unaware AI")]
+    public bool TacticalOpeningShot = true;
+
+    [DataMember, Category("Combat tactics"), Name("Check cover between the muzzle and a hidden contact")]
+    public bool CheckManualFireGeometry = true;
+
+    [DataMember, Category("Combat tactics"), Name("Protect posture while treating injuries")]
+    public bool ProtectMedicalPosture = true;
+
+    [DataMember, Category("Combat tactics"), Name("Use equipped surgery kits and assess contact before continuing")]
+    public bool TacticalSurgery = true;
+
+    [DataMember, Name("Recover after contact")] public bool RecoverAfterContact = true;
+    [DataMember, Name("React to a witnessed squadmate death")] public bool ReactToSquadLoss = true;
+    [DataMember, Name("Watch for a squadmate who is healing or reloading")] public bool CoverBusySquadmate = true;
+
+    [DataMember, Category("Combat tactics"), Name("Check first-aid charges and treatment repeats")]
+    public bool UseTacticalFirstAid = true;
+
+    [DataMember, Category("Combat tactics"), Name("Reject unprotected foliage in autumn and winter")]
+    public bool FilterSeasonalFoliage = true;
+
+    [DataMember, Category("Combat tactics"), Name("Leave exposed cover after confirmed hits")]
+    public bool LeaveSpottedCover = true;
+
+    [DataMember, Category("Diagnostics"), Name("Write tactical observations to a per-raid journal")]
+    public bool WriteTacticalJournal = false;
+
+    [DataMember, Category("Combat tactics"), Name("Recover stalled tactical movement")]
+    public bool RecoverTacticalMovement = true;
+
+    [DataMember, Category("Combat tactics"), Name("Allow short out-of-sight reposition for a stalled bot")]
+    public bool AllowTacticalReposition = false;
+
+    [DataMember, Category("Combat tactics"), Name("Hold weapon ready after fighting")]
+    public bool HoldPostCombatReady = true;
+
+    [DataMember, Category("Combat tactics"), Name("Post-combat ready time (seconds)"), MinMax(1f, 60f)]
+    public float PostCombatReadySeconds = 25f;
+
+    [DataMember, Category("Combat tactics"), Name("Allow tactical squad callouts")]
+    public bool TacticalSquadCallouts = false;
+
     [DataMember, Category("Combat tactics"), Name("Target priority")]
     public TacticalThreatSettings ThreatPriority = new();
 

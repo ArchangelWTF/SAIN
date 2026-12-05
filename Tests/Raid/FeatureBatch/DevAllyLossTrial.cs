@@ -26,7 +26,8 @@ internal sealed class DevAllyLossTrial
     private static readonly PropertyInfo Reason = AccessTools.Property(Withdrawal.FieldType,"Reason");
     private static readonly FieldInfo Rolled = AccessTools.Field(Withdrawal.FieldType,"rolled");
 
-    internal void Tick(int index,GameWorld world,DevActors actors,Action<Player> protect,Action<string,string,object> record)
+    internal void Tick(int index,GameWorld world,DevActors actors,Action<Player> protect,Action<string,string,object> record,
+        bool identified=false)
     {
         if (episode != index) { episode=index; victim=null; next=nextPlace=0; }
         float now=Time.time;
@@ -59,6 +60,16 @@ internal sealed class DevAllyLossTrial
         var chest=ally.Position+Vector3.up*.9f;
         bool seen=(chest-eye).sqrMagnitude<225f && Vector3.Dot(subject.LookDirection,(chest-eye).normalized)>.65f &&
             !Physics.Linecast(eye,chest,LayersMaskController.HighPolyWithTerrainMask);
+        if (identified && !enemy.IsVisible)
+        {
+            if (now >= nextPlace)
+            {
+                nextPlace=now+3;
+                DevPerceptionAndDecisionTrial.Place(target,subject,false,8f,record);
+            }
+            bot.Steering.LookToPoint(target.Position+Vector3.up);
+            return;
+        }
         if (!seen)
         {
             if (now>=nextPlace)
@@ -69,13 +80,16 @@ internal sealed class DevAllyLossTrial
             bot.Steering.LookToPoint(ally.Position+Vector3.up);
             return;
         }
+        if (identified && (target.HandsController is not Player.FirearmController ||
+            !SAINEnableClass.GetSAIN(ally.ProfileId,out var victimBot) ||
+            !A15Trial.DispatchDamage(world,ally,target,victimBot).StartsWith("ok "))) return;
         victim=ally.ProfileId;
         subjectDecisions=bot.Decision.EnemyDecisions;
         patch.Patch(AccessTools.Method(subjectDecisions.GetType(),"TryAvoidFight"),
             transpiler:new HarmonyMethod(typeof(DevAllyLossTrial),nameof(SelectLossDraw)));
         active=this;
         usedRoll=false;
-        record("lot2-controlled-input",subject.ProfileId,new {input="witnessed-dev-squadmate-loss",target=target.ProfileId,victim});
+        record("lot2-controlled-input",subject.ProfileId,new {input="witnessed-dev-squadmate-loss",target=target.ProfileId,victim,identified});
         ally.ActiveHealthController.Kill(EDamageType.Undefined);
     }
 

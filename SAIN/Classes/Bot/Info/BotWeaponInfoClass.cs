@@ -44,9 +44,28 @@ public class BotWeaponInfoClass : BotBase
 
     public override void ManualUpdate()
     {
+        CheckStaleReload();
+        _selection.Update(Bot, GlobalSettings.General.TacticalLoadout);
         checkCalcWeaponInfo();
         Firemode.CheckSwapFireMode(Bot, this);
         Recoil.CalcRecoilDecay();
+    }
+
+    internal MagazineRecoveryActionState DiscardedMagazine { get; private set; }
+    internal MagazineRecoveryActionState GetMagazineRecovery() => DiscardedMagazine ??= new(Bot);
+
+    private readonly ReloadWatchdog _reloadWatchdog = new();
+    private readonly CombatWeaponSelection _selection = new();
+
+    private void CheckStaleReload()
+    {
+        var reload = BotOwner.WeaponManager?.Reload;
+        var cfg = GlobalSettings.General.TacticalLoadout;
+        bool watching = reload?.Reloading == true && cfg?.RecoverStaleReload == true &&
+            TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        bool nativeReload = watching && Player.HandsController is EFT.Player.FirearmController gun && gun.IsInReloadOperation();
+        if (_reloadWatchdog.IsStale(Time.timeAsDouble, watching, nativeReload, cfg?.StaleReloadSeconds ?? 6f))
+            reload.Reloading = false;
     }
 
     public void checkCalcWeaponInfo()
@@ -141,6 +160,7 @@ public class BotWeaponInfoClass : BotBase
 
     public override void Dispose()
     {
+        DiscardedMagazine?.Dispose();
         Recoil.Dispose();
         base.Dispose();
     }

@@ -22,6 +22,12 @@ candidate.CoverData.IsBad = false;
 candidate.Spotted = true;
 Reject(candidate, "Published cover exposed");
 candidate.Spotted = false;
+SeasonalCover.Usable=false;
+Reject(candidate,"A cached point became bare foliage before departure");
+SeasonalCover.Usable=true;
+mover.Bot.Cover.Rejected=candidate;
+Reject(candidate,"An exposed point is still on the active escape list");
+mover.Bot.Cover.Rejected=null;
 nav.IsOnNavMesh = false;
 Reject(candidate, "Bot off the NavMesh");
 nav.IsOnNavMesh = true;
@@ -43,6 +49,8 @@ mover.Accept = false;
 Check(!mover.GoToCoverPoint(candidate, false) && mover.Walks == 2, "Movement refusal is propagated");
 mover.Accept = true;
 mover.Bot.Cover.CoverFinder.UsesCompletedResults = false;
+// This bot uses the native finder and is outside the exposure feature's role scope.
+mover.Bot.Cover.ExposureActive = false;
 candidate.Spotted = true;
 Check(mover.GoToCoverPoint(candidate, false), "Unscoped bots preserve the native departure path");
 Console.WriteLine($"{checks} cover departure checks passed against the native mover.");
@@ -68,7 +76,20 @@ internal class CoverPoint
 internal class PlayerNavData { public bool IsOnNavMesh = true; public int Position = 5; }
 internal class Transform { public PlayerNavData NavData = new(); }
 internal class Finder { public bool UsesCompletedResults = true; }
-internal class Cover { public Finder CoverFinder = new(); }
+internal partial class Cover
+{
+    public Finder CoverFinder = new();
+    public CoverPoint Rejected;
+    internal bool ExposureActive = true;
+    internal object Bot => this;
+    internal Cover CurrentEscape(object bot) => this;
+    internal bool Rejects(CoverPoint point) => ReferenceEquals(point,Rejected);
+}
+internal static class SeasonalCover
+{
+    internal static bool Usable=true;
+    internal static bool SeasonalCoverUsable(object bot,CoverPoint point) => Usable;
+}
 internal class Bot { public Transform Transform = new(); public Cover Cover = new(); }
 internal static class NavMesh
 {

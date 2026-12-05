@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using SAIN.SAINComponent;
+using System.Runtime.CompilerServices;
 
 namespace SAIN.Components.PlayerComponentSpace;
 
@@ -8,6 +9,8 @@ public class OtherPlayersData : PlayerComponentBase
     public Dictionary<string, OtherPlayerData> DataDictionary { get; } = [];
     public HashSet<OtherPlayerData> DataHashSet { get; } = [];
     public List<OtherPlayerData> DataList { get; } = [];
+    private readonly ConditionalWeakTable<PlayerComponent, object> retired = new();
+    private static readonly object retiredMarker = new();
 
     public OtherPlayersData(PlayerComponent playerComponent)
         : base(playerComponent)
@@ -58,7 +61,8 @@ public class OtherPlayersData : PlayerComponentBase
     /// </summary>
     public OtherPlayerData GetOrAddData(PlayerComponent playerComp)
     {
-        if (playerComp == null || playerComp == PlayerComponent)
+        if (playerComp == null || playerComp == PlayerComponent || playerComp.Player == null ||
+            playerComp.Player.Transform?.Original == null || retired.TryGetValue(playerComp,out _))
         {
             return null;
         }
@@ -77,6 +81,7 @@ public class OtherPlayersData : PlayerComponentBase
                 return data;
             }
 
+            if (data.OtherPlayerComponent is { } replaced) retired.GetValue(replaced,_=>retiredMarker);
             RemoveData(profileId, data);
         }
 
@@ -97,7 +102,9 @@ public class OtherPlayersData : PlayerComponentBase
 
     private void PlayerRemoved(string profileId, PlayerComponent playerComp)
     {
-        if (DataDictionary.TryGetValue(profileId, out OtherPlayerData data))
+        if (!ReferenceEquals(playerComp,null)) retired.GetValue(playerComp,_=>retiredMarker);
+        if (!string.IsNullOrEmpty(profileId) && DataDictionary.TryGetValue(profileId, out OtherPlayerData data)
+            && ReferenceEquals(data.OtherPlayerComponent,playerComp))
         {
             RemoveData(profileId, data);
         }

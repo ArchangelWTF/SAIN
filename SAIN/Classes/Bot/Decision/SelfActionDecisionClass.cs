@@ -55,6 +55,8 @@ public class SelfActionDecisionClass : BotBase
         ? CombatChoiceVariation.Probability(GlobalSettings.General, Bot.Info.Personality) : 0;
 
     private float _lastReloadTime;
+    private readonly System.Collections.Generic.List<Magazine> _replacementMagazines = new();
+    private readonly System.Collections.Generic.List<Ammo> _looseRounds = new();
 
     private bool CheckDoReload(Enemy enemy, BotComponent bot)
     {
@@ -166,8 +168,23 @@ public class SelfActionDecisionClass : BotBase
     private bool TryReload(BotOwner botOwner, BotReload reload, Enemy enemy, float ammoRatio, out bool deferred)
     {
         deferred = false;
+        if (ammoRatio > .2f && enemy?.IsVisible == true && enemy.RealDistance <= 30f &&
+            Bot.Cover.CoverInUse?.BotInThisCover != true && GlobalSettings.General.TacticalLoadout.UseReloadTiming &&
+            TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot))
+        {
+            deferred = true;
+            return false;
+        }
         if (reload.CanReload(true, out var Magazine, out var list) && (Magazine != null || list?.Count > 0))
         {
+            if (GlobalSettings.General.TacticalLoadout.CheckMagazineGain && TacticalRoleScope.Supports(Bot) &&
+                TacticalIntegration.Allows(Bot) && Player.HandsController?.Item is Weapon current &&
+                ReloadMagazineGain.KeepCurrent(current, Player.InventoryController, ref Magazine, ref list,
+                    _replacementMagazines, _looseRounds, out _, out _))
+            {
+                deferred = true; // Keep firing. The native fallback may otherwise switch a usable weapon to melee.
+                return false;
+            }
             deferred = variation.HoldReload(Time.time, MistakeChance, ammoRatio, enemy?.EnemyKnown == true, rollChoice);
             if (deferred) return false;
             botOwner.ShootData.EndShoot();
@@ -372,12 +389,15 @@ public class SelfActionDecisionClass : BotBase
         }
         var medical = Bot.Medical;
         medical.Surgery.CheckAreaClearForSurgery();
-        if (medical.Surgery.AreaClearForSurgery && !checkDecisionTooLong())
+        if (medical.Surgery.AreaClearForSurgery && (medical.Surgery.Tactical && BotOwner.Medecine.SurgicalKit.Using || !checkDecisionTooLong()))
         {
             Decision = ESelfActionType.Surgery;
             return true;
         }
-        Bot.Medical.TryCancelHeal();
+        if (medical.Surgery.Tactical && BotOwner.Medecine.SurgicalKit.Using)
+            BotOwner.Medecine.SurgicalKit.CancelCurrent();
+        else
+            Bot.Medical.TryCancelHeal();
         Decision = ESelfActionType.None;
         return false;
     }
@@ -436,8 +456,9 @@ public class SelfActionDecisionClass : BotBase
 
     public bool CanUseFirstAid
     {
-        get { return BotOwner.Medecine?.FirstAid?.ShallStartUse() == true; }
+        get { return _firstAid.Ready(Bot); }
     }
+    private readonly TacticalFirstAid _firstAid = new();
 
     private bool startUseStims()
     {

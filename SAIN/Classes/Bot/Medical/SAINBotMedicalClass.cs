@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using EFT;
 using EFT.Ballistics;
 using EFT.HealthSystem;
@@ -18,6 +18,10 @@ public class SAINBotMedicalClass : BotComponentClassBase
         HitReaction = new SAINBotHitReaction(sain);
         HitByEnemy = new BotHitByEnemyClass(sain);
     }
+
+    internal bool ProtectPosture =>
+        (BotOwner?.Medecine?.Using == true || Player?.HandsController is IMedsController) &&
+        GlobalSettings.General.ProtectMedicalPosture && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
 
     public BotSurgery Surgery { get; private set; }
     public SAINBotHitReaction HitReaction { get; private set; }

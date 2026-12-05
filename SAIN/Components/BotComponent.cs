@@ -123,8 +123,14 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     public SAINBotMedicalClass Medical { get; private set; }
     public SAINActivationClass BotActivation { get; private set; }
     public DoorTacticClass DoorTactic { get; private set; }
+    internal TacticalActionSample RecentTactic { get; } = new();
     public event System.Action<string,string> TacticalManeuverExecuted;
-    internal void OnTacticalManeuver(string feature, string stage) => TacticalManeuverExecuted?.Invoke(feature, stage);
+    internal void OnTacticalManeuver(string feature, string stage)
+    {
+        RecentTactic.Observe(feature, stage, UnityEngine.Time.time);
+        GameWorldComponent.Instance?.TacticalJournal.Record(this,"maneuver",stage,feature);
+        TacticalManeuverExecuted?.Invoke(feature, stage);
+    }
     public event System.Action<string,bool,float,float> LocalExposureSampled;
     internal void OnLocalExposure(string target, bool ai, float local, float factor) => LocalExposureSampled?.Invoke(target, ai, local, factor);
     internal ContactManeuvers ContactMotion { get; private set; }
@@ -235,11 +241,39 @@ public partial class BotComponent : BotComponentBase, ISPlayer
         }
     }
 
-    private static void TickClassGroup(List<IBotClass> List, float CurrentTime)
+    private FaultIsolation _moduleFaults;
+    private static readonly FaultIsolationConfig FaultDefaults = new();
+
+    private void TickClassGroup(List<IBotClass> List, float CurrentTime)
     {
         for (int i = 0; i < List.Count; i++)
         {
-            List[i]?.ManualUpdate();
+            var module = List[i];
+            if (module == null) continue;
+            if (_moduleFaults != null && !_moduleFaults.Ready(this,module.GetType().Name,CurrentTime,out _))
+                continue;
+            try { module.ManualUpdate(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException && ex is not StackOverflowException)
+            {
+                var name = module.GetType().Name;
+                bool cleanupFailed = false;
+                try
+                {
+                    if (ReferenceEquals(module,DoorTactic)) DoorTactic.ReleaseOwnership();
+                    else if (ReferenceEquals(module,DoorOpener)) DoorOpener.ResetTacticalTransit();
+                    else if (ReferenceEquals(module,Decision)) Decision.EnemyDecisions.ResetTacticalState();
+                    else if (ReferenceEquals(module,ManualShoot)) ManualShoot.Reset();
+                    else if (ReferenceEquals(module,Mover) && Mover.ActivePath?.NavMeshPath is { } route)
+                        Mover.CancelTacticalRoute(route);
+                }
+                catch (Exception cleanup) when (cleanup is not OutOfMemoryException && cleanup is not StackOverflowException)
+                {
+                    cleanupFailed = true;
+                }
+                _moduleFaults ??= new FaultIsolation();
+                var fault = _moduleFaults.Fail(this,name,"ManualUpdate",ex,CurrentTime,FaultDefaults,cleanupFailed);
+                Logger.LogWarning($"[{ProfileId}] {name} {fault.State}: {ex}");
+            }
         }
     }
 

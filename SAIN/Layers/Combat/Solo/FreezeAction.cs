@@ -24,6 +24,11 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
             return;
         }
         if (TryShootAnyTarget(enemy)) return;
+        if (Bot.AfterContact.CombatSupportLook is { } threat)
+        {
+            Bot.Steering.LookToPoint(threat);
+            return;
+        }
         if (Bot.ContactMotion?.CoverLookPoint is { } look)
             Bot.Steering.LookToPoint(look);
         else if (Bot.ContactMotion?.OwnsCoverAction == true || Bot.ActiveContactMotion()?.WatchApproach(enemy) != true)

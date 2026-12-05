@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../SAIN.Preset.Shared/Enums/SAINEnum.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/RecoilDecay.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/ReloadWatchdog.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Info/EmergencyReloadChoice.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Info/OutdoorWeaponRange.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Info/MagazineRecovery.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/OpeningShot.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/ReloadMagazineGain.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/IndoorRifleSupply.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/ReturnInventoryRead.cs" />
+  </ItemGroup>
+</Project>

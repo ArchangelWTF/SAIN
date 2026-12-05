@@ -129,6 +129,13 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             return false;
         }
 
+        if (!PrepareCarriedGrenade(grenades))
+        {
+            ResetTacticalThrow();
+            _nextPossibleAttempt = Time.time + 1.5f;
+            reason = "noOffensiveGrenade";
+            return false;
+        }
         bool tactical = GlobalSettings.General.TacticalGrenadeTrajectories && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
         if (!tactical) ResetTacticalThrow();
         if (tactical ? TryTacticalThrow(enemy) : FindThrowTarget(enemy) && TryThrowGrenade())
@@ -354,6 +361,16 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             return false;
         }
 
+        if (FilterGrenades)
+        {
+            var actual = grenades.grenade;
+            var arc = grenades.AIGreanageThrowData;
+            if (actual == null || grenades.ThrowindNow || !ReferenceEquals(actual, ChooseCarriedGrenade(actual)) ||
+                (_throwItem != null && !ReferenceEquals(actual, _throwItem)) ||
+                (arc.GrenadeType.HasValue && arc.GrenadeType.Value != actual.ThrowType))
+                return false;
+            arc.GrenadeType = null; // EFT would otherwise reselect an item by type after validation.
+        }
         if (grenades.DoThrow())
         {
             return true;

@@ -230,7 +230,7 @@ internal sealed class DevDecisionConsumerTrial
             && (ESelfActionType)args[0]==ESelfActionType.FirstAid;
     }
 
-    private static bool HideOpponent(Player target,Player subject,Action<string,string,object> record)
+    internal static bool HideOpponent(Player target,Player subject,Action<string,string,object> record)
     {
         var eye=subject.Position+Vector3.up*1.45f;
         foreach (float radius in new[]{24f,18f,12f,8f})

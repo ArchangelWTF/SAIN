@@ -26,6 +26,8 @@ public partial class EnemyDecisionClass
 
     public event Action<string, string, string, string> ActionObserved;
     public event Action<string, string, CombatPlanSample> ProgressObserved;
+    internal bool ExecutedAvoidance => observationFeature == "A14-CLIENT" && actualObserved && !yielded &&
+        TacticalDecisionOwnsMovement && confirmedChoice == Bot.Decision.CurrentCombatDecision;
     public CombatPlanSample CurrentProgress => progress.Current;
 
     private void RequestTactic(Enemy enemy, ECombatDecision action, string feature)

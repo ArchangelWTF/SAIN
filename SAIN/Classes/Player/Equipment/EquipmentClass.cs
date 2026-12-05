@@ -19,6 +19,13 @@ public class SAINEquipmentClass : PlayerComponentBase
 
     public InventoryEquipment EquipmentClass { get; private set; }
     public Action<float> OnPowerRecalced { get; set; }
+    private bool inventoryDirty;
+
+    internal void OnInventoryChanged(Item item)
+    {
+        if (item is Weapon or Mod or Magazine)
+            inventoryDirty = true;
+    }
 
     public void Init()
     {
@@ -61,14 +68,11 @@ public class SAINEquipmentClass : PlayerComponentBase
     {
         if (weapon == null)
         {
+            CurrentWeaponInfo = null;
             return;
         }
+        getAllWeapons();
         GetCurrentWeaponInfo(weapon);
-        if (CurrentWeaponInfo == null)
-        {
-            getAllWeapons();
-            GetCurrentWeaponInfo(weapon);
-        }
     }
 
     private void ReCalcPowerOfEquipment()
@@ -81,17 +85,16 @@ public class SAINEquipmentClass : PlayerComponentBase
 
     public void Update()
     {
-        //updateAllWeapons();
-        if (CurrentWeaponInfo == null && Player.HandsController?.Item is Weapon weapon)
+        if (inventoryDirty)
         {
-            foreach (var WeaponInfo in WeaponInfos.Values)
-            {
-                if (WeaponInfo.Weapon == weapon)
-                {
-                    SetCurrentWeaponInfo(WeaponInfo);
-                }
-            }
+            getAllWeapons();
+            inventoryDirty = false;
+            foreach (var info in WeaponInfos.Values)
+                info.WeaponModified(Player);
         }
+        var weapon = Player.HandsController?.Item as Weapon;
+        if (weapon != CurrentWeaponInfo?.Weapon)
+            OnWeaponEquiped(weapon, CurrentWeaponInfo?.Weapon);
     }
 
     private void SetCurrentWeaponInfo(WeaponInfo WeaponInfo)
@@ -105,17 +108,21 @@ public class SAINEquipmentClass : PlayerComponentBase
     {
         foreach (EquipmentSlot slot in _weaponSlots)
         {
-            Item item = EquipmentClass.GetSlot(slot).ContainedItem;
+            Item item = EquipmentClass.GetSlot(slot)?.ContainedItem;
+            if (WeaponInfos.TryGetValue(slot, out var previous) && previous.Weapon != item)
+            {
+                if (ReferenceEquals(previous, CurrentWeaponInfo)) CurrentWeaponInfo = null;
+                previous.Dispose();
+                WeaponInfos.Remove(slot);
+            }
             if (item is Weapon weapon)
             {
                 if (!WeaponInfos.ContainsKey(slot))
                 {
-                    WeaponInfos.Add(slot, new WeaponInfo(weapon));
-                }
-                else if (WeaponInfos.TryGetValue(slot, out WeaponInfo info) && info.Weapon != weapon)
-                {
-                    info.Dispose();
-                    WeaponInfos[slot] = new WeaponInfo(weapon);
+                    var info = new WeaponInfo(weapon);
+                    WeaponInfos.Add(slot, info);
+                    if (!inventoryDirty && weapon != Player.HandsController?.Item)
+                        info.WeaponModified(Player);
                 }
             }
         }

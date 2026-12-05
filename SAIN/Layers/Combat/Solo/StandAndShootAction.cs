@@ -51,7 +51,7 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
         return false;
     }
 
-    private static bool FindSwingMovePosition(PlayerNavData navData, Enemy enemy, out Vector3 movePosition)
+    private bool FindSwingMovePosition(PlayerNavData navData, Enemy enemy, out Vector3 movePosition)
     {
         movePosition = Vector3.zero;
         if (enemy != null && navData.IsOnNavMesh && enemy.RealDistance < 50)
@@ -70,7 +70,7 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
             if (NavMesh.SamplePosition(navData.Position + rotated, out var hit, 3f, -1))
             {
                 movePosition = hit.position;
-                if (NavMesh.Raycast(navData.Position, movePosition, out var rayHit, -1))
+                if (NavMesh.Raycast(Bot.Mover.PathOrigin(navData.Position), movePosition, out var rayHit, -1))
                 {
                     movePosition = rayHit.position;
                 }

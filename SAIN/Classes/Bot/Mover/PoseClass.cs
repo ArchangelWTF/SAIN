@@ -10,6 +10,7 @@ namespace SAIN.SAINComponent.Classes.Mover;
 
 public class PoseClass : BotBase
 {
+    private MovementSampleClock poseClock;
     public PoseClass(BotComponent sain)
         : base(sain) { }
 
@@ -21,7 +22,7 @@ public class PoseClass : BotBase
         }
         if (Bot.SAINLayersActive && Bot.HasEnemy)
         {
-            float deltaTime = Time.fixedDeltaTime;
+            float deltaTime = poseClock.Elapsed(Time.timeAsDouble, TacticalRoleScope.OwnsNativeCorrections(Bot), Time.fixedDeltaTime);
             if (_stopSprintAndPoseChangeTime > Time.time)
             {
                 PoseValue.Set(1);

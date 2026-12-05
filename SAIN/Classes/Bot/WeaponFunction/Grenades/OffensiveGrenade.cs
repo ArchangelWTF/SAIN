@@ -7,6 +7,18 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
 public partial class GrenadeThrowDecider
 {
+    private ThrowWeap pendingRelease;
+    private float releaseDeadline;
+
+    internal void ProjectileLeftHand(Grenade projectile)
+    {
+        if (pendingRelease == null || projectile?.WeaponSource is not ThrowWeap item ||
+            item.Id != pendingRelease.Id) return;
+        pendingRelease = null;
+        if (UnityEngine.Time.time <= releaseDeadline && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot))
+            Bot.OnTacticalManeuver("G01", "projectile released");
+    }
+
     private readonly HashSet<string> _candidateIds = new(StringComparer.Ordinal);
 
     // Higher rank is preferred when the previously selected item cannot be used.
@@ -68,5 +80,53 @@ public partial class GrenadeThrowDecider
             controller.SetThrowParams(best);
         }
         return ReferenceEquals(best, controller.grenade);
+    }
+
+    // COMET G03 applied to the exact EFT item and its already prepared destination.
+    // Equal timers keep inventory order. With no timed alternative EFT keeps its item.
+    internal ThrowWeap PreferredTimedGrenade(float distance, bool underRoof)
+    {
+        var settings = GlobalSettings.General;
+        bool shortest = underRoof && settings.PreferShortGrenadeIndoors || distance < settings.ShortGrenadeDistance;
+        ThrowWeap best = null;
+        foreach (var carried in Player.Inventory.GetPlayerItems(EPlayerItems.Equipment))
+        {
+            if (carried is not ThrowWeap item || Rank(item, false) != 2 ||
+                !float.IsFinite(item.MinTimeToContactExplode) || item.MinTimeToContactExplode >= 0 ||
+                !float.IsFinite(item.GetExplDelay) || item.GetExplDelay < settings.MinimumGrenadeTimer) continue;
+            if (best == null || (shortest ? item.GetExplDelay < best.GetExplDelay : item.GetExplDelay > best.GetExplDelay))
+                best = item;
+        }
+        return best;
+    }
+
+    private bool ApplyTimedGrenade(BotGrenadeController controller, AIGreanageThrowData arc)
+    {
+        if (!GlobalSettings.General.ChooseTimedGrenade || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
+            return true;
+        var contact = Bot.GoalEnemy;
+        var places = contact?.KnownPlaces;
+        if (places?.LastKnownPlace == null || contact.TimeSinceLastKnownUpdated is < 0 or > 20 ||
+            !(ReferenceEquals(places.LastKnownPlace, places.LastSeenPlace) || ReferenceEquals(places.LastKnownPlace, places.LastHeardPlace)))
+            return true;
+        bool indoors = Bot.Memory.Location.IsIndoors || Player.Environment == EnvironmentType.Indoor;
+        var best = PreferredTimedGrenade(UnityEngine.Vector3.Distance(arc.Position, arc.Target), indoors);
+        if (best == null) return true;
+        if (!ReferenceEquals(controller.grenade, best))
+        {
+            float previousPower = controller.MaxPower;
+            controller.SetThrowParams(best);
+            if (!ReferenceEquals(controller.grenade, best) || !float.IsFinite(controller.MaxPower) ||
+                UnityEngine.Mathf.Abs(controller.MaxPower - previousPower) > .001f ||
+                !ReferenceEquals(controller.AIGreanageThrowData, arc))
+            {
+                arc.ThrowComplete = true;
+                ResetTacticalThrow();
+                return false;
+            }
+            if (_throwEnemy != null) _throwItem = best;
+        }
+        arc.GrenadeType = null;
+        return true;
     }
 }

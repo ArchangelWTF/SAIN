@@ -108,7 +108,11 @@ public class BotManagerComponent : MonoBehaviour
         }
     }
 
-    public void Dispose()
+    public void Dispose() => ReleaseRaid(true);
+
+    private void OnDestroy() => ReleaseRaid(false);
+
+    private void ReleaseRaid(bool destroyComponent)
     {
         if (_disposing)
             return;
@@ -132,7 +136,7 @@ public class BotManagerComponent : MonoBehaviour
         finally
         {
             ActiveRaidOwner<SAINWeatherClass>.Release(WeatherVision);
-            Destroy(this);
+            if (destroyComponent) Destroy(this);
         }
     }
 

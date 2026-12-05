@@ -11,6 +11,12 @@ namespace SAIN.SAINComponent.Classes.Mover;
 
 public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 {
+    internal Vector3 PathOrigin(Vector3 original)
+    {
+        var nav = Bot.Transform.NavData;
+        return nav.OffSampleEdge && TacticalRoleScope.OwnsNativeCorrections(Bot) ? nav.LastValidHit.position : original;
+    }
+
     public IBotPathData ActivePath
     {
         get { return _activePath; }
@@ -481,7 +487,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         if (NavMesh.SamplePosition(point, out NavMeshHit targetHit, navSampleRange, -1))
         {
             path = new NavMeshPath();
-            if (NavMesh.CalculatePath(navData.Position, targetHit.position, -1, path) && path.corners.Length > 1)
+            if (NavMesh.CalculatePath(PathOrigin(navData.Position), targetHit.position, -1, path) && path.corners.Length > 1)
             {
                 if (mustHaveCompletePath && path.status != NavMeshPathStatus.PathComplete)
                 {
@@ -516,7 +522,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         return false;
     }
 
-    private static bool CanGoToCoverPoint(CoverPoint point, PlayerNavData navData)
+    private bool CanGoToCoverPoint(CoverPoint point, PlayerNavData navData)
     {
         //if (point.GetDistance(navData.Position) < BASE_DESTINATION_REACH_DIST * BASE_DESTINATION_REACH_DIST) return false;
         if (navData.IsOnNavMesh)
@@ -525,7 +531,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
             if (coverPathData.TimeSinceLastUpdated > 0.5f)
             {
                 coverPathData.Path.ClearCorners();
-                NavMesh.CalculatePath(navData.Position, point.Position, -1, coverPathData.Path);
+                NavMesh.CalculatePath(PathOrigin(navData.Position), point.Position, -1, coverPathData.Path);
             }
             if (coverPathData.Path.status == NavMeshPathStatus.PathComplete)
             {
@@ -535,11 +541,11 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         return false;
     }
 
-    private static bool TryRecalcCoverPointPath(CoverPoint point, PlayerNavData navData, PathData coverPathData)
+    private bool TryRecalcCoverPointPath(CoverPoint point, PlayerNavData navData, PathData coverPathData)
     {
         coverPathData.Path.ClearCorners();
         if (
-            NavMesh.CalculatePath(navData.Position, point.Position, -1, coverPathData.Path)
+            NavMesh.CalculatePath(PathOrigin(navData.Position), point.Position, -1, coverPathData.Path)
             && coverPathData.Path.status == NavMeshPathStatus.PathComplete
         )
         {

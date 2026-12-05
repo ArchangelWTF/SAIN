@@ -23,6 +23,8 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
 
         switch (_lastDecision)
         {
+            case ECombatDecision.SquadTactic:
+                return new Action(typeof(SquadCombatAction), $"{_lastDecision} {Bot.SquadCombat.Mode}");
             case ECombatDecision.MoveToEngage:
                 return new Action(typeof(MoveToEngageAction), $"{_lastDecision}");
 

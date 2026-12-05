@@ -1,4 +1,8 @@
-namespace SAIN.Preset.Shared.Enums { public enum ECombatDecision { Freeze } }
+namespace SAIN.Preset.Shared.Enums
+{
+    public enum ECombatDecision { Freeze }
+    public enum ESquadDecision { None, CoverSquadThrow }
+}
 namespace SAIN.SAINComponent.Classes.EnemyClasses { public class Enemy { public bool IsVisible; } }
 namespace DrakiaXYZ.BigBrain.Brains { public class CustomLayer { public class ActionData { } } }
 namespace EFT
@@ -9,6 +13,8 @@ namespace EFT
     {
         public sealed class Support { public int? CombatSupportLook; }
         public Support AfterContact = new();
+        public Decisions Decision = new();
+        public SquadState Squad = new();
         public readonly List<string> Calls = new();
         public bool CanShoot;
         public Enemy GoalEnemy;
@@ -18,6 +24,10 @@ namespace EFT
         public Mover Mover = new();
         public Steering Steering => new(Calls);
     }
+    public class Decisions { public ESquadDecision CurrentSquadDecision; }
+    public class SquadState { public Team SquadInfo = new(); }
+    public class Team { public ThrowState CoordinatedThrow = new(); }
+    public class ThrowState { public void Holding(BotOwner member) => member.Calls.Add("holding"); }
     public class Door { public void TickRecovery(ECombatDecision _) {} }
     public class Mover { public Pose Pose = new(); public void Stop() {} }
     public class Pose { public void SetPoseToCover(Enemy _) {} }

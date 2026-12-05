@@ -35,8 +35,10 @@ Expect(Reach(5,19,fire:true,threat:true) && !Reach(5,20,threat:true), "surgery c
 Expect(!Reach(5,26), "maximum path length");
 Hear(SAINSoundType.Shot,5.1f);
 Expect(!Reach(5.2f), "shot interrupts");
+Expect(memory.IsInterrupted(5.2f) && !memory.IsInterrupted(50), "danger closes only the current opportunity");
 Hear(SAINSoundType.Looting,6);
 Expect(Reach(7) && !Reach(8), "loot window bound");
+Expect(!memory.IsInterrupted(7), "new personal cue clears the interrupted episode");
 Hear(SAINSoundType.Looting,37);
 Expect(Reach(37), "silence rearms a repeated action");
 Hear(SAINSoundType.GrenadePin,37.1f);

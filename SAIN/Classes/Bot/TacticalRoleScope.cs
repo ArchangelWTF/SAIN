@@ -9,6 +9,9 @@ internal static class TacticalRoleScope
     // Only the assault role uses that marker in COMET's audience.
     internal static bool Supports(BotComponent bot) => MatchesRole(bot, allowOtherRoles: false);
 
+    internal static bool OwnsNativeCorrections(BotComponent bot) =>
+        bot?.BotActive == true && !bot.GameEnding && Supports(bot) && TacticalIntegration.Allows(bot);
+
     // Native custom-role fixes also cover separately registered AI types.
     internal static bool AllowsCustomRole(BotComponent bot) => MatchesRole(bot, allowOtherRoles: true);
 

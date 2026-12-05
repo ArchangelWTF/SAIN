@@ -142,3 +142,4 @@ EncounterCases.Run();
 ThreatCases.Run();
 
 SelfActionAndAssaultCases.Run();
+PersonalContactCases.Run();

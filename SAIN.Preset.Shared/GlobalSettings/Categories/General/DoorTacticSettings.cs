@@ -1,5 +1,6 @@
 using System.Runtime.Serialization;
 using SAIN.Preset.Shared.Attributes;
+using SAIN.Preset.Shared.Tactics;
 
 namespace SAIN.Preset.Shared.GlobalSettings.Categories.General;
 
@@ -207,13 +208,19 @@ public class DoorTacticSettings : SAINSettingsBase<DoorTacticSettings>, ISAINSet
     [Name("GigaChad Fake Trick Chance")]
     [Description("Percent. After a GigaChad jump peek: chance of a fake grenade (or a fake heal if hurt and no grenade trick).")]
     [MinMax(0f, 100f, 1f)]
+    [DifficultyValue("DoorFakeGrenade.Chances.GigaChad", DifficultyScale.Chance)]
     public float GigaChadFakeTrickChance = 40f;
 
     [DataMember]
     [Name("Chad Fake Trick Chance")]
     [Description("Percent. After a Chad jump peek: chance of a fake grenade (or a fake heal if hurt and no grenade trick).")]
     [MinMax(0f, 100f, 1f)]
+    [DifficultyValue("DoorFakeGrenade.Chances.Chad", DifficultyScale.Chance)]
     public float ChadFakeTrickChance = 20f;
+
+    [DataMember, Name("Normal door feint chance (%)"), MinMax(0f,100f,1f)]
+    [DifficultyValue("DoorFakeGrenade.Chances.Normal", DifficultyScale.Chance)]
+    public float NormalFakeTrickChance = 10f;
 
     [DataMember]
     [Name("GigaChad Trap Fake Heal Chance")]

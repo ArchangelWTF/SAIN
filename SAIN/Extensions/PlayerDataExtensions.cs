@@ -104,11 +104,15 @@ public static class PlayerDataExtensions
             float delay = isAI ? NAVMESH_CHECK_FREQUENCY_AI : NAVMESH_CHECK_FREQUENCY;
             playerNavData.NextCheckTime = time + delay;
 
-            if (NavMesh.SamplePosition(playerPosition, out var hit, NAV_SAMPLE_RANGE, -1))
+            bool sampled = NavMesh.SamplePosition(playerPosition, out var hit, NAV_SAMPLE_RANGE, -1);
+            if (sampled)
             {
                 playerNavData.LastValidHit = hit;
                 playerNavData.Position = new Vector3(playerPosition.x, hit.position.y, playerPosition.z);
             }
+
+            if (isAI)
+                playerNavData.UpdateSampleEdge(sampled, hit.position.x - playerPosition.x, hit.position.z - playerPosition.z);
 
             Vector3 offset = playerNavData.Position - playerPosition;
             offset.y = 0f; // Ignore vertical offset for nav mesh distance checks

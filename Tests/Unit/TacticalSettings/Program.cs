@@ -64,6 +64,15 @@ foreach (bool scavPlayers in new[] { false, true })
 bot.Player.IsAI = false;
 Expect(!TacticalRoleScope.Supports(bot) && !TacticalRoleScope.AllowsCustomRole(bot), "Human player");
 Expect(!TacticalRoleScope.Supports(null) && !TacticalRoleScope.AllowsCustomRole(null), "Missing bot");
+bot.Player.IsAI = true;
+bot.Info.Profile.WildSpawnType = WildSpawnType.pmcUSEC;
+settings.TacticsForPmcs = true;
+Expect(TacticalRoleScope.OwnsNativeCorrections(bot), "native owner");
+bot.GameEnding=true;
+Expect(!TacticalRoleScope.OwnsNativeCorrections(bot), "world teardown");
+bot.GameEnding=false;
+bot.LocalOwner=false;
+Expect(!TacticalRoleScope.OwnsNativeCorrections(bot), "external provider owns the bot");
 Console.WriteLine($"{checks} tactical setting and audience checks passed");
 
 namespace EFT
@@ -72,7 +81,7 @@ namespace EFT
 }
 namespace SAIN.Components
 {
-    public class BotComponent { public Info Info = new(); public Player Player = new(); }
+    public class BotComponent { public Info Info = new(); public Player Player = new(); public bool BotActive=true, LocalOwner=true, GameEnding; }
     public class Info { public BotProfile Profile = new(); }
     public class BotProfile { public WildSpawnType WildSpawnType; public bool IsPlayerScav; }
     public class Player { public bool IsAI = true; }
@@ -82,4 +91,11 @@ namespace SAIN
     public static class SAINPlugin { public static TestPreset LoadedPreset = new(); }
     public class TestPreset { public Globals GlobalSettings = new(); }
     public class Globals { public GeneralSettings General = new(); }
+}
+namespace SAIN.SAINComponent.Classes
+{
+    internal static class TacticalIntegration
+    {
+        internal static bool Allows(SAIN.Components.BotComponent bot) => bot.LocalOwner;
+    }
 }

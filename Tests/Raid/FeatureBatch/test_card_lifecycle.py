@@ -19,6 +19,19 @@ class CardErrors(unittest.TestCase):
         ]
         self.rows[5]["data"]=self.registry
 
+    def test_squad_can_continue_only_with_the_same_pair_and_wing(self):
+        plan = [dict(card=4, variant=v) for v in ("squad-mixed", "squad-position")]
+        first = dict(self.rows[1], data=dict(hostile="bear", **plan[0]))
+        ended = dict(first, kind="squad-scene-ended", data=dict(wing="ally", variant="squad-mixed"))
+        reused = dict(first, episode=1, data=dict(hostile="bear", wing="ally", reused=True, **plan[1]))
+        retired = dict(self.rows[5], episode=1)
+        rows = [self.rows[0], first, ended, reused, retired]
+        self.assertTrue(execution_coverage(rows, plan, "observed")["complete"])
+        for invalid in (rows[:2]+rows[3:], rows[:3]+[dict(reused,id="another"),retired],
+                        rows[:3]+[dict(reused,data=dict(reused["data"],wing="another")),retired]):
+            with self.assertRaises(ValueError):
+                execution_coverage(invalid, plan, "observed")
+
     def test_completed_restart_keeps_observed_prefix_and_independent_card(self):
         rows, errors = recoverable_cards(self.rows,self.plan,True)
         self.assertEqual([0,1,2,3,5,6,7,8], [r["t"] for r in rows])

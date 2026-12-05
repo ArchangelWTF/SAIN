@@ -1,6 +1,7 @@
 using Comfort.Common;
 using EFT;
 using SAIN.Components;
+using SAIN.SAINComponent.Classes;
 using SAIN.Components.CoverFinder;
 using UnityEngine;
 using UnityEngine.AI;
@@ -28,7 +29,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             return false;
         }
         PathData pathData = _scratchPathData;
-        if (!CheckPath(navMeshHit.position, pathData, botPosition, targetPosition, true))
+        if (!CheckPath(navMeshHit.position, pathData, Bot.Mover.PathOrigin(botPosition), targetPosition, true))
         {
             reason = "badPath";
             coverPoint = null;
@@ -52,7 +53,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         {
             return false;
         }
-        if (!CheckPath(navMeshHit.position, coverPoint.PathData, botPosition, targetPosition, true))
+        if (!CheckPath(navMeshHit.position, coverPoint.PathData, Bot.Mover.PathOrigin(botPosition), targetPosition, true))
         {
             reason = "badPath";
             return false;
@@ -114,6 +115,12 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         out NavMeshHit navMeshHit
     )
     {
+        if (TacticalRoleScope.OwnsNativeCorrections(Bot) && GameWorldComponent.Instance?.Doors?.IsDoorCover(collider) == true)
+        {
+            navMeshHit = default;
+            reason = "door-leaf-or-frame";
+            return false;
+        }
         bool seasonal = SeasonalCover.Active(Bot);
         if (seasonal && SeasonalCover.FoliageCoverCollider(collider))
         {

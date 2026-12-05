@@ -7,5 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
     <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Other/OpponentObservation.cs" Link="OpponentObservation.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Other/EnemyEvents.Opponent.cs" Link="EnemyEvents.Opponent.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Decision/SquadAssaultEvidence.cs" Link="SquadAssaultEvidence.cs" />
   </ItemGroup>
 </Project>

@@ -1,4 +1,5 @@
 using System.Reflection;
+using SAIN.Preset.Shared.Tactics;
 
 namespace SAINServerMod.Web.Reflection;
 
@@ -15,7 +16,7 @@ public static class SainReflection
 
         foreach (var field in type.GetFields(Flags).OrderBy(f => f.MetadataToken))
         {
-            if (field.IsInitOnly && field.IsStatic)
+            if (field.IsInitOnly && field.IsStatic || TacticalCatalog.OwnsField(field))
             {
                 continue;
             }

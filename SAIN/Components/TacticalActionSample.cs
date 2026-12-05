@@ -13,6 +13,9 @@ internal sealed class TacticalActionSample
         if (string.IsNullOrEmpty(stage)) return;
         var next = (feature, stage) switch
         {
+            ("G01", "projectile released") => "SAIN:Action:Grenade throw:Left hand",
+            ("S07", "waiting on squad shot") => "SAIN:Action:Firing lane:Waiting for squadmate",
+            ("S07", "stepping clear") => "SAIN:Action:Clearing firing lane:Stepping aside",
             ("M01", "walk") => "SAIN:Action:Combat step:Started moving",
             ("M01", "displaced on owned route") => "SAIN:Action:Combat step:Moved",
             ("M02", "stopped") => "SAIN:Action:Pause to fire:Stopped",

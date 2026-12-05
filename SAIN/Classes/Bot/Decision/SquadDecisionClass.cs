@@ -47,6 +47,10 @@ public class SquadDecisionClass : BotBase
     {
         Decision = ESquadDecision.None;
         Enemy myEnemy = Bot.GoalEnemy;
+        if (Squad.SquadInfo.CoordinatedThrow.ShouldHold(Bot)) { Decision=ESquadDecision.CoverSquadThrow; return true; }
+
+        if (Squad.SquadInfo.ObservedAssault.TryDecision(Bot, myEnemy, out Decision)) return true;
+        if (Squad.SquadInfo.Siege.TryHold(Bot)) { Decision=ESquadDecision.WatchBuildingExit; return true; }
 
         if (shallPushSuppressedEnemy(myEnemy))
         {
@@ -102,6 +106,9 @@ public class SquadDecisionClass : BotBase
     private static readonly float PushSuppressedEnemyLowAmmoRatio = 0.5f;
 
     private readonly SquadAssaultWillingness assault = new();
+    private readonly SquadAssaultWillingness squadRole = new();
+    internal bool ChooseSquadRole(string target, float now, double chance, double caution) =>
+        squadRole.Accept(target, now, chance, caution, rollAssault);
     private static readonly System.Func<double> rollAssault = () => Random.value;
 
     private bool CommitAssault(Enemy enemy)
@@ -198,9 +205,11 @@ public class SquadDecisionClass : BotBase
 
     private bool shallGroupSearch()
     {
-        if (Bot.Info.Profile.IsBoss && Bot.Info.Profile.WildSpawnType != WildSpawnType.bossKnight)
+        if (TacticalRoleScope.OwnsNativeCorrections(Bot))
         {
-            //return false;
+            var leader = Bot.Squad.SquadInfo?.LeaderComponent;
+            return leader != null && leader != Bot && Bot.GoalEnemy != null &&
+                leader.Decision.CurrentCombatDecision == ECombatDecision.Search && doesMemberShareEnemy(leader);
         }
 
         foreach (var member in Bot.Squad.Members.Values)

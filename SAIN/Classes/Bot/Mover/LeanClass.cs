@@ -11,6 +11,7 @@ namespace SAIN.SAINComponent.Classes.Mover;
 
 public class LeanClass : BotBase
 {
+    private MovementSampleClock leanClock;
     private const float LEAN_UPDATE_FOUND_FREQ = 0.33f;
     private const float LEAN_UPDATE_NOT_FOUND_FREQ = 0.25f;
     private const float LEAN_RAYCAST_OFFSET_DIST = 0.66f;
@@ -47,11 +48,12 @@ public class LeanClass : BotBase
 
     private void SetTilt()
     {
+        float elapsed = leanClock.Elapsed(Time.timeAsDouble, TacticalRoleScope.OwnsNativeCorrections(Bot), Time.fixedDeltaTime);
         if (Player.IsSprintEnabled)
         {
             Player.MovementContext.SetTilt(0);
             LeanAngleValue.Set(0);
-            LeanAngleValue.Get(Time.fixedDeltaTime);
+            LeanAngleValue.Get(elapsed);
         }
         else
         {
@@ -62,7 +64,7 @@ public class LeanClass : BotBase
                 _ => 0f,
             };
             LeanAngleValue.Set(num);
-            float tiltValue = LeanAngleValue.Get(Time.fixedDeltaTime);
+            float tiltValue = LeanAngleValue.Get(elapsed);
             Player.MovementContext.SetTilt(tiltValue);
         }
     }

@@ -19,6 +19,9 @@ namespace SAIN.BotController.Classes;
 
 public class Squad
 {
+    internal SAINComponent.Classes.Decision.ObservedSquadAssault ObservedAssault { get; } = new();
+    internal SAINComponent.Classes.SquadPlay.SquadSiege Siege { get; } = new();
+    internal SAINComponent.Classes.SquadPlay.SquadThrow CoordinatedThrow { get; } = new();
     public event Action<ECombatDecision, ESquadDecision, ESelfActionType, string, BotComponent> OnMemberDecisionMade;
 
     public event Action<EnemyPlace, Enemy, SAINSoundType> OnMemberHeardEnemy;

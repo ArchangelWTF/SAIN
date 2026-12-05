@@ -140,6 +140,12 @@ public partial class EnemyDecisionClass : BotBase
             RequestTactic(enemy, result, coverFeature);
             return true;
         }
+        if (tacticsAllowed && canTakeAggressiveAction && !nativeHandsBusy && !Bot.DoorTactic.Active &&
+            Bot.SquadCombat.ShallUse(enemy, out reason))
+        {
+            result = ECombatDecision.SquadTactic;
+            return true;
+        }
         if (tacticsAllowed && canTakeAggressiveAction && TryCombatUtility(enemy, knownEnemies, nativeHandsBusy, out result))
         {
             RequestTactic(enemy, result, result == ECombatDecision.DoorTactic ? "D01" : choseVisible ? "A02" : "A01");

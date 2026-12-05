@@ -142,7 +142,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
         {
             Vector3 enemyPosition = Enemy.KnownPlaces.LastKnownPosition.Value;
             PathToEnemy.ClearCorners();
-            NavMesh.CalculatePath(Bot.NavMeshPosition, enemyPosition, NavMesh.AllAreas, PathToEnemy);
+            NavMesh.CalculatePath(Bot.Mover.PathOrigin(Bot.NavMeshPosition), enemyPosition, NavMesh.AllAreas, PathToEnemy);
             CacheCorners();
             _newPath = true;
             int max = AllPathNodes.Length;
@@ -231,15 +231,18 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
         }
 
         // Did we already check the current enemy position and has the bot not moved? dont recalc path then
-        if (!checkPositionsChanged(Bot.Position, LastKnown.Value))
+        var position = Bot.Position;
+        if (!PositionsChanged(position, LastKnown.Value))
         {
             return false;
         }
 
         if (_calcPathTime + calcDelayOnDistance() > currentTime)
         {
+            if (!TacticalRoleScope.OwnsNativeCorrections(Bot)) CachePositions(position, LastKnown.Value);
             return false;
         }
+        CachePositions(position, LastKnown.Value);
         _calcPathTime = currentTime;
         return true;
     }
@@ -389,6 +392,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
     public void Clear()
     {
         _calcPathTime = 0;
+        if (TacticalRoleScope.OwnsNativeCorrections(Bot)) _enemyLastPosChecked = null;
         PathToEnemy.ClearCorners();
         PathCornerCount = 0;
         PathLength = float.MaxValue;
@@ -475,22 +479,14 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
     private const float MAX_CALCPATH_RANGE = 500f;
     private const float MAX_CALCPATH_RANGE_AI = 300f;
 
-    private bool checkPositionsChanged(Vector3 botPosition, Vector3 enemyPosition)
-    {
-        // Did we already check the current enemy position and has the bot not moved? dont recalc path then
-        if (
-            _enemyLastPosChecked != null
-            && (_enemyLastPosChecked.Value - enemyPosition).sqrMagnitude < 0.1f
-            && (_botLastPosChecked - botPosition).sqrMagnitude < 0.1f
-        )
-        {
-            return false;
-        }
+    private bool PositionsChanged(Vector3 botPosition, Vector3 enemyPosition) =>
+        !_enemyLastPosChecked.HasValue || (_enemyLastPosChecked.Value - enemyPosition).sqrMagnitude >= .1f ||
+        (_botLastPosChecked - botPosition).sqrMagnitude >= .1f;
 
-        // cache the positions we are currently checking
+    private void CachePositions(Vector3 botPosition, Vector3 enemyPosition)
+    {
         _enemyLastPosChecked = enemyPosition;
         _botLastPosChecked = botPosition;
-        return true;
     }
 
     private Vector3? _enemyLastPosChecked;

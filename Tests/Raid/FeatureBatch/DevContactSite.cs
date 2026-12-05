@@ -5,13 +5,23 @@ using UnityEngine.AI;
 
 namespace PortBaseline;
 
-// Only called before the first measurement of a Factory scene, for its two DEV actors.
+// Only called for disposable DEV scenes.
 internal static class DevContactSite
 {
-    internal static bool Arrange(Player subject,Player target,Action<string,string,object> record)
+    internal static bool Arrange(Player subject,Player target,Action<string,string,object> record, float distance = 10f)
     {
+        if (!Find(subject.Position,distance,out var spot,out var visible)) return false;
+        subject.Teleport(spot+Vector3.up*.03f);
+        target.Teleport(visible+Vector3.up*.03f);
+        record("lot2-place",subject.ProfileId,new {target=subject.ProfileId,site="initial-contact"});
+        record("lot2-place",subject.ProfileId,new {target=target.ProfileId,site="initial-contact"});
+        return true;
+    }
+
+    internal static bool Find(Vector3 origin,float distance,out Vector3 first,out Vector3 second)
+    {
+        first=second=default;
         int mask=LayersMaskController.HighPolyWithTerrainMask;
-        var origin=subject.Position;
         for (int ring=0;ring<=5;ring++)
         for (int sector=0;sector<(ring==0?1:12);sector++)
         {
@@ -22,15 +32,13 @@ internal static class DevContactSite
                 var ahead=Quaternion.Euler(0,30*heading,0)*Vector3.forward;
                 var side=Vector3.Cross(Vector3.up,ahead);
                 var spot=place.position;
-                if (!NavMesh.SamplePosition(spot+ahead*10,out var visible,.55f,NavMesh.AllAreas)
+                if (!NavMesh.SamplePosition(spot+ahead*distance,out var visible,.55f,NavMesh.AllAreas)
                     || Mathf.Abs(visible.position.y-spot.y)>.4f || !Ground(visible.position,mask)
                     || NavMesh.Raycast(spot,visible.position,out _,NavMesh.AllAreas)
                     || NavMesh.Raycast(spot-side*1.6f,spot+side*1.6f,out _,NavMesh.AllAreas)
                     || Physics.Linecast(spot+Vector3.up*1.4f,visible.position+Vector3.up*1.4f,mask,QueryTriggerInteraction.Ignore)) continue;
-                subject.Teleport(spot+Vector3.up*.03f);
-                target.Teleport(visible.position+Vector3.up*.03f);
-                record("lot2-place",subject.ProfileId,new {target=subject.ProfileId,site="initial-contact"});
-                record("lot2-place",subject.ProfileId,new {target=target.ProfileId,site="initial-contact"});
+                first=spot;
+                second=visible.position;
                 return true;
             }
         }

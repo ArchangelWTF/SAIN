@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>$(NoWarn);CS9113</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../SAIN/Interop/ManimalGasBridge.cs" Link="ManimalGasBridge.cs" />
+  </ItemGroup>
+</Project>

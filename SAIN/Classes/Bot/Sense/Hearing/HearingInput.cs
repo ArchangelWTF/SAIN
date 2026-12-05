@@ -4,6 +4,7 @@ using EFT;
 using EFT.Ballistics;
 using SAIN.Components;
 using SAIN.Components.PlayerComponentSpace;
+using SAIN.Components.BotControllerSpace.Classes;
 using SAIN.Helpers;
 using SAIN.Models.Structs;
 using SAIN.Preset.Shared.Enums;
@@ -28,6 +29,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
     private const float IMPACT_DISPERSION_COEF = 25f;
 
     private bool _ignoreUnderFire = false;
+    private BotHearingClass _impactSource;
     private bool _ignoreHearing = false;
 
     private float _botDeafenedUntilTime = -1f;
@@ -40,7 +42,8 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
     public override void Init()
     {
         PlayerComponent.OnBulletFlyBy += OnBulletFlyBy;
-        BotManagerComponent.Instance.BotHearing.BulletImpact += BulletImpacted;
+        _impactSource = BotManagerComponent.Instance?.BotHearing;
+        if (_impactSource != null) _impactSource.BulletImpact += BulletImpacted;
         base.Init();
     }
 
@@ -325,7 +328,8 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
 
     public override void Dispose()
     {
-        BotManagerComponent.Instance.BotHearing.BulletImpact -= BulletImpacted;
+        if (_impactSource != null) _impactSource.BulletImpact -= BulletImpacted;
+        _impactSource = null;
         PlayerComponent.OnBulletFlyBy -= OnBulletFlyBy;
         base.Dispose();
     }

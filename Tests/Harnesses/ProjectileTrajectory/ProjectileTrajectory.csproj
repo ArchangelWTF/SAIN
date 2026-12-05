@@ -3,5 +3,7 @@
   <ItemGroup>
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/Grenades/GrenadeThrowDecider.Trajectory.cs" Link="GrenadeThrowDecider.Trajectory.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/Grenades/ProjectileFrameBudget.cs" Link="ProjectileFrameBudget.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/Grenades/GrenadeThrowDecider.Judgment.cs" Link="GrenadeThrowDecider.Judgment.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/Grenades/OffensiveGrenade.cs" Link="OffensiveGrenade.cs" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using EFT;
+using SAIN.SAINComponent.Classes;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using Unity.Collections;
 using Unity.Jobs;
@@ -177,13 +178,22 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
 
 public struct PathVisionJob
 {
+    private static RaycastCommand PathRay(Vector3 origin, Vector3 target, QueryParameters query, bool fullSegment)
+    {
+        Vector3 delta = target - origin;
+        if (!fullSegment) return new RaycastCommand(origin, delta, query, 1f);
+        float distance = delta.magnitude;
+        return new RaycastCommand(origin, distance > 0 ? delta / distance : Vector3.zero, query, distance);
+    }
+
     public PathVisionJob(BotVisiblePathNode[] allPathNodes, int nodeCount, Vector3 origin, Enemy enemy, QueryParameters queryParameters)
     {
         Enemy = enemy;
+        bool fullSegment = TacticalRoleScope.OwnsNativeCorrections(enemy?.Bot);
         NativeArray<RaycastCommand> commands = new(nodeCount, Allocator.TempJob);
         for (int i = 0; i < nodeCount; i++)
         {
-            commands[i] = new RaycastCommand(origin, (allPathNodes[i].Point - origin), queryParameters, 1f);
+            commands[i] = PathRay(origin, allPathNodes[i].Point, queryParameters, fullSegment);
         }
         Commands = commands;
         Hits = new NativeArray<RaycastHit>(nodeCount, Allocator.TempJob);
@@ -193,10 +203,11 @@ public struct PathVisionJob
     {
         Enemy = enemy;
         int nodeCount = nodes.Count;
+        bool fullSegment = TacticalRoleScope.OwnsNativeCorrections(enemy?.Bot);
         NativeArray<RaycastCommand> commands = new(nodeCount, Allocator.TempJob);
         for (int i = 0; i < nodeCount; i++)
         {
-            commands[i] = new RaycastCommand(origin, (nodes[i].Point - origin), queryParameters, 1f);
+            commands[i] = PathRay(origin, nodes[i].Point, queryParameters, fullSegment);
         }
         Commands = commands;
         Hits = new NativeArray<RaycastHit>(nodeCount, Allocator.TempJob);

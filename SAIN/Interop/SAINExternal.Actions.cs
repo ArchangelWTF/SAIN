@@ -16,11 +16,24 @@ public static partial class SAINExternal
 
         var door = GetActiveDoorTactic(profileId);
         if (door != null) return door;
+        if (bot.FriendlyFire?.HoldingForSquadmate == true) return "SAIN:Action:Friendly fire:Holding fire for squadmate";
+        if (bot.Grenade?.GrenadeReactionClass?.GasVariant is { } gas) return gas switch
+        {
+            "CS" => "SAIN:Action:Gas exposure:In CS cloud",
+            "RDA-68" => "SAIN:Action:Gas exposure:In RDA-68 cloud",
+            "RDA-78" => "SAIN:Action:Gas exposure:In RDA-78 cloud",
+            _ => "SAIN:Action:Gas exposure:In gas cloud"
+        };
+        if (bot.Grenade?.GrenadeReactionClass?.MovingFromGrenade() is { } escape) return escape;
         var meds = bot.BotOwner.Medecine;
         if (meds?.SurgicalKit?.Using == true) return "SAIN:Action:Surgery:Operating";
         if (meds?.FirstAid?.Using == true) return "SAIN:Action:First aid:Treating injury";
         if (meds?.Stimulators?.Using == true) return "SAIN:Action:First aid:Using a stim";
         if (bot.AfterContact.DisplayAction is { } support) return support;
+        if (bot.Squad?.SquadInfo?.ObservedAssault.Display(bot) is { } assault) return assault;
+        if (bot.Squad?.SquadInfo?.Siege.Display(bot) is { } siege) return siege;
+        if (bot.Squad?.SquadInfo?.CoordinatedThrow.Display(bot) is { } squadThrow) return squadThrow;
+        if (bot.SquadCombat?.DisplayAction() is { } positioning) return positioning;
         if (bot.RecentTactic.Read(Time.time) is { } recent) return recent;
         if (bot.Suppression?.SuppressingTarget == true && bot.ManualShoot?.Shooting == true)
             return "SAIN:Action:Suppression:Firing";

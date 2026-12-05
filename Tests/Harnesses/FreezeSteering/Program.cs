@@ -25,6 +25,18 @@ Case("Approach declined", false, false, false, null, false, "shoot,watch,steer")
 Console.WriteLine($"{checks} native FreezeAction steering scenarios passed.");
 Case("Guard looks towards the known threat", false,false,false,null,false,"shoot,aim:31",31);
 Case("Visible secondary takes precedence over supporting angle",false,true,false,null,false,"shoot",31);
+var holder = new BotOwner { GoalEnemy = new Enemy(), ContactMotion = new Motion { CoverLookPoint = 42 } };
+holder.Decision.CurrentSquadDecision = SAIN.Preset.Shared.Enums.ESquadDecision.CoverSquadThrow;
+var holdAction = new FreezeAction(holder);
+holdAction.Update(new DrakiaXYZ.BigBrain.Brains.CustomLayer.ActionData());
+holdAction.OnSteeringTicked();
+if (string.Join(",",holder.Calls)!="holding,shoot,steer")
+    throw new Exception("The cover action must report a real hold and keep tracking its contact");
+holder.Calls.Clear();
+holder.CanShoot=true;
+holdAction.OnSteeringTicked();
+if (string.Join(",",holder.Calls)!="shoot")
+    throw new Exception("A new visible threat must take precedence over holding the angle");
 var patient=new SAIN.Layers.TeammateCoverClaim();
 if (!patient.Take("one",0) || patient.Take("two",.1f)) throw new Exception("Two guards claimed one patient");
 patient.Release("two");

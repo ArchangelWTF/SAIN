@@ -1,0 +1,37 @@
+@namespace SAINServerMod.Web.Components
+@using SAIN.Preset.Shared.Tactics
+
+<div class="py-2">
+    <label>
+        @if (Field.IsBoolean)
+        {
+            <input type="checkbox" checked="@(bool.TryParse(Value, out var enabled) && enabled)" @onchange="Change" />
+        }
+        @Field.Title
+        @if (!Field.IsBoolean)
+        {
+            <input type="text" inputmode="decimal" value="@Value" @onchange="Change" />
+        }
+    </label>
+    @if (HasOverride)
+    {
+        <button type="button" class="ml-2" @onclick="Reset">Use base value (@BaseValue)</button>
+    }
+    @if (!string.IsNullOrEmpty(Help ?? Field.Description)) { <small class="d-block">@(Help ?? Field.Description)</small> }
+    @if (Field.Min.HasValue && Field.Max.HasValue) { <small class="d-block">Allowed range: @Field.Min to @Field.Max</small> }
+    @if (TacticalCatalog.IsBuiltIn(Comparison))
+    {
+        <small class="d-block">@Comparison reference: @TacticalCatalog.DefaultValue(Comparison, Field)</small>
+    }
+</div>
+@code {
+    [Parameter, EditorRequired] public TacticalSetting Field { get; set; } = default!;
+    [Parameter] public string? Help { get; set; }
+    [Parameter] public string Comparison { get; set; } = "";
+    [Parameter, EditorRequired] public string Value { get; set; } = "";
+    [Parameter, EditorRequired] public string BaseValue { get; set; } = "";
+    [Parameter] public bool HasOverride { get; set; }
+    [Parameter] public EventCallback<string> Changed { get; set; }
+    [Parameter] public EventCallback Reset { get; set; }
+    private Task Change(ChangeEventArgs args) => Changed.InvokeAsync(args.Value?.ToString() ?? "");
+}

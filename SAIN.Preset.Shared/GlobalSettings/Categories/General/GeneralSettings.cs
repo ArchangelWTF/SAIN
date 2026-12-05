@@ -56,6 +56,9 @@ public partial class GeneralSettings : SAINSettingsBase<GeneralSettings>, ISAINS
     public DoorTacticSettings DoorTactics = new();
 
     [DataMember]
+    public SquadCombatSettings SquadCombat = new();
+
+    [DataMember]
     public TacticalEnvironmentSettings TacticalEnvironment = new();
 
     [DataMember]

@@ -1,0 +1,152 @@
+using System.Text.Json;
+using SAIN.Preset.Shared.GlobalSettings;
+using SAIN.Preset.Shared.Tactics;
+using SAINServerMod.Services;
+
+int checks=0;
+void Require(bool pass,string name) {checks++; if(!pass) throw new Exception(name);}
+void Reject(Action apply,string name)
+{
+    try {apply();} catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or InvalidDataException) {checks++;return;}
+    throw new Exception(name);
+}
+var current=new GlobalSettingsClass();
+var sample=GlobalSettingsClass.CreateDetached();
+var all=TacticalCatalog.Settings.ToArray();
+Require(ReferenceEquals(GlobalSettingsClass.Instance,current),"listing profile fields preserves the active preset");
+Require(all.Length>200 && all.Select(f=>f.Path).Distinct().Count()==all.Length,"complete, unique settings");
+Require(!all.Any(f=>f.Path.Contains("VerboseLogs")||f.Path.Contains("ForcePersonality")||f.Path.EndsWith("BotsUseGrenades")),"native and debug fields excluded");
+foreach (string name in new[] {"Easy","Normal","Hard"})
+{
+    sample.General.BotsUseGrenades=false;
+    TacticalCatalog.Apply(TacticalCatalog.BuiltIn(name),sample);
+    Require(!sample.General.BotsUseGrenades,"native preset stays intact");
+    Require(sample.General.GrenadeJudgmentChance==(name=="Hard"?50:name=="Normal"?37.5f:25),name+" donor chance");
+    Require(sample.General.TacticalDifficulty.PrefireChance==(name=="Hard"?60:name=="Normal"?45:30),name+" native corner prefire");
+    Require(sample.General.TacticalDifficulty.ThrowRetryMax==(name=="Hard"?6:name=="Normal"?7.5:9),name+" throw delay");
+    var chad=SAIN.Preset.Shared.Models.Preset.Personalities.EPersonality.Chad;
+    var assaultByPersonality = new Dictionary<string,double> {
+        ["Rat"]=35, ["Normal"]=80, ["Chad"]=100, ["GigaChad"]=100,
+        ["Wreckless"]=100, ["Timmy"]=60, ["SnappingTurtle"]=35, ["Coward"]=10
+    };
+    Require(sample.General.TacticalDifficulty.AssaultChance.Count==assaultByPersonality.Count,name+" all squad roles");
+    foreach(var pair in sample.General.TacticalDifficulty.AssaultChance)
+        Require(pair.Value==assaultByPersonality[pair.Key.ToString()]*(name=="Hard"?1:name=="Normal"?.75:.5),name+" "+pair.Key+" participation");
+    Require(sample.General.TacticalDifficulty.AssaultRetry==(name=="Hard"?20:name=="Normal"?25:30),name+" squad retry");
+    Require(sample.General.TacticalDifficulty.ChaseChance[chad]==(name=="Hard"?75:name=="Normal"?56.25:37.5),name+" corner chase chance");
+    Require(sample.General.DoorTactics.RoomClearChance==45 && sample.General.DoorTactics.RoomClearWrecklessChance==60,name+" door style weights");
+    Require(sample.General.DoorTactics.SearchRoomClearChance==70,name+" donor search admission is independent of difficulty");
+    foreach(var field in all) field.Parse(TacticalCatalog.DefaultValue(name,field));
+}
+var custom=TacticalCatalog.BuiltIn("Normal"); custom.Name="Late raids";
+custom.Values["General.TacticsForPmcs"]="false";
+custom.Values["General.TacticalFear.Base.Rat"]="0.42";
+TacticalCatalog.Apply(custom,sample);
+Require(!sample.General.TacticsForPmcs && sample.General.TacticalFear.Base.Any(p=>p.Key.ToString()=="Rat"&&p.Value==.42),"nested setting and personality override");
+TacticalCatalog.RestoreOwned(current,sample);
+Require(sample.General.TacticsForPmcs && !sample.General.BotsUseGrenades,"restore native tactical fields only");
+var bad=custom.Copy();
+bad.Values["General.BotsUseGrenades"]="true";
+Reject(()=>TacticalCatalog.Apply(bad,sample),"unknown");
+Require(sample.General.TacticsForPmcs,"invalid import was atomic");
+bad=custom.Copy();bad.Values["General.GrenadeJudgmentChance"]="NaN";
+Reject(()=>TacticalCatalog.Validate(bad),"invalid number");
+bad.Values["General.GrenadeJudgmentChance"]="101";
+Reject(()=>TacticalCatalog.Validate(bad),"out of range");
+bad=custom.Copy();bad.Version=2;
+Reject(()=>TacticalCatalog.Validate(bad),"unsupported format");
+bad=custom.Copy();bad.Values["General.Doors.DoorTransitAnticipation"]="1";bad.Values["General.Doors.DoorTransitSlowDistance"]="2";
+Reject(()=>TacticalCatalog.Validate(bad),"incompatible door distances");
+var folder=Directory.CreateTempSubdirectory("sain-tactical-profile-");
+TacticalImport Preview(string json) {using var doc=JsonDocument.Parse(json);return TacticalPresetImport.Preview(doc.RootElement);}
+var old=Preview("""{"Format":"COMET preset","Version":1,"Name":"DEV copy","Settings":{"DifficultyPreset":"Normal","EnablePmcs":false,"DoorTransit":{"Enabled":false,"FutureKey":7}}}""");
+Require(old.Profile.Values.Count==2 && old.Unmapped.Single()=="DoorTransit.FutureKey = 7","review legacy mappings before saving");
+TacticalCatalog.Apply(old.Profile,sample);
+Require(!sample.General.TacticsForPmcs && !sample.General.Doors.DoorTransitEnabled,"legacy values applied");
+Require(Preview("""{"EnablePmcs":true,"DoorTransit":{"Enabled":false}}""").Profile.Name=="Imported COMET","raw COMET configuration");
+Require(Preview(JsonSerializer.Serialize(custom)).Profile.Values.Count==2,"native export envelope");
+var partialDoors=Preview("""{"Format":"COMET preset","Version":1,"Name":"Door override","Settings":{"DifficultyPreset":"Easy","DoorJumpPeek":{"Chances":{"Normal":95}}}}""");
+TacticalCatalog.Apply(partialDoors.Profile,sample);
+var doors=sample.General.DoorTactics;
+Require(doors.RoomClearNormalChance*doors.ChanceMultiplier==95,"custom absolute admission above the Easy ceiling");
+Require(doors.ChadChance*doors.ChanceMultiplier==17.5 && doors.RatChance*doors.ChanceMultiplier==25,"omitted personalities retain effective Easy defaults");
+Require(doors.RoomClearChance==45 && doors.SearchRoomClearChance==70,"room style and search chance remain independent");
+foreach (var line in File.ReadLines(Path.Combine(AppContext.BaseDirectory,"CometDifficulty.tsv")).Skip(1))
+{
+    var columns=line.Split('\t');
+    var source=columns[0];
+    var dest=all.SingleOrDefault(f=>TacticalPresetImport.SourceNames[f.Path].Contains(source));
+    var obsoleteDoorKnob=source.StartsWith("DoorRoomClear.Chances.") || source=="DoorFakeGrenade.Chances.Wreckless" ||
+        source is "DoorJumpPeek.Cooldown" or "DoorRoomClear.TargetCooldown" or "DoorFakeGrenade.TargetCooldown" or
+            "DoorFakeGrenade.Cooldown" or "DoorAmbush.TargetCooldown" or "DoorJumpPeek.Chances.Coward" or "DoorJumpPeek.Chances.Timmy";
+    foreach(var (tier,column) in new[]{("Easy",1),("Normal",2),("Hard",3)})
+    {
+        var literal=columns[column];
+        var nested=literal;
+        foreach(var part in source.Split('.').Reverse()) nested="{"+JsonSerializer.Serialize(part)+":"+nested+"}";
+        var envelope="{\"Name\":\"Reference\",\"Format\":\"COMET preset\",\"Version\":1,\"Settings\":{\"DifficultyPreset\":"+JsonSerializer.Serialize(tier)+","+nested[1..]+"}";
+        var conversion=Preview(envelope);
+        if(obsoleteDoorKnob)
+        {
+            Require(conversion.Profile.LegacyValues.TryGetValue(source,out var kept) && kept==literal,source+" retained on "+tier);
+            continue;
+        }
+        Require(dest!=null && conversion.Profile.Values[dest.Path]==literal,source+" imported on "+tier);
+        var value=decimal.Parse(TacticalCatalog.DefaultValue(tier,dest!),System.Globalization.CultureInfo.InvariantCulture);
+        if(source.StartsWith("DoorJumpPeek.Chances."))
+        {
+            var scale=all.Single(f=>f.Path=="General.DoorTactics.ChanceMultiplier");
+            value*=decimal.Parse(TacticalCatalog.DefaultValue(tier,scale),System.Globalization.CultureInfo.InvariantCulture);
+        }
+        Require(value==decimal.Parse(literal,System.Globalization.CultureInfo.InvariantCulture),source+" effective stock value on "+tier);
+    }
+}
+Reject(()=>Preview("{}"),"unrecognized file");
+Reject(()=>Preview("""{"Format":"SAIN.Tactics","Version":2,"Name":"Bad"}"""),"newer file version");
+try
+{
+    var file=Path.Combine(folder.FullName,"library.json");
+    var store=new TacticalPresetStore(file);
+    Require(store.Active().Name=="Hard"&&!File.Exists(file),"default");
+    Reject(()=>store.Save(TacticalCatalog.BuiltIn("Hard"),0),"protected");
+    var lower=custom.Copy();lower.Name="hard";
+    Reject(()=>store.Save(lower,0),"case-insensitive protected name");
+    store.Save(custom,0);
+    Require(store.Read().Revision==1 && store.Active().Name=="Hard","save independent from activation");
+    Reject(()=>store.Activate(custom.Name,0),"reject stale editor");
+    store.Activate(custom.Name,1);
+    var reload=new TacticalPresetStore(file);
+    var reloaded=reload.Active();
+    Require(reloaded.Name==custom.Name && reloaded.Base=="Normal","persist activation");
+    var exported=JsonSerializer.Serialize(reloaded);
+    var imported=JsonSerializer.Deserialize<TacticalProfile>(exported)!;
+    TacticalCatalog.Apply(imported,sample);
+    Require(!sample.General.TacticsForPmcs && imported.Values.Count==2,"export and import");
+    reload.Activate("Easy",2);
+    Require(reload.Read().Profiles.Count==1 && reload.Active().Name=="Easy","switching preserves personal library");
+    Reject(()=>reload.Activate("missing",3),"unknown saved profile");
+    Require(new TacticalPresetStore(file).Read().Revision==3,"failed edit preserved file");
+    reload.Activate(custom.Name,3);
+    var changedCase=custom.Copy(); changedCase.Name=custom.Name.ToUpperInvariant();
+    reload.Save(changedCase,4);
+    var restored=new TacticalPresetStore(file);
+    Require(restored.Read().Active==changedCase.Name && restored.Active().Name==changedCase.Name,"case change on active profile survives restart");
+    var originals=Preview("""{"Format":"COMET preset","Version":1,"Name":"Older preset","Settings":{"Enabled":false,"Older":{"Multiple":[1,"two"],"Empty":{},"Absent":null},"DoorTransit":{"Enabled":true}}}""");
+    restored.Save(originals.Profile,restored.Read().Revision);
+    var saved=new TacticalPresetStore(file).Read().Profiles.Single(p=>p.Name=="Older preset");
+    var roundtrip=Preview(JsonSerializer.Serialize(saved));
+    Require(roundtrip.Profile.LegacyValues.Count==4 && roundtrip.Profile.LegacyValues["Older.Multiple"]=="[1,\"two\"]" &&
+        roundtrip.Profile.LegacyValues["Older.Empty"]=="{}" && roundtrip.Profile.LegacyValues["Older.Absent"]=="null" &&
+        roundtrip.Profile.LegacyValues["Enabled"]=="false","save, reopen, export and reimport keep original unmapped literals");
+    roundtrip.Profile.Copy().LegacyValues.Clear();
+    Require(roundtrip.Profile.LegacyValues.Count==4,"an editor draft cannot change another profile's retained values");
+    TacticalCatalog.Apply(roundtrip.Profile,sample);
+    Require(sample.General.Doors.DoorTransitEnabled && sample.General.TacticsForPmcs,"only verified native values are applied");
+    var adjustment=Preview("""{"Format":"COMET preset","Version":1,"Name":"Example","Settings":{"CoverFeint":{"RetryDelay":32},"CornerPeek":{"Chance":7}}}""");
+    TacticalCatalog.Apply(adjustment.Profile,sample);
+    Require(adjustment.Unmapped.Count==0 && sample.General.TacticalDifficulty.FeintRetry==32 && sample.General.TacticalDifficulty.PeekChance==7,"source controls reach native settings");
+    adjustment.Profile.Values["General.TacticalDifficulty.ThrowRetryMin"]="10";
+    Reject(()=>TacticalCatalog.Validate(adjustment.Profile),"reversed interval");
+}
+finally {folder.Delete(true);}
+Console.WriteLine($"{checks} tactical profile lifecycle checks passed across {all.Length} settings.");

@@ -57,6 +57,7 @@ public partial class BotComponent
         if (release || owner is "downed" or "dead" or "removed" or "sleep")
         {
             DoorTactic?.ReleaseOwnership();
+            SquadCombat?.End("ownershipChanged");
             Decision?.EnemyDecisions?.ResetTacticalState();
             Grenade?.GrenadeReactionClass?.ClearOwnProjectiles();
             Grenade?.GrenadeThrowDecider?.ResetTacticalThrow();

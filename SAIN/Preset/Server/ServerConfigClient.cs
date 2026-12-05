@@ -1,4 +1,5 @@
 using System;
+using SAIN.Preset.Shared.Tactics;
 using SPT.Common.Http;
 using SPT.Common.Utils;
 
@@ -8,6 +9,7 @@ public static class ServerConfigClient
 {
     public static string ForcedPresetName { get; private set; }
     public static bool EditingAllowed { get; private set; } = true;
+    public static TacticalProfile Tactics { get; private set; }
 
     public static bool ForcedActive
     {
@@ -35,6 +37,8 @@ public static class ServerConfigClient
             {
                 ForcedPresetName = config.ForcedPresetName;
                 EditingAllowed = config.EditingAllowed;
+                if (config.Tactics != null) TacticalCatalog.Validate(config.Tactics);
+                Tactics = config.Tactics;
                 Logger.LogInfo($"[SAIN] Server config: forced='{ForcedPresetName}', editingAllowed={EditingAllowed}");
             }
         }
@@ -48,5 +52,6 @@ public static class ServerConfigClient
     {
         public string ForcedPresetName;
         public bool EditingAllowed = true;
+        public TacticalProfile Tactics;
     }
 }

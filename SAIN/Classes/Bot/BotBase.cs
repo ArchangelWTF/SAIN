@@ -57,6 +57,8 @@ public abstract class BotBase(BotComponent bot) : IBotClass
     /// </summary>
     public virtual void ManualUpdate() { }
 
+    internal void ApplyCurrentPreset(SAINPresetClass preset) => UpdatePresetSettings(preset);
+
     protected virtual void UpdatePresetSettings(SAINPresetClass preset) { }
 
     public virtual void Dispose()

@@ -287,6 +287,7 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         if (IsActive)
         {
             WeaponInfo WeaponInfo = Equipment.CurrentWeaponInfo;
+            BotComponent?.FriendlyFire?.ObserveShot();
             BotComponent?.Shoot?.OpeningObservedShot(Weapon);
             BotComponent?.Suppression?.OnConfirmedShot();
             GameWorldComponent.Instance?.TacticalJournal.Record(BotComponent,"combat","shot");

@@ -121,6 +121,16 @@ public static class PresetSync
         }
     }
 
+    private static bool tacticsPending;
+
+    internal static void RefreshTactics()
+    {
+        if (InRaid) { tacticsPending=true; return; }
+        tacticsPending=false;
+        ServerConfigClient.Fetch();
+        PresetHandler.LoadedPreset?.ApplyTactics();
+    }
+
     public static void ProcessDeferred()
     {
         if (InRaid)
@@ -128,6 +138,7 @@ public static class PresetSync
             return;
         }
 
+        if (tacticsPending) RefreshTactics();
         if (_configReapplyPending)
         {
             _configReapplyPending = false;
@@ -326,7 +337,7 @@ public static class PresetSync
         return new SAINPresetBundle
         {
             Info = preset.Info,
-            GlobalSettings = preset.GlobalSettings,
+            GlobalSettings = preset.GlobalsForExport(),
             BotSettings = bot,
             Personalities = preset.PersonalityManager.PersonalityDictionary,
             GearStealthValues = preset.GearStealthValuesClass.ItemStealthValues,

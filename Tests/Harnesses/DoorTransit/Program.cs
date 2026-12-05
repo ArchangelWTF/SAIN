@@ -26,6 +26,15 @@ Expect(float.IsPositiveInfinity(Distance(new(2,0,-1),new(2,0,2))), "ignore nearb
 Expect(float.IsPositiveInfinity(Distance(new(0,3,-1),new(0,3,1))), "ignore another floor");
 Expect(!frame.Crossed(new(0,0,.1f),1) && frame.Crossed(new(0,0,.4f),1), "prove crossing beyond threshold");
 Expect(!frame.Crossed(new(3,0,.4f),1) && !frame.Crossed(new(0,3,.4f),1), "reject crossing beside or above opening");
+var approach = new RoutePoint[]{new(5,0,-3),new(5,0,3)};
+bool Watch(RoutePoint target,out RoutePoint point) =>
+    SAIN.SAINComponent.Classes.Tactics.SquadEntrance.TryWatchPoint(frame,approach,target,out point);
+Expect(Watch(new(1,0,3),out var watch) && watch.Z == -2.5f,"select the outside of an alternate opening");
+Expect(Watch(new(1,0,-3),out watch) && watch.Z == 2.5f,"swap the watch side when the contact changes sides");
+Expect(!Watch(new(0,0,0),out _) && !Watch(new(0,0,float.NaN),out _),"refuse ambiguous contact side");
+Expect(!Watch(new(0,2,2),out _) && !Watch(new(0,0,13),out _),"skip another floor or a distant opening");
+Expect(!SAIN.SAINComponent.Classes.Tactics.SquadEntrance.TryWatchPoint(frame,new RoutePoint[]{new(0,0,-2),new(0,0,3)},new(0,0,2),out _),
+    "the door used by the first participant cannot be the alternate entrance");
 
 var budget = new DoorTransitBudget();
 Expect(budget.TryBegin(1,1) && budget.TryBegin(1,2) && !budget.TryBegin(1,3), "two probes per frame");

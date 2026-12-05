@@ -130,6 +130,7 @@ public sealed class PresetSyncWebSocket
             try
             {
                 PresetSync.ResyncCustomPresets();
+                PresetSync.RefreshTactics();
             }
             catch (Exception ex)
             {
@@ -144,7 +145,11 @@ public sealed class PresetSyncWebSocket
         {
             try
             {
-                if (message.Change == EPresetSyncChange.ConfigChanged)
+                if (message.Change == EPresetSyncChange.TacticsChanged)
+                {
+                    PresetSync.RefreshTactics();
+                }
+                else if (message.Change == EPresetSyncChange.ConfigChanged)
                 {
                     PresetSync.ApplyRemoteConfigChange();
                 }

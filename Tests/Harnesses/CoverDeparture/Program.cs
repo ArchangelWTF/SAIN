@@ -105,6 +105,7 @@ internal static class NavMesh
 }
 internal partial class Mover
 {
+    internal int PathOrigin(int position) => position;
     public Bot Bot = new();
     public int Walks, Runs;
     public int Starts => Walks + Runs;

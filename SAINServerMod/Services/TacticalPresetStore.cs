@@ -1,0 +1,89 @@
+using System.Text.Json;
+using SAIN.Preset.Shared.Tactics;
+
+
+namespace SAINServerMod.Services;
+
+public sealed class TacticalLibrary
+{
+    public int Version { get; set; } = 1;
+    public long Revision { get; set; }
+    public string Active { get; set; } = "Hard";
+    public List<TacticalProfile> Profiles { get; set; } = [];
+}
+
+public sealed class TacticalPresetStore(string path)
+{
+    private readonly object gate = new();
+    private static readonly JsonSerializerOptions Json = new() {WriteIndented=true};
+    private TacticalLibrary? cached;
+    private const int LibraryLimit = 200;
+    private static TacticalProfile Select(TacticalLibrary data,string name) => TacticalCatalog.IsBuiltIn(name)
+        ? TacticalCatalog.BuiltIn(name) : data.Profiles.Single(p=>p.Name.Equals(name,StringComparison.OrdinalIgnoreCase)).Copy();
+
+    private TacticalLibrary Load()
+    {
+        if (cached != null) return cached;
+        if (!File.Exists(path)) return cached=new TacticalLibrary();
+        using var input=File.OpenRead(path);
+        var state=JsonSerializer.Deserialize<TacticalLibrary>(input,Json) ?? throw new InvalidDataException("Empty tactics library.");
+        if (state.Version!=1 || state.Revision<0 || state.Profiles==null || state.Profiles.Count>LibraryLimit)
+            throw new InvalidDataException("Unsupported tactics library.");
+        var names=new HashSet<string>(StringComparer.OrdinalIgnoreCase) {"Easy","Normal","Hard"};
+        foreach (var item in state.Profiles)
+        {
+            TacticalCatalog.Validate(item);
+            if (!names.Add(item.Name)) throw new InvalidDataException("Duplicate tactics profile: "+item.Name);
+        }
+        state.Active=Select(state,state.Active).Name;
+        return cached=state;
+    }
+
+    private static TacticalLibrary Copy(TacticalLibrary current) => new() {Version=current.Version,Revision=current.Revision,
+        Active=current.Active,Profiles=current.Profiles.Select(p=>p.Copy()).ToList()};
+    public TacticalLibrary Read() { lock(gate) return Copy(Load()); }
+    public TacticalProfile Active() { lock(gate) {var current=Load();return Select(current,current.Active);} }
+    public void Save(TacticalProfile draft,long revision)
+    {
+        TacticalCatalog.Validate(draft);
+        if (new[] {"Easy","Normal","Hard"}.Contains(draft.Name,StringComparer.OrdinalIgnoreCase))
+            throw new ArgumentException("Save a personal copy using a different name.");
+        Change(revision,state=>
+        {
+            int index=state.Profiles.FindIndex(p=>p.Name.Equals(draft.Name,StringComparison.OrdinalIgnoreCase));
+            if (index >= 0)
+            {
+                state.Profiles[index]=draft.Copy();
+                if (state.Active.Equals(draft.Name,StringComparison.OrdinalIgnoreCase)) state.Active=draft.Name;
+            }
+            else if (state.Profiles.Count<LibraryLimit) state.Profiles.Add(draft.Copy());
+            else throw new ArgumentException("The tactical profile library is full.");
+        });
+    }
+    public void Activate(string name,long revision) => Change(revision,state=>state.Active=Select(state,name).Name);
+
+    private void Change(long revision,Action<TacticalLibrary> edit)
+    {
+        lock(gate)
+        {
+            var previous=Load();
+            if (previous.Revision!=revision) throw new InvalidOperationException("The tactics library changed. Reload your draft before saving.");
+            var next=Copy(previous);
+            edit(next);
+            next.Revision=checked(previous.Revision+1);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            string staged=path+"."+Guid.NewGuid().ToString("N")+".tmp";
+            try
+            {
+                using(var output=File.Open(staged,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                {
+                    JsonSerializer.Serialize(output,next,Json);
+                    output.Flush(true);
+                }
+                File.Move(staged,path,true);
+                cached=next;
+            }
+            finally { if(File.Exists(staged)) File.Delete(staged); }
+        }
+    }
+}

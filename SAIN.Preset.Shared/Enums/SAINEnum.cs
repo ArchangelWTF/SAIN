@@ -21,6 +21,7 @@ public enum ECombatDecision
     FightZombies,
     DebugNoDecision,
     DoorTactic,
+    SquadTactic,
 }
 
 public enum ESelfActionType
@@ -92,6 +93,8 @@ public enum ESquadDecision
     Help,
     Search,
     GroupSearch,
+    WatchBuildingExit,
+    CoverSquadThrow,
 }
 
 public enum SAINSoundType

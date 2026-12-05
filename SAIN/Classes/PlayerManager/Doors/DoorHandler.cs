@@ -19,12 +19,34 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
     public DoorHandler(GameWorldComponent component)
         : base(component) { }
 
+    private readonly Dictionary<Collider, bool> coverDoorParts = new();
+
+    internal bool IsDoorCover(Collider collider)
+    {
+        if (collider == null) return false;
+        if (coverDoorParts.TryGetValue(collider, out bool cached)) return cached;
+
+        bool isDoor = collider.GetComponentInParent<Door>() != null;
+        var parent = collider.transform.parent;
+        if (!isDoor && parent != null)
+            for (int i = 0; i < parent.childCount; i++)
+            {
+                var sibling = parent.GetChild(i).GetComponent<Door>();
+                if (sibling == null || (sibling.transform.position - collider.bounds.center).sqrMagnitude >= 2.25f) continue;
+                isDoor = true;
+                break;
+            }
+        coverDoorParts.Add(collider, isDoor);
+        return isDoor;
+    }
+
     private OpenLeafCarver openLeaves;
     private BotDoorsController controller;
     private float nextControllerSearch;
     internal OpenLeafCarver OpenLeaves => openLeaves;
+    internal SAINComponent.Classes.SquadPlay.SquadRoomIndex TacticalRooms { get; } = new();
 
-    private BotDoorsController ResolveController()
+    internal BotDoorsController ResolveController()
     {
         if (controller != null || Time.time < nextControllerSearch) return controller;
         nextControllerSearch = Time.time + 5;
@@ -38,6 +60,8 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         checkDoors();
         var world = Singleton<EFT.GameWorld>.Instance;
         var settings = SAINPlugin.LoadedPreset?.GlobalSettings?.General;
+        if (settings?.WatchBuildingExits == true && TacticalRooms.Requested && !TacticalRooms.Complete)
+            TacticalRooms.Refresh(ResolveController());
         if (settings?.Doors.CarveOpenDoorLeaves == true && !settings.Doors.DisableAllDoors && world != null &&
             !BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.chazut.comet") &&
             (!ModDetection.ProjectFikaLoaded || ModDetection.FikaInterop.IsServer()))
@@ -57,6 +81,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         openLeaves?.Dispose();
         openLeaves = null;
         controller = null;
+        coverDoorParts.Clear();
         DoorMotionNetwork.Clear();
         foreach (var door in _doorsWithTriggers)
         {

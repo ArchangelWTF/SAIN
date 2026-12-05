@@ -294,7 +294,10 @@ public class Enemy : BotBase, ISPlayer
             return false;
         }
 
-        if (!enemy.PlayerComponent.IsActive)
+        bool active = enemy.PlayerComponent.IsActive;
+        bool targetActive = enemy.EnemyPlayerComponent?.IsActive == true;
+        if (targetActive != active && TacticalRoleScope.OwnsNativeCorrections(enemy.Bot)) active = targetActive;
+        if (!active)
         {
             return false;
         }
@@ -549,7 +552,7 @@ public class Enemy : BotBase, ISPlayer
         }
         // Checks specific to bots
         BotOwner enemyBotOwner = enemyPlayerComp.BotOwner;
-        if (enemyPlayerComp.IsAI && enemyBotOwner == null)
+        if (enemyPlayerComp.IsAI)
         {
             if (enemyBotOwner == null)
             {
@@ -558,7 +561,8 @@ public class Enemy : BotBase, ISPlayer
 #endif
                 return false;
             }
-            if (enemyBotOwner.ProfileId == botProfileId)
+            if (enemyBotOwner.ProfileId == botProfileId && SAINEnableClass.GetSAIN(botProfileId, out var owner)
+                && TacticalRoleScope.OwnsNativeCorrections(owner))
             {
 #if DEBUG
                 Logger.LogWarning("Enemy has same profile id as Bot?");

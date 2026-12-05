@@ -7,6 +7,7 @@ public enum EPresetSyncChange
     Saved,
     Deleted,
     ConfigChanged,
+    TacticsChanged,
 }
 
 [DataContract]

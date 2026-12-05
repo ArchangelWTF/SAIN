@@ -345,6 +345,8 @@ public class GameWorldComponent : MonoBehaviour
         if (_disposing)
             return;
         _disposing = true;
+        if (ReferenceEquals(Instance,this)) SAINComponent.Classes.Tactics.SquadCombatClass.ClearStatic();
+        Interop.GasIntegration.EndRaid(this);
         ActiveRaidOwner<GameWorldComponent>.Release(this);
         _exposure?.EndRaid();
         _exposure = null;

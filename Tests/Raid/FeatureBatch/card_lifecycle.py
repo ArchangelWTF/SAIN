@@ -5,12 +5,13 @@ def execution_coverage(rows, cards, reason):
     """Report execution independently of feature verdicts or the successful return to menu."""
     completed, pairs, errors = set(), {}, set()
     waiting, retired_setup = {}, {}
+    handoff = None
     if cards:
         _, failures = recoverable_cards(rows, cards, reason == "observed")
         errors = {failure["episode"] for failure in failures}
         for row in rows:
             ep, data, kind = row["episode"], row["data"], row["kind"]
-            if kind not in ("pair", "setup-timeout", "actors-retired"):
+            if kind not in ("pair", "setup-timeout", "actors-retired", "squad-scene-ended"):
                 continue
             if type(ep) is not int or not 0 <= ep < len(cards):
                 raise ValueError("Unexpected card in raid journal")
@@ -18,6 +19,14 @@ def execution_coverage(rows, cards, reason):
                 if ep in pairs or ep in waiting or ep in completed or (ep > 0 and ep-1 not in completed):
                     raise ValueError("Card advanced before its previous actors retired")
                 identity = (row["id"], data.get("hostile"))
+                if handoff is not None:
+                    prior, expected, wing = handoff
+                    if (kind != "pair" or ep != prior+1 or identity != expected or
+                        data.get("reused") is not True or data.get("wing") != wing):
+                        raise ValueError("Squad handoff changed actors")
+                    handoff = None
+                elif data.get("reused"):
+                    raise ValueError("Missing previous squad handoff")
                 if (not all(identity) or identity[0] == identity[1] or
                     set(identity).intersection(retired_setup.get(ep, ())) or
                     (data.get("variant") or "") != (cards[ep].get("variant") or "")):
@@ -30,6 +39,17 @@ def execution_coverage(rows, cards, reason):
                     if data.get("subject") != identity[0] or data.get("retry") is not (ep not in retired_setup):
                         raise ValueError("Invalid setup retry")
                     waiting[ep] = identity, data["retry"]
+            elif kind == "squad-scene-ended":
+                expected = pairs.get(ep)
+                wing = data.get("wing")
+                if (not expected or ep in completed or ep in waiting or ep in errors or ep+1 >= len(cards) or
+                    row["id"] != expected[0] or not wing or wing in expected or
+                    data.get("variant") != cards[ep].get("variant") or
+                    any(not ((spec.get("variant") or "").startswith("squad-") or spec.get("variant") == "frag-escape")
+                        for spec in cards[ep:ep+2])):
+                    raise ValueError("Invalid squad scene handoff")
+                completed.add(ep)
+                handoff = (ep, expected, wing)
             else:
                 counts = dict(token.split("=", 1) for token in data.split() if "=" in token)
                 expected = waiting[ep][0] if ep in waiting else pairs.get(ep)

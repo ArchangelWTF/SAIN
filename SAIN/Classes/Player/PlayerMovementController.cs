@@ -214,6 +214,12 @@ public class PlayerMovementController
         }
 
         Player player = playerComp.Player;
+        if (playerComp.BotComponent?.FriendlyFire?.FilterLane(ref direction, ref finalMoveDestination) == true)
+        {
+            player.EnableSprint(false);
+            player.Move(Vector2.zero);
+            return;
+        }
         float playerSpeed = player.Speed;
 
         if (player.IsSprintEnabled) playerComp.BotComponent?.ActiveContactMotion()?.FilterRetreat(ref direction, finalMoveDestination);

@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using EFT;
 using EFT.Ballistics;
 using SAIN.Components;
+using SAIN.Components.BotControllerSpace.Classes;
+using SAIN.BotController.Classes;
 using SAIN.Extensions;
 using SAIN.Helpers;
 using SAIN.Preset;
@@ -14,6 +16,8 @@ namespace SAIN.SAINComponent.Classes.Talk;
 
 public class GroupTalk : BotBase
 {
+    private BotHearingClass _talkSource;
+    private Squad _subscribedSquad;
     public float RANDOM_TALK_INTERVAL_MIN = 30f;
     public float RANDOM_TALK_INTERVAL_MAX = 120f;
     public float FRIEND_DISTANCE_INTERVAL = 1f;
@@ -425,7 +429,8 @@ public class GroupTalk : BotBase
         if (Subscribed)
         {
             Subscribed = false;
-            var squad = Bot?.Squad?.SquadInfo;
+            var squad = _subscribedSquad;
+            _subscribedSquad = null;
             if (squad != null)
             {
                 squad.OnMemberKilled -= friendlyDown;
@@ -433,12 +438,8 @@ public class GroupTalk : BotBase
                 squad.OnMemberDecisionMade -= OnMemberMadeDecision;
             }
 
-            var botController = BotManagerComponent.Instance;
-
-            if (botController != null)
-            {
-                botController.BotHearing.PlayerTalk -= EnemyConversation;
-            }
+            if (_talkSource != null) _talkSource.PlayerTalk -= EnemyConversation;
+            _talkSource = null;
 
             if (Bot.EnemyController != null)
             {
@@ -458,11 +459,13 @@ public class GroupTalk : BotBase
         if (!Subscribed && squad != null)
         {
             Subscribed = true;
+            _subscribedSquad = squad;
             squad.OnMemberKilled += friendlyDown;
             squad.OnMemberHeardEnemy += enemyHeard;
             squad.OnMemberDecisionMade += OnMemberMadeDecision;
 
-            BotManagerComponent.Instance.BotHearing.PlayerTalk += EnemyConversation;
+            _talkSource = BotManagerComponent.Instance?.BotHearing;
+            if (_talkSource != null) _talkSource.PlayerTalk += EnemyConversation;
 
             BotOwner.DeadBodyWork.OnStartLookToBody += OnLootBody;
             Bot.EnemyController.Events.OnEnemyKilled += OnEnemyDown;
@@ -1061,7 +1064,7 @@ public class GroupTalk : BotBase
 
     public void updateConfigSettings(SAINPresetClass preset)
     {
-        var squadTalk = SAINPlugin.LoadedPreset?.GlobalSettings?.SquadTalk;
+        var squadTalk = preset?.GlobalSettings?.SquadTalk;
         if (squadTalk != null)
         {
             _reportReloadingChance = squadTalk._reportReloadingChance;

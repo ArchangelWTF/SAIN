@@ -142,6 +142,7 @@ public partial class SAINPlugin : BaseUnityPlugin
         // not freeze optional-provider discovery while BepInEx is still loading mods.
         NativeStartupComplete = _initialized;
         string provider = Interop.SAINExternal.GetTacticalProvider();
+        if (NativeStartupComplete && provider == "native") Interop.GasIntegration.Start();
         Logger.LogInfo($"[SAIN] Tactical provider: {provider}, module {typeof(SAINPlugin).Module.ModuleVersionId}");
         ReportStartup(provider, null);
         SAINEditor.Init();
@@ -149,6 +150,7 @@ public partial class SAINPlugin : BaseUnityPlugin
 
     public void OnDestroy()
     {
+        Interop.GasIntegration.Stop();
         NativeStartupComplete = false;
         PresetSyncWebSocket.Instance?.Close();
     }

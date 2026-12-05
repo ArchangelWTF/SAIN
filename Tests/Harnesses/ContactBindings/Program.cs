@@ -69,6 +69,15 @@ Require("EnemyDecisionClass", "ObserveOutcome", "TacticalOutcomes.Retain", "Tact
 Require("EnemyDecisionClass", "RecordEncounterDamage", "TacticalOutcomes.RecognizedAttacker", "TacticalOutcomes.Hit");
 Require("EnemyDecisionClass", "AdjustOutcomes", "EnemyDecisionClass.ScoreOutcomes", "BotComponent.OnTacticalManeuver");
 Require("EnemyDecisionClass", "ScoreOutcomes", "TacticalOutcomes.Review", "CombatRanking.ApplyOutcome", "CombatRanking.Sort");
+Require("GrenadeController","GrenadeThrown","Vector.DangerPoints");
+Require("GrenadeReactionClass","Init","GrenadeController.add_OnBotGrenadeThrown");
+Require("GrenadeReactionClass","Dispose","GrenadeController.remove_OnBotGrenadeThrown");
+Require("GrenadeReactionClass","ObservedGrenadeThrown","TacticalRoleScope.OwnsNativeCorrections","GrenadeReactionClass.EnemyGrenadeThrown");
+Require("PoseClass","ManualUpdate","MovementSampleClock.Elapsed");
+Require("LeanClass","SetTilt","MovementSampleClock.Elapsed");
+Require("DogFightDecisionClass","CheckShallDogFight","DogFightDecisionClass.FindCloserVisibleEnemy");
+Require("Enemy","IsEnemyValid","TacticalRoleScope.OwnsNativeCorrections");
+Require("DoSurgeryAction","checkDoSurgery","BotSurgery.CheckAreaClearForSurgery");
 if (missing.Count > 0)
 {
     Console.Error.WriteLine("Missing native calls: " + string.Join(", ", missing));

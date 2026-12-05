@@ -34,4 +34,46 @@ config.WeaponRange = 8;
 config.ProtectionRange = 100;
 config.Update();
 Expect(config.ProtectionRange == 8, "protection range bounded by weapon observation range");
+var unarmored = new OpponentClue("none-visible", "seen-torso", 10, .6f);
+var pistol = new OpponentClue("pistol", "seen-hands", 10, .8f);
+var contact = new OpponentObservation(pistol, unarmored, default, default);
+float Score(float now, bool heard = false) => SAIN.SAINComponent.Classes.Decision.SquadAssaultEvidence.Score(contact, now, heard);
+Expect(Math.Abs(Score(10) - .6f) < .001f, "squad uses personally observed equipment");
+Expect(Math.Abs(Score(10, true) - 1f) < .001f, "personal hearing and visual cues combine");
+Expect(Score(23) == 0 && Score(9) == 0, "expired and future equipment ignored");
+Expect(SAIN.SAINComponent.Classes.Decision.SquadAssaultEvidence.Score(default, 10, false) == 0, "unobserved equipment adds no weakness");
+foreach (bool isAi in new[] {true, false})
+{
+    var enemy = new ObservedEnemy();
+    var events = new EnemyEvents(enemy);
+    enemy.EnemyPlayer.IsAI = isAi;
+    enemy.EnemyPlayer.HandsController.Item = new EFT.InventoryLogic.Weapon { WeapClass = "pistol" };
+    enemy.Vision.VisibleStartTime = 18;
+    foreach (var part in Enum.GetValues<EFT.EBodyPart>())
+        enemy.Vision.EnemyParts.Parts[part] = new Part { TimeSeen = 18 };
+    float next = 0;
+    void Observe(float time)
+    {
+        UnityEngine.Time.time = time;
+        UnityEngine.Time.frameCount++;
+        events.ObserveVisibleOpponent(10, ref next);
+    }
+    enemy.IsVisible = false;
+    Observe(20);
+    Expect(events.GetObservedOpponent().Weapon.Value == null, $"hidden equipment, AI={isAi}");
+    enemy.IsVisible = true;
+    Observe(21);
+    var seen = events.GetObservedOpponent();
+    Expect(seen.Weapon.Value == "pistol" && seen.Body.Value == "none-visible" && seen.Head.Value == "none-visible",
+        $"visible equipment read from the actor, AI={isAi}");
+    float SquadScore() => SAIN.SAINComponent.Classes.Decision.SquadAssaultEvidence.Score(events.GetObservedOpponent(), UnityEngine.Time.time, false);
+    Expect(Math.Abs(SquadScore() - .75f) < .001f, $"unarmored score, AI={isAi}");
+    enemy.EnemyPlayer.Inventory.Equipment.Slots[EFT.InventoryLogic.EquipmentSlot.ArmorVest] =
+        new EFT.InventoryLogic.Slot { ContainedItem = new EFT.InventoryLogic.Item { Armor = new() } };
+    Observe(22);
+    Expect(events.GetObservedOpponent().Body.Value == "visible-protection" && Math.Abs(SquadScore() - .45f) < .001f,
+        $"visible armor changes squad decision input, AI={isAi}");
+    UnityEngine.Time.time = 60;
+    Expect(SquadScore() == 0, $"expired equipment, AI={isAi}");
+}
 Console.WriteLine($"{checks} perceived opponent checks passed.");

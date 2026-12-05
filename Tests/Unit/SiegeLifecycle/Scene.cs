@@ -1,0 +1,100 @@
+namespace UnityEngine
+{
+    public static class Time { public static float time; }
+    public record struct Vector3(float x,float y,float z)
+    {
+        public static Vector3 up=>new(0,1,0);
+        public float sqrMagnitude=>x*x+y*y+z*z;
+        public static Vector3 operator -(Vector3 a,Vector3 b)=>new(a.x-b.x,a.y-b.y,a.z-b.z);
+        public static Vector3 operator +(Vector3 a,Vector3 b)=>new(a.x+b.x,a.y+b.y,a.z+b.z);
+    }
+}
+namespace EFT { public enum EnvironmentType { Outdoor,Indoor } }
+namespace SAIN.Preset.Shared.Enums { public enum ESelfActionType { None,FirstAid } }
+namespace SAIN.Preset.Shared.Models.Preset.Personalities
+{ public enum EPersonality { Normal,Chad,GigaChad,Wreckless } }
+namespace SAIN.Layers.Combat.Squad { public class SiegeWatchAction {} }
+namespace SAIN
+{
+    public class General { public bool WatchBuildingExits=true; }
+    public class Settings { public General General=new(); }
+    public class ActivePreset { public Settings GlobalSettings=new(); }
+    public static class SAINPlugin { public static ActivePreset LoadedPreset=new(); }
+    internal static class TacticalRoleScope { public static bool Supports(Components.BotComponent b)=>b.Supported; }
+    internal static class TacticalIntegration { public static bool Allows(Components.BotComponent b)=>b.Allowed; }
+}
+namespace SAIN.SAINComponent.Classes.SquadPlay
+{
+    using UnityEngine;
+    internal class SiegeExit(string id,Vector3 center)
+    {
+        internal string Id=id;
+        internal Vector3 Center=center;
+        internal bool Resolved=true;
+        internal Func<Vector3,bool> Visible;
+        internal bool IsResolved(object registry,bool loaded)=>Resolved && loaded;
+        internal bool VisibleFrom(Vector3 eye,double range)=>Visible(eye) && (Center-eye).sqrMagnitude<=range*range;
+    }
+    internal class SiegeBuilding { public List<SiegeExit> Exits=new(); }
+    internal class Rooms
+    {
+        internal SiegeBuilding Map;
+        internal bool Complete=true;
+        internal object Doors=new();
+        internal SiegeBuilding Find(Vector3 point,object controller,out string reason,out string door)
+        { reason="unresolved-exit-door"; door="missing"; return Map; }
+    }
+    internal class DoorHandler { internal Rooms TacticalRooms=new(); internal object ResolveController()=>this; }
+}
+namespace SAIN.BotController.Classes
+{
+    using SAIN.Components;
+    internal class Squad { internal Dictionary<string,BotComponent> Members=new(); internal BotComponent LeaderComponent; }
+}
+namespace SAIN.Components
+{
+    using UnityEngine;
+    using SAIN.BotController.Classes;
+    using SAIN.SAINComponent.Classes.SquadPlay;
+    using SAIN.Preset.Shared.Enums;
+    using SAIN.Preset.Shared.Models.Preset.Personalities;
+    internal class Place { public float TimeSincePositionUpdated; public Vector3 Position; }
+    internal class Places { public Place LastSeenPlace=new(); public Place LastSquadSeenPlace; }
+    internal class Enemy
+    {
+        public bool EnemyKnown=true, IsVisible;
+        public string EnemyProfileId="contact";
+        public Vector3 EnemyPosition;
+        public Places KnownPlaces=new();
+    }
+    internal class SquadData { public Squad SquadInfo=new(); }
+    internal class Player { public EFT.EnvironmentType Environment; }
+    internal class Location { public bool IsIndoors; }
+    internal class Memory { public Location Location=new(); public bool IsUnderFire; }
+    internal class Owner { public Memory Memory=new(); }
+    internal class DoorTactic { public bool Active; }
+    internal class Decision { public ESelfActionType CurrentSelfDecision; }
+    internal class Danger { public Vector3? GrenadeDangerPoint; }
+    internal class Contacts { public List<Enemy> KnownEnemies=new(); }
+    internal class Info { public EPersonality Personality; }
+    internal class Activation { public object CurrentAction; }
+    internal class Transform { public Vector3 EyePosition; }
+    internal class BotComponent(string id)
+    {
+        public string Id=id;
+        public bool BotActive=true, IsDead, SAINLayersActive=true, Supported=true, Allowed=true;
+        public SquadData Squad=new(); public Enemy GoalEnemy=new(); public Transform Transform=new();
+        public Vector3 Position; public Player Player=new(); public Memory Memory=new(); public Owner BotOwner=new();
+        public DoorTactic DoorTactic=new(); public Decision Decision=new(); public Danger Grenade=new();
+        public Contacts EnemyController=new(); public Info Info=new(); public Activation BotActivation=new();
+    }
+    internal record Entry(string Actor,string Stage,string Target,string Exit);
+    internal class Journal
+    {
+        internal List<Entry> Entries=new();
+        internal void Record(BotComponent bot,string kind,string stage,string target,string detail)=>
+            Entries.Add(new(bot.Id,stage,target,detail));
+    }
+    internal class GameWorldComponent
+    { internal static GameWorldComponent Instance=new(); internal DoorHandler Doors=new(); internal Journal TacticalJournal=new(); }
+}

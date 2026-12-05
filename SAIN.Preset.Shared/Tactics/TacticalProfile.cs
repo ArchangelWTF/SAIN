@@ -1,0 +1,218 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.Serialization;
+using System.Text.RegularExpressions;
+using SAIN.Preset.Shared.Attributes;
+using SAIN.Preset.Shared.GlobalSettings;
+
+namespace SAIN.Preset.Shared.Tactics;
+
+public sealed class TacticalProfile
+{
+    public string Format { get; set; } = "SAIN.Tactics";
+    public int Version { get; set; } = 1;
+    public string Name { get; set; } = "Hard";
+    public string Base { get; set; } = "Hard";
+    public Dictionary<string, string> Values { get; set; } = new(StringComparer.Ordinal);
+    // Keep original JSON literals for settings that do not yet have a native equivalent.
+    // They survive export and never participate in Apply.
+    public Dictionary<string, string> LegacyValues { get; set; } = new(StringComparer.Ordinal);
+
+    public TacticalProfile Copy() => new() {Format=Format, Version=Version, Name=Name, Base=Base,
+        Values=new Dictionary<string,string>(Values, StringComparer.Ordinal),
+        LegacyValues=new Dictionary<string,string>(LegacyValues, StringComparer.Ordinal)};
+}
+
+public sealed class TacticalSetting
+{
+    public string Path { get; }
+    public string Title { get; }
+    public string Description { get; }
+    public string LegacyPath { get; }
+    internal DifficultyScale? Scale { get; }
+    public string HardValue { get; }
+    public bool IsBoolean => kind == typeof(bool);
+    public double? Min { get; }
+    public double? Max { get; }
+    private readonly FieldInfo[] chain;
+    private readonly object key;
+    private readonly Type kind;
+    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+
+    internal TacticalSetting(List<FieldInfo> fields, object dictionaryKey, object defaultValue, double? min, double? max)
+    {
+        chain = fields.ToArray();
+        key = dictionaryKey;
+        kind = defaultValue.GetType();
+        var field = chain[chain.Length - 1];
+        Path = string.Join(".", fields.Select(f=>f.Name)) + (key == null ? "" : "." + key);
+        var combined = field.GetCustomAttribute<NameAndDescriptionAttribute>();
+        var difficulty = field.GetCustomAttribute<DifficultyValueAttribute>();
+        LegacyPath = difficulty == null ? null : difficulty.LegacyPath + (key == null ? "" : "." + key);
+        Scale = difficulty?.Scale;
+        Title = (field.GetCustomAttribute<NameAttribute>()?.Value ?? combined?.Name ??
+            Regex.Replace(field.Name, "(?<=[a-z0-9])(?=[A-Z])", " ")) +
+            (key == null ? "" : " (" + key + ")");
+        Description = field.GetCustomAttribute<DescriptionAttribute>()?.Value ?? combined?.Description ?? "";
+        HardValue = Convert.ToString(defaultValue, Culture);
+        // Attributes store single precision. Parse their displayed decimal so typed boundary
+        // values such as 0.1 are also legal for settings declared as double.
+        Min = min.HasValue ? double.Parse(((float)min.Value).ToString("R",Culture),Culture) : null;
+        Max = max.HasValue ? double.Parse(((float)max.Value).ToString("R",Culture),Culture) : null;
+    }
+
+    public object Parse(string value)
+    {
+        if (IsBoolean && bool.TryParse(value, out bool flag)) return flag;
+        if (!IsBoolean && double.TryParse(value, NumberStyles.Float, Culture, out var number) && double.IsFinite(number) &&
+            (!Min.HasValue || number >= Min.Value) && (!Max.HasValue || number <= Max.Value))
+        {
+            if (kind == typeof(double)) return number;
+            if (kind == typeof(float) && float.IsFinite((float)number)) return (float)number;
+            if (kind == typeof(int) && number == Math.Truncate(number) && number >= int.MinValue && number <= int.MaxValue) return (int)number;
+        }
+        throw new ArgumentException("Invalid value for " + Path + ": " + value);
+    }
+
+    internal object Read(GlobalSettingsClass root)
+    {
+        object value=root;
+        foreach (var field in chain) value=field.GetValue(value);
+        return key==null ? value : ((IDictionary)value)[key];
+    }
+
+    internal void Write(GlobalSettingsClass root, object value)
+    {
+        object parent = root;
+        for (int i=0; i<chain.Length-1; i++) parent=chain[i].GetValue(parent);
+        var field=chain[chain.Length-1];
+        if (key == null) field.SetValue(parent, value);
+        else ((IDictionary)field.GetValue(parent))[key]=value;
+    }
+}
+
+public static class TacticalCatalog
+{
+    private static readonly HashSet<FieldInfo> OwnedRoots=new();
+    private static readonly Dictionary<string,TacticalSetting> ByPath = Build();
+    public static IEnumerable<TacticalSetting> Settings => ByPath.Values;
+    public static bool OwnsField(FieldInfo field) => OwnedRoots.Contains(field);
+    public static bool IsBuiltIn(string name) => name is "Hard" or "Normal" or "Easy";
+
+    private static Dictionary<string,TacticalSetting> Build()
+    {
+        var defaults = new GlobalSettingsClass(false);
+        var result = new Dictionary<string,TacticalSetting>(StringComparer.Ordinal);
+        foreach (var group in TacticalOwnership.Roots)
+        {
+            var chain = new List<FieldInfo>();
+            object parent = defaults;
+            foreach (var part in group.Key.Split('.'))
+            {
+                var field=parent.GetType().GetField(part) ?? throw new MissingFieldException(parent.GetType().Name, part);
+                chain.Add(field);
+                parent=field.GetValue(parent);
+            }
+            foreach (var name in group.Value)
+            {
+                var field=parent.GetType().GetField(name) ?? throw new MissingFieldException(parent.GetType().Name, name);
+                OwnedRoots.Add(field);
+                Visit(chain, field, parent);
+            }
+        }
+        return result;
+
+        void Visit(List<FieldInfo> prefix, FieldInfo field, object parent)
+        {
+            if (field.GetCustomAttribute<DataMemberAttribute>() == null || field.IsStatic ||
+                field.GetCustomAttribute<HiddenAttribute>() != null || field.GetCustomAttribute<DeveloperOptionAttribute>() != null ||
+                field.Name is "TestModeAllPmcGigaChad" or "DiagnosticLogs" or "VerboseLogs") return;
+            var chain = new List<FieldInfo>(prefix) {field};
+            var value = field.GetValue(parent);
+            var bounds = field.GetCustomAttribute<GUIValuesAttribute>();
+            if (value is IDictionary dict)
+            {
+                foreach (DictionaryEntry pair in dict)
+                {
+                    if (!(pair.Key is Enum) || !(pair.Value is float or double))
+                        throw new InvalidOperationException("Unsupported tactical dictionary: " + field.Name);
+                    Add(pair.Key, pair.Value, bounds?.Min ?? 0, bounds?.Max ?? (field.Name == "Sensitivity" ? 3 : 1));
+                }
+            }
+            else if (value is bool or int or double or float)
+                Add(null,value,bounds?.Min,bounds?.Max);
+            else if (value != null)
+                foreach (var child in value.GetType().GetFields(BindingFlags.Instance|BindingFlags.Public)) Visit(chain,child,value);
+
+            void Add(object key, object sample, double? min, double? max)
+            {
+                var setting=new TacticalSetting(chain,key,sample,min,max);
+                result.Add(setting.Path,setting);
+            }
+        }
+    }
+
+    public static TacticalProfile BuiltIn(string name)
+    {
+        if (!IsBuiltIn(name)) throw new ArgumentException("Unknown tactical base: " + name);
+        return new TacticalProfile {Name=name, Base=name};
+    }
+
+    public static string DefaultValue(string profile, TacticalSetting field)
+    {
+        if (!IsBuiltIn(profile)) throw new ArgumentException("Unknown tactical base: " + profile);
+        if (profile == "Hard") return field.HardValue;
+        double chance = profile == "Easy" ? .5 : .75;
+        // Only scale COMET's admission roll. Leave the mix of individual door styles alone.
+        double factor = field.Scale switch
+        {
+            DifficultyScale.Delay => profile == "Easy" ? 1.5 : 1.25,
+            DifficultyScale.Chance => chance,
+            _ when field.Path is "General.GrenadeJudgmentChance" or "General.DoorTactics.ChanceMultiplier" => chance,
+            _ => 1,
+        };
+        if (factor != 1)
+            return (double.Parse(field.HardValue,CultureInfo.InvariantCulture)*factor).ToString("R",CultureInfo.InvariantCulture);
+        return field.HardValue;
+    }
+
+    public static void Validate(TacticalProfile profile)
+    {
+        if (profile == null || profile.Format != "SAIN.Tactics" || profile.Version != 1 || !IsBuiltIn(profile.Base) ||
+            string.IsNullOrWhiteSpace(profile.Name) || profile.Name.Length > 80 || profile.Name.Trim() != profile.Name ||
+            profile.Name.Any(char.IsControl) || profile.Values == null || profile.Values.Count > ByPath.Count)
+            throw new ArgumentException("Invalid tactical profile name, format, version or base.");
+        if (profile.LegacyValues == null || profile.LegacyValues.Count > 4096 ||
+            profile.LegacyValues.Any(p => string.IsNullOrEmpty(p.Key) || p.Key.Length > 512 || p.Value == null) ||
+            profile.LegacyValues.Sum(p => (long)p.Key.Length + p.Value.Length) > 512 * 1024)
+            throw new ArgumentException("Invalid retained COMET settings.");
+        foreach (var pair in profile.Values)
+        {
+            if (!ByPath.TryGetValue(pair.Key, out var field)) throw new ArgumentException("Unrecognized tactical setting: " + pair.Key);
+            field.Parse(pair.Value);
+        }
+        string slow="General.Doors.DoorTransitSlowDistance", anticipation="General.Doors.DoorTransitAnticipation";
+        double Number(string key) => Convert.ToDouble(ByPath[key].Parse(profile.Values.TryGetValue(key,out var v)
+            ? v : DefaultValue(profile.Base,ByPath[key])),CultureInfo.InvariantCulture);
+        if (Number(slow)>Number(anticipation)) throw new ArgumentException("Door slowdown distance exceeds anticipation distance.");
+        foreach (var pair in new[] { "PeekCooldown", "LeanCooldown", "ThrowRetry" })
+            if (Number("General.TacticalDifficulty." + pair + "Min") > Number("General.TacticalDifficulty." + pair + "Max"))
+                throw new ArgumentException("The minimum exceeds the maximum for " + pair + ".");
+    }
+
+    public static void RestoreOwned(GlobalSettingsClass source, GlobalSettingsClass target)
+    {
+        foreach (var field in Settings) field.Write(target,field.Read(source));
+    }
+
+    public static void Apply(TacticalProfile profile, GlobalSettingsClass target)
+    {
+        Validate(profile);
+        foreach (var field in Settings)
+            field.Write(target,field.Parse(profile.Values.TryGetValue(field.Path,out var value) ? value : DefaultValue(profile.Base,field)));
+    }
+}

@@ -11,6 +11,8 @@ internal sealed class HeardOpportunity
     private float heardAt = -1, lastSound = -1, window;
     private bool interrupted;
     internal bool HasEpisode => heardAt >= 0;
+    internal bool IsOpen(float now) => heardAt >= 0 && !interrupted && now >= lastSound && now < heardAt + window;
+    internal bool IsInterrupted(float now) => interrupted && now >= lastSound && now < heardAt + window;
 
     internal void Hear(SAINSoundType sound, float now, TacticalOpportunitySettings settings)
     {

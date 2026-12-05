@@ -9,6 +9,11 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
 {
     public override void Update(CustomLayer.ActionData data)
     {
+        if (Bot.Decision.CurrentSquadDecision == ESquadDecision.CoverSquadThrow)
+        {
+            Bot.Squad.SquadInfo?.CoordinatedThrow.Holding(Bot);
+            return;
+        }
         Bot.DoorTactic?.TickRecovery(ECombatDecision.Freeze);
         Enemy Enemy = Bot.GoalEnemy;
         if (Bot.ContactMotion?.TickCover(Enemy) == true) return;
@@ -24,6 +29,11 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
             return;
         }
         if (TryShootAnyTarget(enemy)) return;
+        if (Bot.Decision.CurrentSquadDecision == ESquadDecision.CoverSquadThrow)
+        {
+            Bot.Steering.SteerByPriority(enemy);
+            return;
+        }
         if (Bot.AfterContact.CombatSupportLook is { } threat)
         {
             Bot.Steering.LookToPoint(threat);

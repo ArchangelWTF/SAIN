@@ -50,6 +50,25 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
     private static readonly RetreatWeaveConfig Weave = new();
     private static readonly AngleWatchConfig Watch = new();
     private static readonly HoldAngleConfig Hold = new();
+    internal static void ApplyDifficulty(SAIN.Preset.Shared.GlobalSettings.Categories.General.TacticalDifficultySettings settings)
+    {
+        Prefire.Chance = settings.PrefireChance;
+        Chase.Cooldown = settings.ChaseCooldown;
+        foreach (var value in settings.ChaseChance) Chase.Chances[value.Key.ToString()] = value.Value;
+        Peek.Chance = settings.PeekChance;
+        Peek.CooldownMin = settings.PeekCooldownMin;
+        Peek.CooldownMax = settings.PeekCooldownMax;
+        Lean.Chance = settings.LeanChance;
+        Lean.CooldownMin = settings.LeanCooldownMin;
+        Lean.CooldownMax = settings.LeanCooldownMax;
+        Feint.PeekChance = settings.FeintPeekChance;
+        Feint.MagazineChance = settings.FeintMagazineChance;
+        Feint.RetryDelay = settings.FeintRetry;
+        Relocate.Chance = settings.RelocationChance;
+        Relocate.RetryDelay = settings.RelocationRetry;
+        Jump.AirShotChance = settings.AirShotChance;
+    }
+
     private readonly CombatStepFrame frame = new();
     private readonly FirePauseFrame fireFrame = new();
     private CombatLeanFrame leanFrame;

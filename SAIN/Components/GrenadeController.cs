@@ -20,6 +20,7 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
     public event Action<Grenade, float> OnGrenadeCollision;
 
     public event Action<Grenade, Vector3, string> OnGrenadeThrown;
+    internal event Action<Grenade, Vector3, Vector3, string> OnBotGrenadeThrown;
 
     public event Action<Grenade, Vector3> OnGrenadeDangerUpdated;
     internal event Action<string, int> OnProjectileExploded;
@@ -156,10 +157,11 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
             return;
         }
 
-        Vector3 dangerPoint = Vector.DangerPoint(position, force, mass);
+        Vector3 dangerPoint = Vector.DangerPoints(position, force, mass, out var forwardPoint);
         grenade.DestroyEvent += grenadeDestroyed;
         Singleton<GlobalEventDispatcher>.Instance?.PlaySound(player, grenade.transform.position, 20f, AISoundType.gun);
         OnGrenadeThrown?.Invoke(grenade, dangerPoint, grenade.ProfileId);
+        OnBotGrenadeThrown?.Invoke(grenade, dangerPoint, forwardPoint, grenade.ProfileId);
         if (GameWorldComponent.TryGetPlayerComponent(player, out PlayerComponent playerComponent))
         {
             List<PlayerComponent> RelevantPlayers = [];

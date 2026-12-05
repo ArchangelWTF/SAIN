@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorTransit.cs" Link="DoorTransit.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Tactics/SquadEntrance.cs" Link="SquadEntrance.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorData.cs" Link="DoorData.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorOpener.cs" Link="DoorOpener.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorOpener.Transit.cs" Link="DoorOpener.Transit.cs" />

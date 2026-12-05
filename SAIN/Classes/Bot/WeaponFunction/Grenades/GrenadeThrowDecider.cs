@@ -58,7 +58,7 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
         _minFriendlyDistToThrow_SQR = _minFriendlyDistToThrow * _minFriendlyDistToThrow;
         _throwGrenadeFreq = sainSettings.Grenade.ThrowGrenadeFrequency;
         _throwGrenadeFreqMax = sainSettings.Grenade.ThrowGrenadeFrequency_MAX;
-        _minThrowDistPercent = 0.66f;
+        _minThrowDistPercent = TacticalRoleScope.OwnsNativeCorrections(Bot) ? 0f : 0.66f;
 
         _blindCornerDistToThrow = 5f;
         _blindCornerDistToLastKnown_Max_SQR = _blindCornerDistToThrow * _blindCornerDistToThrow;
@@ -86,6 +86,8 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
 
     public bool GetDecision(Enemy enemy, out string reason)
     {
+        if (GlobalSettings.General.JudgeOffensiveGrenades && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot))
+            ObserveGrenadeContact(enemy);
         if (enemy.IsAI && !GlobalSettings.General.BotVsBotGrenade)
         {
             reason = "noGoodTarget";
@@ -371,11 +373,27 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
                 return false;
             arc.GrenadeType = null; // EFT would otherwise reselect an item by type after validation.
         }
+        bool useJudgment = GlobalSettings.General.JudgeOffensiveGrenades && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        if (useJudgment && !WorthThrowing())
+        {
+            if (_throwEnemy != null) RecordThrow(_throwEnemy, "save-grenade");
+            ResetTacticalThrow();
+            return false;
+        }
+        if (!ApplyTimedGrenade(grenades, grenades.AIGreanageThrowData)) return false;
+        if (_throwEnemy != null || useJudgment)
+        {
+            pendingRelease = grenades.grenade;
+            releaseDeadline = Time.time + 8f;
+        }
+        var selected = grenades.grenade;
         if (grenades.DoThrow())
         {
+            if (Bot.Squad.BotInGroup) Bot.Squad.SquadInfo?.CoordinatedThrow.OnNativeRequest(Bot,selected);
             return true;
         }
 
+        pendingRelease = null;
         return false;
     }
 

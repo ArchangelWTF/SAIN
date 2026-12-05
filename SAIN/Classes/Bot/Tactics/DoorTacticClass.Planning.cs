@@ -136,7 +136,7 @@ public partial class DoorTacticClass
                 {
                     EPersonality.GigaChad => Settings.GigaChadFakeTrickChance,
                     EPersonality.Chad => Settings.ChadFakeTrickChance,
-                    EPersonality.Normal => Settings.ChadFakeTrickChance * 0.5f,
+                    EPersonality.Normal => Settings.NormalFakeTrickChance,
                     _ => 0f,
                 } / 100f;
                 bool holdTrick = Random.value < (testMode ? 1f : holdFake);
@@ -190,7 +190,7 @@ public partial class DoorTacticClass
                     s.FirstStep = EStep.MoveToStack;
                     s.NeedsOpenForPeek = !doorOpen;
                     float fakeChance = testMode ? 1f : (personality == EPersonality.GigaChad ? Settings.GigaChadFakeTrickChance
-                        : personality == EPersonality.Normal ? Settings.ChadFakeTrickChance * 0.5f : Settings.ChadFakeTrickChance) / 100f;
+                        : personality == EPersonality.Normal ? Settings.NormalFakeTrickChance : Settings.ChadFakeTrickChance) / 100f;
                     bool trick = Random.value < fakeChance;
                     bool nadeOk = Settings.FakeGrenade && haveNade;
                     s.WantFakeHeal = trick && CanFakeHeal() && (!nadeOk || Random.value * 100f < Settings.FakeMedicalPreference);

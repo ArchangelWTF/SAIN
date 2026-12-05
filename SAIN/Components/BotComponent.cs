@@ -123,6 +123,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     public SAINBotMedicalClass Medical { get; private set; }
     public SAINActivationClass BotActivation { get; private set; }
     public DoorTacticClass DoorTactic { get; private set; }
+    internal SquadCombatClass SquadCombat { get; private set; }
     internal TacticalActionSample RecentTactic { get; } = new();
     public event System.Action<string,string> TacticalManeuverExecuted;
     internal void OnTacticalManeuver(string feature, string stage)
@@ -221,6 +222,17 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 bool active = BotActive;
                 if (active)
                 {
+                    if (!_appliedSpawnTactics && currentTime >= _nextSpawnPresetCheck)
+                    {
+                        var preset = SAINPlugin.LoadedPreset;
+                        _nextSpawnPresetCheck = currentTime + 2f;
+                        if (preset != null && Info.FileSettings != null && TacticalRoleScope.OwnsNativeCorrections(this))
+                        {
+                            Talk.EnemyTalk.ApplyCurrentPreset(preset);
+                            Grenade.GrenadeThrowDecider.ApplyCurrentPreset(preset);
+                            _appliedSpawnTactics = true;
+                        }
+                    }
                     TickClassGroup(_tickWhenActiveClasses, currentTime);
                 }
 
@@ -241,6 +253,8 @@ public partial class BotComponent : BotComponentBase, ISPlayer
         }
     }
 
+    private bool _appliedSpawnTactics;
+    private float _nextSpawnPresetCheck;
     private FaultIsolation _moduleFaults;
     private static readonly FaultIsolationConfig FaultDefaults = new();
 
@@ -260,6 +274,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 try
                 {
                     if (ReferenceEquals(module,DoorTactic)) DoorTactic.ReleaseOwnership();
+                    else if (ReferenceEquals(module,SquadCombat)) SquadCombat.End("moduleFault");
                     else if (ReferenceEquals(module,DoorOpener)) DoorOpener.ResetTacticalTransit();
                     else if (ReferenceEquals(module,Decision)) Decision.EnemyDecisions.ResetTacticalState();
                     else if (ReferenceEquals(module,ManualShoot)) ManualShoot.Reset();
@@ -331,6 +346,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
             SpaceAwareness = new SAINBotSpaceAwareness(this);
             DoorOpener = new DoorOpener(this);
             DoorTactic = new DoorTacticClass(this);
+            SquadCombat = new SquadCombatClass(this);
             Medical = new SAINBotMedicalClass(this);
             BotLight = new BotLightController(this);
             BackpackDropper = new BotBackpackDropClass(this);

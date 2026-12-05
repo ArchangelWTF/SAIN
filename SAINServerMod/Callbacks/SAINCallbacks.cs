@@ -22,7 +22,8 @@ public sealed class SAINCallbacks(
     PresetService presetService,
     ClientDataStorageService clientData,
     SAINPresetWebSocketHandler presetSync,
-    SainServerConfigService serverConfig
+    SainServerConfigService serverConfig,
+    TacticalPresetService tactics
 )
 {
     public ValueTask<StreamedJsonBody> GetClientConfig(string url, EmptyRequestData info, string sessionID)
@@ -32,6 +33,7 @@ public sealed class SAINCallbacks(
         {
             ForcedPresetName = config.ForcedPresetName,
             EditingAllowed = serverConfig.IsEditingAllowed(sessionID),
+            Tactics = tactics.Active(),
         };
         return new ValueTask<StreamedJsonBody>(
             SAINJsonUtil.StreamRaw(

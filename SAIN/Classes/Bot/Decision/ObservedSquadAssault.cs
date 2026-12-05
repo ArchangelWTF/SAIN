@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using EFT;
+using SAIN.BotController.Classes;
+using SAIN.Components;
+using SAIN.Layers.Combat.Solo;
+using SAIN.Preset.Shared.Enums;
+using SAIN.Preset.Shared.Models.Preset.Personalities;
+using SAIN.SAINComponent.Classes.EnemyClasses;
+using UnityEngine;
+
+namespace SAIN.SAINComponent.Classes.Decision;
+
+// Each squad owns its plan. A plan ends when its target changes, its observing member
+// loses authority or fewer than two attackers remain able to carry it out.
+internal sealed class ObservedSquadAssault
+{
+    private readonly Dictionary<string, bool> participants = new(StringComparer.Ordinal);
+    private string target, observer;
+    private float expires, nextEvaluation;
+
+    internal bool HasRole(BotComponent bot, Enemy enemy) => Time.time <= expires &&
+        enemy?.EnemyProfileId == target && participants.ContainsKey(bot.ProfileId) && Viable(bot.Squad.SquadInfo);
+
+    internal bool TryDecision(BotComponent bot, Enemy enemy, out ESquadDecision decision)
+    {
+        decision = ESquadDecision.None;
+        if (enemy == null || !SAINPlugin.LoadedPreset.GlobalSettings.General.CoordinateSquadAssault ||
+            !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot)) return false;
+        var squad = bot.Squad.SquadInfo;
+        float now = Time.time;
+        if (participants.Count > 0 && (now > expires || !Viable(squad))) participants.Clear();
+        if (participants.Count == 0 && now >= nextEvaluation)
+        {
+            nextEvaluation = now + .5f;
+            if (FormPlan(squad, bot, enemy, now)) nextEvaluation = now + SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDifficulty.AssaultRetry;
+        }
+        if (enemy.EnemyProfileId != target || !participants.TryGetValue(bot.ProfileId, out bool advances) ||
+            !Available(bot, target)) return false;
+        decision = advances ? ESquadDecision.PushSuppressedEnemy : ESquadDecision.HoldPositions;
+        return true;
+    }
+
+    private bool FormPlan(Squad squad, BotComponent actor, Enemy enemy, float now)
+    {
+        string id = enemy.EnemyProfileId;
+        int eligible = 0;
+        BotComponent witness = null;
+        float score = 0;
+        foreach (var m in squad.Members.Values)
+        {
+            if (!Available(m, id) || (m.Position - actor.Position).sqrMagnitude > 35f * 35f) continue;
+            eligible++;
+            var memory = m.GoalEnemy.Events;
+            if (memory.PersonalOpportunity.IsInterrupted(now)) continue;
+            float value = SquadAssaultEvidence.Score(memory.GetObservedOpponent(), now, memory.PersonalOpportunity.IsOpen(now));
+            if (value > score) { score = value; witness = m; }
+        }
+        if (eligible < 2 || score <= 0 || witness == null) return false;
+        if (eligible >= 3) score += .15f;
+        bool alone = true;
+        foreach (var known in witness.EnemyController.KnownEnemies)
+            if (known != null && known.EnemyProfileId != id && known.TimeSinceLastKnownUpdated <= 12f)
+            { alone = false; break; }
+        if (score + (alone ? .1f : 0f) < SAINPlugin.LoadedPreset.GlobalSettings.General.SquadAssaultWeakness) return false;
+        int attackers = 0;
+        foreach (var m in squad.Members.Values)
+        {
+            if (!Available(m, id) || (m.Position - actor.Position).sqrMagnitude > 35f * 35f) continue;
+            var decisions = m.Decision.SquadDecisions;
+            double chance = Willingness(m.Info.Personality);
+            bool advances = decisions.ChooseSquadRole(id, now, chance, m.Decision.EnemyDecisions.AssaultCaution(m.GoalEnemy));
+            participants[m.ProfileId] = advances;
+            if (advances) attackers++;
+        }
+        if (attackers < 2) { participants.Clear(); return false; }
+        target = id;
+        observer = witness.ProfileId;
+        expires = now + 10f;
+        return true;
+    }
+
+    private bool Viable(Squad squad)
+    {
+        if (!squad.Members.TryGetValue(observer, out var witness) || !Available(witness, target) ||
+            witness.GoalEnemy.Events.PersonalOpportunity.IsInterrupted(Time.time)) return false;
+        int count = 0;
+        foreach (var p in participants)
+            if (p.Value && squad.Members.TryGetValue(p.Key, out var m) && Available(m, target) && ++count >= 2) return true;
+        return false;
+    }
+
+    private static bool Available(BotComponent bot, string id) =>
+        bot != null && bot.BotActive && !bot.IsDead && TacticalRoleScope.Supports(bot) && TacticalIntegration.Allows(bot) &&
+        bot.GoalEnemy?.EnemyProfileId == id && bot.GoalEnemy.TimeSinceLastKnownUpdated <= 12f &&
+        bot.GoalEnemy.Path.PathToEnemyStatus == UnityEngine.AI.NavMeshPathStatus.PathComplete &&
+        bot.GoalEnemy.Path.PathLength is > 0f and <= 40f && !bot.BotOwner.Memory.IsUnderFire &&
+        bot.Decision.CurrentSelfDecision == ESelfActionType.None && !bot.Decision.SelfActionDecisions.LowOnAmmo(.4f) &&
+        bot.Grenade.GrenadeDangerPoint == null && !bot.BotOwner.WeaponManager.Reload.Reloading;
+
+    private static double Willingness(EPersonality p) =>
+        SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDifficulty.AssaultChance.TryGetValue(p, out var percent)
+            ? percent / 100d : .5;
+
+    internal string Display(BotComponent bot)
+    {
+        if (Time.time > expires || bot.GoalEnemy?.EnemyProfileId != target ||
+            !participants.TryGetValue(bot.ProfileId, out bool advances) || !Viable(bot.Squad.SquadInfo)) return null;
+        if (advances && bot.Decision.CurrentSquadDecision == ESquadDecision.PushSuppressedEnemy &&
+            bot.BotActivation.CurrentAction is RushEnemyAction) return "SAIN:Action:Squad assault:Advancing";
+        if (!advances && bot.Decision.CurrentSquadDecision == ESquadDecision.HoldPositions &&
+            bot.BotActivation.CurrentAction is FreezeAction)
+            foreach (var p in participants)
+                if (p.Value && bot.Squad.Members.TryGetValue(p.Key, out var other) && other?.BotActivation.CurrentAction is RushEnemyAction)
+                    return "SAIN:Action:Squad rearguard:Holding position";
+        return null;
+    }
+}

@@ -34,7 +34,7 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
             Bot.Steering.SteerByPriority(enemy);
             return;
         }
-        if (Bot.AfterContact.CombatSupportLook is { } threat)
+        if ((Bot.Decision.EnemyDecisions.LossWatchPoint ?? Bot.AfterContact.CombatSupportLook) is { } threat)
         {
             Bot.Steering.LookToPoint(threat);
             return;

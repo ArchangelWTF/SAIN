@@ -13,6 +13,7 @@ namespace SAIN.SAINComponent.Classes.Tactics;
 
 internal sealed partial class ContactManeuvers
 {
+    private int replayFeintEpisode = -1;
     private readonly RepositionCooldown repositionCooldown = new();
     private OutdoorRelocation relocation;
     private CoverFeintPolicy feint;
@@ -53,6 +54,13 @@ internal sealed partial class ContactManeuvers
         relocation ??= new(repositionCooldown);
         relocation.History.Observe(e.EnemyProfileId,e.Status.ShotMe || e.Status.ShotAtMe,e.Seen,e.TimeSinceSeen);
     }
+
+    private bool ThrowingRelocationGrenade =>
+        relocation?.Trace?.State == "throwing" && bot.BotOwner.WeaponManager.Grenades.ThrowindNow;
+
+    internal bool CanContinueRelocation(Enemy enemy) =>
+        Environment.Relocation && relocation?.Active == true && ReferenceEquals(coverContact, enemy) &&
+        Eligible(enemy, true, ThrowingRelocationGrenade);
 
     internal string SelectCoverAction(Enemy e)
     {
@@ -134,14 +142,18 @@ internal sealed partial class ContactManeuvers
     internal bool TickCover(Enemy e)
     {
         if (!OwnsCoverAction) return false;
-        bool ownThrow = relocation?.Trace?.State == "throwing" && bot.BotOwner.WeaponManager.Grenades.ThrowindNow;
-        if (!ReferenceEquals(coverContact,e) || !Eligible(e) && !ownThrow) { EndCover("contact-or-priority-changed"); return false; }
+        if (!ReferenceEquals(coverContact,e) || (relocation?.Active == true ? !CanContinueRelocation(e) : !Eligible(e))) { EndCover("contact-or-priority-changed"); return false; }
         CoverFrame(e);
         if (relocation.Active)
         {
             var r=relocationFrame;
             relocation.NativeAccepted(true);
-            if (!relocation.Observe(r,Relocate)) { EndCover("relocation-ended"); return false; }
+            if (!relocation.Observe(r,Relocate))
+            {
+                if (relocation.Trace.Reason == "relocate-hold-complete") Report("M13","hold completed");
+                EndCover("relocation-ended");
+                return false;
+            }
             if (relocation.Trace.State == "planning")
             {
                 TickRelocationSearch();
@@ -219,6 +231,13 @@ internal sealed partial class ContactManeuvers
         }
         if (magazine && bot.Player.HandsController is Player.FirearmController fc)
             feint.MagazineObserved(IsChecking(fc),HandsFree,Now);
+        if (feint.Trace.Episode != replayFeintEpisode &&
+            (magazine ? feint.Trace.MagazineAccepted && feint.Trace.AnimationObserved :
+                feint.Trace.MovementObserved && feint.Trace.ExposedObserved))
+        {
+            replayFeintEpisode = feint.Trace.Episode;
+            bot.ReplayExecution("M14", magazine ? "magazine animation" : "peek exposed");
+        }
         if (feint.OppositePeekProbe is { } opposite)
         {
             bool usable = NavMesh.SamplePosition(V(opposite), out var spot, .6f, NavMesh.AllAreas)

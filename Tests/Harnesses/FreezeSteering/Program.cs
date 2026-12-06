@@ -3,11 +3,12 @@ using SAIN.Layers.Combat.Solo;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 
 int checks = 0;
-void Case(string label, bool? visible, bool shot, bool cover, int? aim, bool watch, string expected,int? support=null)
+void Case(string label, bool? visible, bool shot, bool cover, int? aim, bool watch, string expected,int? support=null,int? loss=null)
 {
     var actor = new BotOwner { GoalEnemy = visible is bool v ? new Enemy { IsVisible = v } : null,
         CanShoot = shot, ContactMotion = new Motion { OwnsCoverAction = cover, CoverLookPoint = aim, Watch = watch } };
     actor.AfterContact.CombatSupportLook=support;
+    actor.Decision.EnemyDecisions.LossWatchPoint=loss;
     new FreezeAction(actor).OnSteeringTicked();
     var calls = string.Join(",", actor.Calls);
     if (calls != expected) throw new Exception($"{label}: got {calls}, expected {expected}");
@@ -22,9 +23,11 @@ Case("Movement owned by relocation", false, false, true, null, true, "shoot,stee
 Case("Relocation holds the last known contact direction on arrival", false, false, true, 17, true, "shoot,aim:17");
 Case("Approach accepted", false, false, false, null, true, "shoot,watch");
 Case("Approach declined", false, false, false, null, false, "shoot,watch,steer");
-Console.WriteLine($"{checks} native FreezeAction steering scenarios passed.");
 Case("Guard looks towards the known threat", false,false,false,null,false,"shoot,aim:31",31);
 Case("Visible secondary takes precedence over supporting angle",false,true,false,null,false,"shoot",31);
+Case("Guard watches the sector of a witnessed loss",false,false,false,null,false,"shoot,aim:75",31,75);
+Case("Newly seen opponent interrupts loss watch",true,false,false,null,false,"native",31,75);
+Console.WriteLine($"{checks} native FreezeAction steering scenarios passed.");
 var holder = new BotOwner { GoalEnemy = new Enemy(), ContactMotion = new Motion { CoverLookPoint = 42 } };
 holder.Decision.CurrentSquadDecision = SAIN.Preset.Shared.Enums.ESquadDecision.CoverSquadThrow;
 var holdAction = new FreezeAction(holder);

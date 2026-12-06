@@ -45,6 +45,18 @@ public partial class GeneralSettings
     [DataMember, Category("Diagnostics"), Name("Write tactical observations to a per-raid journal")]
     public bool WriteTacticalJournal = false;
 
+    [Description("Shows confirmed bot actions on the Satellite map and sends tactical decisions to Raid Review when installed.")]
+    [DataMember, Category("Diagnostics"), Name("Record essential tactical events")]
+    public bool RecordEssentialTactics = true;
+
+    [Description("Also records weapon changes, shot details and control changes, and sends four end-of-raid reports to Raid Review.")]
+    [DataMember, Category("Diagnostics"), Name("Record extended tactical events")]
+    public bool RecordExtendedTactics = false;
+
+    [Description("Allows an external CPU sampler to measure the game process and its Unity main thread during the raid. Writes the capture session to BepInEx/SAIN/Performance.")]
+    [DataMember, Category("Diagnostics"), Name("Record a session for external CPU sampling")]
+    public bool CaptureTacticalCpu = false;
+
     [Description("Lets the bot try to get moving again if it stops making progress during a tactic.")]
     [DataMember, Category("Combat tactics"), Name("Recover stalled tactical movement")]
     public bool RecoverTacticalMovement = true;

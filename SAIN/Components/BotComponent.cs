@@ -130,6 +130,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     {
         RecentTactic.Observe(feature, stage, UnityEngine.Time.time);
         GameWorldComponent.Instance?.TacticalJournal.Record(this,"maneuver",stage,feature);
+        replay?.Maneuver(feature, stage);
         TacticalManeuverExecuted?.Invoke(feature, stage);
     }
     public event System.Action<string,bool,float,float> LocalExposureSampled;
@@ -220,6 +221,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 SampleTacticalParticipation(currentTime);
 
                 bool active = BotActive;
+                SyncReplay(active);
                 if (active)
                 {
                     if (!_appliedSpawnTactics && currentTime >= _nextSpawnPresetCheck)
@@ -249,6 +251,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 {
                     TickClassGroup(_tickWhenCombatClasses, currentTime);
                 }
+                replay?.Sample();
             }
         }
     }
@@ -577,6 +580,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     {
         if (_disposed) return;
         _disposed = true;
+        StopReplay();
         DetachTacticalParticipation();
         base.Dispose();
         BotActivation?.SetActive(false);

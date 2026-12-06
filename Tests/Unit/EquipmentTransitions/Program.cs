@@ -44,6 +44,14 @@ Require(!ended && h < 0 && v < 0, "Negative angles are still active");
 RecoilDecay.Advance(ref h, ref v, 600, .02f, .3f, 1, out ended);
 Require(ended && h == 0 && v == 0, "Finish at rest");
 
+foreach (int hz in new[] { 30, 60, 144 })
+{
+    float horizontal = -2f, vertical = 3f, onceH = horizontal, onceV = vertical;
+    RecoilDecay.Advance(ref onceH, ref onceV, 1, .02f, .3f, 2f, out _);
+    for (int frame = 0; frame < hz; frame++)
+        RecoilDecay.Advance(ref horizontal, ref vertical, 1.0 / hz, .02f, .3f, 2f, out _);
+    Require(Math.Abs(horizontal-onceH) < .00002f && Math.Abs(vertical-onceV) < .00002f, $"One second at {hz} FPS");
+}
 var watch = new ReloadWatchdog();
 Require(!watch.IsStale(0,true,false,6) && !watch.IsStale(5.99,true,false,6), "Flag before timeout");
 Require(!watch.IsStale(6,true,true,6) && !watch.IsStale(9,true,true,6), "Native reload still active");

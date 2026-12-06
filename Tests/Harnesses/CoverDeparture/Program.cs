@@ -53,6 +53,14 @@ mover.Bot.Cover.CoverFinder.UsesCompletedResults = false;
 mover.Bot.Cover.ExposureActive = false;
 candidate.Spotted = true;
 Check(mover.GoToCoverPoint(candidate, false), "Unscoped bots preserve the native departure path");
+var owned = mover._preparedPath1.NavMeshPath;
+var replacement = mover._preparedPath2.NavMeshPath;
+mover.CancelTacticalRoute(owned);
+Check(mover._preparedPath1.Cancels == 1 && mover._preparedPath2.Cancels == 0, "Cancel only the original route");
+mover._preparedPath1.NavMeshPath = replacement;
+mover.CancelTacticalRoute(owned);
+mover.CancelTacticalRoute(null);
+Check(mover._preparedPath1.Cancels == 1 && mover._preparedPath2.Cancels == 0, "A late release leaves replacement routes intact");
 Console.WriteLine($"{checks} cover departure checks passed against the native mover.");
 
 internal enum ESprintUrgency { Low, High }
@@ -105,6 +113,7 @@ internal static class NavMesh
 }
 internal partial class Mover
 {
+    internal readonly PreparedPath _preparedPath1 = new(), _preparedPath2 = new();
     internal int PathOrigin(int position) => position;
     public Bot Bot = new();
     public int Walks, Runs;
@@ -125,4 +134,10 @@ internal partial class Mover
         Urgency = urgency;
         return Accept;
     }
+}
+internal class NavMeshPath { }
+internal class PreparedPath {
+    internal NavMeshPath NavMeshPath = new();
+    internal int Cancels;
+    internal void Cancel() => Cancels++;
 }

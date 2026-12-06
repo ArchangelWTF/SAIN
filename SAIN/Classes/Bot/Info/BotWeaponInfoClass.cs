@@ -55,10 +55,15 @@ public class BotWeaponInfoClass : BotBase
     internal MagazineRecoveryActionState GetMagazineRecovery() => DiscardedMagazine ??= new(Bot);
 
     private readonly ReloadWatchdog _reloadWatchdog = new();
+    private float nextReloadCheck;
     private readonly CombatWeaponSelection _selection = new();
+    internal bool PendingSidearm => _selection.PendingSidearm;
+    internal bool TryRankedSidearm() => _selection.TryRankedSidearm(Bot);
 
     private void CheckStaleReload()
     {
+        if (Time.time < nextReloadCheck) return;
+        nextReloadCheck = Time.time + .5f;
         var reload = BotOwner.WeaponManager?.Reload;
         var cfg = GlobalSettings.General.TacticalLoadout;
         bool watching = reload?.Reloading == true && cfg?.RecoverStaleReload == true &&

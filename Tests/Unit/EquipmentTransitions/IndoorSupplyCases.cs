@@ -37,6 +37,14 @@ internal static class IndoorSupplyCases
         check(!Enough(),"A fitting empty spare with incompatible loose ammo does not qualify");
         loose.Caliber=chamber.Caliber;
         check(Enough(),"A fitting spare can accept compatible live rounds");
+        var sidearm = new Weapon { Magazine = new Magazine { Count=6, AmmoCompatible=true } };
+        rifle.Magazine.AmmoCompatible=false;
+        rifle.Chambers[0].ContainedItem=new Ammo();
+        check(ReloadMagazineGain.Loaded(rifle)==1 && ReloadMagazineGain.NonfeedingMagazine(rifle),"The nonfeeding magazine preserves the final chambered round");
+        rifle.Chambers[0].ContainedItem=null;
+        check(ReloadMagazineGain.Loaded(rifle)==0 && ReloadMagazineGain.Loaded(sidearm)==6,"After the last shot the secondary is the only loaded weapon");
+        rifle.Magazine.AmmoCompatible=true;
+        check(ReloadMagazineGain.Loaded(rifle)==9,"A newly exposed compatible round restores the main weapon");
         inventory.Reachable.Clear();
         check(!Enough(),"Removing supplies invalidates the next read");
     }

@@ -19,6 +19,7 @@ namespace SAIN.SAINComponent.Classes.Tactics
         {
             public EStep Step = EStep.StepPeekOut;
             public float Stack = 0, StepPoint = .5f, StepHoldTime = .2f;
+            public float StepObservedAt = -1;
             public float LookTarget, StepStartTime, NextMoveOrderTime, InsidePoint = 2;
             public bool StepDeparted, StepCrouch;
             public int StepPeeksLeft = 2;
@@ -51,6 +52,7 @@ namespace SAIN.SAINComponent.Classes.Tactics
             void Tick(float pos, bool grounded, float elapsed)
             {
                 bot.position = pos;
+                UnityEngine.Time.time += .1f;
                 bot.Player.MovementContext.IsGrounded = grounded;
                 bot.TickStepPeek(s, elapsed);
             }
@@ -63,6 +65,10 @@ namespace SAIN.SAINComponent.Classes.Tactics
             Tick(.04f, true, .7f);
             Expect(s.Step == EStep.StepPeekOut, "An old 0.45 second timeout cannot fake arrival");
             Tick(.5f, true, .8f);
+            Expect(s.Step == EStep.StepPeekOut, "Time spent walking does not count as observation");
+            Tick(.5f, true, .9f);
+            Expect(s.Step == EStep.StepPeekOut, "Stay at the point during observation");
+            Tick(.5f, true, 1f); Tick(.5f,true,1.1f);
             Expect(s.Step == EStep.StepPeekBack, "Outward step measured");
             Tick(.53f, true, .6f);
             Expect(!bot.events.Contains("door.stepPeek"), "Drifting further away cannot finish the return");
@@ -70,7 +76,7 @@ namespace SAIN.SAINComponent.Classes.Tactics
             Expect(s.Step == EStep.StepPeekBack, "Airborne arrival cannot finish either");
             Tick(.01f, true, .9f);
             Expect(s.Step == EStep.StepPeekOut && !s.StepDeparted && s.StepPeeksLeft == 1, "Next loop starts at the frame");
-            Tick(.03f, true, .01f); Tick(.5f, true, .4f); Tick(.02f, true, .3f);
+            Tick(.03f, true, .01f); Tick(.5f, true, .4f); Tick(.5f,true,.5f); Tick(.5f,true,.6f); Tick(.02f, true, .7f);
             Expect(s.Step == EStep.Hold && s.StepPeeksLeft == 0, "Both physical returns completed");
             bot = new(); s = bot.active;
             Tick(0, false, 2.6f);

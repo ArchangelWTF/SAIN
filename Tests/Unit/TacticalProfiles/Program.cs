@@ -136,6 +136,38 @@ try
     var imported=JsonSerializer.Deserialize<TacticalProfile>(exported)!;
     TacticalCatalog.Apply(imported,sample);
     Require(!sample.General.TacticsForPmcs && imported.Values.Count==2,"export and import");
+    var limitsFile=Path.Combine(folder.FullName,"limits.json");
+    var full=new TacticalLibrary();
+    for (int i=0;i<101;i++) { var copy=custom.Copy(); copy.Name="Profile "+i; full.Profiles.Add(copy); }
+    File.WriteAllText(limitsFile,JsonSerializer.Serialize(full));
+    var over=new TacticalPresetStore(limitsFile);
+    Require(over.Read().Profiles.Count==101,"existing oversized libraries can still be read");
+    over.Save(full.Profiles[0],0);
+    Reject(()=>over.Save(custom,1),"cannot append above the new library limit");
+    over.Delete("Profile 100",1);
+    Reject(()=>over.Save(custom,2),"one hundred is the limit");
+    over.Delete("Profile 99",2);
+    over.Save(custom,3);
+    over.Activate(custom.Name,4);
+    var renamed=custom.Copy(); renamed.Name="Renamed";
+    over.Save(renamed,5,custom.Name);
+    Require(over.Read().Active=="Renamed" && over.Read().Profiles.Count==100,"rename preserves active selection at capacity");
+    over.Delete("Renamed",6);
+    Require(over.Active().Name==custom.Base,"deleting active profile restores its original base");
+    Reject(()=>over.Delete("Hard",7),"built-in profiles cannot be deleted");
+    var target = new TacticalPresetStore(Path.Combine(folder.FullName,"destination.json"));
+    var firstEditor=target.Read();
+    var secondEditor=target.Read();
+    var transfer=Preview(exported).Profile;
+    target.Save(transfer,firstEditor.Revision);
+    Reject(()=>target.Save(transfer,secondEditor.Revision),"second editor cannot overwrite the imported preset");
+    var refreshed=target.Read();
+    target.Activate(transfer.Name,refreshed.Revision);
+    var reopened=new TacticalPresetStore(Path.Combine(folder.FullName,"destination.json"));
+    var actual=reopened.Active();
+    Require(actual.Base==reloaded.Base && actual.Name==reloaded.Name && actual.Values.Count==reloaded.Values.Count &&
+        actual.Values.All(p=>reloaded.Values.TryGetValue(p.Key,out var value) && value.Equals(p.Value)),
+        "native preset keeps overrides across clean libraries, concurrent editors and restart");
     reload.Activate("Easy",2);
     Require(reload.Read().Profiles.Count==1 && reload.Active().Name=="Easy","switching preserves personal library");
     Reject(()=>reload.Activate("missing",3),"unknown saved profile");
@@ -178,6 +210,44 @@ try
         "a formerly valid custom name keeps its active selection");
     legacyStore.Activate(TacticalCatalog.Off,legacyStore.Read().Revision);
     Require(new TacticalPresetStore(legacyFile).Active().Base==TacticalCatalog.Off,"fixed Off and old custom persist independently");
+    if (args.Length != 0)
+    {
+        var sourceBytes = File.ReadAllBytes(args.Single());
+        using var source = JsonDocument.Parse(File.ReadAllText(args.Single()));
+        var importedFromDisk = TacticalPresetImport.Preview(source.RootElement).Profile;
+        var destination = Path.Combine(folder.FullName,"upgrade.json");
+        var upgrade = new TacticalPresetStore(destination);
+        upgrade.Save(importedFromDisk,0);
+        upgrade.Activate(importedFromDisk.Name,1);
+        var bytesBefore = File.ReadAllBytes(destination);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            var stored = new TacticalPresetStore(destination).Active();
+            var reimported = Preview(JsonSerializer.Serialize(stored)).Profile;
+            foreach (var key in new[] {"BehaviorBaseline","PresetSource","Revision","Schema"})
+                Require(reimported.LegacyValues.TryGetValue(key,out var value) &&
+                    value == source.RootElement.GetProperty(key).GetRawText(),
+                    "Retain the original metadata independently of the library revision: " + key);
+            Require(reimported.Base == source.RootElement.GetProperty("DifficultyPreset").GetString(), "Keep the original base");
+            Require(File.ReadAllBytes(destination).SequenceEqual(bytesBefore),"Read-only restart is byte-stable");
+        }
+        if (OperatingSystem.IsWindows())
+        {
+            using (var locked = File.Open(destination,FileMode.Open,FileAccess.Read,FileShare.Read))
+            {
+                bool refused = false;
+                try { upgrade.Activate(TacticalCatalog.Off,2); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { refused = true; }
+                Require(refused,"Locked destination must reject the atomic replace");
+            }
+            Require(File.ReadAllBytes(destination).SequenceEqual(bytesBefore) &&
+                upgrade.Read().Revision == 2 && !Directory.EnumerateFiles(folder.FullName,"upgrade.json.*.tmp").Any(),
+                "Failed write preserves both disk and cache and removes the staged file");
+        }
+        Require(File.ReadAllBytes(args.Single()).SequenceEqual(sourceBytes),"Original COMET file preserved byte for byte");
+        Console.WriteLine("Archived COMET config: four metadata fields, two reopens, native reimport and failed-write rollback passed.");
+    }
 }
 finally {folder.Delete(true);}
+ClientConfigCases.Run();
 Console.WriteLine($"{checks} tactical profile lifecycle checks passed across {all.Length} settings.");

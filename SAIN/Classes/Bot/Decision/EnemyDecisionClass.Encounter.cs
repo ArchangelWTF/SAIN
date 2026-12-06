@@ -31,6 +31,24 @@ public partial class EnemyDecisionClass
     private int cargoThreshold;
     private bool valuable;
     private Enemy avoiding, acceptedEnemy;
+    internal string ReplayAvoidanceTarget => avoiding?.EnemyProfileId;
+
+    internal string CurrentWithdrawalReason => ExecutedAvoidance && avoiding != null &&
+        ReferenceEquals(avoiding, Bot.GoalEnemy) && Bot.Decision.CurrentCombatDecision == ECombatDecision.SeekCover
+        ? (withdrawal.Active(Time.time) ? withdrawal.Reason : encounters.TryGetValue(avoiding, out var choice) ? choice.Reason : null)
+        : null;
+
+    internal string TakeReplayAvoidanceReason()
+    {
+        if (avoiding == null) return null;
+        if (withdrawal.Active(Time.time))
+        {
+            if (withdrawal.Announced) return "withdrawal-resumed";
+            withdrawal.Announced = true;
+            return withdrawal.Reason;
+        }
+        return encounters.TryGetValue(avoiding, out var choice) ? choice.Reason : null;
+    }
     private readonly OutcomeFrame outcomeFrame = new();
     private Enemy exposureContact;
     private Vector3 exposureOrigin, exposureMark;
@@ -95,7 +113,7 @@ public partial class EnemyDecisionClass
 
     private bool CoverAvailable => Bot.Cover.CoverInUse != null || Bot.Cover.CoverPoints is { Count: > 0 };
     private bool LeavingRaid => Bot.Info.ForceExtract || Bot.Memory.Extract.ExfilPosition.HasValue
-        && Bot.Memory.Extract.ExtractReason != EExtractReason.None;
+        && Bot.Memory.Extract.ExtractReason != EExtractReason.None || TacticalIntegration.OrbitWantsExtraction(Bot.ProfileId);
 
     internal void WitnessLoss(Player mate, IPlayer attacker, int survivors)
     {
@@ -111,47 +129,64 @@ public partial class EnemyDecisionClass
             withdrawal.Death(Time.time, RuntimeHelpers.GetHashCode(Bot.Squad), mate.ProfileId, Math.Max(0,survivors - 1), killer);
         if (!GlobalSettings.General.ReactToSquadLoss || to.sqrMagnitude > 1600f || !mate.IsAI ||
             mate.HealthController?.IsAlive != false || !TacticalIntegration.CanRecordDeath(mate) ||
-            lastCasualty == mate.ProfileId) return;
-        lastCasualty = mate.ProfileId;
+            string.IsNullOrEmpty(mate.ProfileId) || !(witnessedCasualties ??= new()).Add(mate.ProfileId)) return;
         var known = Bot.GoalEnemy;
-        if (known?.EnemyKnown != true || known.TimeSinceLastKnownUpdated>5f || known.LastKnownPosition==null) return;
+        if (known?.EnemyKnown != true || known.LastKnownPosition==null) return;
         lossContact=known.EnemyProfileId;
         lossAt=Time.time;
         bool identified=killer.Length!=0 && killer==lossContact;
-        var chance=Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal ? .6f : .2f;
-        pressAfterLoss=identified && UnityEngine.Random.value<chance;
-        lossReactionAt=lossAt+UnityEngine.Random.Range(.3f,.8f);
+        pressAfterLoss=identified && Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal;
+        lossStarted=-1f;
+        lossArrived=-1f;
         Bot.OnTacticalManeuver("S05",identified ? "witnessed identified attacker" : "witnessed loss, known sector only");
     }
 
-    private string lastCasualty, lossContact;
-    private float lossAt,lossReactionAt;
+    private HashSet<string> witnessedCasualties;
+    private string lossContact;
+    private float lossAt,lossStarted=-1f;
     private bool pressAfterLoss;
+    private float lossArrived;
+    private Vector3 lossDestination, lossSector;
+    private Vector3? selectedLossDestination;
+    internal Vector3? LossWatchPoint { get; private set; }
 
     private bool TryReactToLoss(Enemy enemy,out ECombatDecision result)
     {
         result=ECombatDecision.None;
         if (!GlobalSettings.General.ReactToSquadLoss || lossContact==null || enemy.EnemyProfileId!=lossContact ||
-            Time.time-lossAt>10f || Time.time<lossReactionAt || enemy.IsVisible || !enemy.EnemyKnown ||
+            (lossStarted<0f ? Time.time-lossAt>10f :
+                pressAfterLoss ? Time.time-lossStarted>=15f : lossArrived>=0f && Time.time-lossArrived>=20f) || enemy.IsVisible || !enemy.EnemyKnown ||
             ImmediateDanger(enemy) || Bot.Decision.CurrentSelfDecision!=ESelfActionType.None ||
             Bot.Decision.CurrentSquadDecision!=ESquadDecision.None || !enemy.LastKnownPosition.HasValue) return false;
         var point=enemy.LastKnownPosition.Value;
-        if ((point-Bot.Position).sqrMagnitude>1600f || enemy.TimeSinceLastKnownUpdated>10f) return false;
+        if (lossStarted<0f && (Vector3.ProjectOnPlane(point-Bot.Position,Vector3.up).sqrMagnitude>6400f ||
+            enemy.TimeSinceLastKnownUpdated>20f) || lossStarted>=0f && !pressAfterLoss && enemy.TimeSinceLastKnownUpdated>25f) return false;
         var reload=BotOwner.WeaponManager.Reload;
         if (reload.Reloading || BotOwner.Medecine.Using) return false;
-        if (pressAfterLoss && reload.BulletCount>=.5f*reload.MaxBulletCount &&
-            Bot.Mover.CanGoToPoint(point,out var path))
+        if (lossStarted<0f)
         {
-            var corners=path.corners;
-            float length=0;
-            for(int i=1;i<corners.Length;i++) length+=Vector3.Distance(corners[i-1],corners[i]);
-            if (corners.Length>=2 && length<=25f) result=ECombatDecision.MoveToEngage;
+            lossSector=point;
+            if (pressAfterLoss)
+            {
+                if (!Bot.Mover.CanGoToPoint(point,out var route,false) || route.corners.Length<2)
+                { lossContact=null; return false; }
+                var corners=route.corners;
+                lossDestination=corners[corners.Length-1];
+            }
+            else if (!Bot.SquadCombat.FindLossWatchPosition(enemy,point,out lossDestination))
+                lossDestination=Bot.Position;
+            lossStarted=Time.time;
         }
-        if (result==ECombatDecision.None)
+        if (lossArrived<0f && (lossDestination-Bot.Position).sqrMagnitude<=1.5f*1.5f)
+            lossArrived=Time.time;
+        if (lossArrived<0f && Time.time-lossStarted>12f)
         {
-            if (!CoverAvailable) return false;
-            result=Bot.Cover.CoverInUse?.BotInThisCover==true ? ECombatDecision.Freeze : ECombatDecision.SeekCover;
+            lossContact=null;
+            return false;
         }
+        if (lossArrived<0f) selectedLossDestination=lossDestination;
+        else LossWatchPoint=lossSector+Vector3.up*1.3f;
+        result=lossArrived<0f ? ECombatDecision.MoveToEngage : ECombatDecision.Freeze;
         return true;
     }
 
@@ -213,11 +248,13 @@ public partial class EnemyDecisionClass
             && (e.EnemyInfo.PersonalLastShootTime < 0 || now - e.EnemyInfo.PersonalLastShootTime > 60))
         {
             bool leaving = LeavingRaid;
-            var chance = ConflictEncounter.Chance(personality, Loaded(cfg.CargoThreshold(personality), now), leaving, hurt,
+            bool hasCargo = Loaded(cfg.CargoThreshold(personality), now);
+            var chance = ConflictEncounter.Chance(personality, hasCargo, leaving, hurt,
                 !looking && e.EnemyPlayer.Profile?.Info?.Settings?.Role == WildSpawnType.assault, cfg.ChanceScale);
             if (chance > 0)
             {
                 var roll=UnityEngine.Random.value;
+                choice.Reason = leaving ? "extracting" : hasCargo ? "valuable-cargo" : hurt ? "wounded" : "unaware-scav";
                 choice.Start(now,chance,roll,looking,(leaving || hurt) && Bot.Cover.CoverInUse?.BotInThisCover != true,CoverAvailable);
                 var journal=SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
                 if (journal?.Recording==true)

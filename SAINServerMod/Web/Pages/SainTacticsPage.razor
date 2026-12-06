@@ -70,6 +70,22 @@
                     <MudButton Variant="Variant.Text" OnClick="Discard">Discard edits</MudButton>
                 }
             </div>
+            @if (personalEdit && !dirty)
+            {
+                @if (confirmDelete)
+                {
+                    <MudStack Row AlignItems="AlignItems.Center">
+                        <span>Delete @selected? @if (SameName(selected, library.Active)) { <text>@draft.Base tactics will become active.</text> }</span>
+                        <MudButton Color="Color.Error" OnClick="Delete">Delete profile</MudButton>
+                        <MudButton OnClick="() => confirmDelete = false">Cancel</MudButton>
+                    </MudStack>
+                }
+                else
+                {
+                    <MudButton OnClick="Edit">Edit profile</MudButton>
+                    <MudButton Color="Color.Error" OnClick="() => confirmDelete = true">Delete profile</MudButton>
+                }
+            }
             @if (dirty)
             {
                 <div class="tactics-save">
@@ -187,7 +203,7 @@
     private static readonly string[] Groups = TacticalEditorLayout.Groups;
     private string group = "Bot roles", view = "all", selected = "", comparison = "", message = "";
     private string? search;
-    private bool dirty, error, personalEdit;
+    private bool dirty, error, personalEdit, confirmDelete;
     private TacticalLibrary library = new();
     private TacticalProfile draft = new();
     private readonly HashSet<string> openBlocks = new(), filteredFolds = new();
@@ -217,6 +233,7 @@
     {
         draft = TacticalCatalog.IsBuiltIn(name) ? TacticalCatalog.BuiltIn(name) :
             library.Profiles.Single(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).Copy();
+        confirmDelete = false;
         selected = draft.Name;
         personalEdit = !TacticalCatalog.IsBuiltIn(selected);
         dirty = false;
@@ -263,7 +280,26 @@
     }
 
     private void Notice(string text, bool failed = false) { message = text; error = failed; }
-    private void Discard() { library = Service.Read(); Open(selected); Notice("Edits discarded."); }
+    private void Discard()
+    {
+        library = Service.Read();
+        Open(TacticalCatalog.IsBuiltIn(selected) || library.Profiles.Any(p => SameName(p.Name, selected)) ? selected : library.Active);
+        Notice("Edits discarded.");
+    }
+    private async Task Delete()
+    {
+        if (!confirmDelete || !personalEdit || dirty) return;
+        try
+        {
+            bool active = SameName(selected, library.Active);
+            Service.Delete(selected, library.Revision);
+            library = Service.Read();
+            Open(library.Active);
+            if (active) await Sync.BroadcastPresetChanged(library.Active, EPresetSyncChange.TacticsChanged);
+            Notice("Profile deleted.");
+        }
+        catch (Exception ex) { Notice(ex.Message, true); }
+    }
 
     private async Task Choose(string name)
     {
@@ -290,7 +326,7 @@
             draft.Name = draft.Name.Trim();
             if ((!personalEdit || !SameName(selected, draft.Name)) && library.Profiles.Any(p => SameName(p.Name, draft.Name)))
             { Notice("A profile with that name already exists. Choose another name.", true); return; }
-            Service.Save(draft, library.Revision);
+            Service.Save(draft, library.Revision, personalEdit ? selected : null);
             library = Service.Read();
             Open(draft.Name);
             if (selected == library.Active)
@@ -309,7 +345,7 @@
         if (dirty) { Notice("Save or discard your edits before importing.", true); return; }
         try
         {
-            using var stream = args.File.OpenReadStream(512 * 1024);
+            using var stream = args.File.OpenReadStream(TacticalPresetStore.MaxImportBytes);
             using var json = await JsonDocument.ParseAsync(stream);
             var imported = TacticalPresetImport.Preview(json.RootElement).Profile;
             if (imported.Base == TacticalCatalog.Off)

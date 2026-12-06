@@ -17,7 +17,7 @@ public partial class SAINCoverClass
         internal readonly Enemy Contact = bot.GoalEnemy!;
         internal int ArmedFrame = Time.frameCount;
         internal float Until = Time.time + 6f;
-        internal bool Repeated, Running;
+        internal bool Repeated, Running, ReplayMovement;
         internal int Candidate;
         internal NavMeshPath? FirstOpenRoute;
         internal Vector3 Destination, Away;
@@ -88,6 +88,12 @@ public partial class SAINCoverClass
     {
         if (e.Running)
         {
+            if (!e.ReplayMovement && b.Mover.ActivePath is { Moving: true } owned &&
+                (owned.Destination - e.Destination).sqrMagnitude < 1f && (b.Position - e.Anchor).sqrMagnitude >= .04f)
+            {
+                e.ReplayMovement = true;
+                b.ReplayExecution("C16", "left cover");
+            }
             // SAIN queues a new path behind the one it is cancelling. Give it
             // one handoff before testing ownership, never restart a lost path.
             if ((b.Position - e.Destination).sqrMagnitude > 1f

@@ -25,7 +25,7 @@ public partial class DoorTacticClass : BotComponentClassBase
     private const float STACK_DEPTH = 0.9f;
     private const float STACK_SIDE_GAP = 0.7f;
     private const float PEEK_DEPTH = 1.25f;
-    private const float PEEK_LOOK_TIME = 0.15f;
+    private const float PEEK_LOOK_TIME = 0.4f;
     private const float EMERGENCY_WINDOW_AFTER_FAKE = 2.5f;
     // Longest the fake grenade may stay out waiting for the draw to land; the heal/stim hard caps.
     private const float FAKE_NADE_SHOW_TIME = 1.2f;
@@ -691,6 +691,7 @@ public partial class DoorTacticClass : BotComponentClassBase
             return;
         }
         if (LogOn) Log($"{Who()} step {s.Step} -> {step} ({why}) t={Time.time - s.StartTime:0.0}s");
+        if (why == "atStack") Record("door.stack.arrived");
         s.Step = step;
         if (ActionObserved != null) Record($"step.{step}");
         s.StepStartTime = Time.time;

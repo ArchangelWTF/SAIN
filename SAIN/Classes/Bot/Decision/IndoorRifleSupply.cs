@@ -14,11 +14,8 @@ internal static class IndoorRifleSupply
     internal static bool Enough(Weapon rifle, InventoryController inventory, ReturnInventoryRead resources,
         int minimum = 10, bool includePacking = false)
     {
-        int rounds = 0;
-        foreach (var chamber in rifle.Chambers)
-            if (chamber.ContainedItem is Ammo { IsUsed: false } round && chamber.CanAccept(round)) rounds++;
         var current = rifle.GetCurrentMagazine();
-        if (current != null) rounds += ReloadMagazineGain.Feedable(rifle, current);
+        int rounds = ReloadMagazineGain.Loaded(rifle);
         if (rounds >= minimum) return true;
         if (includePacking && inventory != null && rifle.Chambers.Length > 0
             && rifle.ReloadMode is Weapon.EReloadMode.InternalMagazine or Weapon.EReloadMode.OnlyBarrel)

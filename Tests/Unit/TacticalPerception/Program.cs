@@ -32,6 +32,8 @@ Equal(Range(6, occ: 1.01f), 60, "unexpected boosted occlusion");
 Equal(Range(float.NaN), 60, "missing source height");
 floors.Enabled = false;
 Equal(Range(6), 60, "disabled floor adjustment");
+foreach(float height in new[]{2.499f,2.5f,2.501f,5.499f,5.5f,5.501f})
+    Equal(Range(height),60,"disabled at the height-band boundaries");
 Equal(Sight(6, 6), 6, "start is exclusive");
 Equal(Sight(6, 3), 2, "cap does not apply at full-distance boundary");
 Equal(Sight(6, 2.99f), 1, "cap inside full distance");
@@ -45,6 +47,8 @@ Equal(Sight(5, 2), 5, "no adjustment");
 close.Enabled = false;
 close.ReductionPercent = 100;
 Equal(Sight(5, 2), 5, "disabled sight adjustment");
+foreach(float distance in new[]{2.999f,3,3.001f,5.999f,6,6.001f})
+    Equal(Sight(5,distance),5,"disabled acquisition at each distance boundary");
 var custom = JsonConvert.DeserializeObject<FloorHearingSettings>(
     """{"Enabled":false,"MinimumHeight":4,"OneFloorOther":0.25,"SeveralFloorsOther":1,"OneFloorGunfire":0.65,"SeveralFloorsGunfire":0.3}""");
 var saved = JsonConvert.DeserializeObject<FloorHearingSettings>(JsonConvert.SerializeObject(custom));
@@ -71,6 +75,8 @@ Expect(Hear(140, distance:80, busy:true) == GunfireResponse.Search, "personal ne
 Expect(Hear(160) == GunfireResponse.Search, "search cooldown expires");
 hearing.AllowDistantGunfireSearch = false;
 Expect(Hear(230) == GunfireResponse.Glance, "search disabled");
+Expect(Hear(237.999f)==GunfireResponse.Ignore && Hear(238)==GunfireResponse.Glance &&
+    Hear(290)==GunfireResponse.Glance, "with search disabled the eight second glance survives the search deadline");
 Console.WriteLine($"{checks} total perception checks including distant gunfire passed.");
 
 int previousChecks = checks;

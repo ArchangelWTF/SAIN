@@ -226,54 +226,6 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
         return true;
     }
 
-    private bool FindThrowTarget(Enemy enemy)
-    {
-        Bot.Memory.Location.ObserveTacticalEnvironment(ceiling: true);
-        EnemyPlace lastKnown = enemy.KnownPlaces.LastKnownPlace;
-        if (lastKnown != null)
-        {
-            Vector3 lastKnownPos = lastKnown.Position;
-            if (!CheckFriendlyDistances(lastKnownPos))
-            {
-                return false;
-            }
-            var angles = Bot.Memory.Location.IsIndoors ? _indoorAngles : _outdoorAngles;
-            if (TryThrowToPos(lastKnownPos, "LastKnownPosition", lastKnown.DistanceToBot, angles))
-            {
-                return true;
-            }
-            if (CheckCanThrowBlindCorner(enemy, lastKnownPos))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private bool CheckCanThrowBlindCorner(Enemy enemy, Vector3 lastKnownPos)
-    {
-        Vector3? blindCorner = enemy.VisiblePathPoint;
-        if (blindCorner == null)
-        {
-            return false;
-        }
-        Vector3 blindCornerPos = blindCorner.Value;
-        float sqrMag = (blindCornerPos - lastKnownPos).sqrMagnitude;
-        if (sqrMag > _blindCornerDistToLastKnown_Max_SQR)
-        {
-            return false;
-        }
-        if (!CheckFriendlyDistances(blindCornerPos))
-        {
-            return false;
-        }
-        if (TryThrowToPos(blindCornerPos, "BlindCornerToEnemy", Mathf.Sqrt(sqrMag), AIGreandeAng.ang5))
-        {
-            return true;
-        }
-        return false;
-    }
-
     private bool TryThrowToPos(Vector3 pos, string posString, float distance, params AIGreandeAng[] possibleAngles)
     {
         pos += Vector3.up * _checkThrowPos_HeightOffset;

@@ -5,6 +5,9 @@ static void Require(bool state,string message)
 {
     if (!state) throw new Exception(message);
 }
+RetentionCases.Verify();
+ReviewCases.Verify(args);
+QueueBudgetCases.Verify();
 var display = new TacticalActionSample();
 display.Observe("M06", "shot", 1f);
 Require(display.Read(2f) == "SAIN:Action:Prefire:Shot fired", "A confirmed shot should cross two marker samples");
@@ -20,6 +23,24 @@ var other=new BotComponent {ProfileId="two"};
 var entries=new List<TacticalRaidJournal.Entry>();
 using var journal=new TacticalRaidJournal();
 Require(!journal.Recording,"A dormant journal should do no work.");
+using var measuredJournal = new TacticalRaidJournal();
+long MeasureWrites(int n)
+{
+    long before = GC.GetAllocatedBytesForCurrentThread();
+    for (int i = 0; i < n; ++i) measuredJournal.Record(first, "decision", "accepted", "probe");
+    return GC.GetAllocatedBytesForCurrentThread() - before;
+}
+MeasureWrites(100);
+long quietBytes = MeasureWrites(10000);
+Require(quietBytes == 0 && measuredJournal.Count("one","probe","accepted")==0, "Quiet journal allocated or counted a dormant observation");
+int delivered = 0;
+void Count(TacticalRaidJournal.Entry e) { if (e.Actor == "one" && e.Target=="target") delivered++; }
+measuredJournal.Observed += Count;
+MeasureWrites(100);
+long observedBytes = MeasureWrites(10000);
+measuredJournal.Observed -= Count;
+Require(delivered == 10100 && observedBytes == 0, "Steady subscribed journal allocated or lost events");
+Console.WriteLine($"10000 journal writes: {quietBytes} allocated bytes disabled, {observedBytes} with one observer after warmup.");
 journal.Record(first,"decision","considered","Cover");
 Require(journal.Count("one","Cover","considered")==0,"A dormant journal incremented a counter.");
 Action<TacticalRaidJournal.Entry> broken=_=>throw new Exception("consumer error");
@@ -52,20 +73,39 @@ try
 {
     BepInEx.Paths.BepInExRootPath=dir.FullName;
     SAIN.SAINPlugin.LoadedPreset.GlobalSettings.General.WriteTacticalJournal=true;
+    journal.UpdateLocation(null);
     journal.Record(first,"combat","shot");
+    journal.UpdateLocation("factory4_day");
+    journal.UpdateLocation("factory4_day");
     journal.Dispose();
     var file=Directory.GetFiles(dir.FullName,"*.jsonl",SearchOption.AllDirectories).Single();
-    using var row=JsonDocument.Parse(File.ReadAllLines(file).Single());
+    var lines = File.ReadAllLines(file);
+    Require(lines.Length == 4, "Write one late map and a terminal marker");
+    using var start = JsonDocument.Parse(lines[0]);
+    using var location = JsonDocument.Parse(lines[2]);
+    using var end = JsonDocument.Parse(lines[3]);
+    Require(start.RootElement.GetProperty("stage").GetString() == "raid-start" &&
+        location.RootElement.GetProperty("map").GetString() == "factory4_day" &&
+        end.RootElement.GetProperty("stage").GetString() == "diagnostics-end", "Ordered lifecycle");
+    if (args is ["--export", var destination]) File.Copy(file,destination,true);
+    using var row=JsonDocument.Parse(lines[1]);
     Require(row.RootElement.GetProperty("Raid").GetString()==journal.Raid && row.RootElement.GetProperty("Stage").GetString()=="shot",
         "Flush a real JSONL file with the raid identity.");
     Require(!journal.Recording && journal.Count("one","S04","started")==0,"Closed world state leaked.");
     using var next=new TacticalRaidJournal();
     Require(next.Raid!=journal.Raid,"New raids must not reuse identity.");
+    var fresh = new List<TacticalRaidJournal.Entry>();
+    next.Observed += fresh.Add;
+    journal.Record(first,"decision","accepted","Cover");
+    next.Record(first,"decision","accepted","Cover");
+    Require(fresh.Count == 1 && fresh[0].Sequence == 1 && fresh[0].Raid == next.Raid &&
+        next.Count("one","Cover","accepted") == 1 && journal.Count("one","Cover","accepted") == 0,
+        "A former observer failure and a late callback cannot affect the next raid");
 }
 finally { dir.Delete(true); }
 Console.WriteLine("Journal disabled, subscribers, counters, weapon phases, ownership, JSONL and world teardown passed.");
 
-namespace UnityEngine { public static class Time { public static float time => 1f; } }
+namespace UnityEngine { public static class Time { public static float time => 1f; public static float realtimeSinceStartup = 1.5f; } }
 namespace BepInEx { public static class Paths { public static string BepInExRootPath; } }
 namespace SAIN
 {
@@ -77,6 +117,15 @@ namespace SAIN
 }
 namespace SAIN.Components
 {
-    public class BotComponent { public string ProfileId; public Enemy GoalEnemy; }
+    public class BotComponent { public BotComponent Player=>this; public BotComponent Profile=>this; public string Nickname; public string ProfileId; public Enemy GoalEnemy; }
     public class Enemy { public string EnemyProfileId; }
+}
+
+namespace SAIN.Interop {
+    public static class SAINExternal {
+        public static string GetActiveTacticalAction(string p)=>null;
+        public static string GetActiveSquadRole(string p,out string e,out string m,out object pos){e=m=null;pos=null;return null;}
+        public static bool IsWithdrawalZigzag(string p)=>false;
+        public static string GetWithdrawalReason(string p)=>null;
+    }
 }

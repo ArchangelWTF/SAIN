@@ -118,12 +118,27 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
 
     public override void Init()
     {
-        grenadeController = BotManagerComponent.Instance.GrenadeController;
+        BindGrenadeController(BotManagerComponent.Instance?.GrenadeController);
+        base.Init();
+    }
+
+    private void BindGrenadeController(GrenadeController current)
+    {
+        if (ReferenceEquals(grenadeController, current)) return;
+        if (grenadeController != null)
+        {
+            grenadeController.OnGrenadeCollision -= GrenadeCollision;
+            grenadeController.OnBotGrenadeThrown -= ObservedGrenadeThrown;
+            grenadeController.OnProjectileExploded -= OwnProjectileExploded;
+            grenadeController.OnGrenadeDangerUpdated -= GrenadeDangerUpdated;
+            grenadeController = null;
+        }
+        grenadeController = current;
+        if (current == null) return;
         grenadeController.OnGrenadeCollision += GrenadeCollision;
         grenadeController.OnBotGrenadeThrown += ObservedGrenadeThrown;
         grenadeController.OnProjectileExploded += OwnProjectileExploded;
         grenadeController.OnGrenadeDangerUpdated += GrenadeDangerUpdated;
-        base.Init();
     }
 
     public override void ManualUpdate()
@@ -150,7 +165,7 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
             {
                 continue;
             }
-            if (tracker.TimeSinceThrown >= 5f && AccountsForGas(tracker.Grenade)) continue;
+            if (IgnoreSmoke(tracker.Grenade, tracker.TimeSinceThrown)) continue;
             float sqrDist = (tracker.DangerPoint - botPosition).sqrMagnitude;
             if (sqrDist < closestSqrDist)
             {
@@ -400,6 +415,24 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
 
     internal void ReleaseEscape() => escapeFrom = null;
 
+    internal bool SquadSeparating()
+    {
+        if (escapeFrom == null || Bot.Squad?.Members == null) return false;
+        foreach (var mate in Bot.Squad.Members.Values)
+        {
+            if (mate == null || mate == Bot || !mate.BotActive || mate.IsDead) continue;
+            var other = mate.Grenade?.GrenadeReactionClass;
+            if (other?.escapeFrom != escapeFrom || other.escapeUntil <= Time.time ||
+                other.DangerGrenade?.Grenade != escapeFrom || !mate.Mover.Moving) continue;
+            var separation = Bot.Position - mate.Position;
+            var relativeVelocity = Bot.Player.Velocity - mate.Player.Velocity;
+            if (mate.Player.Velocity.sqrMagnitude > .04f && separation.sqrMagnitude < 625f &&
+                Vector3.Dot(separation, relativeVelocity) > .1f &&
+                (escapeGoal - other.escapeGoal).sqrMagnitude >= 9f) return true;
+        }
+        return false;
+    }
+
     internal string MovingFromGrenade()
     {
         if (DangerGrenade == null || Reaction == EGrenadeReaction.None || !Bot.Mover.Moving ||
@@ -413,14 +446,7 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
     public override void Dispose()
     {
         ClearGasExposure();
-        if (grenadeController != null)
-        {
-            grenadeController.OnGrenadeCollision -= GrenadeCollision;
-            grenadeController.OnBotGrenadeThrown -= ObservedGrenadeThrown;
-            grenadeController.OnProjectileExploded -= OwnProjectileExploded;
-            grenadeController.OnGrenadeDangerUpdated -= GrenadeDangerUpdated;
-            grenadeController = null;
-        }
+        BindGrenadeController(null);
         ClearOwnProjectiles();
 
         foreach (var tracker in EnemyGrenadesList.Values)

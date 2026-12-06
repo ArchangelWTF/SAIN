@@ -2,6 +2,7 @@ using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using SAIN.Components;
 using SAIN.Models.Enums;
+using SAIN.SAINComponent.Classes.WeaponFunction;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes;
 using UnityEngine;
@@ -29,6 +30,7 @@ public sealed class AfterContactAction(BotOwner owner) : BotAction(owner,nameof(
     public override void Update(CustomLayer.ActionData data) => Bot.AfterContact.Act(Bot);
     public override void OnSteeringTicked()
     {
+        if (TryShootAnyTarget(Bot.GoalEnemy)) return;
         if (Bot.AfterContact.LookPoint.HasValue) Bot.Steering.LookToPoint(Bot.AfterContact.LookPoint.Value);
         else Bot.Steering.SteerByPriority(Bot.GoalEnemy);
     }
@@ -43,12 +45,14 @@ internal sealed class AfterContactRecovery
 {
     internal Vector3? LookPoint { get; private set; }
     private Vector3? lastContact;
+    private readonly AfterContactWindow recovery = new();
     private float lastFight = -1000f, nextSample, nextAction, retryMove;
     private bool triedReload;
     private string phase, feature;
     private BotComponent supporting;
     private readonly TeammateCoverClaim patientClaim = new();
     private BotComponent protectedMate;
+    private float supportStarted, supportRetry, nextMedicalAttempt;
     private string combatSupport;
     internal Vector3? CombatSupportLook { get; private set; }
     internal string DisplayAction => combatSupport != null && Time.time <= nextMateCheck + .25f || feature == "S04" && supporting != null
@@ -62,10 +66,13 @@ internal sealed class AfterContactRecovery
             "requested reload" => "SAIN:Action:After combat:Requested reload",
             "regrouping" => "SAIN:Action:After combat:Regrouping",
             "watching last contact" => "SAIN:Action:After combat:Watching last contact",
+            "inspecting last contact" => "SAIN:Action:After combat:Checking last known position",
             _ => null
         } : null;
     private float nextMateCheck;
     private NavMeshPath route;
+    private Vector3 routeTarget;
+    private bool triedCover;
 
     // Sample even while native combat owns the brain. BigBrain can skip evaluating lower layers.
     internal void Sample(BotComponent bot)
@@ -76,18 +83,22 @@ internal sealed class AfterContactRecovery
         if (!TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
         {
             lastContact=null;
+            recovery.LeaveCombat();
+            recovery.Finish();
             supporting=null;
             EndCombatSupport(bot);
             return;
         }
         var enemy=bot.GoalEnemy;
-        if (enemy?.LastKnownPosition is { } known && (enemy.IsVisible || bot.BotOwner.Memory.IsUnderFire ||
-            enemy.Seen && enemy.TimeSinceSeen<2f))
+        if (bot.ActiveLayer == ESAINLayer.Combat)
         {
+            if (Time.time - lastFight >= 60f) lastContact = null;
+            recovery.ObserveCombat(Time.time);
             lastFight=Time.time;
-            lastContact=known;
+            if (enemy?.LastKnownPosition is { } known) lastContact=known;
             triedReload=false;
         }
+        else recovery.LeaveCombat();
     }
 
     private static bool Busy(BotComponent bot) => bot.BotOwner.Medecine.Using || bot.Player.HandsController is IMedsController ||
@@ -95,16 +106,36 @@ internal sealed class AfterContactRecovery
 
     private BotComponent FindPatient(BotComponent bot)
     {
+        if (Time.time < supportRetry) return null;
+        if (protectedMate != null && Time.time - supportStarted > 12f)
+        {
+            Protect(bot,null);
+            return null;
+        }
+        BotComponent candidate = null;
         foreach (var mate in bot.Squad.VisibleMembers)
-            if (mate!=null && mate!=bot && !mate.IsDead && (mate.Position-bot.Position).sqrMagnitude<=400f &&
-                Busy(mate) && mate.AfterContact.patientClaim.Available(bot.ProfileId,Time.time))
-                return mate;
+        {
+            if (mate==null || mate==bot || mate.IsDead || (mate.Position-bot.Position).sqrMagnitude>400f ||
+                !Busy(mate) || !mate.AfterContact.patientClaim.Available(bot.ProfileId,Time.time)) continue;
+            if (mate == protectedMate) return mate;
+            candidate ??= mate;
+        }
+        if (protectedMate == null) return candidate;
+        Protect(bot,null);
         return null;
     }
 
     private void Protect(BotComponent bot,BotComponent mate)
     {
-        if (protectedMate!=mate) protectedMate?.AfterContact.patientClaim.Release(bot.ProfileId);
+        if (protectedMate!=mate)
+        {
+            if (protectedMate!=null)
+            {
+                protectedMate.AfterContact.patientClaim.Release(bot.ProfileId);
+                supportRetry=Time.time+4f;
+            }
+            if (mate!=null) supportStarted=Time.time;
+        }
         protectedMate=mate;
         mate?.AfterContact.patientClaim.Take(bot.ProfileId,Time.time);
     }
@@ -138,7 +169,7 @@ internal sealed class AfterContactRecovery
 
     internal bool Available(BotComponent bot)
     {
-        if (!lastContact.HasValue || Time.time-lastFight>35f || bot.IsDead || !bot.BotActive ||
+        if (!lastContact.HasValue || Time.time-lastFight>=60f || bot.IsDead || !bot.BotActive ||
             !TacticalIntegration.Allows(bot) || !TacticalRoleScope.Supports(bot) ||
             bot.BotOwner.Memory.IsUnderFire || bot.GoalEnemy?.IsVisible==true || bot.BotOwner.DoorOpener.Interacting ||
             bot.Decision.CurrentCombatDecision!=ECombatDecision.None || bot.Decision.CurrentSquadDecision!=ESquadDecision.None ||
@@ -147,11 +178,49 @@ internal sealed class AfterContactRecovery
         supporting=null;
         if (cfg.CoverBusySquadmate && !Busy(bot) && bot.Cover.CoverInUse?.BotInThisCover==true)
             supporting=FindPatient(bot);
-        return supporting!=null || cfg.RecoverAfterContact && Time.time-lastFight>=2f && Time.time-lastFight<=25f;
+        return supporting!=null || cfg.RecoverAfterContact && recovery.Available(Time.time, MedicalWork(bot), Heard(bot));
+    }
+
+    private bool MedicalWork(BotComponent bot) => bot.BotOwner.Medecine.Using ||
+        bot.Player.HandsController is IMedsController || bot.BotOwner.Medecine.FirstAid?.Have2Do == true ||
+        bot.BotOwner.Medecine.SurgicalKit?.HaveWork == true || FractureWork(bot);
+
+    private float nextFractureCheck;
+    private bool treatableFracture;
+    private bool FractureWork(BotComponent bot)
+    {
+        if (Time.time >= nextFractureCheck)
+        {
+            nextFractureCheck = Time.time + .5f;
+            treatableFracture = bot.Decision.SelfActionDecisions.HasFractureTreatment();
+        }
+        return treatableFracture;
+    }
+
+    private float nextListen;
+    private Vector3? heardAt;
+    private bool approaching;
+    private bool Heard(BotComponent bot)
+    {
+        if (Time.time >= nextListen)
+        {
+            nextListen = Time.time + .4f;
+            approaching = false;
+            heardAt = GameWorldComponent.Instance?.SAINBotController?.BotHearing?.RecoverySounds.Listen(bot, out approaching);
+            if (approaching && heardAt.HasValue && (heardAt.Value-bot.Position).sqrMagnitude < 225f && bot.BotOwner.Medecine.Using)
+                bot.Medical.TryCancelHeal();
+        }
+        return heardAt.HasValue;
     }
 
     internal void Act(BotComponent bot)
     {
+        if (route != null && (bot.BotOwner.Medecine.Using || bot.Player.HandsController is IMedsController))
+        {
+            StopRoute(bot);
+            Set(bot,"H04","treating");
+            return;
+        }
         if (Time.time<nextAction || !Available(bot)) return;
         nextAction=Time.time+.25f;
         LookPoint=lastContact;
@@ -163,39 +232,70 @@ internal sealed class AfterContactRecovery
             return;
         }
         if (feature=="S04") Protect(bot,null);
+        float distance = Vector3.Distance(bot.Position,lastContact.Value);
+        if (!recovery.Started)
+        {
+            recovery.Begin(Time.time,bot.Info.Personality.ToString(),distance,
+                bot.Memory.Health.BadlyInjured || bot.Memory.Health.Dying, Random.value*100f, Random.Range(3f,6f));
+            nextMedicalAttempt=0f;
+            triedCover=false;
+        }
+        bool heard=Heard(bot);
+        if (heard) { recovery.Hear(Time.time); LookPoint=heardAt; }
         var owner=bot.BotOwner;
         var reload=owner.WeaponManager.Reload;
-        if (Busy(bot)) { StopRoute(bot); Set(bot,"H04",owner.Medecine.Using?"treating":"reloading"); return; }
-        var cover=bot.Cover.CoverInUse ?? bot.Cover.CoverPoint_MovingTo;
-        if (cover!=null && !cover.BotInThisCover && !cover.CoverData.IsBad && Move(bot,cover.Position))
-        { Set(bot,"H04","moving to cover"); return; }
-        if (bot.SelfActions.DoFirstAid())
-        { StopRoute(bot); Set(bot,"H04","requested first aid"); return; }
-        if (!triedReload && reload.MaxBulletCount>0 && reload.BulletCount<.6f*reload.MaxBulletCount)
+        if (owner.Medecine.Using || bot.Player.HandsController is IMedsController)
+        { StopRoute(bot); Set(bot,"H04","treating"); return; }
+        if (!reload.Reloading && !triedReload && NeedsPostCombatReload(owner))
         {
             triedReload=true;
             if (reload.CanReload(true,out var magazine,out var rounds) && (magazine!=null || rounds?.Count>0))
             {
-                StopRoute(bot);
                 owner.ShootData.EndShoot();
                 reload.Reloading=true;
                 if (magazine!=null) reload.ReloadMagazine(magazine); else reload.ReloadAmmo(rounds);
                 Set(bot,"H04","requested reload");
-                return;
             }
         }
+        var cover=bot.Cover.CoverInUse ?? bot.Cover.CoverPoint_MovingTo;
+        if (!triedCover && Time.time-lastFight<14f && cover!=null && !cover.BotInThisCover && !cover.CoverData.IsBad && Move(bot,cover.Position))
+        { Set(bot,"H04","moving to cover"); return; }
+        if (!triedCover && phase=="moving to cover" && cover?.BotInThisCover==true)
+            recovery.RenewWatch(Time.time,Random.Range(3f,6f));
+        triedCover=true;
+        if (!approaching && !reload.Reloading && Time.time>=nextMedicalAttempt && MedicalWork(bot))
+        {
+            nextMedicalAttempt=Time.time+1f;
+            if (bot.SelfActions.DoFirstAid()) { StopRoute(bot); Set(bot,"H04","requested first aid"); return; }
+        }
         var leader=bot.Squad.LeaderComponent;
-        if (Time.time-lastFight>12 && leader!=null && leader!=bot && !leader.IsDead &&
-            (leader.Position-bot.Position).sqrMagnitude>144 && Move(bot,leader.Position))
+        if (!heard && leader!=null && leader!=bot && !leader.IsDead &&
+            AfterContactWindow.Regroup((leader.Position-bot.Position).sqrMagnitude) && Move(bot,leader.Position))
         { Set(bot,"H04","regrouping"); return; }
+        if (reload.Reloading) { StopRoute(bot); Set(bot,"H04","reloading"); return; }
+        if (!recovery.Watching(Time.time))
+        {
+            if (recovery.Inspect && distance>3f && Move(bot,lastContact.Value))
+            { Set(bot,"H04","inspecting last contact"); return; }
+            if (!MedicalWork(bot)) { recovery.Finish(); StopRoute(bot); return; }
+        }
         StopRoute(bot);
         Set(bot,"H04","watching last contact");
     }
 
+    private static bool NeedsPostCombatReload(BotOwner owner)
+    {
+        SAINBotSuppressClass.CalcAmmoRatio(owner, out int loaded, out int capacity);
+        return AfterContactWindow.Reload(loaded, capacity);
+    }
+
     private bool Move(BotComponent bot,Vector3 target)
     {
-        if (route!=null && bot.Mover.FindTacticalRoute(route)!=null) return true;
-        if (Time.time<retryMove) return false;
+        if (route!=null && (target-routeTarget).sqrMagnitude<1f && bot.Mover.FindTacticalRoute(route)!=null) return true;
+        bool sameTarget = (target-routeTarget).sqrMagnitude<1f;
+        if (sameTarget && Time.time<retryMove) return false;
+        StopRoute(bot);
+        routeTarget=target;
         retryMove=Time.time+1f;
         if (!bot.Mover.CanGoToPoint(target,out var path) || !bot.Mover.WalkToPointByWay(path)) return false;
         route=path;
@@ -219,6 +319,7 @@ internal sealed class AfterContactRecovery
 
     internal void Release(BotComponent bot)
     {
+        if (recovery.Started) recovery.Finish();
         StopRoute(bot);
         if (combatSupport==null) Protect(bot,null);
         if (feature!=null) bot.OnTacticalManeuver(feature,"released");

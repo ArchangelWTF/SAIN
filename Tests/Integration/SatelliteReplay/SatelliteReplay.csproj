@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SAIN</AssemblyName>
+    <SatellitePath Condition="'$(SatellitePath)' == ''">$(MSBuildProjectDirectory)/../../../../Satellite</SatellitePath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../SAIN/Components/BotComponent.Replay.cs;../../../SAIN/Components/TacticalReplay*.cs;../../../SAIN/Interop/SAINExternal.Replay.cs" />
+    <Compile Include="$(SatellitePath)/Satellite.Server/ReplayFile.cs" />
+    <Compile Include="$(SatellitePath)/Satellite.Client/Events.cs;$(SatellitePath)/Satellite.Client/SainReplay.cs" />
+  </ItemGroup>
+</Project>

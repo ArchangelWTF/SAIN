@@ -24,10 +24,19 @@ public partial class EnemyDecisionClass
     private Enemy rankedHidden, rankedVisible, lastAccepted, coverIntentEnemy;
     private float rescoreHidden, rescoreVisible, lastHitScored = -1f, holdSince = -1f, bannedHoldStamp = -1f;
     private float lastAcceptedAt, coverIntentUntil, lastStockUpdate = -100f;
-    private int carriedGrenades, carriedMeds;
+    private int carriedGrenades;
     private ECombatDecision acceptedHidden;
     // The observer receives execution refusals in the same order the native capabilities were checked.
     public event Action<string, CombatTactic, double, string> UtilityEvaluated;
+
+    private void NotifyUtility(string target, CombatTactic choice, double score, string result)
+    {
+        var readers = UtilityEvaluated;
+        if (readers == null) return;
+        foreach (Action<string,CombatTactic,double,string> read in readers.GetInvocationList())
+            try { read(target,choice,score,result); }
+            catch (Exception ex) { Logger.LogWarning("SAIN utility observer: " + ex.Message); }
+    }
 
     private bool TryCombatUtility(Enemy enemy, EnemyList known, bool nativeHandsBusy, out ECombatDecision result)
     {
@@ -87,7 +96,7 @@ public partial class EnemyDecisionClass
             {
                 float stamp = place._timeLastUpdated;
                 if (!same || Mathf.Abs(bannedHoldStamp - stamp) >= .5f) bannedHoldStamp = -1f;
-                float held = same && holdSince >= 0f ? now - holdSince : 0f;
+                float held = holdSince >= 0f && (same || Bot.Decision.CurrentCombatDecision == ECombatDecision.Freeze) ? now - holdSince : 0f;
                 if (held >= 40f) bannedHoldStamp = stamp;
                 var prior = same ? ranking[0] : default;
                 CombatUtilityScores.Hidden(ranking, c, aggression, held, bannedHoldStamp >= 0f);
@@ -124,10 +133,10 @@ public partial class EnemyDecisionClass
             if (journal?.Recording == true)
             {
                 string name = option.ToString();
-                journal.Record(Bot,"decision","considered",name,(float)score,enemy.EnemyProfileId);
-                journal.Record(Bot,"decision",available ? "accepted" : "declined",name,(float)score,enemy.EnemyProfileId);
+                journal.Record(Bot,"decision","considered",name,(float)score,enemy.EnemyProfileId,visible ? "A02" : "A01");
+                journal.Record(Bot,"decision",available ? "eligible" : "rejected",name,(float)score,enemy.EnemyProfileId,visible ? "A02" : "A01");
             }
-            UtilityEvaluated?.Invoke(enemy.EnemyProfileId, option, score, available ? "accepted" : reason);
+            NotifyUtility(enemy.EnemyProfileId, option, score, available ? "accepted" : reason);
             if (!available)
             {
                 holdSkipped |= option == CombatTactic.Hold;
@@ -135,6 +144,8 @@ public partial class EnemyDecisionClass
                 flankRefused |= option == CombatTactic.Flank;
                 continue;
             }
+            if (journal?.Recording == true)
+                journal.Record(Bot,"decision","selected",option.ToString(),(float)score,enemy.EnemyProfileId,visible ? "A02" : "A01");
             acceptedEnemy = enemy;
             acceptedTactic = option;
             acceptedDecision = result;
@@ -303,6 +314,19 @@ public partial class EnemyDecisionClass
         }
     }
 
+    private bool HasMedicalRetreatStock(bool visible, bool inCover, double health)
+    {
+        if (visible || inCover || health > .35) return false;
+        var medical = BotOwner.Medecine;
+        if (!(medical?.FirstAid?.Damaged == true && medical.FirstAid.HaveSmth2Use)
+            && medical?.SurgicalKit?.HaveWork != true) return false;
+        var equipment = Bot.Player?.Inventory?.GetPlayerItems(EPlayerItems.Equipment);
+        if (equipment == null) return false;
+        foreach (var item in equipment)
+            if (item is MedKit || item?.GetItemComponent<MedKitComponent>() != null) return true;
+        return false;
+    }
+
     private CombatContact CaptureCombatContact(Enemy enemy, EnemyList known, double aggression)
     {
         Vector3 position = Bot.Position, mark = enemy.KnownPlaces.LastKnownPlace.Position;
@@ -325,22 +349,17 @@ public partial class EnemyDecisionClass
         var heard = enemy.KnownPlaces.LastHeardPlace;
         c.Coming = heard != null && heard.TimeSincePositionUpdated < 3 &&
             heard.SoundType is SAINSoundType.FootStep or SAINSoundType.Sprint && Vector3.Distance(heard.Position, position) < c.KnownDistance + 1;
-        if (Time.time - lastStockUpdate > 5f)
-        {
-            lastStockUpdate = Time.time;
-            carriedGrenades = carriedMeds = 0;
-            foreach (var item in Bot.Player.Inventory.GetPlayerItems(EPlayerItems.Equipment))
-            {
-                if (item is ThrowWeap) carriedGrenades++;
-                else if (item is MedKit || item.GetItemComponent<MedKitComponent>() != null) carriedMeds++;
-            }
-        }
-        c.Grenades = carriedGrenades;
         c.GrenadeReady = BotOwner.WeaponManager.Grenades.HaveGrenade && c.PathLength >= 10 && c.KnownDistance > 8 &&
             c.KnownDistance < 45 && c.ContactAge <= 20 && c.Health > .35;
-        var med = BotOwner.Medecine;
-        c.MedicalRetreatBonus = !c.InCover && c.Health <= .35 && carriedMeds > 0 &&
-            ((med?.FirstAid?.Damaged == true && med.FirstAid.HaveSmth2Use) || med?.SurgicalKit?.HaveWork == true);
+        if (!enemy.IsVisible && c.GrenadeReady && Time.time - lastStockUpdate > 5f)
+        {
+            lastStockUpdate = Time.time;
+            carriedGrenades = 0;
+            foreach (var item in Bot.Player.Inventory.GetPlayerItems(EPlayerItems.Equipment))
+                if (item is ThrowWeap) carriedGrenades++;
+        }
+        c.Grenades = carriedGrenades;
+        c.MedicalRetreatBonus = HasMedicalRetreatStock(enemy.IsVisible, c.InCover, c.Health);
         KnownNumbers(enemy, known, position, mark, out int mates, out int sightedMates, out int others, out int groupContacts);
         c.Fear = ReadFear(enemy, c.Health, others > mates);
         c.Caution = escorts.Caution(Bot, enemy, mark, Time.time, groupContacts, mates, aggression);

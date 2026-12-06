@@ -47,6 +47,6 @@ public sealed class MagazineRecoveryAction : BotAction
     public override void OnSteeringTicked()
     {
         if (Bot?.Info?.WeaponInfo?.DiscardedMagazine?.Steer() != true)
-            Bot.Steering.SteerByPriority(Bot.GoalEnemy);
+            Bot?.Steering.SteerByPriority(Bot.GoalEnemy);
     }
 }

@@ -82,6 +82,16 @@ internal static class RetreatWeaveTests
                 && c.Distance == 80,
             "zzap jumping defaults"
         );
+        var switched = new RetreatWeavePolicy();
+        var original=F();
+        original.Context=switched.RouteContext(original.Target,original.Goal);
+        Check(switched.Tick(original,c,Zero), "first contact runs toward native cover");
+        switched.End("native retreat ended");
+        var replacement=F(12);
+        replacement.Target="replacement";
+        replacement.Context=switched.RouteContext(replacement.Target,replacement.Goal);
+        Check(replacement.Context!=original.Context && switched.Tick(replacement,c,Zero) && switched.Active,
+            "a contactless interruption cannot block the next enemy on the very same route");
         var idle = new RetreatWeavePolicy();
         var blocked = F();
         blocked.Left = blocked.Right = blocked.Straight = false;

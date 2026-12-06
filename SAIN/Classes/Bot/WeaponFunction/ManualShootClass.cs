@@ -35,6 +35,7 @@ public class ManualShootClass : BotComponentClassBase
     }
 
     private Enemy ManualShootEnemy;
+    internal Enemy ObservedShotTarget => ManualShootEnemy;
 
     private void CheckClearEnemy(string ID, Enemy Enemy)
     {

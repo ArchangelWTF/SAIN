@@ -83,10 +83,13 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
     private static Vector3 V(TacticPoint p) => new((float)p.X,(float)p.Y,(float)p.Z);
 
     private void Report(string feature, string stage) => bot.OnTacticalManeuver(feature, stage);
-    private bool HandsFree => bot.Medical?.ProtectPosture != true && bot.Player.HandsController?.Item is Weapon && !bot.BotOwner.WeaponManager.Reload.Reloading
-        && !bot.BotOwner.WeaponManager.Selector.IsChanging && !bot.BotOwner.WeaponManager.Grenades.ThrowindNow;
-    private bool Eligible(Enemy e) => e != null && !e.IsZombie && e.EnemyKnown && bot.SAINLayersActive
-        && !bot.DoorTactic.Active && !bot.BotOwner.DoorOpener.Interacting && HandsFree
+    private bool HandsFree => HandsAvailable(false);
+    private bool HandsAvailable(bool ownThrow) =>
+        bot.Medical?.ProtectPosture != true && bot.Player.HandsController is not IMedsController &&
+        (bot.Player.HandsController?.Item is Weapon || ownThrow) && !bot.BotOwner.WeaponManager.Reload.Reloading &&
+        !bot.BotOwner.WeaponManager.Selector.IsChanging && (!bot.BotOwner.WeaponManager.Grenades.ThrowindNow || ownThrow);
+    private bool Eligible(Enemy e, bool continuingRelocation = false, bool throwingOwnGrenade = false) => e != null && !e.IsZombie && e.EnemyKnown && bot.SAINLayersActive
+        && (continuingRelocation || !bot.DoorTactic.Active) && !bot.BotOwner.DoorOpener.Interacting && HandsAvailable(throwingOwnGrenade)
         && bot.Decision.CurrentSelfDecision == ESelfActionType.None && bot.Grenade.GrenadeDangerPoint == null
         && TacticalRoleScope.Supports(bot) && TacticalIntegration.Allows(bot);
 
@@ -194,8 +197,10 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 step.End("movement-route-replaced",Now);
                 return false;
             }
+            bool settled = pause.Trace.StopObserved;
             if (pause.Observe(pf,Pause))
             {
+                if (!settled && pause.Trace.StopObserved) Report("M02","stop observed");
                 ApplyFiringPauseInput();
                 return true;
             }
@@ -306,19 +311,30 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         lf.LeftSafe = leftClear;
         lf.RightSafe = rightClear;
         lf.NativeTilt = bot.Player.MovementContext.Tilt;
-        lf.SmoothedTilt = lf.NativeTilt;
-        if (lean.Active && appliedLean!=LeanSetting.None && !lf.NativeLeanOwned && lean.Trace.Episode != observedLean &&
-            (appliedLean==LeanSetting.Left ? lf.NativeTilt < -.5 : lf.NativeTilt > .5))
+        lf.SmoothedTilt = bot.Mover.Lean.LeanAngleValue.LastSmoothedValue;
+        var bones = bot.Player.PlayerBones;
+        var head = bones.Head.position;
+        lf.HeadSource = "bone";
+        var colliders = bones.BodyPartCollidersDictionary;
+        if (colliders != null && colliders.TryGetValue(EBodyPartColliderType.HeadCommon, out var part) &&
+            part?.Collider is SphereCollider sphere && sphere.enabled && sphere.gameObject.activeInHierarchy)
         {
-            observedLean = lean.Trace.Episode;
-            Report("M04","tilt observed");
+            head = sphere.transform.TransformPoint(sphere.center);
+            lf.HeadSource = "collider";
         }
+        lf.HeadLateral = Vector3.Dot(head - bot.Position, bot.Player.Transform.right);
         if (!lean.Active)
         {
             nextLean=Now+.25f;
             if (!lean.Begin(lf,Lean,Draw(),Draw(),Draw(),Draw(),Draw(),Draw())) return;
         }
         if (!lean.Observe(lf,Lean,Draw(),Draw())) { SetLean(0); return; }
+        if (lean.Trace.HeadMotionObserved && appliedLean != LeanSetting.None && !lf.NativeLeanOwned &&
+            lean.Trace.Episode != observedLean && lf.NativeTilt * lean.Trace.Side > .5)
+        {
+            observedLean = lean.Trace.Episode;
+            Report("M04","tilt observed");
+        }
         int sign=lean.Trace.Side;
         if ((sign<0 && lf.LeftSafe || sign>0 && lf.RightSafe) && !lf.NativeLeanOwned)
         {
@@ -337,10 +353,13 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
 
     internal bool TryJump(string feature,string kind,Vector3 landing,float minSpeed)
     {
-        if (!Environment.TacticalJumps || feature == "SAIN" && !Jump.NativeRush) return bot.Mover.TryJump();
+        if (!Environment.TacticalJumps || feature == "SAIN" && !Jump.NativeRush)
+        {
+            return TryNativeJump(feature, landing);
+        }
         if (jump.Active) jump.Observe(Ground,Now,P(bot.Position),Speed,Stamina,Jump);
         if (!ClearWalk(bot.Position,landing,out var sampled)
-            || Physics.Raycast(bot.Transform.EyePosition,Vector3.up,.75f,Mask)) return false;
+            || HasLowCeiling()) return false;
         var f=new TacticalJumpFrame { Now=Now,Feature=feature,Kind=kind,Action=bot.Decision.CurrentCombatDecision.ToString(),
             Target=bot.GoalEnemy?.EnemyProfileId??"",Speed=Speed,ForwardSpeed=Vector3.Dot(Flat(bot.Player.Velocity),Flat(landing-bot.Position).normalized),
             MinSpeed=minSpeed,Stamina=Stamina,Position=P(bot.Position),Landing=P(sampled),Grounded=Ground,
@@ -351,6 +370,14 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         if (accepted) Report("M12","jump accepted");
         return accepted;
     }
+
+    private bool TryNativeJump(string feature, Vector3 landing)
+    {
+        if (feature == "M14" && (!ClearWalk(bot.Position, landing, out _) || HasLowCeiling())) return false;
+        return bot.Mover.TryJump();
+    }
+
+    private bool HasLowCeiling() => Physics.Raycast(bot.Transform.EyePosition, Vector3.up, .75f, Mask);
 
     internal bool AirFireHeld()
     {
@@ -378,12 +405,18 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             int before = prefire.Trace.ActualShots;
             prefire.Shot(prefireFrame,Prefire);
-            if (prefire.Trace.ActualShots > before) Report("M06","shot");
+            if (prefire.Trace.ActualShots > before)
+            {
+                if (before == 0) bot.ReplayExecution("M06","first shot");
+                Report("M06","shot");
+            }
         }
     }
 
     internal void ResetAction()
     {
+        confirmedWeaveUntil = 0f;
+        confirmedWeaveTarget = lastWeaveContext = null;
         if (step.Active) step.End("action-ended",Now);
         if (peek.Active) peek.End("action-ended",Now);
         if (pause.Pausing || pause.Waiting) pause.End("action-ended");

@@ -17,7 +17,8 @@ public sealed class TacticalPresetStore(string path)
     private readonly object gate = new();
     private static readonly JsonSerializerOptions Json = new() {WriteIndented=true};
     private TacticalLibrary? cached;
-    private const int LibraryLimit = 200;
+    internal const int LibraryLimit = 100;
+    public const long MaxImportBytes = 2L * 1024 * 1024;
     private static TacticalProfile Select(TacticalLibrary data,string name) => TacticalCatalog.IsBuiltIn(name)
         ? TacticalCatalog.BuiltIn(name) : data.Profiles.Single(p=>p.Name.Equals(name,StringComparison.OrdinalIgnoreCase)).Copy();
 
@@ -27,7 +28,7 @@ public sealed class TacticalPresetStore(string path)
         if (!File.Exists(path)) return cached=new TacticalLibrary();
         using var input=File.OpenRead(path);
         var state=JsonSerializer.Deserialize<TacticalLibrary>(input,Json) ?? throw new InvalidDataException("Empty tactics library.");
-        if (state.Version!=1 || state.Revision<0 || state.Profiles==null || state.Profiles.Count>LibraryLimit)
+        if (state.Version!=1 || state.Revision<0 || state.Profiles==null)
             throw new InvalidDataException("Unsupported tactics library.");
         // A personal profile could be named "Off" before the fixed mode existed.
         var oldOff = state.Profiles.FirstOrDefault(p => string.Equals(p.Name,TacticalCatalog.Off,StringComparison.OrdinalIgnoreCase));
@@ -53,23 +54,37 @@ public sealed class TacticalPresetStore(string path)
         Active=current.Active,Profiles=current.Profiles.Select(p=>p.Copy()).ToList()};
     public TacticalLibrary Read() { lock(gate) return Copy(Load()); }
     public TacticalProfile Active() { lock(gate) {var current=Load();return Select(current,current.Active);} }
-    public void Save(TacticalProfile draft,long revision)
+    public void Save(TacticalProfile draft,long revision, string? originalName = null)
     {
         TacticalCatalog.Validate(draft);
         if (TacticalCatalog.BuiltInNames.Contains(draft.Name,StringComparer.OrdinalIgnoreCase))
             throw new ArgumentException("Save a personal copy using a different name.");
         Change(revision,state=>
         {
-            int index=state.Profiles.FindIndex(p=>p.Name.Equals(draft.Name,StringComparison.OrdinalIgnoreCase));
+            string key = originalName ?? draft.Name;
+            int index=state.Profiles.FindIndex(p=>p.Name.Equals(key,StringComparison.OrdinalIgnoreCase));
+            if (originalName != null && index < 0) throw new ArgumentException("The selected profile no longer exists.");
+            if (!key.Equals(draft.Name,StringComparison.OrdinalIgnoreCase) && state.Profiles.Any(p=>p.Name.Equals(draft.Name,StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("A profile with that name already exists.");
             if (index >= 0)
             {
                 state.Profiles[index]=draft.Copy();
-                if (state.Active.Equals(draft.Name,StringComparison.OrdinalIgnoreCase)) state.Active=draft.Name;
+                if (state.Active.Equals(key,StringComparison.OrdinalIgnoreCase)) state.Active=draft.Name;
             }
             else if (state.Profiles.Count<LibraryLimit) state.Profiles.Add(draft.Copy());
             else throw new ArgumentException("The tactical profile library is full.");
         });
     }
+    public void Delete(string name,long revision) => Change(revision,state=>
+    {
+        int index=state.Profiles.FindIndex(p=>p.Name.Equals(name,StringComparison.OrdinalIgnoreCase));
+        if (index < 0) throw new ArgumentException("Select a personal profile to delete.");
+        var removed=state.Profiles[index];
+        state.Profiles.RemoveAt(index);
+        if (state.Active.Equals(removed.Name,StringComparison.OrdinalIgnoreCase))
+            state.Active=removed.Base;
+    });
+
     public void Activate(string name,long revision) => Change(revision,state=>state.Active=Select(state,name).Name);
 
     private void Change(long revision,Action<TacticalLibrary> edit)

@@ -13,7 +13,7 @@ namespace UnityEngine
     }
     public static class Time { public static float time; public static int frameCount; }
     public static class Random { public static float value; public static int Range(int a,int b)=>a; public static float Range(float a,float b)=>a; }
-    public static class Mathf { public static float Max(float a,float b)=>Math.Max(a,b); public static float Abs(float f)=>Math.Abs(f); public static float Clamp(float f,float min,float max)=>Math.Clamp(f,min,max); }
+    public static class Mathf { public static float Sqrt(float n)=>MathF.Sqrt(n); public static float Max(float a,float b)=>Math.Max(a,b); public static float Abs(float f)=>Math.Abs(f); public static float Clamp(float f,float min,float max)=>Math.Clamp(f,min,max); }
     public static class Physics { public static bool Linecast(Vector3 a,Vector3 b,int mask)=>false; }
 }
 public class LayersMaskController { public static int HighPolyWithTerrainMask=1; }
@@ -23,7 +23,7 @@ public class AIGreanageThrowData
     public bool CanThrow;
     public bool ThrowComplete;
     public object GrenadeType;
-    public UnityEngine.Vector3 Target, Position;
+    public UnityEngine.Vector3 Target, Position, Direction;
     public float Force,Ang,CreatedTime;
 }
 public static class AIGrenadeHelper
@@ -87,9 +87,9 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction
         public class WeaponGrenades
         {
             public EFT.InventoryLogic.ThrowWeap grenade=new(); public bool ReadyToThrow=true;
-            public AIGreanageThrowData AIGreanageThrowData; public bool SetThrowData(AIGreanageThrowData d){AIGreanageThrowData=d;return d.CanThrow;}
+            public AIGreanageThrowData AIGreanageThrowData; public int SquadNotifications; public bool SetThrowData(AIGreanageThrowData d){SquadNotifications++;AIGreanageThrowData=d;return d.CanThrow;}
         }
-        public class Settings {public float TacticalThrowRange=45,TacticalThrowCornerDistance=5,DoorThrowDepthFirst=1.8f,DoorThrowDepthSecond=1.2f,DoorThrowDepthThird=2.6f,PreparedThrowLifetime=.5f; public bool GrenadeCornerTargets=true,GrenadeDoorTargets=true;
+        public class Settings {public float TacticalThrowRange=45,TacticalThrowCornerDistance=5,DoorThrowDepthFirst=1.8f,DoorThrowDepthSecond=1.2f,DoorThrowDepthThird=2.6f,PreparedThrowLifetime=.5f; public bool JudgeOffensiveGrenades=true; public bool GrenadeCornerTargets=true,GrenadeDoorTargets=true;
             public bool FilterOffensiveGrenades=true,AllowOffensiveFlash=true,ChooseTimedGrenade=true,PreferShortGrenadeIndoors=true;
             public Difficulty TacticalDifficulty=new();
             public float GrenadeJudgmentChance=50,ShortGrenadeDistance=20,MinimumGrenadeTimer=2.5f;}
@@ -112,8 +112,13 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction
         public bool FriendlyClear=true; public int Throws;private float _maxPower=1,_nextPossibleAttempt;
         private bool CheckFriendlyDistances(Vector3 target)=>FriendlyClear;private float GetThrowBestRange()=>1;
         private Vector3 Randomize(Vector3 pos,Vector3 dir,float dispersion)=>pos;private float GetThrowDispersion(float distance)=>0;
-        private float GetHeightJitter(float distance)=>0;private bool TryThrowGrenade(){Throws++;return true;}
+        private float GetHeightJitter(float distance)=>0;internal bool AllowRelease = true; private bool TryThrowGrenade(){ if (!AllowRelease) return false; Throws++;return true;}
         public bool Tick(){Time.time+=.05f;Time.frameCount++;return TryTacticalThrow(Bot.GoalEnemy);}
+        private readonly AIGreandeAng[] _indoorAngles=[AIGreandeAng.ang5,AIGreandeAng.ang15];
+        private float _blindCornerDistToLastKnown_Max_SQR=25;
+        public bool TestNativeTarget()=>FindThrowTarget(Bot.GoalEnemy);
+        private bool TryThrowToPos(Vector3 pos,string label,float distance,params AIGreandeAng[] angles)
+            => AIGrenadeHelper.CanThrowGrenade2(Bot.Position,pos,1,angles[0],0,0).CanThrow;
         public bool TestJudgment()=>WorthThrowing();
         public bool TestInventory(EFT.BotGrenadeController controller)=>PrepareCarriedGrenade(controller);
         public bool TestSelection(EFT.BotGrenadeController controller,AIGreanageThrowData arc)=>ApplyTimedGrenade(controller,arc);

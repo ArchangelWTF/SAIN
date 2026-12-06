@@ -12,6 +12,8 @@ internal sealed class ConflictEncounter
     private float until;
     internal AvoidanceAction Action { get; private set; }
 
+    internal string Reason { get; set; }
+
     internal bool FirstDecision(float now)
     {
         bool fresh = now - lastDecision > 60;

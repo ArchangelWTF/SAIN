@@ -31,6 +31,18 @@ DisposeGameWorldPatch.Prefix(oldGame);
 Require(newGame.Component.Calls == 0, "teardown accepted a mismatched world");
 DisposeGameWorldPatch.Prefix(new EFT.GameWorld());
 
+CheckReplacement(new GameWorldComponent(),new GameWorldComponent());
+CheckReplacement(new BotManagerComponent(),new BotManagerComponent());
+CheckReplacement(new WeatherOwner(),new WeatherOwner());
+static void CheckReplacement<T>(T previous,T next) where T:class
+{
+    ActiveRaidOwner<T>.Set(previous);
+    ActiveRaidOwner<T>.Set(next);
+    ActiveRaidOwner<T>.Release(previous);
+    Require(ReferenceEquals(ActiveRaidOwner<T>.Current,next),"a stale teardown removed the current "+typeof(T).Name);
+    ActiveRaidOwner<T>.Release(next);
+    Require(ActiveRaidOwner<T>.Current==null,"owner survived end of second raid");
+}
 var firstWorld = new BotManagerComponent();
 var oldRegistry = new BotSpawnController(firstWorld);
 var oldSpawner = new BotSpawner();
@@ -73,8 +85,33 @@ Require(nextRegistry.GetSAIN(next).Disposals == 0, "old teardown disposed the ne
 Require(firstWorld.SAINGameWorld.PlayerTracker.Subscribers == 0 && replacementSpawner.Subscribers == 0, "outgoing event subscriptions");
 nextRegistry.Dispose();
 Require(BotSpawnController.Instance == null && nextRegistry.SAINBots.Count == 0, "active teardown");
+var released = Enumerable.Range(0, 24).SelectMany(ReleaseWorld).ToArray();
+GC.Collect();
+GC.WaitForPendingFinalizers();
+GC.Collect();
+Require(released.All(r => !r.IsAlive), "Disposed worlds or bots are retained by a static or an event");
+Console.WriteLine("24 consecutive worlds, including repeated disposal and a throwing observer, released their bot and registry.");
 Console.WriteLine("Passed native bot replacement, stale callback, repeated removal and consecutive raid cleanup");
 static void Require(bool ok, string detail) { if (!ok) throw new Exception(detail); }
+
+[System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+static WeakReference[] ReleaseWorld(int i)
+{
+    var world = new BotManagerComponent();
+    var registry = new BotSpawnController(world);
+    var spawner = new BotSpawner();
+    registry.Subscribe(spawner);
+    var actor = new BotOwner("pmc");
+    registry.AddBot(actor);
+    var refs = new[] {new WeakReference(world), new WeakReference(registry), new WeakReference(registry.GetSAIN(actor))};
+    registry.OnBotRemoved += _ => throw new InvalidOperationException("observer " + i);
+    registry.Dispose();
+    registry.Dispose();
+    spawner.Remove(actor);
+    Require(spawner.Subscribers == 0 && world.SAINGameWorld.PlayerTracker.Subscribers == 0, "old subscriptions");
+    return refs;
+}
+internal sealed class WeatherOwner {}
 namespace EFT
 {
     public interface IPlayer

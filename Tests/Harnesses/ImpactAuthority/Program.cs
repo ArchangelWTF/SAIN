@@ -10,18 +10,32 @@ SAIN.SAINPlugin.LoadedPreset.GlobalSettings.CombatTacticsEnabled = mode != "off"
 void Load(string guid, object instance) => Chainloader.PluginInfos.Add(guid, new PluginInfo { Instance = instance });
 if (mode == "standalone") Load("com.chazut.comet", new BotComponent());
 if (mode == "host" || mode == "client") Load("com.fika.core", new BotComponent());
+if (mode == "unknown-fika") Load("com.fika.core", new object());
 if (mode == "orbit" || mode == "throws") Load("com.chazut.orbit", new BotComponent());
 if (mode == "missing-api") Load("com.chazut.orbit", new object());
 if (mode == "questing") Load("com.danw.questingbots", new BotComponent());
 Fika.Core.Main.Utils.FikaBackendUtils.IsServer = mode == "host";
 Orbit.Api.OrbitTelemetry.Throw = mode == "throws";
 
+if (mode == "orbit")
+{
+    foreach (var reason in new string[] { null, "", "loot threshold reached", "" })
+    {
+        Orbit.Api.OrbitTelemetry.Objective = new Orbit.Api.Objective { Status="Active", Category="Camp", ExtractReason=reason };
+        Expect(TacticalIntegration.OrbitWantsExtraction("awake") == !string.IsNullOrEmpty(reason), "camp to extraction and back");
+    }
+    Orbit.Api.OrbitTelemetry.Objective=null;
+    Expect(!TacticalIntegration.OrbitWantsExtraction("awake"), "objective disappeared");
+}
+else if(mode=="solo") Expect(!TacticalIntegration.OrbitWantsExtraction("awake"), "ORBIT absent");
+Expect(TacticalIntegration.BindExtractReason(typeof(OlderObjectives))==null, "optional reason absent from older API");
+
 var bot = new BotComponent { ProfileId = "awake", BotActive = true };
 bool enabled = mode == "solo" || mode == "host" || mode == "orbit" || mode == "questing";
 Expect(TacticalIntegration.Allows(bot) == enabled, "awake");
 Expect(TacticalIntegration.CanRecordDeath(new EFT.Player()) == enabled, "authority over observed deaths");
 Expect(TacticalIntegration.ProviderStatus == (mode == "standalone" ? "standalone" :
-    mode is "throws" or "missing-api" ? "integration-failed" : mode == "off" ? "off" : "native"), "reported integration capability");
+    mode is "throws" or "missing-api" or "unknown-fika" ? "integration-failed" : mode == "off" ? "off" : "native"), "reported integration capability");
 bot.ProfileId = "sleeping";
 Expect(TacticalIntegration.Allows(bot) == (mode == "solo" || mode == "host"), "sleeping");
 Orbit.Api.OrbitTelemetry.Throw = false;
@@ -93,10 +107,18 @@ namespace Fika.Core.Main.Utils
 {
     public static class FikaBackendUtils { public static bool IsServer { get; set; } }
 }
+internal static class OlderObjectives
+{
+    public sealed class OldObjective { public string Status = "Active", Category = "Camp"; }
+    public static OldObjective GetBotObjective(string id) => new();
+}
 namespace Orbit.Api
 {
+    public sealed class Objective { public string Status, Category, ExtractReason; }
     public static class OrbitTelemetry
     {
+        public static Objective Objective;
+        public static Objective GetBotObjective(string id) => id=="awake" ? Objective : null;
         public static bool Throw;
         public static bool IsBotDormant(string profile) =>
             Throw ? throw new InvalidOperationException("test failure") : profile == "sleeping";

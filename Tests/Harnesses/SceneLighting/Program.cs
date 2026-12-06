@@ -63,5 +63,17 @@ Check(
 TOD_Sky.Instance = new() { SunDirection = Vector3.up };
 Physics.Roof = true;
 UnityEngine.Object.Scene = [];
+foreach (bool nvg in new[]{ false, true })
+foreach (bool lamp in new[]{ false, true })
+foreach (float hitAge in new[]{ 8f, 8.01f })
+foreach (float seenAge in new[]{ 10f, 10.01f })
+{
+    var expected = seenAge <= 10 ? ExposureReason.Contact : hitAge <= 8 ? ExposureReason.Hit :
+        nvg ? ExposureReason.NightVision : lamp ? ExposureReason.Light : ExposureReason.Sample;
+    Check(ExposureResponse.Check(32, 29, false, true, 32-seenAge, 32-hitAge, -1, nvg, lamp) == expected,
+        "Independent recent sight, damage, NVG and white light");
+}
+Check(ExposureResponse.Multiplier(0,6)==1 && System.Math.Abs(ExposureResponse.Multiplier(0,30)-1.35f)<.00001
+    && ExposureResponse.Multiplier(0,31)==ExposureResponse.Multiplier(0,30), "Six to thirty metres, capped at 1.35");
 SamplingChecks.RunCrowdedScene(Check);
 Console.WriteLine($"Scene lighting: {checks} checks passed.");

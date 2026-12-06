@@ -39,6 +39,7 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
             //Bot.Mover.SetTargetMoveSpeed(1);
             bot.Mover.SetTargetPose(1);
 
+            bot.Cover.ClearMedicalCover();
             bot.Medical.Surgery.SurgeryStarted = false;
             bot.Medical.TryCancelHeal();
             bot.Mover.DogFight.DogFightMove(false, bot.GoalEnemy);
@@ -90,6 +91,7 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
     public override void Stop()
     {
         base.Stop();
+        Bot.Cover.ClearMedicalCover();
         Bot.Medical.Surgery.SurgeryStarted = false;
         Bot.Mover?.ActivePath?.UnPause();
         // A stopped action may have been interrupted. Only EFT's item callback heals the operated limb.

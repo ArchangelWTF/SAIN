@@ -1,0 +1,33 @@
+using SAIN.BotController.Classes;
+using SAIN.Components;
+using SAIN.Preset.Shared.Enums;
+using SAIN.Preset.Shared.Models.Preset.Personalities;
+using SAIN.SAINComponent.Classes.Decision;
+using UnityEngine;
+using UnityEngine.AI;
+int checks = 0;
+void Check(bool ok,string detail) { if (!ok) throw new Exception(detail); checks++; }
+var squad=new Squad();
+BotComponent Add(string id) { var bot=new BotComponent(id,squad); squad.Members[id]=bot; return bot; }
+var one=Add("one"); var two=Add("two"); var three=Add("three"); var rear=Add("rear");
+rear.Personality=EPersonality.None; three.Personality=EPersonality.Custom;
+SAINPlugin.LoadedPreset.AssaultChance[EPersonality.None]=0;
+var assault=new ObservedSquadAssault();
+Time.time=5;
+bool Assigned(BotComponent b) => assault.TryDecision(b,b.GoalEnemy,out _);
+Check(Assigned(one) && Assigned(two) && Assigned(three), "Initial roles");
+Check(three.Chance==.5 && rear.Chance==0 && assault.TryDecision(rear,rear.GoalEnemy,out var hold) && hold==ESquadDecision.HoldPositions,"Missing versus explicit zero");
+two.GoalEnemy.PathToEnemyStatus=NavMeshPathStatus.PathPartial;
+Check(!Assigned(two) && !assault.HasRole(two,two.GoalEnemy) && Assigned(three),"One cached route lost while two attackers remain");
+two.GoalEnemy.PathToEnemyStatus=NavMeshPathStatus.PathComplete; two.Low=true;
+Check(!Assigned(two) && !assault.HasRole(two,two.GoalEnemy),"Cached assault loses ammunition");
+two.Low=false; Check(Assigned(two),"Member is eligible again");
+var replacement=Add("two");
+Check(!Assigned(two) && !Assigned(replacement) && !assault.HasRole(replacement,replacement.GoalEnemy),"Same ID and same size cannot inherit a role");
+three.BotsGroup=new object();
+Check(!Assigned(three) && !Assigned(one),"Group transfer leaves fewer than two attackers");
+var willingness=new SquadAssaultWillingness(); int rolls=0;
+double Draw()=>++rolls==1 ? .2 : .8;
+Check(willingness.Accept("target",0,.5,0,Draw,squad) && willingness.Accept("target",1,.5,0,Draw,squad) && rolls==1,"Member verdict is stable");
+Check(!willingness.Accept("target",2,.5,0,Draw,new object()) && rolls==2,"A new EFT group draws again");
+Console.WriteLine($"{checks} cached assault, roster, authority and personality checks passed.");

@@ -24,7 +24,12 @@ namespace EFT
         public Mover Mover = new();
         public Steering Steering => new(Calls);
     }
-    public class Decisions { public ESquadDecision CurrentSquadDecision; }
+    public class Decisions
+    {
+        public ESquadDecision CurrentSquadDecision;
+        public EnemyChoices EnemyDecisions = new();
+    }
+    public class EnemyChoices { public int? LossWatchPoint; }
     public class SquadState { public Team SquadInfo = new(); }
     public class Team { public ThrowState CoordinatedThrow = new(); }
     public class ThrowState { public void Holding(BotOwner member) => member.Calls.Add("holding"); }

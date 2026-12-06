@@ -20,10 +20,10 @@ Console.WriteLine($"{cases.Length} squad approach outcomes passed.");
 var roles = new (bool Active, float Until, bool UnderFire, bool Self, bool Available)[]
 {
     (true, 0, false, false, false), (false, 10.1f, false, false, false),
-    (false, 10, true, false, false), (false, 10, false, true, false),
+    (false, 10, true, false, true), (false, 10, false, true, false),
     (false, 10, false, false, true), (false, 9.9f, false, false, true)
 };
 foreach (var role in roles)
-    if (SquadRoleAvailability.CanJoinManeuver(role.Active, role.Until, 10, role.UnderFire, role.Self) != role.Available)
+    if (SquadRoleAvailability.CanJoinManeuver(role.Active, role.Until, 10, role.Self) != role.Available)
         throw new Exception($"Incorrect squad role reservation for {role}");
 Console.WriteLine($"{roles.Length} maneuver role reservations passed.");

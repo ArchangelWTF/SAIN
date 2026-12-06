@@ -26,6 +26,15 @@ void Require(string callerType, string callerMethod, params string[] callees)
     }
 }
 
+Require("RushEnemyAction","OnSteeringTicked","SAINShootData.ShootAnyVisibleEnemies","ContactManeuvers.SteerChase");
+var solo = module.Types.Single(t=>t.Name=="CombatSoloLayer").Methods.Single(m=>m.Name=="GetNextAction");
+if (!solo.Body.Instructions.Any(i=>i.OpCode.Code==Code.Ldtoken && i.Operand is TypeReference type && type.Name=="SquadCombatAction"))
+    missing.Add("Native combat layer cannot dispatch the squad action");
+checkedCalls++;
+Require("EnemyDecisionClass","GetDecision","ContactManeuvers.CanContinueRelocation","ContactManeuvers.SelectCoverAction");
+Require("ContactManeuvers","TickCover","ContactManeuvers.CanContinueRelocation");
+Require("AfterContactAction", "OnSteeringTicked", "BotAction.TryShootAnyTarget");
+Require("SquadCombatAction", "OnSteeringTicked", "BotAction.TryShootAnyTarget");
 Require("DogFightAction", "Update", "ContactManeuvers.CloseFight");
 Require("RushEnemyAction", "Update", "RushEnemyAction.updateRushBehavior");
 Require("RushEnemyAction", "updateRushBehavior", "ContactManeuvers.Pursue");
@@ -70,14 +79,76 @@ Require("EnemyDecisionClass", "RecordEncounterDamage", "TacticalOutcomes.Recogni
 Require("EnemyDecisionClass", "AdjustOutcomes", "EnemyDecisionClass.ScoreOutcomes", "BotComponent.OnTacticalManeuver");
 Require("EnemyDecisionClass", "ScoreOutcomes", "TacticalOutcomes.Review", "CombatRanking.ApplyOutcome", "CombatRanking.Sort");
 Require("GrenadeController","GrenadeThrown","Vector.DangerPoints");
-Require("GrenadeReactionClass","Init","GrenadeController.add_OnBotGrenadeThrown");
-Require("GrenadeReactionClass","Dispose","GrenadeController.remove_OnBotGrenadeThrown");
+Require("GrenadeReactionClass","Init","GrenadeReactionClass.BindGrenadeController");
+Require("GrenadeReactionClass","Dispose","GrenadeReactionClass.BindGrenadeController");
+Require("GrenadeReactionClass","BindGrenadeController","GrenadeController.add_OnBotGrenadeThrown","GrenadeController.remove_OnBotGrenadeThrown");
 Require("GrenadeReactionClass","ObservedGrenadeThrown","TacticalRoleScope.OwnsNativeCorrections","GrenadeReactionClass.EnemyGrenadeThrown");
 Require("PoseClass","ManualUpdate","MovementSampleClock.Elapsed");
 Require("LeanClass","SetTilt","MovementSampleClock.Elapsed");
 Require("DogFightDecisionClass","CheckShallDogFight","DogFightDecisionClass.FindCloserVisibleEnemy");
 Require("Enemy","IsEnemyValid","TacticalRoleScope.OwnsNativeCorrections");
 Require("DoSurgeryAction","checkDoSurgery","BotSurgery.CheckAreaClearForSurgery");
+Require("SelfActionDecisionClass", "StartBotHeal", "SelfActionDecisionClass.ChooseCombatCare");
+Require("SelfActionDecisionClass", "ChooseCombatCare", "TacticalFirstAid.CountCarried", "EnemyHearing.HeardNearbyFootstep", "CombatCareChoice.Choose");
+Require("SelfActionDecisionClass", "TryReload", "CombatCareChoice.RankReload", "BotWeaponInfoClass.TryRankedSidearm");
+Require("SelfActionDecisionClass", "CheckDoReload", "CombatCareChoice.AmmoRatio");
+Require("CombatWeaponSelection", "Update", "AcceptedWeaponReturn.Observe");
+Require("SAINEquipmentClass", "Update", "SAINEquipmentClass.getAllWeapons", "WeaponInfo.RefreshIfContentsChanged");
+Require("AfterContactRecovery", "Sample", "AfterContactWindow.ObserveCombat");
+Require("AfterContactRecovery", "Available", "AfterContactWindow.Available");
+Require("AfterContactRecovery", "Act", "AfterContactWindow.Begin", "AfterContactWindow.Hear",
+    "AfterContactWindow.RenewWatch", "AfterContactRecovery.NeedsPostCombatReload", "AfterContactWindow.Regroup", "AfterContactWindow.get_Inspect");
+Require("AfterContactRecovery", "NeedsPostCombatReload", "SAINBotSuppressClass.CalcAmmoRatio", "AfterContactWindow.Reload");
+Require("AfterContactRecovery", "Heard", "AfterContactSounds.Listen");
+Require("EnemyDecisionClass", "TryReactToLoss", "SquadCombatClass.FindLossWatchPosition");
+Require("SquadCombatClass", "FindLossWatchPosition", "SquadCombatClass.FindAnglePoint");
+Require("FreezeAction", "OnSteeringTicked", "EnemyDecisionClass.get_LossWatchPoint");
+// Exercise the policy separately, then check that these consumers call the tested production API.
+Require("EnemyGainSightClass","GetGainSightModifier","ExposureResponse.Check","ExposureResponse.Multiplier","SceneExposure.Read");
+Require("SearchPathFinder","ReachedEndOfPartialPath","SAINEnemyPath.get_PathCornerCount","SAINEnemyPath.get_PathCorners");
+Require("SearchPathFinder","CheckEnemyPath","SAINEnemyPath.get_PathCornerCount","SAINEnemyPath.get_PathCorners");
+Require("RushEnemyAction","checkJump","SAINEnemyPath.get_PathCornerCount","SAINEnemyPath.get_PathCorners");
+Require("ContactManeuvers","WatchApproach","SAINEnemyPath.get_PathCornerCount","SAINEnemyPath.get_PathCorners");
+Require("SAINEnemyPath","CheckCalcPath","SAINEnemyPath.CacheCorners","SAINEnemyPath.CalcPathLengthCreateVisionNodes");
+Require("BotComponent","ChangeTacticalOwner","EnemyDecisionClass.ResetTacticalState");
+Require("EnemyDecisionClass","ResetTacticalState","HiddenCombatMovement.Reset");
+Require("SelfActionDecisionClass","ChooseCombatCare","EnemyHearing.HeardNearbyFootstep");
+Require("EnemyDecisionClass","TryExecuteTactic","EnemyDecisionClass.shallThrowGrenade","EnemyDecisionClass.shallShiftCover","EnemyDecisionClass.shallSearch");
+// One native tick source must apply recoil decay. A second call site would change the rate.
+var recoilType = module.Types.Single(t => t.Name == "Recoil");
+var decay = recoilType.Methods.Single(m => m.Name == "CalcRecoilDecay");
+var callsToDecay = module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody)
+    .SelectMany(m => m.Body.Instructions.Where(i => i.Operand is MethodReference called &&
+        called.FullName == decay.FullName && (i.OpCode.Code is Code.Call or Code.Callvirt)).Select(_ => m)).ToList();
+if (callsToDecay.Count != 1 || callsToDecay[0].Name != "ManualUpdate" || callsToDecay[0].DeclaringType.Name != "BotWeaponInfoClass")
+    missing.Add("Recoil decay must run once per native weapon info tick");
+if (decay.Body.Instructions.Count(i => i.Operand is MethodReference m && m.DeclaringType.Name == "RecoilDecay" && m.Name == "Advance") != 1)
+    missing.Add("One managed recoil decay per tick");
+var shot = recoilType.Methods.Single(m => m.Name == "WeaponShot");
+var cheater = shot.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "get_IsCheater");
+if (cheater.Next.OpCode.Code is not (Code.Brfalse or Code.Brfalse_S) || cheater.Next.Next.OpCode.Code != Code.Ret ||
+    !shot.Body.Instructions.SkipWhile(i => i != (Instruction)cheater.Next.Operand)
+        .Any(i => i.Operand is MethodReference m && m.Name == "calculateRecoil"))
+    missing.Add("Cheater must return before applying shot recoil");
+checkedCalls += 3;
+var reviewApi=module.GetType("SAIN.Interop.TacticalDecisions");
+if (reviewApi == null || !reviewApi.IsPublic || !reviewApi.Fields.Any(f=>f.Name=="SchemaVersion" && f.IsLiteral && Equals(f.Constant,1)))
+    missing.Add("packaged API v1");
+else {
+    foreach(var name in new[]{"GetCurrentDecision","GetCrossfireDecision","GetPostCombatDecision","GetRaidSession","GetWithdrawalReason","IsWithdrawalZigzag","FlushPending"})
+        if(!reviewApi.Methods.Any(m=>m.Name==name && m.IsPublic && m.IsStatic)) missing.Add(name);
+    foreach(var name in new[]{"Published","SummaryPublished"})
+        if(!reviewApi.Events.Any(e=>e.Name==name && e.EventType.FullName=="System.Action`1<System.String>")) missing.Add(name);
+}
+var fireCallback=module.Types.Single(t=>t.Name=="PlayerComponent").Methods.Single(m=>m.Name=="OnMakingShot");
+var fireMembers=fireCallback.Body.Instructions.Select(i=>i.Operand).OfType<MemberReference>()
+    .Select(m=>m.Name.StartsWith("get_")?m.Name.Substring(4):m.Name).ToHashSet(StringComparer.Ordinal);
+foreach(string name in new[]{"ObservedShotTarget","InLineOfSight","CanShoot","Reason","WhiteLight","IsAiming","CountShot","Shot"})
+{
+    checkedCalls++;
+    if (!fireMembers.Contains(name)) missing.Add("PlayerComponent.OnMakingShot -> "+name);
+}
+checkedCalls += 10;
 if (missing.Count > 0)
 {
     Console.Error.WriteLine("Missing native calls: " + string.Join(", ", missing));

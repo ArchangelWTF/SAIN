@@ -9,6 +9,16 @@ namespace SAIN.SAINComponent.Classes;
 
 internal static class TacticalIntegration
 {
+    internal static bool IsTacticalHost
+    {
+        get
+        {
+            if (StandaloneOwnsTactics) return false;
+            try { return IsFikaServer == null || IsFikaServer(); }
+            catch { return false; }
+        }
+    }
+
     internal enum Availability { Inactive, Alive, Dead, Downed, Sleeping, Ending, ExternalAuthority }
 
     // The first bot is created after BepInEx has finished loading plugins.
@@ -19,7 +29,46 @@ internal static class TacticalIntegration
         "com.chazut.orbit", "Orbit.Api.OrbitTelemetry", "IsBotDormant", new[] { typeof(string) });
     private static readonly Func<string, bool> IsQuestingBotAsleep = Bind<Func<string, bool>>(
         "com.danw.questingbots", "QuestingBots.Controllers.BotRegistrationManager", "IsBotSleeping", new[] { typeof(string) });
+    private static Func<string, string> orbitExtractReason = FindOrbitExtractReason();
     private static bool integrationFailed;
+
+    private static Func<string, string> FindOrbitExtractReason()
+    {
+        if (!Chainloader.PluginInfos.TryGetValue("com.chazut.orbit", out var info))
+            return null;
+        try { return BindExtractReason(info.Instance?.GetType().Assembly.GetType("Orbit.Api.OrbitTelemetry")); }
+        catch (Exception ex)
+        {
+            Logger.LogWarning("SAIN could not bind ORBIT's optional extraction objective: " + ex.Message);
+            return null;
+        }
+    }
+
+    internal static Func<string, string> BindExtractReason(Type api)
+    {
+        var method = api?.GetMethod("GetBotObjective", BindingFlags.Public | BindingFlags.Static,
+            null, new[] { typeof(string) }, null);
+        var field = method?.ReturnType.GetField("ExtractReason", BindingFlags.Public | BindingFlags.Instance);
+        if (field?.FieldType != typeof(string) || !method.ReturnType.IsClass) return null;
+        var id = Expression.Parameter(typeof(string), "id");
+        var objective = Expression.Variable(method.ReturnType, "objective");
+        var body = Expression.Block(new[] { objective },
+            Expression.Assign(objective, Expression.Call(method, id)),
+            Expression.Condition(Expression.ReferenceEqual(objective, Expression.Constant(null, method.ReturnType)),
+                Expression.Constant(null, typeof(string)), Expression.Field(objective, field)));
+        return Expression.Lambda<Func<string, string>>(body, id).Compile();
+    }
+
+    internal static bool OrbitWantsExtraction(string profileId)
+    {
+        try { return orbitExtractReason != null && !string.IsNullOrEmpty(orbitExtractReason(profileId)); }
+        catch (Exception ex)
+        {
+            orbitExtractReason = null;
+            Logger.LogWarning("SAIN could not read ORBIT's extraction reason: " + ex.Message);
+            return false;
+        }
+    }
     private static readonly Dictionary<Type, Func<object, bool>> DownedReaders = new();
 
     static TacticalIntegration() { }

@@ -26,7 +26,9 @@ namespace EFT.InventoryLogic
 
     internal sealed class Weapon
     {
-        public List<Mod> Mods { get; } = [];
+        private readonly List<Mod> mods = [];
+        internal int Scans;
+        public List<Mod> Mods { get { Scans++; return mods; } }
         public LightComponent Add(string id, bool active, int mode)
         {
             var mod = new Mod(id);
@@ -77,6 +79,8 @@ namespace SAIN.Components
 {
     internal sealed class BotComponent
     {
+        internal void ReplayExecution(string feature, string stage) => ReplayReceipt = (feature, stage);
+        internal (string, string) ReplayReceipt;
         public bool Supported { get; set; } = true;
         public bool Owned { get; set; } = true;
         public string ProfileId => "test";

@@ -6,6 +6,25 @@ void Require(bool condition, string name)
     if (!condition) throw new Exception(name);
     passed++;
 }
+foreach (bool moving in new[] { false, true })
+foreach (float chance in new[] { 0f, 27.5f, 55f, 100f })
+{
+    bool camping = !moving;
+    int real = 0;
+    for (int i = 0; i < 1000; i++)
+    {
+        int rolls = 0;
+        var choice = DoorClearChoice.Choose(true, chance, 3f, camping, moving, 0f, true, true, true,
+            () => rolls++ == 0 ? i / 1000f : .9f, null);
+        Require(choice.Fakes == (camping ? 2 : 0), "Calm contact permits two feints, movement prevents them");
+        if (choice.Real) real++;
+        Require(!DoorClearChoice.MayRelease(choice.Real, 0), "Live preset at zero before release, including after both feints");
+        Require(DoorClearChoice.MayRelease(choice.Real, 55) == choice.Real, "An accepted plan remains available");
+    }
+    float grenadeWeight = chance == 0 ? 0 : chance / 55f + (camping ? 2.5f : 1f);
+    float dashWeight = moving ? 3f : 1.5f;
+    Require(Math.Abs(real - 1000 * grenadeWeight / (grenadeWeight + dashWeight)) <= 1f, "Personal weights remain proportional");
+}
 var operation = new DoorClearProjectile("actor", "item", 10f, 4f);
 Require(!operation.Exploded("actor", 52, 10.1f), "Unassociated event");
 Require(!operation.Thrown("another", "item", 52, 11), "Different actor");

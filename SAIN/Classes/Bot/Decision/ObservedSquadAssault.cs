@@ -15,12 +15,26 @@ namespace SAIN.SAINComponent.Classes.Decision;
 // loses authority or fewer than two attackers remain able to carry it out.
 internal sealed class ObservedSquadAssault
 {
-    private readonly Dictionary<string, bool> participants = new(StringComparer.Ordinal);
+    private readonly struct Participant(BotComponent actor, object group, bool advances)
+    {
+        internal readonly BotComponent Actor = actor;
+        internal readonly object Group = group;
+        internal readonly bool Advances = advances;
+    }
+    private readonly Dictionary<string, Participant> participants = new(StringComparer.Ordinal);
     private string target, observer;
     private float expires, nextEvaluation;
 
+    private bool CurrentMember(BotComponent bot, out Participant role)
+    {
+        role = default;
+        return bot?.Squad.SquadInfo != null && bot.Squad.SquadInfo.Members.TryGetValue(bot.ProfileId, out var current) &&
+            ReferenceEquals(current, bot) && participants.TryGetValue(bot.ProfileId, out role) && ReferenceEquals(role.Actor, bot) &&
+            ReferenceEquals(role.Group, bot.BotOwner.BotsGroup) && Available(bot, target);
+    }
+
     internal bool HasRole(BotComponent bot, Enemy enemy) => Time.time <= expires &&
-        enemy?.EnemyProfileId == target && participants.ContainsKey(bot.ProfileId) && Viable(bot.Squad.SquadInfo);
+        target != null && enemy?.EnemyProfileId == target && CurrentMember(bot, out _) && Viable(bot.Squad.SquadInfo);
 
     internal bool TryDecision(BotComponent bot, Enemy enemy, out ESquadDecision decision)
     {
@@ -35,9 +49,8 @@ internal sealed class ObservedSquadAssault
             nextEvaluation = now + .5f;
             if (FormPlan(squad, bot, enemy, now)) nextEvaluation = now + SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDifficulty.AssaultRetry;
         }
-        if (enemy.EnemyProfileId != target || !participants.TryGetValue(bot.ProfileId, out bool advances) ||
-            !Available(bot, target)) return false;
-        decision = advances ? ESquadDecision.PushSuppressedEnemy : ESquadDecision.HoldPositions;
+        if (enemy.EnemyProfileId != target || !CurrentMember(bot, out var role)) return false;
+        decision = role.Advances ? ESquadDecision.PushSuppressedEnemy : ESquadDecision.HoldPositions;
         return true;
     }
 
@@ -70,7 +83,7 @@ internal sealed class ObservedSquadAssault
             var decisions = m.Decision.SquadDecisions;
             double chance = Willingness(m.Info.Personality);
             bool advances = decisions.ChooseSquadRole(id, now, chance, m.Decision.EnemyDecisions.AssaultCaution(m.GoalEnemy));
-            participants[m.ProfileId] = advances;
+            participants[m.ProfileId] = new(m, m.BotOwner.BotsGroup, advances);
             if (advances) attackers++;
         }
         if (attackers < 2) { participants.Clear(); return false; }
@@ -82,11 +95,11 @@ internal sealed class ObservedSquadAssault
 
     private bool Viable(Squad squad)
     {
-        if (!squad.Members.TryGetValue(observer, out var witness) || !Available(witness, target) ||
+        if (!squad.Members.TryGetValue(observer, out var witness) || !CurrentMember(witness, out _) ||
             witness.GoalEnemy.Events.PersonalOpportunity.IsInterrupted(Time.time)) return false;
         int count = 0;
         foreach (var p in participants)
-            if (p.Value && squad.Members.TryGetValue(p.Key, out var m) && Available(m, target) && ++count >= 2) return true;
+            if (p.Value.Advances && squad.Members.TryGetValue(p.Key, out var m) && CurrentMember(m, out _) && ++count >= 2) return true;
         return false;
     }
 
@@ -105,13 +118,14 @@ internal sealed class ObservedSquadAssault
     internal string Display(BotComponent bot)
     {
         if (Time.time > expires || bot.GoalEnemy?.EnemyProfileId != target ||
-            !participants.TryGetValue(bot.ProfileId, out bool advances) || !Viable(bot.Squad.SquadInfo)) return null;
+            !CurrentMember(bot, out var role) || !Viable(bot.Squad.SquadInfo)) return null;
+        bool advances = role.Advances;
         if (advances && bot.Decision.CurrentSquadDecision == ESquadDecision.PushSuppressedEnemy &&
             bot.BotActivation.CurrentAction is RushEnemyAction) return "SAIN:Action:Squad assault:Advancing";
         if (!advances && bot.Decision.CurrentSquadDecision == ESquadDecision.HoldPositions &&
             bot.BotActivation.CurrentAction is FreezeAction)
             foreach (var p in participants)
-                if (p.Value && bot.Squad.Members.TryGetValue(p.Key, out var other) && other?.BotActivation.CurrentAction is RushEnemyAction)
+                if (p.Value.Advances && bot.Squad.Members.TryGetValue(p.Key, out var other) && CurrentMember(other, out _) && other.BotActivation.CurrentAction is RushEnemyAction)
                     return "SAIN:Action:Squad rearguard:Holding position";
         return null;
     }

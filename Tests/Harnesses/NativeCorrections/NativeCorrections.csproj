@@ -7,5 +7,6 @@
   <ItemGroup>
     <Compile Include="obj/NativeMethods.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Mover/MovementSampleClock.cs" />
+    <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
   </ItemGroup>
 </Project>

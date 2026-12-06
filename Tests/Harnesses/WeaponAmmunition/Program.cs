@@ -10,6 +10,9 @@ void Check(BotOwner source, int expectedCount, float expectedRatio)
     float result = Reader.CalcAmmoRatio(source, out int count);
     if (count != expectedCount || Math.Abs(result - expectedRatio) > .000001f || !float.IsFinite(result))
         throw new Exception($"Ammo {count}, ratio {result}; expected {expectedCount}, {expectedRatio}");
+    float detailed = Reader.CalcAmmoRatio(source, out int detailedCount, out int capacity);
+    if (detailedCount != count || result != detailed || (capacity > 0 ? (float)count / capacity : 0f) != result)
+        throw new Exception("Inconsistent loaded count or capacity");
     checks++;
 }
 Check(null, 0, 0);
@@ -30,6 +33,9 @@ Check(owner, 1, 1f/30);
 gun.ReloadMode = Weapon.EReloadMode.OnlyBarrel;
 gun.Chambers = new object[2];
 Check(owner, 1, .5f);
+manager.Reload.BulletCount = 2;
+Check(owner, 2, 1f);
+manager.Reload.BulletCount = 1;
 gun.Chambers = null;
 Check(owner, 1, 0);
 manager.Reload = null;

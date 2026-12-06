@@ -13,15 +13,24 @@ internal sealed class TacticalFirstAid
         EquipmentSlot.Backpack, EquipmentSlot.SecuredContainer, EquipmentSlot.ArmBand };
     private static readonly EquipmentSlot[] Secure = { EquipmentSlot.SecuredContainer };
     private readonly List<Meds> items = new();
+    internal int CountCarried(BotComponent bot)
+    {
+        try { bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(Carried,items); return items.Count; }
+        finally { items.Clear(); }
+    }
     internal static bool Scoped(BotComponent bot) => bot != null && TacticalRoleScope.Supports(bot) &&
         SAINPlugin.LoadedPreset.GlobalSettings.General.UseTacticalFirstAid && TacticalIntegration.Allows(bot);
 
     internal bool Ready(BotComponent bot)
     {
         var first = bot.BotOwner.Medecine?.FirstAid;
-        if (first?.ShallStartUse() != true) return false;
-        if (!Scoped(bot) || !first.IsBleeding || first._bodyPartToHeal is not EBodyPart part ||
-            first.CurUsingMeds is not Meds selected) return true;
+        if (first == null) return false;
+        bool native = first.ShallStartUse();
+        if (!Scoped(bot)) return native;
+        if (!native) return TryFracture(bot, select: true);
+        if (first._bodyPartToHeal is not EBodyPart part || first.CurUsingMeds is not Meds selected)
+            return native;
+        if (!first.IsBleeding) return Useful(bot, selected, part) || TryFracture(bot, select: true);
         var health = bot.Player.HealthController;
         var effect = health.FindActiveEffect<IHeavyBleeding>(part) != null ? EDamageEffectType.HeavyBleeding : EDamageEffectType.LightBleeding;
         if (effect == EDamageEffectType.LightBleeding && health.FindActiveEffect<ILightBleeding>(part) == null)
@@ -56,13 +65,47 @@ internal sealed class TacticalFirstAid
         finally { items.Clear(); }
     }
 
+    internal bool TryFracture(BotComponent bot, bool select)
+    {
+        var first = bot.BotOwner.Medecine.FirstAid;
+        if (first == null || bot.BotOwner.Medecine.Using || !first.CanUseByTime() ||
+            bot.BotOwner.WeaponManager.Grenades.ThrowindNow || bot.BotOwner.WeaponManager.Reload.Reloading)
+            return false;
+        var health = bot.Player.HealthController;
+        if (health.FindActiveEffect<IFracture>() == null) return false;
+        try
+        {
+            var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? Secure : Carried;
+            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allowed, items);
+            foreach (var injury in health.FindActiveEffects<IFracture>())
+            {
+                var part = injury.BodyPart;
+                foreach (var med in items)
+                {
+                    if (med is Stimulator || med.HealthEffectsComponent?.DamageEffects.TryGetValue(
+                            EDamageEffectType.Fracture, out var treatment) != true ||
+                        med.MedKitComponent != null && med.MedKitComponent.HpResource < treatment.Cost ||
+                        !health.CanApplyItem(med, part)) continue;
+                    if (select)
+                    {
+                        first.CurUsingMeds = med;
+                        first._bodyPartToHeal = part;
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
+        finally { items.Clear(); }
+    }
+
     internal static bool Useful(BotComponent bot,Meds med,EBodyPart part)
     {
         var health = bot.Player.HealthController;
         bool Treats(EDamageEffectType type) => med.HealthEffectsComponent?.DamageEffects.TryGetValue(type,out var spec) == true &&
             (med.MedKitComponent == null || med.MedKitComponent.HpResource >= spec.Cost);
         var fraction = health.GetBodyPartHealth(part,false).Normalized;
-        return med.MedKitComponent?.HpResourceRate > 0 && !health.IsBodyPartDestroyed(part) && fraction < 1f &&
+        return med.MedKitComponent?.HpResource > 0 && med.MedKitComponent.HpResourceRate > 0 && !health.IsBodyPartDestroyed(part) && fraction < 1f &&
             (fraction < bot.BotOwner.Settings.FileSettings.Mind.PART_PERCENT_TO_HEAL ||
              part is EBodyPart.Head or EBodyPart.Chest && fraction <= .25f) ||
             Treats(EDamageEffectType.HeavyBleeding) && health.FindActiveEffect<IHeavyBleeding>(part) != null ||

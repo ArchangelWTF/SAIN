@@ -75,4 +75,30 @@ gun.Mods.RemoveAt(16);
 controller.InventoryChanged();
 Tick(7, true);
 Check(hand.Sent.Count == 8 && hand.Sent.Last().Length == 16, "Supported mount count recovers without changing weapons");
+var cohort = Enumerable.Range(0,17).Select(i =>
+{
+    var b = new BotComponent(); var w = new Weapon();
+    b.Player.HandsController = new Player.FirearmController(w); b.BotOwner.WeaponManager.CurrentWeapon = w;
+    return (Bot:b, Weapon:w, Controller:new WeaponDeviceController());
+}).ToArray();
+void UpdateCohort(float now)
+{
+    Time.time = now;
+    foreach (var member in cohort) member.Controller.Update(member.Bot,true,settings);
+}
+UpdateCohort(0);
+Check(cohort.All(b=>b.Weapon.Scans==1), "Immediate initial discovery");
+for (int tick=1;tick<=100;tick++)
+{
+    int prior = cohort.Sum(b=>b.Weapon.Scans);
+    UpdateCohort(tick * .1f);
+    Check(cohort.Sum(b=>b.Weapon.Scans)-prior <= 1, "Periodic device scans staggered over 17 slots");
+}
+Check(cohort.All(b=>b.Weapon.Scans==3), "Two full maintenance cycles");
+UpdateCohort(501);
+int late = cohort.Sum(b=>b.Weapon.Scans);
+UpdateCohort(501);
+Check(cohort.All(b=>b.Weapon.Scans==4) && cohort.Sum(b=>b.Weapon.Scans)==late, "No catch-up scans on a repeated late frame");
+cohort[0].Controller.InventoryChanged(); UpdateCohort(501);
+Check(cohort[0].Weapon.Scans==5, "Urgent inventory change bypasses periodic phase");
 Console.WriteLine($"{checks} multi-device checks passed against the native controller.");

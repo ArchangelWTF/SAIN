@@ -4,6 +4,7 @@ using EFT;
 using EFT.InventoryLogic;
 using SAIN.Extensions;
 using SAIN.SAINComponent;
+using SAIN.SAINComponent.Classes;
 using SAIN.SAINComponent.Classes.Info;
 
 namespace SAIN.Components.PlayerComponentSpace.Classes.Equipment;
@@ -20,6 +21,7 @@ public class SAINEquipmentClass : PlayerComponentBase
     public InventoryEquipment EquipmentClass { get; private set; }
     public Action<float> OnPowerRecalced { get; set; }
     private bool inventoryDirty;
+    private float nextSlotCheck;
 
     internal void OnInventoryChanged(Item item)
     {
@@ -85,12 +87,22 @@ public class SAINEquipmentClass : PlayerComponentBase
 
     public void Update()
     {
-        if (inventoryDirty)
+        float now = UnityEngine.Time.time;
+        if (inventoryDirty || now >= nextSlotCheck)
         {
-            getAllWeapons();
-            inventoryDirty = false;
-            foreach (var info in WeaponInfos.Values)
-                info.WeaponModified(Player);
+            var bot = PlayerComponent.BotComponent;
+            if (bot != null && TacticalRoleScope.Supports(bot) && TacticalIntegration.Allows(bot))
+            {
+                getAllWeapons();
+                foreach (var info in WeaponInfos.Values)
+                {
+                    if (inventoryDirty) info.WeaponModified(Player);
+                    else info.RefreshIfContentsChanged(Player);
+                }
+                inventoryDirty = false;
+            }
+            else inventoryDirty = false;
+            nextSlotCheck = now + 5f;
         }
         var weapon = Player.HandsController?.Item as Weapon;
         if (weapon != CurrentWeaponInfo?.Weapon)

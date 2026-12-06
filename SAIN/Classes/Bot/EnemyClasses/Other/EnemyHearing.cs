@@ -30,6 +30,10 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
 
     public BotSound LastSoundHeard { get; set; }
     public Vector3? LastHeardPosition { get; private set; }
+    private float lastFootstepAt = float.NegativeInfinity;
+    private Vector3 lastFootstepPosition;
+    internal bool HeardNearbyFootstep(float now, Vector3 listener) =>
+        now>=lastFootstepAt && now-lastFootstepAt<5f && (listener-lastFootstepPosition).sqrMagnitude<900f;
 
     private const float REPORT_HEARD_FREQUENCY = 1f;
 
@@ -63,6 +67,7 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
         if (!known)
         {
             Heard = false;
+            lastFootstepAt = float.NegativeInfinity;
             LastSoundHeard = null;
             LastHeardPosition = null;
             _timeLastHeard = 0f;
@@ -148,6 +153,8 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
 
     public EnemyPlace UpdateHeardPosition(SAINHearingReport report, float currentTime)
     {
+        lastFootstepAt = report.soundType is SAINSoundType.FootStep or SAINSoundType.Sprint ? currentTime : float.NegativeInfinity;
+        lastFootstepPosition = report.position;
         EnemyPlace place = Enemy.KnownPlaces.UpdatePersonalHeardPosition(report, currentTime);
         if (report.shallReportToSquad && place != null && _nextReportHeardTime < currentTime)
         {

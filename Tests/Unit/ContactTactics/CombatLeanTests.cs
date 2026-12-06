@@ -49,6 +49,18 @@ internal static class CombatLeanTests
             "an eligible action still requires a finite physical observation");
         var p = new CombatLean();
         Check(p.Begin(f, c, 0, 0, 0, 0, 0, 0), "native tilt start");
+        f.SmoothedTilt = 3;
+        f.NativeTilt = 3;
+        f.Combat.Now += .1;
+        Check(p.Observe(f, c, 0, 0) && !p.Trace!.HeadMotionObserved, "Tilt and culling alone cannot certify head movement");
+        f.HeadSource = "collider";
+        f.HeadLateral = .08;
+        f.Combat.Now += .1;
+        Check(p.Observe(f, c, 0, 0) && !p.Trace!.HeadMotionObserved, "A collider becoming visible is a different measurement");
+        f.HeadSource = "bone";
+        f.HeadLateral = .03;
+        f.Combat.Now += .1;
+        Check(p.Observe(f, c, 0, 0) && p.Trace!.HeadMotionObserved, "Changed tilt and lateral head displacement are measured together");
         f.Combat.Now = 20;
         Check(p.Observe(f, c, 0, 0), "no COMET short sequence cap");
         f.CornerPeek = true;

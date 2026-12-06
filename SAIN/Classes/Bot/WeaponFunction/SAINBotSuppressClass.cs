@@ -215,8 +215,12 @@ public class SAINBotSuppressClass : BotComponentClassBase
     private const float CHANGE_SUPP_TARGET_FREQ = 0.5f;
     private float _nextChangeSuppTargetTime;
 
-    public static float CalcAmmoRatio(BotOwner botowner, out int currentAmmoCount)
+    public static float CalcAmmoRatio(BotOwner botowner, out int currentAmmoCount) =>
+        CalcAmmoRatio(botowner, out currentAmmoCount, out _);
+
+    internal static float CalcAmmoRatio(BotOwner botowner, out int currentAmmoCount, out int capacity)
     {
+        capacity = 0;
         var weaponManager = botowner?.WeaponManager;
         if (weaponManager == null || weaponManager.Reload == null)
         {
@@ -232,7 +236,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
         }
         currentAmmoCount = weaponManager.Reload.BulletCount;
         // EFT's native count includes the chamber. MaxBulletCount dereferences the magazine during a swap.
-        int capacity = item.ReloadMode == EFT.InventoryLogic.Weapon.EReloadMode.OnlyBarrel
+        capacity = item.ReloadMode == EFT.InventoryLogic.Weapon.EReloadMode.OnlyBarrel
             ? item.Chambers?.Length ?? 0 : item.GetCurrentMagazine()?.MaxCount ?? 0;
         return capacity > 0 ? (float)currentAmmoCount / capacity : 0f;
     }

@@ -330,6 +330,11 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
     {
         if (_impactSource != null) _impactSource.BulletImpact -= BulletImpacted;
         _impactSource = null;
+        SoundDataToReactTo.Clear();
+        AISoundCachedEvents.Clear();
+        AISoundCachedEvents_Conversations.Clear();
+        AISoundCachedEvents_Gunshots.Clear();
+        AISoundCachedEvents_Gunshots_Suppressed.Clear();
         PlayerComponent.OnBulletFlyBy -= OnBulletFlyBy;
         base.Dispose();
     }

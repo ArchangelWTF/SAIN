@@ -16,6 +16,8 @@ public partial class EnemyDecisionClass
     private readonly CombatPlanProgress progress = new();
     private Enemy observationEnemy;
     private string observationFeature;
+    private SAIN.SAINComponent.SubComponents.CoverFinder.CoverPoint lastReportedCover;
+    private Vector3 lastReportedCoverPosition;
     private int requestFrame = -1;
     private float nextProgress;
     private float arrivalUntil = -1f;
@@ -29,10 +31,32 @@ public partial class EnemyDecisionClass
     internal bool ExecutedAvoidance => observationFeature == "A14-CLIENT" && actualObserved && !yielded &&
         TacticalDecisionOwnsMovement && confirmedChoice == Bot.Decision.CurrentCombatDecision;
     public CombatPlanSample CurrentProgress => progress.Current;
+    private bool ObservingActions => ActionObserved != null || SAIN.Components.GameWorldComponent.Instance?.TacticalJournal.Recording == true;
+
+    private void NotifyAction(string target,string feature,string stage,string action)
+    {
+        SAIN.Components.GameWorldComponent.Instance?.TacticalJournal.Record(Bot,"action",stage,action,target:target,feature:feature,action:action);
+        var readers = ActionObserved;
+        if (readers == null) return;
+        foreach (Action<string,string,string,string> read in readers.GetInvocationList())
+            try { read(target,feature,stage,action); }
+            catch (Exception ex) { Logger.LogWarning("SAIN action observer: " + ex.Message); }
+    }
+
+
+    private void NotifyProgress(string target, string feature, CombatPlanSample sample)
+    {
+        var readers = ProgressObserved;
+        if (readers == null) return;
+        foreach (Action<string,string,CombatPlanSample> read in readers.GetInvocationList())
+            try { read(target,feature,sample); }
+            catch (Exception ex) { Logger.LogWarning("SAIN progress observer: " + ex.Message); }
+    }
 
     private void RequestTactic(Enemy enemy, ECombatDecision action, string feature)
     {
-        bool changed = yielded || !ReferenceEquals(observationEnemy, enemy) || confirmedChoice != action || feature != observationFeature;
+        bool changed = yielded || !ReferenceEquals(observationEnemy, enemy) || tacticalChoice != action || feature != observationFeature;
+        if (changed) EndObservedRequest();
         tacticalEnemy = observationEnemy = enemy;
         tacticalChoice = action;
         observationFeature = feature;
@@ -40,10 +64,11 @@ public partial class EnemyDecisionClass
         yielded = false;
         if (changed)
         {
+            lastReportedCover = null;
             arrivalUntil = -1f;
             actualObserved = false;
             confirmedChoice = ECombatDecision.None;
-            ActionObserved?.Invoke(enemy.EnemyProfileId, feature, "requested", action.ToString());
+            if (ObservingActions) NotifyAction(enemy.EnemyProfileId, feature, "requested", action.ToString());
         }
     }
 
@@ -59,7 +84,7 @@ public partial class EnemyDecisionClass
         float now = Time.time;
         arrivalUntil = now + .35f;
         progress.Observe(now, position.x, position.y, position.z, true, true, false, true, false, "");
-        ProgressObserved?.Invoke(observationEnemy.EnemyProfileId, observationFeature, progress.Current);
+        NotifyProgress(observationEnemy.EnemyProfileId, observationFeature, progress.Current);
     }
 
     internal void ObserveNativeDecision(Enemy enemy, ECombatDecision solo, ESquadDecision squad, ESelfActionType self)
@@ -72,7 +97,7 @@ public partial class EnemyDecisionClass
             if (confirmedChoice != solo)
             {
                 confirmedChoice = solo;
-                ActionObserved?.Invoke(enemy.EnemyProfileId, observationFeature, "accepted", solo.ToString());
+                if (ObservingActions) NotifyAction(enemy.EnemyProfileId, observationFeature, "accepted", solo.ToString());
             }
         }
         else if (!ReferenceEquals(observationEnemy, enemy))
@@ -82,6 +107,7 @@ public partial class EnemyDecisionClass
         else if (!yielded || (!actualObserved && (confirmedChoice != solo || nativeSquad != squad || nativeSelf != self)))
         {
             bool firstReturn = !yielded;
+            if (firstReturn) EndObservedRequest();
             yielded = true;
             tacticalEnemy = null;
             confirmedChoice = solo;
@@ -89,8 +115,8 @@ public partial class EnemyDecisionClass
             nativeSquad = squad;
             nativeSelf = self;
             string target = observationEnemy.EnemyProfileId;
-            if (firstReturn) ActionObserved?.Invoke(target, "A13", "returned", observationFeature);
-            ActionObserved?.Invoke(target, "A13", "native-decision", solo.ToString());
+            if (firstReturn) NotifyAction(target, "A13", "returned", observationFeature);
+            if (ObservingActions) NotifyAction(target, "A13", "native-decision", solo.ToString());
         }
     }
 
@@ -129,7 +155,7 @@ public partial class EnemyDecisionClass
         };
         if (!matches) return;
         actualObserved = true;
-        ActionObserved?.Invoke(observationEnemy.EnemyProfileId, yielded ? "A13" : observationFeature, "started", action.Name);
+        NotifyAction(observationEnemy.EnemyProfileId, yielded ? "A13" : observationFeature, "started", action.Name);
     }
 
     public override void ManualUpdate()
@@ -140,6 +166,7 @@ public partial class EnemyDecisionClass
         if (!ReferenceEquals(enemy, Bot.GoalEnemy)) { ClearTacticalObservation(); return; }
         nextProgress = Time.time + .1f;
         bool owned = TacticalDecisionOwnsMovement && Bot.SAINLayersActive;
+        ObserveNativeCover(owned, enemy);
         bool productive = BotOwner.ShootData.Shooting && Bot.Decision.CurrentSelfDecision == ESelfActionType.None
             && !BotOwner.WeaponManager.Reload.Reloading && !BotOwner.WeaponManager.Selector.IsChanging;
         var path = Bot.Mover.ActivePath;
@@ -156,13 +183,47 @@ public partial class EnemyDecisionClass
             (tacticalChoice == ECombatDecision.Search && enemy.KnownPlaces.LastKnownPlace?.HasArrivedPersonal == true));
         var pos = Bot.Position;
         progress.Observe(Time.time, pos.x, pos.y, pos.z, owned, moving, tacticalChoice == ECombatDecision.Freeze || observationFeature == "A03", arrived, productive, pause);
-        ProgressObserved?.Invoke(enemy.EnemyProfileId, observationFeature, progress.Current);
+        NotifyProgress(enemy.EnemyProfileId, observationFeature, progress.Current);
+    }
+
+    private void ObserveNativeCover(bool owned, Enemy enemy)
+    {
+        if (!owned || !actualObserved || observationFeature is not ("A01" or "A02") ||
+            confirmedChoice is not (ECombatDecision.SeekCover or ECombatDecision.Retreat or ECombatDecision.ShiftCover))
+        {
+            lastReportedCover = null;
+            return;
+        }
+        var journal = SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
+        if (journal?.Recording != true) return;
+        var cover = Bot.Cover.CoverPoint_MovingTo ?? Bot.Cover.CoverInUse;
+        if (cover == null || cover.CoverData.IsBad)
+        {
+            lastReportedCover = null;
+            return;
+        }
+        var position = cover.Position;
+        if (ReferenceEquals(lastReportedCover, cover) && (position-lastReportedCoverPosition).sqrMagnitude < .01f) return;
+        lastReportedCover = cover;
+        lastReportedCoverPosition = position;
+        journal.Record(Bot,"cover","selected",System.FormattableString.Invariant($"{position.x:R},{position.y:R},{position.z:R}"),
+            target:enemy.EnemyProfileId, feature:observationFeature);
+    }
+
+    private void EndObservedRequest()
+    {
+        if (yielded || observationEnemy == null || !ObservingActions) return;
+        NotifyAction(observationEnemy.EnemyProfileId, observationFeature,
+            confirmedChoice == ECombatDecision.None ? "rejected" : "released", tacticalChoice.ToString());
     }
 
     private void ClearTacticalObservation()
     {
+        EndObservedRequest();
+        tacticalEnemy = null;
         observationEnemy = null;
         observationFeature = null;
+        lastReportedCover = null;
         requestFrame = -1;
         arrivalUntil = -1f;
         yielded = actualObserved = false;

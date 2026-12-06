@@ -200,6 +200,12 @@ public partial class DoorTacticClass
             ReleaseSupport(ref _pendingRole);
         var lease = operation.Offer(_supportSlot ??= new(), role.Role == EPlan.RearGuard, Time.time, Settings.SquadRoleOfferLifetime);
         if (lease == null) return false;
+        var positions=GameWorldComponent.Instance?.DoorSupportPositions;
+        if (positions==null || !positions.Reserve(lease,new(role.Point.x,role.Point.y,role.Point.z),Time.time))
+        {
+            lease.Release();
+            return false;
+        }
         role.Lease = lease;
         role.ExemptRecipients?.Add(Bot.ProfileId);
         _pendingRole = role;

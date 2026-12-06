@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../SAIN/Components/Storage/*.cs" />
+    <Compile Include="../../../SAIN/Components/Review/*.cs" />
+    <Compile Include="../../../SAIN/Interop/TacticalDecisions.cs" />
     <Compile Include="../../../SAIN/Components/TacticalRaidJournal.cs" />
     <Compile Include="../../../SAIN/Components/TacticalActionSample.cs" />
     <Reference Include="Newtonsoft.Json" HintPath="../../../References/Newtonsoft.Json.dll" />

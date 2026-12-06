@@ -29,6 +29,7 @@ public partial class GrenadeThrowDecider
     private float _startedPreparing;
     private AIGreanageThrowData _prepared;
     private AIGreandeAng _preparedAngle;
+    private float _selectedAt;
     private static readonly ProjectileFrameBudget ArcBudget = new();
 
     public event Action<string, string> OnTacticalThrow;
@@ -103,13 +104,20 @@ public partial class GrenadeThrowDecider
                 // Keep the accepted aim and angle, then ask EFT again from the current hand position.
                 if (!ReferenceEquals(_prepared, grenades.AIGreanageThrowData))
                     return RejectTacticalThrow(enemy, "preparation-replaced");
-                float age = Time.time - _prepared.CreatedTime;
+                float age = Time.time - _selectedAt;
                 if (!float.IsFinite(age) || age < 0f || age >= GlobalSettings.General.PreparedThrowLifetime)
                     return RejectTacticalThrow(enemy, "native-preparation-expired");
                 if (!grenades.ReadyToThrow) return false;
                 var fresh = NativeArc(origin, aim.Point, _preparedAngle);
-                if (!ValidArc(fresh) || !grenades.SetThrowData(fresh)) return RejectTacticalThrow(enemy, "native-revalidation-failed");
-                _prepared = fresh;
+                if (!ValidArc(fresh)) return RejectTacticalThrow(enemy, "native-revalidation-failed");
+                // SetThrowData also notifies the squad. Only publish a changed ballistic solution.
+                if ((fresh.Position - _prepared.Position).sqrMagnitude > .000001f ||
+                    (fresh.Direction - _prepared.Direction).sqrMagnitude > .000001f ||
+                    Mathf.Abs(fresh.Force - _prepared.Force) > .0001f)
+                {
+                    if (!grenades.SetThrowData(fresh)) return RejectTacticalThrow(enemy, "native-revalidation-failed");
+                    _prepared = fresh;
+                }
                 bool thrown = TryThrowGrenade();
                 if (thrown) { RecordThrow(enemy, "thrown"); ResetTacticalThrow(); }
                 return thrown;
@@ -130,6 +138,7 @@ public partial class GrenadeThrowDecider
                 for (int i = 0; i < _validCount; i++)
                     if (_validThrowsBuffer[i].Force < _validThrowsBuffer[choice].Force) choice = i;
             _prepared = _validThrowsBuffer[choice];
+            _selectedAt = _prepared.CreatedTime;
             _preparedAngle = _validAngles[choice];
             if (!grenades.SetThrowData(_prepared)) return RejectTacticalThrow(enemy, "native-preparation-refused");
             RecordThrow(enemy, "prepared");

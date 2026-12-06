@@ -22,6 +22,7 @@ public partial class DoorTacticClass
 {
     private sealed class Session
     {
+        public bool ApproachObserved, RunBySprintObserved;
         public EPlan Plan;
         public Enemy Enemy;
         public DoorDataStruct Door;
@@ -52,6 +53,8 @@ public partial class DoorTacticClass
         public Vector3 StepPoint;
         public bool StepCrouch;
         public bool StepDeparted;
+        public float StepObservedAt = -1f;
+        public float RunByArrivedAt = -1f;
         public float StepHoldTime;
         public float ProgressCheckTime;
         public Vector3 ProgressCheckPos;
@@ -346,51 +349,12 @@ public partial class DoorTacticClass
         var health = Bot.Memory.Health.HealthStatus;
         bool healthy = health == ETagStatus.Healthy;
         var why = LogOn ? new System.Text.StringBuilder() : null;
-        float wNade = haveNade ? Settings.RoomClearGrenadeChance / 55f : 0f;
-        float wDash = 1f;
-        if (haveNade && Settings.RoomClearGrenadeChance > 0f)
-        {
-            if (camping)
-            {
-                wNade += 1.5f;
-                why?.Append("he's gone quiet in there -> grenade; ");
-            }
-            if (geo.EnemyDepth >= 2.5f)
-            {
-                wNade += 1f;
-                why?.Append($"deep in the room ({geo.EnemyDepth:0.0}m) -> grenade; ");
-            }
-            else if (geo.EnemyDepth < 1.5f && camping)
-            {
-                wNade += 1f;
-                why?.Append("holding right behind the door -> never dash into that, grenade; ");
-                wDash *= 0.3f;
-            }
-        }
-        if (moving)
-        {
-            wDash += 1.5f;
-            why?.Append("he's moving (not set up) -> dash now; ");
-        }
-        if (weakness >= 0.5f)
-        {
-            wDash += 1f;
-            why?.Append($"he's weak -> dash; ");
-        }
-        if (healthy && Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal)
-        {
-            wDash += 0.5f;
-        }
-        s.ClearReal = haveNade && Random.value * (wNade + wDash) < wNade;
-        int fakes = 0;
-        if (haveNade && Settings.FakeGrenade && Settings.RoomClearAllowsFeints &&
-            (!searching || Settings.SearchRoomClearAllowsFeints) && !moving)
-        {
-            float r = Random.value;
-            fakes = camping ? (r < 0.2f ? 0 : r < 0.65f ? 1 : 2) : (r < 0.5f ? 0 : 1);
-        }
-        s.ClearFakesLeft = fakes;
-        if (LogOn) Log($"{Who()} room clear plan: {(s.ClearReal ? "REAL grenade then dash" : "dash")} after {fakes} fake(s) (weights grenade {wNade:0.0} / dash {wDash:0.0}) because: {(why.Length > 0 ? why.ToString() : "nothing special")}");
+        bool allowFakes = Settings.FakeGrenade && Settings.RoomClearAllowsFeints &&
+            (!searching || Settings.SearchRoomClearAllowsFeints);
+        (s.ClearReal, s.ClearFakesLeft) = DoorClearChoice.Choose(haveNade, Settings.RoomClearGrenadeChance,
+            geo.EnemyDepth, camping, moving, weakness, healthy, Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal,
+            allowFakes, static () => Random.value, why);
+        if (LogOn) Log($"{Who()} room clear: {(s.ClearReal ? "grenade then dash" : "dash")} after {s.ClearFakesLeft} fake(s). {why}");
         s.HoldTime = Random.Range(2f, 4f);
         s.HoldPose = 1f;
         // Dash point: 3m into the room, stepped 1m away from the side the enemy was last known on so the bot doesn't

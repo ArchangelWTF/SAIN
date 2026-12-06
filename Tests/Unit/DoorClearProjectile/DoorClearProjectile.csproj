@@ -7,5 +7,6 @@
   <ItemGroup>
     <Compile Include="../../../SAIN/Classes/Bot/Tactics/DoorClearProjectile.cs" Link="DoorClearProjectile.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Tactics/DoorClearNativePlan.cs" Link="DoorClearNativePlan.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Tactics/DoorClearChoice.cs" Link="DoorClearChoice.cs" />
   </ItemGroup>
 </Project>

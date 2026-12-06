@@ -69,6 +69,17 @@ internal static class ReloadMagazineGain
         finally { buffer.Clear(); }
     }
 
+    internal static int Loaded(Weapon weapon)
+    {
+        int rounds = weapon.GetCurrentMagazine() is { } mag ? Feedable(weapon, mag) : 0;
+        foreach (var chamber in weapon.Chambers)
+            if (chamber.ContainedItem is Ammo { IsUsed: false } round && chamber.CanAccept(round)) rounds++;
+        return rounds;
+    }
+
+    internal static bool NonfeedingMagazine(Weapon weapon) =>
+        weapon?.GetCurrentMagazine() is { Count: > 0 } mag && !mag.IsAmmoCompatible(weapon.Chambers);
+
     internal static int Feedable(Weapon weapon, Magazine magazine)
     {
         if (magazine.Count == 0 || !magazine.IsAmmoCompatible(weapon.Chambers)) return 0;

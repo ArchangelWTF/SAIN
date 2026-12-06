@@ -283,7 +283,8 @@ public sealed class CombatLean
         headMax = Math.Max(headMax, f.HeadLateral);
         Trace.HeadTravel = headMax - headMin;
         if (
-            Math.Abs(f.SmoothedTilt - commandTilt) >= .5
+            f.HeadSource == commandHeadSource
+            && Math.Abs(f.SmoothedTilt - commandTilt) >= .5
             && Math.Abs(f.HeadLateral - commandHead) >= .02
         )
             Trace.HeadMotionObserved = true;
@@ -353,6 +354,8 @@ public sealed class CombatLean
         return true;
     }
 
+    private string commandHeadSource = "";
+
     private void Command(int side, double now, double duration, CombatLeanFrame f)
     {
         Trace!.Side = side;
@@ -360,6 +363,7 @@ public sealed class CombatLean
         Trace.Requests++;
         Trace.Reason = Trace.State == "burst" ? "lean-short-alternation" : "lean-held-side";
         commandAt = now;
+        commandHeadSource = f.HeadSource;
         commandHead = f.HeadLateral;
         commandTilt = f.SmoothedTilt;
         phaseEnd = now + duration;

@@ -14,7 +14,9 @@ namespace SAIN.Components;
 
 public class GameWorldComponent : MonoBehaviour
 {
+    private readonly RaidCpuCapture cpuCapture = new();
     public TacticalRaidJournal TacticalJournal { get; } = new();
+    internal SAINComponent.Classes.Tactics.DoorSupportOperation.Positions DoorSupportPositions { get; } = new();
     public static bool TryGetPlayerComponent(IPlayer Player, out PlayerComponent PlayerComponent)
     {
         if (Player == null)
@@ -154,6 +156,9 @@ public class GameWorldComponent : MonoBehaviour
 
     public void WorldTick(float deltaTime)
     {
+        TacticalJournal.UpdateLocation(GameWorld?.LocationId);
+        TacticalJournal.Review?.Tick();
+        cpuCapture.Tick(SAINPlugin.LoadedPreset?.GlobalSettings.General.CaptureTacticalCpu == true, TacticalJournal.Raid);
         float currentTime = Time.time;
         ManualUpdate(currentTime, deltaTime);
         SAINBotController.ManualUpdate(currentTime, deltaTime);
@@ -318,6 +323,10 @@ public class GameWorldComponent : MonoBehaviour
             return;
         }
 
+        var diagnostics = SAINPlugin.LoadedPreset?.GlobalSettings.General;
+        if (SAINComponent.Classes.TacticalIntegration.IsTacticalHost && diagnostics != null)
+            TacticalJournal.EnableReplay(diagnostics.RecordEssentialTactics, diagnostics.RecordExtendedTactics);
+        TacticalJournal.UpdateLocation(gameWorld.LocationId);
         SAINBotController = sainBotController;
         PlayerTracker = new PlayerSpawnTracker(this);
         Doors = new DoorHandler(this);
@@ -361,7 +370,9 @@ public class GameWorldComponent : MonoBehaviour
         }
 
         DisposePart(() => PlayerTracker?.Dispose());
+        DisposePart(cpuCapture.Dispose);
         DisposePart(TacticalJournal.Dispose);
+        SAIN.SAINComponent.Classes.Decision.CombatEscortIdentities.ClearWorld(this);
         DisposePart(() => Doors?.Dispose());
         DisposePart(() => Location?.Dispose());
         DisposePart(() => JobManager?.Dispose());

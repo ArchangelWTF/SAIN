@@ -173,6 +173,8 @@ internal class SeekCoverAction(BotOwner bot) : BotAction(bot, nameof(SeekCoverAc
 
     public override void Stop()
     {
+        Bot.Cover.RememberShift(this);
+        Bot.Cover.RememberMedicalCover();
         base.Stop();
         Bot.Mover.DogFight.ResetDogFightStatus();
         Bot.Suppression.ResetSuppressing();

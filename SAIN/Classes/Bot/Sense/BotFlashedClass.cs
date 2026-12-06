@@ -55,7 +55,16 @@ public class BotFlashedClass : BotComponentClassBase
         return Mathf.Min(duration, settings.MaxDuration);
     }
 
-    public void ApplyFlash(float baseTime, Vector3 position)
+    public void ApplyFlash(float baseTime, Vector3 position) => StartFlash(baseTime, position, true);
+
+    // Gas already owns its continuously scaled visual and hearing modifiers.
+    internal void ApplyGasFlash(float baseTime, Vector3 position)
+    {
+        if (IsFlashed) RefreshFlash(baseTime);
+        else StartFlash(baseTime, position, false);
+    }
+
+    private void StartFlash(float baseTime, Vector3 position, bool applyModifiers)
     {
         var settings = Settings;
 
@@ -72,7 +81,7 @@ public class BotFlashedClass : BotComponentClassBase
 
         _flashEndTime = Time.time + duration;
         _blindFireTime = Time.time + settings.BlindFireDelay;
-        ApplyModifiers(duration, settings.RecoveryPoint);
+        if (applyModifiers) ApplyModifiers(duration, settings.RecoveryPoint);
     }
 
     private void ApplyModifiers(float duration, float recoveryPoint)
@@ -115,7 +124,7 @@ public class BotFlashedClass : BotComponentClassBase
 
     public override void ManualUpdate()
     {
-        if (_firstStage != null && !IsFlashed)
+        if ((_firstStage != null || LastSeenEnemyPoint.HasValue) && !IsFlashed)
         {
             Dismiss();
             LastSeenEnemyPoint = null;

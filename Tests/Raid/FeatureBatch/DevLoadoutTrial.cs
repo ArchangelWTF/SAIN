@@ -17,6 +17,7 @@ internal sealed class DevLoadoutTrial
     private int stage;
     private float nextSample, entered;
     private Weapon primary, sidearm;
+    internal bool SawReadySidearm(int index) => episode == index && stage >= 3;
 
     internal void Tick(int index, string variant, GameWorld world, Player actor, Player enemy,
         Action<string,string,object> record)

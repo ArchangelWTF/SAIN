@@ -113,7 +113,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
             _pathCorners = new Vector3[_pathCorners.Length * 2];
             count = PathToEnemy.GetCornersNonAlloc(_pathCorners);
         }
-        PathCornerCount = count;
+        PathCornerCount = System.Math.Max(0, System.Math.Min(count, _pathCorners.Length));
     }
 
     public BotVisiblePathNode[] AllPathNodes { get; } =
@@ -337,7 +337,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
                         );
                     }
                 }
-                else if (i == pathCorners.Length - 2)
+                else if (i == cornerCount - 2)
                 {
                     GeneratePoints(
                         allPathPoints,
@@ -354,7 +354,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
                 }
             }
         }
-        for (int i = nodeCount + 1; i < allPathPoints.Length; i++)
+        for (int i = nodeCount; i < allPathPoints.Length; i++)
         {
             allPathPoints[i] = default;
         }

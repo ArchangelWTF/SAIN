@@ -108,7 +108,7 @@ public class SquadDecisionClass : BotBase
     private readonly SquadAssaultWillingness assault = new();
     private readonly SquadAssaultWillingness squadRole = new();
     internal bool ChooseSquadRole(string target, float now, double chance, double caution) =>
-        squadRole.Accept(target, now, chance, caution, rollAssault);
+        squadRole.Accept(target, now, chance, caution, rollAssault, BotOwner.BotsGroup);
     private static readonly System.Func<double> rollAssault = () => Random.value;
 
     private bool CommitAssault(Enemy enemy)

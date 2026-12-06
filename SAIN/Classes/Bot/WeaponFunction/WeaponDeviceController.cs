@@ -20,6 +20,10 @@ internal sealed class WeaponDeviceController
     private readonly List<Entry> current = new(4), refreshed = new(4);
     private readonly List<LightsState> commands = new(4);
     private readonly LightDiscipline discipline = new();
+    private const float ScanInterval = 5f;
+    private static int scanOrdinal;
+    private readonly double scanPhase =
+        (uint)System.Threading.Interlocked.Increment(ref scanOrdinal) % 17 * (ScanInterval / 17d);
     private Weapon weapon;
     private float lastTick, nextScan, nextPoll, nextAmbushRequest;
     private bool wanted, unsupported, faulted;
@@ -44,7 +48,7 @@ internal sealed class WeaponDeviceController
             !ReferenceEquals(bot.Player.HandsController, hand) || hand.Item is not Weapon held || !HandsReady(bot, hand))
             return;
         InventoryChanged();
-        TurnOffActive(hand, held, Time.time);
+        TurnOffActive(bot, hand, held, Time.time);
         Release();
     }
 
@@ -97,7 +101,7 @@ internal sealed class WeaponDeviceController
             if (restDue || now >= nextAmbushRequest)
             {
                 if (ambush) nextAmbushRequest = now + .5f;
-                TurnOffActive(hand, held, now);
+                TurnOffActive(bot, hand, held, now);
             }
             return true;
         }
@@ -143,7 +147,7 @@ internal sealed class WeaponDeviceController
         }
     }
 
-    private void TurnOffActive(Player.FirearmController hand, Weapon held, float now)
+    private void TurnOffActive(BotComponent bot, Player.FirearmController hand, Weapon held, float now)
     {
         try
         {
@@ -153,7 +157,11 @@ internal sealed class WeaponDeviceController
             foreach (var e in current)
                 if (e.Light.IsActive)
                     commands.Add(new LightsState { Id=e.Light.Item.Id, IsActive=false, LightMode=e.Light.SelectedMode });
-            if (commands.Count != 0) hand.SetLightsState(commands.ToArray());
+            if (commands.Count != 0)
+            {
+                hand.SetLightsState(commands.ToArray());
+                if (current.TrueForAll(device => !device.Light.IsActive)) bot.ReplayExecution("W08", "devices dark");
+            }
         }
         catch (Exception ex)
         {
@@ -165,7 +173,8 @@ internal sealed class WeaponDeviceController
 
     private void Scan(Weapon held, float now)
     {
-        nextScan = now + 5;
+        // Refresh each bot on its own phase. Inventory changes still force an immediate scan.
+        nextScan = (float)((Math.Floor((now - scanPhase) / ScanInterval) + 1) * ScanInterval + scanPhase);
         unsupported = false;
         refreshed.Clear();
         foreach (var mod in held.Mods)

@@ -1,10 +1,28 @@
 using System;
+using System.Collections.Generic;
+using System.Numerics;
 
 namespace SAIN.SAINComponent.Classes.Tactics;
 
 // Each recipient has one slot. Each leader session owns one operation, independently of the door ID.
 internal sealed class DoorSupportOperation(float deadline, int maximum)
 {
+    internal sealed class Positions
+    {
+        private readonly List<Lease> reserved = new();
+        internal bool Reserve(Lease lease, Vector3 point, float now)
+        {
+            for (int i=reserved.Count-1;i>=0;i--)
+            {
+                var other=reserved[i];
+                if (!other.IsLive(now)) reserved.RemoveAt(i);
+                else if (Vector3.DistanceSquared(other.Point,point)<2.25f) return false;
+            }
+            lease.Point=point;
+            reserved.Add(lease);
+            return true;
+        }
+    }
     internal sealed class Slot
     {
         internal Lease Current { get; set; }
@@ -17,6 +35,7 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
         internal readonly bool Rear = rear;
         internal readonly float OfferUntil = offerUntil;
         internal bool Accepted { get; private set; }
+        internal Vector3 Point;
 
         internal bool IsLive(float now) => ReferenceEquals(Recipient.Current, this) &&
             now < Operation.Deadline && (Accepted || now < OfferUntil);

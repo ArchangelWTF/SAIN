@@ -164,8 +164,10 @@ public partial class DoorTacticClass
                 {
                     break;
                 }
+                s.RunBySprintObserved |= Bot.Player.IsSprintEnabled && Bot.Player.Velocity.sqrMagnitude > 1f;
                 if (MoveStep(s, s.RunByFar, true, stepTime))
                 {
+                    if (s.RunBySprintObserved) Record("door.sprintedPast");
                     SetStep(EStep.RunByTurn, "pastDoorway");
                 }
                 break;
@@ -200,8 +202,11 @@ public partial class DoorTacticClass
                 {
                     break;
                 }
-                if (MoveStep(s, s.RunByBackTarget, false, stepTime, 1f))
+                if (s.RunByArrivedAt >= 0f || MoveStep(s, s.RunByBackTarget, false, stepTime, 1f))
                 {
+                    if (s.RunByArrivedAt < 0f) { s.RunByArrivedAt = Time.time; Bot.Mover.Stop(); }
+                    if (Time.time - s.RunByArrivedAt < 2f) break;
+                    s.RunByArrivedAt = -1f;
                     Record(s.RunByBackToAngle ? "door.runBy.doneAngle" : "door.runBy.done");
                     s.HoldLook = DoorMouth(s);
                     if (!s.RunByBackToAngle && s.StepPeeksLeft == 0 && Settings.StepPeek && TryPrepareStepPeeks(s))
@@ -247,7 +252,7 @@ public partial class DoorTacticClass
             case EStep.PeekBack:
                 // Quick look, then bunny hop straight back to the stack point while still facing the room.
                 s.LookTarget = s.InsidePoint;
-                if (stepTime < PEEK_LOOK_TIME)
+                if (stepTime < (s.PeekStyle == 3 ? .15f : PEEK_LOOK_TIME))
                 {
                     break;
                 }
@@ -408,6 +413,12 @@ public partial class DoorTacticClass
                 break;
 
             case EStep.ClearThrow:
+                if (!DoorClearChoice.MayRelease(s.ClearReal, Settings.RoomClearGrenadeChance))
+                {
+                    s.ClearReal = false;
+                    SetStep(EStep.ClearDash, "grenadeDisabled");
+                    break;
+                }
                 s.LookTarget = s.RushLook;
                 Bot.Mover.Stop();
                 if (stepTime < 0.25f)
@@ -813,7 +824,7 @@ public partial class DoorTacticClass
     }
 
     /// <summary>
-    /// 2-3 short steps from the stack toward the doorway line (40-55% of the way to the peek point), 0.15-0.3s out each.
+    /// Try a 0.8 m step first and shorten it when the doorway cannot accommodate it.
     /// </summary>
     private bool TryPrepareStepPeeks(Session s)
     {
@@ -821,14 +832,17 @@ public partial class DoorTacticClass
         {
             return false;
         }
-        Vector3 toward = s.PeekPoint - s.Stack;
-        foreach (float f in new[] { 0.5f, 0.4f, 0.55f })
+        Vector3 axis = Vector3.Cross(s.BotSide,Vector3.up).normalized;
+        Vector3 toward = -System.Math.Sign(Vector3.Dot(s.Stack-s.Center,axis))*axis;
+        for (int attempt=0; attempt<3; attempt++)
         {
-            if (NavMesh.SamplePosition(s.Stack + toward * f, out NavMeshHit hit, 0.4f, -1)
+            float distance = .8f * (1f - .2f * attempt);
+            if (NavMesh.SamplePosition(s.Stack + toward * distance, out NavMeshHit hit, 0.4f, -1)
                 && HorizontalDistance(s.Stack, hit.position) >= 0.4f
                 && DoorPanelClearance.CanStandAt(s.Door.Door, hit.position))
             {
                 s.StepPoint = hit.position;
+                s.StepObservedAt = -1f;
                 s.StepPeeksLeft = Random.Range(2, 4);
                 s.StepCrouch = Random.value < 0.5f;
                 s.StepHoldTime = Random.Range(0.15f, 0.3f);
@@ -850,6 +864,12 @@ public partial class DoorTacticClass
     private bool MoveStep(Session s, Vector3 target, bool sprint, float stepTime, float walkSpeed = 0.75f,
         float arrivalDistance = ARRIVE_DIST)
     {
+        if (s.Step == EStep.MoveToStack && !s.ApproachObserved && s.NextMoveOrderTime > 0f &&
+            Bot.Mover.Moving && Bot.Player.Velocity.sqrMagnitude > .04f)
+        {
+            s.ApproachObserved = true;
+            Record("door.stack.moving");
+        }
         if (HorizontalDistance(Bot.Position, target) < arrivalDistance)
         {
             ConfirmResume(s);

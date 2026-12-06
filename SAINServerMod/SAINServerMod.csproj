@@ -31,6 +31,8 @@
   </Target>
   <Target Name="CopyBuildOutput" AfterTargets="CleanUnwantedFiles">
     <MakeDir Directories="$(ReleaseOutputDir)" />
+    <Copy SourceFiles="$(MSBuildProjectDirectory)/../LICENSE;$(MSBuildProjectDirectory)/../THIRD_PARTY_NOTICES.md"
+          DestinationFolder="$(ReleaseOutputDir)" SkipUnchangedFiles="true" />
     <ItemGroup>
       <RemainingFiles Include="$(OutputPath)**\*" />
       <WebAssets Include="$(ProjectDir)wwwroot\**\*.*" />

@@ -54,6 +54,8 @@ public partial class BotComponent
         GameWorldComponent.Instance?.TacticalJournal.Record(this, "control", owner, previous,
             _ownerSince.HasValue ? now - _ownerSince.Value : 0f);
         _ownerSince = now;
+        if (owner is "sleep" or "external" or "downed" or "dead" or "removed" or "ending" or "inactive")
+            Info?.WeaponInfo?.DiscardedMagazine?.Abandon();
         if (release || owner is "downed" or "dead" or "removed" or "sleep")
         {
             DoorTactic?.ReleaseOwnership();

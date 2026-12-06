@@ -70,4 +70,11 @@ Require(bounded.Read(now.AddHours(1)).Length == 32 && bounded.Read(now.AddHours(
 var concurrent = new Reports();
 Parallel.For(0,20,i => concurrent.Receive("session-"+i,message,now));
 Require(concurrent.Read(now).Length == 20,"concurrent independent clients");
+var recovery = new Reports();
+var failure = Launch("integration-failed");
+var healthy = Launch();
+foreach (var record in new[] {failure, failure, healthy, healthy, failure})
+    Require(recovery.Receive("same-profile",record,now += TimeSpan.FromSeconds(1)), "restart report acknowledged");
+Require(recovery.Read(now).Select(r=>r.Launch).SequenceEqual(new[]{healthy.Launch,failure.Launch}) &&
+    recovery.Read(now)[0].Provider=="native", "late or duplicate errors cannot replace a restored launch");
 Console.WriteLine($"{checks} startup report checks passed, including the rendered admin component.");

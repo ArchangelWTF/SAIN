@@ -18,6 +18,15 @@ public partial class GrenadeReactionClass
         grenade is SmokeGrenade && GlobalSettings.General.ReactToGas && GasIntegration.Owns(grenade)
         && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
 
+    private bool IgnoreSmoke(Grenade grenade, float age)
+    {
+        if (grenade is not SmokeGrenade && grenade.GrenadeSettings.CollisionSound != GrenadeSettings.CollisionSounds.smoke)
+            return false;
+        if (AccountsForGas(grenade)) return age >= 5f;
+        return UsesPersonalContact || GlobalSettings.General.ReactToGas && GasIntegration.Provider.Ready &&
+            TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+    }
+
     private void UpdateGasExposure()
     {
         var source = GasIntegration.Provider;
@@ -55,8 +64,7 @@ public partial class GrenadeReactionClass
             if (exposed && gasIntensity >= .35f && now >= nextGasFlash)
             {
                 nextGasFlash = now + 2f;
-                if (Bot.Flashed.IsFlashed) Bot.Flashed.RefreshFlash(3f);
-                else Bot.Flashed.ApplyFlash(3f, center);
+                Bot.Flashed.ApplyGasFlash(3f, center);
             }
             if (!inside && gasIntensity == 0 && !source.HasTrackedVolumes) ClearGasExposure();
         }

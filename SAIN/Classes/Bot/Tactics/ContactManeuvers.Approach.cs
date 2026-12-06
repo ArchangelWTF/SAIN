@@ -12,6 +12,13 @@ namespace SAIN.SAINComponent.Classes.Tactics;
 
 internal sealed partial class ContactManeuvers
 {
+    private Vector3? lastReplayPeek;
+    private float confirmedWeaveUntil;
+    private string confirmedWeaveTarget;
+    internal bool WithdrawalWeaving => confirmedWeaveUntil > Now && confirmedWeaveTarget == bot.GoalEnemy?.EnemyProfileId;
+    private int lastWeaveSide;
+    private float lastWeaveTime;
+    private string lastWeaveContext;
     private CornerPrefireFrame prefireFrame;
     private AngleWatchFrame watchFrame;
     private HoldAngleFrame holdFrame;
@@ -79,11 +86,10 @@ internal sealed partial class ContactManeuvers
             cf.CanJump=bot.Player.MovementContext.CanJump && bot.Player.MovementContext.CanSprint && bot.Info.FileSettings.Move.JUMP_TOGGLE
                 && TacticalPresetPermissions.Jump;
             cf.Weakness=EnemyWeakness.Score(bot,e);
-            var ammo=bot.BotOwner.WeaponManager.Reload;
-            cf.AmmoRatio=ammo.MaxBulletCount>0?(double)ammo.BulletCount/ammo.MaxBulletCount:0;
+            cf.AmmoRatio = SAINBotSuppressClass.CalcAmmoRatio(bot.BotOwner, out int loaded, out int capacity);
             var heard=e.KnownPlaces.LastHeardPlace;
             cf.PrefireEnabled=Environment.CornerPrefire;
-            cf.ReadPrefireOpportunity(Prefire, ammo.BulletCount, ammo.MaxBulletCount,
+            cf.ReadPrefireOpportunity(Prefire, loaded, capacity,
                 visibleCorner.HasValue?Vector3.Distance(V(sight.Known),chaseCorner):double.PositiveInfinity,
                 Now-sight.SeenAt, heard?.TimeSincePositionUpdated ?? float.PositiveInfinity,
                 heard==null?double.PositiveInfinity:Vector3.Distance(heard.Position,chaseCorner));
@@ -97,7 +103,9 @@ internal sealed partial class ContactManeuvers
                 if (!RequestChaseLeg(chaseExit)) { EndChase("native-route-refused"); return false; }
             }
         }
+        bool hadMoved = chase.Trace.MovementObserved;
         if (!chase.Observe(cf,Chase)) { EndChase("observation-ended"); return false; }
+        if (!hadMoved && chase.Trace.Requested && chase.Trace.MovementObserved) bot.ReplayExecution("M05", "pursuit observed");
         if ((bot.Position-chaseGoal).sqrMagnitude <= .25f*.25f)
         {
             bot.Mover.CancelTacticalRoute(chaseRoute);
@@ -152,11 +160,11 @@ internal sealed partial class ContactManeuvers
     private void PrefireCorner(Enemy e,CornerChaseFrame cf,Vector3 corner)
     {
         var w=(Weapon)bot.Player.HandsController.Item;
-        int mag=bot.BotOwner.WeaponManager.Reload.BulletCount;
+        SAINBotSuppressClass.CalcAmmoRatio(bot.BotOwner, out int loaded, out int capacity);
         var muzzle=bot.Transform.WeaponData.FirePort;
         var f=prefireFrame??=new();
         f.Now=Now; f.SeenAt=cf.SeenAt; f.ParentDeadline=chase.Deadline; f.ParentEpisode=chase.Trace.Episode;
-        f.ParentActive=chase.Active; f.ParentStyle=chase.Trace.Style; f.Ammo=mag; f.Capacity=bot.BotOwner.WeaponManager.Reload.MaxBulletCount;
+        f.ParentActive=chase.Active; f.ParentStyle=chase.Trace.Style; f.Ammo=loaded; f.Capacity=capacity;
         f.Weapon=w.Id.ToString(); f.Mode=w.SelectedFireMode.ToString(); f.Automatic=w.SelectedFireMode==Weapon.EFireMode.fullauto;
         f.Aim=P(chaseAim); f.Known=chase.Known; f.Target=e.EnemyProfileId;
         f.CornerDistance=(corner-bot.Position).magnitude; f.KnownCornerDistance=(corner-V(cf.Combat.Known)).magnitude;
@@ -226,6 +234,14 @@ internal sealed partial class ContactManeuvers
             if (standing) bot.Mover.SetTargetPose(1f);
             hold.SourceObservation(moving, standing, P(spot.Destination ?? pos), spot.Attempts);
             hold.Requested(standing, moving);
+            if (moving && spot.Destination is Vector3 destination && lastReplayPeek != destination &&
+                bot.Mover.ActivePath is { Moving: true } path && (path.Destination - destination).sqrMagnitude < .25f &&
+                Vector3.Dot(Flat(bot.Player.Velocity), Flat(destination - pos).normalized) > .1f)
+            {
+                lastReplayPeek = destination;
+                bot.ReplayExecution("M08","step observed");
+            }
+            if (!moving) lastReplayPeek = null;
             if (moving || standing) Report("M08", moving ? "step" : "stand");
             bot.Steering.LookToPoint(aimPastCorner);
             return true;
@@ -293,6 +309,23 @@ internal sealed partial class ContactManeuvers
         weave.Requested(moved,t.Pitch!=0,Weave);
         if (t.Jump is "switch" or "landing")
             weave.JumpResult(TryJump("M11",t.Jump,bot.Position+heading*3,(float)Weave.JumpMinSpeed),Now);
-        if (moved) Report("M11","weave");
+        if (moved)
+        {
+            Report("M11","weave");
+            float yaw = Vector3.SignedAngle(heading, Flat(bot.Player.Velocity), Vector3.up);
+            if (Speed > .2f && Mathf.Abs(yaw) is >= 5f and <= 85f && Math.Sign(yaw) == Math.Sign(t.Yaw))
+            {
+                int side = Math.Sign(yaw);
+                if (context == lastWeaveContext && Now - lastWeaveTime <= 2f && side != lastWeaveSide)
+                {
+                    confirmedWeaveUntil = Now + 2f;
+                    confirmedWeaveTarget = e.EnemyProfileId;
+                    bot.ReplayExecution("M11","direction changed");
+                }
+                lastWeaveSide = side;
+                lastWeaveTime = Now;
+                lastWeaveContext = context;
+            }
+        }
     }
 }

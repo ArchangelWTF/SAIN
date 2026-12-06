@@ -40,6 +40,20 @@ internal static class ChoiceVariationCases
         Check(chosen != CombatTactic.Push && chosen == Choose(true, 204.99)[0], "five-second verdict");
         Check(Choose(true, 205, 24.9, 23)[0] == CombatTactic.Push, "cost above 35");
         Check(Choose(false, 205, 0, 0)[0] == CombatTactic.Push, "no positive fallback");
+        foreach (bool visible in new[] {true,false})
+        {
+            bool exercised = false;
+            for (int episode = 0; episode < 128; episode++)
+            {
+                var ranked = Choose(visible, 220 + episode * 6);
+                if (ranked[0] != CombatTactic.Flank) continue;
+                Check(ranked[1] == CombatTactic.Hold && ranked[2] == CombatTactic.Push,
+                    "refusing the promoted third choice must leave the original second choice next");
+                exercised = true;
+                break;
+            }
+            Check(exercised, "exercise the third-choice mistake with this visibility");
+        }
         var retained = Choose(false, 210);
         retained.Retain(CombatTactic.Search, 8, 60);
         Check(retained[0] != CombatTactic.Search, "retention compares to highest score");

@@ -35,9 +35,9 @@ public static class ServerConfigClient
             var config = Json.Deserialize<ClientConfig>(json);
             if (config != null)
             {
+                if (config.Tactics != null) TacticalCatalog.Validate(config.Tactics);
                 ForcedPresetName = config.ForcedPresetName;
                 EditingAllowed = config.EditingAllowed;
-                if (config.Tactics != null) TacticalCatalog.Validate(config.Tactics);
                 Tactics = config.Tactics;
                 Logger.LogInfo($"[SAIN] Server config: forced='{ForcedPresetName}', editingAllowed={EditingAllowed}");
             }

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $PSScriptRoot '../../../SAIN/Classes/Bot/Mover/SAINMoverClass.cs'
 $source = Get-Content -Raw -LiteralPath $file
-$methods = foreach ($signature in 'public bool GoToCoverPoint', 'private bool CanGoToCoverPoint') {
+$methods = foreach ($signature in 'public bool GoToCoverPoint', 'private bool CanGoToCoverPoint', 'internal void CancelTacticalRoute') {
     $pattern = '(?ms)^    ' + [regex]::Escape($signature) + '\(.*?^    }'
     $method = [regex]::Match($source, $pattern)
     if (!$method.Success) { throw "Cannot find native method $signature" }

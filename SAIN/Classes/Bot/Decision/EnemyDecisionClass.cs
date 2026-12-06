@@ -31,7 +31,7 @@ public partial class EnemyDecisionClass : BotBase
 
     public Vector3? FiringPosition
     {
-        get { return _firingPositionFinder.Position; }
+        get { return selectedLossDestination ?? _firingPositionFinder.Position; }
     }
 
     public EnemyDecisionClass(BotComponent sain)
@@ -44,6 +44,8 @@ public partial class EnemyDecisionClass : BotBase
 
     public bool GetDecision(out ECombatDecision result, Enemy enemy, EnemyList knownEnemies)
     {
+        selectedLossDestination = null;
+        LossWatchPoint = null;
         if (enemy == null)
         {
             result = ECombatDecision.None;
@@ -132,6 +134,13 @@ public partial class EnemyDecisionClass : BotBase
             DecisionReasons.AppendLine($"2. CanTakeAggroActions?: [{canTakeAggressiveAction}, {reason}]");
         }
 #endif
+
+        if (tacticsAllowed && Bot.ContactMotion?.CanContinueRelocation(enemy) == true)
+        {
+            result = ECombatDecision.Freeze;
+            RequestTactic(enemy, result, "M13");
+            return true;
+        }
 
         if (tacticsAllowed && !nativeHandsBusy && canTakeAggressiveAction && !Bot.DoorTactic.Active
             && Bot.ActiveContactMotion()?.SelectCoverAction(enemy) is string coverFeature)
@@ -483,6 +492,11 @@ public partial class EnemyDecisionClass : BotBase
             return true;
         }
 
+        if (Bot.Cover.WaitForShiftCandidate())
+        {
+            reason = "no-native-shift-candidate";
+            return false;
+        }
         if (
             Bot.Cover.CoverInUse != null
             && Bot.Info.PersonalitySettings.Cover.CanShiftCoverPosition

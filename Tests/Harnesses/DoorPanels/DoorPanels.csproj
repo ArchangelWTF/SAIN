@@ -1,4 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup><Compile Include="../../../SAIN/Classes/Bot/Doors/DoorPanelClearance.cs" Link="DoorPanelClearance.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../../SAIN/Classes/Bot/Doors/DoorPanelClearance.cs" Link="DoorPanelClearance.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorSwingSpace.Nearby.cs" />
+  </ItemGroup>
 </Project>

@@ -93,18 +93,26 @@ public class CoverFinderComponent : BotComponentBase
 
     public void LookForCover()
     {
-        _findCoverPointsCoroutine ??= StartCoroutine(FindCoverLoop());
+        if (_findCoverIterator != null) return;
+        _findCoverIterator = FindCoverLoop();
+        try { StartCoroutine(_findCoverIterator); }
+        catch { StopLooking(); throw; }
     }
 
     public void StopLooking()
     {
-        if (_findCoverPointsCoroutine != null)
+        var iterator = _findCoverIterator;
+        _findCoverIterator = null;
+        CurrentStatus = ECoverFinderStatus.None;
+        try
         {
-            CurrentStatus = ECoverFinderStatus.None;
-            StopCoroutine(_findCoverPointsCoroutine);
-            _findCoverPointsCoroutine = null;
+            if (iterator != null) StopCoroutine(iterator);
         }
-        results.Clear();
+        finally
+        {
+            (iterator as System.IDisposable)?.Dispose();
+            results.Clear();
+        }
     }
 
     private float _nextGetCollidersTime;
@@ -308,7 +316,7 @@ public class CoverFinderComponent : BotComponentBase
 
     private int _totalChecked;
     private float _debugLogTimer = 0f;
-    private Coroutine _findCoverPointsCoroutine;
+    private IEnumerator _findCoverIterator;
 
     public static bool PerformanceMode { get; private set; } = false;
     public static float CoverMinHeight { get; private set; } = 0.5f;

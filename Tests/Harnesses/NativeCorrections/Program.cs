@@ -8,6 +8,18 @@ void Require(bool condition, string name)
     checks++;
 }
 
+checks += VisionPath.Check();
+LightProbe.Check(Require);
+EnemyProbe.Verify(Require);
+SurgeryProbe.Verify(Require);
+HearingGate.Verify(Require);
+VoiceReload.Verify(Require);
+LeanOwner.Verify(Require);
+EnemyProjectile.Verify(Require);
+FeedGate.Verify(Require);
+EquipmentProbe.Verify(Require);
+DoorRecoveryScene.Verify(Require);
+SceneSegments.VerifyNested(Require);
 var paths = new Paths();
 Require(SceneSegments.Sample(1)==(3,3) && SceneSegments.Queries.Count==1,"shared first hit");
 Require(SceneSegments.Sample(2)==(12,9),"obstruction in the forward half affects only ported actors");
@@ -49,6 +61,13 @@ Require(clock.Elapsed(5, true, .02f)==.25f, "long pause");
 Require(clock.Elapsed(4, true, .02f)==0, "clock reversal");
 Require(clock.Elapsed(5, false, .02f)==.02f && clock.Elapsed(6, true, .02f)==0, "ownership change");
 Require(clock.Elapsed(double.NaN, true, .02f)==.02f, "invalid sample");
+var oldHearing = new Impact();
+var newHearing = new Impact();
+foreach (var buffer in oldHearing.Buffers) buffer.Add(new());
+foreach (var buffer in newHearing.Buffers) buffer.Add(new());
+oldHearing.Dispose();
+Require(oldHearing.Buffers.All(b=>b.Count==0) && newHearing.Buffers.All(b=>b.Count==1),"World teardown clears only its own pending perception reports");
+newHearing.Dispose();
 var edge = new Edge();
 edge.UpdateSampleEdge(true,.35f,0); Require(!edge.OffSampleEdge,"exact entry boundary");
 edge.UpdateSampleEdge(true,.29f,.22f); Require(edge.OffSampleEdge,"horizontal displacement on both axes");

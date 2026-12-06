@@ -61,6 +61,21 @@ foreach (bool scavPlayers in new[] { false, true })
         Expect(TacticalRoleScope.AllowsCustomRole(bot) == (pmc ? pmcs : !playerScav || scavPlayers), $"Registered role {role}/{tagged}");
     }
 }
+// A target's faction is independent of the actor gate, including while watching a boss or a human.
+foreach (var targetRole in Enum.GetValues<WildSpawnType>())
+{
+    var target = new BotComponent(); target.Info.Profile.WildSpawnType=targetRole;
+    foreach (bool targetIsAi in new[]{false,true})
+    {
+        target.Player.IsAI=targetIsAi;
+        bot.Info.Profile.WildSpawnType=WildSpawnType.pmcBEAR;
+        bot.Player.IsAI=true; settings.TacticsForPmcs=true;
+        bool canAct = TacticalRoleScope.Supports(target);
+        bool targetPmc = targetRole is WildSpawnType.pmcUSEC or WildSpawnType.pmcBEAR;
+        Expect(canAct == (targetIsAi && targetPmc), $"Unmarked target actor gate for {targetRole}/{targetIsAi}");
+        Expect(TacticalRoleScope.Supports(bot), $"PMC actor retains eligibility for {targetRole}/{targetIsAi}");
+    }
+}
 bot.Player.IsAI = false;
 Expect(!TacticalRoleScope.Supports(bot) && !TacticalRoleScope.AllowsCustomRole(bot), "Human player");
 Expect(!TacticalRoleScope.Supports(null) && !TacticalRoleScope.AllowsCustomRole(null), "Missing bot");

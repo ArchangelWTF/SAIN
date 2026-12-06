@@ -293,7 +293,12 @@ public partial class DoorOpener
         {
             int side = Math.Sign(entry.Frame.Side(PointOf(entry.Start)));
             attempt.Movement(now, side * entry.Frame.Side(PointOf(Bot.Position)) < -.4f, (Bot.Position - entry.Exit).sqrMagnitude <= .25f);
-            if (attempt.Phase == DoorEntryAttempt.Stage.Completed) { FinishEntry(attempt.Result); return; }
+            if (attempt.Phase == DoorEntryAttempt.Stage.Completed)
+            {
+                Bot.OnTacticalManeuver("D15", "entry crossed");
+                FinishEntry(attempt.Result);
+                return;
+            }
         }
         if (attempt.Phase != DoorEntryAttempt.Stage.Interacting)
             Bot.Steering.LookToPoint(entry.Exit + Vector3.up * 1.2f);
@@ -305,6 +310,7 @@ public partial class DoorOpener
         if (entry == null || !ReferenceEquals(door, entry.Data.Door) ||
             entry.Attempt.Phase != DoorEntryAttempt.Stage.Interacting || entry.Attempt.OwnBreach) return;
         entry.Attempt.Breached(Time.time);
+        Bot.OnTacticalManeuver("D15", "breach observed");
         RecordTransit(door.Id, entry.Attempt.Result, Time.time);
     }
 

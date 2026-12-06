@@ -11,6 +11,11 @@ using SAINServerMod.Services;
 using SAINServerMod.Web.Components;
 using SAINServerMod.Web.Pages;
 
+if (args.Contains("--installed"))
+{
+    await InstalledEditor.Verify(AppContext.BaseDirectory, args.Contains("--fika"));
+    return;
+}
 var catalog = TacticalCatalog.Settings.ToDictionary(s => s.Path);
 if (args.Contains("--catalog"))
 {
@@ -98,6 +103,35 @@ foreach (var item in journal)
     foreach (var level in new[] { "Easy", "Normal", "Hard" })
         Require(item.Field.Parse(TacticalCatalog.DefaultValue(level, item.Field)) != null,
             $"reference value for {item.Field.Path} in {level}");
+// Render the endpoints that the component sends, then round-trip the same native units.
+var precise = TacticalCatalog.BuiltIn("Hard");
+precise.Values["General.TacticalDifficulty.PrefireChance"] = "33.25";
+precise.Values["General.TacticalDifficulty.AssaultRetry"] = "17.5";
+precise.Values["General.TacticalThrowRange"] = "32.75";
+var nativeSettings = new SAIN.Preset.Shared.GlobalSettings.GlobalSettingsClass();
+TacticalCatalog.Apply(precise,nativeSettings);
+Require(nativeSettings.General.TacticalDifficulty.PrefireChance==33.25f &&
+    nativeSettings.General.TacticalDifficulty.AssaultRetry==17.5f && nativeSettings.General.TacticalThrowRange==32.75f,
+    "percentage points, seconds and metres use the value shown in the editor");
+foreach (var entry in precise.Values)
+{
+    var html=await Field(entry.Key,entry.Value,true);
+    Require(html.Contains($"value=\"{entry.Value}\""),"exact displayed decimal "+entry.Key);
+}
+foreach(var setting in catalog.Values.Where(v=>!v.IsBoolean && v.Min.HasValue && v.Max.HasValue))
+{
+    var floor=setting.Min.GetValueOrDefault();
+    var ceiling=setting.Max.GetValueOrDefault();
+    string Literal(double value)=>value.ToString("R",System.Globalization.CultureInfo.InvariantCulture);
+    Require(setting.Parse(Literal(floor))!=null && setting.Parse(Literal(ceiling))!=null,"inclusive endpoints "+setting.Path);
+    foreach(var wrong in new[]{floor-1,ceiling+1,double.NaN,double.PositiveInfinity})
+    {
+        bool rejected=false;
+        try {setting.Parse(Literal(wrong));}catch(ArgumentException){rejected=true;}
+        Require(rejected,"invalid value accepted "+setting.Path);
+    }
+}
+await LibraryTabs.Verify(Require);
 Console.WriteLine($"{checks} rendered tactical editor checks passed across {catalog.Count} published fields.");
 
 sealed class StaticJsRuntime : IJSRuntime

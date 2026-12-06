@@ -79,6 +79,8 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         if (dropping == null || Time.time-requestedAt > 10 || !ReferenceEquals(item,dropping) ||
             !ReferenceEquals(result?.Item,item)) return;
         dropping = null;
+        if (!TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot)) return;
+        PublishMagazine(item.Id.ToString(), "queued", result);
         bot.OnTacticalManeuver("W04","dropped " + item.Id);
         if (SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout.RecoverMagazine &&
             state.Pending.Remember(item.Id.ToString(),result))
@@ -88,17 +90,27 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     internal bool CanRecover()
     {
         var r = state;
-        if (r.Transaction?.IsCompleted == true) FinishMagazineTransaction();
         if (r.Pending.Count == 0) return false;
         var cfg = SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout;
         var enemy = bot.GoalEnemy;
+        if (!TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
+        {
+            Abandon();
+            return false;
+        }
         bool discard = !cfg.EmergencyReload || !cfg.RecoverMagazine || bot.IsDead || bot.GameEnding;
-        if (discard || !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot) ||
+        if (discard ||
             bot.BotOwner.Memory.IsUnderFire || enemy?.IsVisible == true || enemy?.Seen == true && enemy.TimeSinceSeen < 12f ||
             bot.Decision.CurrentCombatDecision != ECombatDecision.None || bot.Decision.CurrentSquadDecision != ESquadDecision.None ||
-            bot.Decision.CurrentSelfDecision != ESelfActionType.None || bot.BotOwner.DoorOpener.Interacting || bot.BotOwner.Medecine.Using)
+            bot.Decision.CurrentSelfDecision != ESelfActionType.None || bot.BotOwner.DoorOpener.Interacting || bot.BotOwner.Medecine.Using ||
+            bot.BotOwner.WeaponManager.Reload.Reloading || bot.BotOwner.WeaponManager.Grenades.ThrowindNow)
         {
             if (r.Active || discard) PauseMagazineRecovery("combat or native action resumed", discard);
+            return false;
+        }
+        if (r.Transaction?.IsCompleted == true)
+        {
+            FinishMagazineTransaction();
             return false;
         }
         if (r.Transaction != null)
@@ -126,6 +138,26 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         if (state.Active) PauseMagazineRecovery("layer yielded",false);
     }
 
+    // Ownership has already left the bot. Detach our state without touching its new mover or hands.
+    internal void Abandon()
+    {
+        dropping = null;
+        var r = state;
+        r.Token++;
+        r.Active = r.Arrived = r.Ready = r.Picking = false;
+        r.Path = null;
+        r.PickupRequestedFrom = r.PickupCallback = null;
+        ForgetTransaction();
+        r.Pending.Clear();
+    }
+
+    private void ForgetTransaction()
+    {
+        if (state.Transaction != null)
+            state.Transaction.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+        state.Transaction = null;
+    }
+
     internal void Dispose()
     {
         dropping = null;
@@ -137,8 +169,12 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         var r = state;
         if (!r.Active || r.Pending.Item == null || r.Path != null && bot.Mover.ActivePath != null &&
             !ReferenceEquals(r.Path,bot.Mover.ActivePath)) return false;
-        if (!r.Arrived && ReferenceEquals(r.Path,bot.Mover.ActivePath) && r.Path != null &&
-            bot.Steering.LookToMovingDirection()) return true;
+        if (!r.Arrived)
+        {
+            if (r.Path == null || !ReferenceEquals(r.Path,bot.Mover.ActivePath)) return false;
+            bot.Steering.LookToMovingDirection();
+            return true;
+        }
         bot.Steering.LookToPoint(r.Pending.Item.transform.position + Vector3.up * .2f);
         return true;
     }
@@ -329,6 +365,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     private void FinishMagazineRecovery(string stage, string reason)
     {
         var r = state;
+        PublishMagazine(r.Pending.Id, stage, r.Pending.Item);
         Record(stage, reason);
         PauseMagazineRecovery(reason, false, false);
         r.Pending.Finish();
@@ -345,10 +382,8 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         if (
             r.Picking
             && ReferenceEquals(movement.OverridenState, movement.PickUpState)
-            && (
-                ReferenceEquals(movement.PickupAction, r.PickupCallback)
-                || r.Ready && movement.PickupAction == null
-            )
+            && r.PickupCallback != null
+            && ReferenceEquals(movement.PickupAction, r.PickupCallback)
         )
         {
             try
@@ -368,16 +403,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         r.PickupCallback = null;
         if (clear)
         {
-            // Observe late faults without retaining a bot/world in a continuation.
-            if (r.Transaction != null)
-                r.Transaction.ContinueWith(
-                    t =>
-                    {
-                        _ = t.Exception;
-                    },
-                    TaskContinuationOptions.OnlyOnFaulted
-                );
-            r.Transaction = null;
+            ForgetTransaction();
             r.Pending.Clear();
         }
     }
@@ -391,6 +417,14 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         )
             b.Mover.CancelTacticalRoute(path.NavMeshPath);
         r.Path = null;
+    }
+
+    private void PublishMagazine(string item, string stage, LootItem loot)
+    {
+        bool valid = loot != null && loot.gameObject.activeInHierarchy;
+        var at = valid ? loot.transform.position : default;
+        SAIN.Interop.SAINExternal.RecordTacticalMagazine(bot.ProfileId, bot.Player?.Profile?.Nickname, item, stage,
+            valid, at.x, at.y, at.z, Time.realtimeSinceStartup);
     }
 
     private void Record(string stage,string reason) =>

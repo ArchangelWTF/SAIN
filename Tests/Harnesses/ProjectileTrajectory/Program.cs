@@ -23,8 +23,15 @@ bool RunTo(string result)
 }
 Expect(RunTo("prepared") && test.Throws==0, "preparation before execution");
 var native=test.BotOwner.Grenades.AIGreanageThrowData;
+test.AllowRelease=false;
+int beforeRetry=AIGrenadeHelper.Calls.Count;
+Expect(!test.Tick() && test.Throws==0 && !phases.Contains("thrown"), "native release refused");
+Expect(test.BotOwner.Grenades.SquadNotifications==1,"unchanged native solution not announced twice");
+test.AllowRelease=true;
 test.Bot.Transform.WeaponRoot=new(1,2,3);
-Expect(test.Tick() && test.Throws==1,"native accepted execution");
+Expect(test.Tick() && test.Throws==1 && test.BotOwner.Grenades.SquadNotifications==2,"changed hand origin updates native arc before release");
+Expect(AIGrenadeHelper.Calls.Count==beforeRetry+2 && phases.Count(p=>p=="prepared")==1 &&
+    phases.Count(p=>p=="thrown")==1, "retry rechecks the same arc once without a new search or preparation event");
 var actual=AIGrenadeHelper.Calls[^1];
 Expect(actual.Target.x==native.Target.x && actual.Ang==native.Ang && actual.Position.x==1,"same fixed aim, new hand origin");
 Expect(RunTo("prepared"),"prepare expiration case");
@@ -97,8 +104,17 @@ controller.AIGreanageThrowData=arc;
 controller.grenade=longTimer;
 inventory.Player.Environment=EnvironmentType.Indoor;
 Expect(inventory.TestSelection(controller,arc) && controller.grenade==shortTimer,"native indoor environment applies the choice");
+inventory.Player.Environment=EnvironmentType.Outdoor;
+arc.Target=new(25,0,0);
+Expect(inventory.TestSelection(controller,arc) && controller.grenade==longTimer,
+    "re-evaluated outdoor arc now prefers the long fuse");
+arc.Target=new(15,0,0);
+Expect(inventory.TestSelection(controller,arc) && controller.grenade==shortTimer,
+    "the shorter accepted arc selects the first short fuse in inventory");
 pack.Clear();
-Expect(inventory.TestSelection(controller,arc) && controller.grenade==shortTimer,"no timed alternative preserves native selection");
+Expect(inventory.TestSelection(controller,arc) && controller.grenade==shortTimer &&
+    ReferenceEquals(controller.AIGreanageThrowData,arc) && !arc.ThrowComplete,
+    "no substitute preserves the exact native item and its accepted arc");
 pack.Add(longTimer);
 inventory.Player.Environment=EnvironmentType.Outdoor;
 Expect(inventory.TestSelection(controller,arc) && controller.grenade==longTimer,"single legal inventory item selected");
@@ -120,4 +136,51 @@ Expect(!inventory.TestJudgment(),"nonfinite age rejected");
 contact.TimeSinceLastKnownUpdated=0;
 contact.KnownPlaces.LastHeardPlace=null;
 Expect(!inventory.TestJudgment(),"shared-only position rejected");
+
+// Make a new opportunity for each roll, leaving room, vulnerability and camping bonuses inactive.
+foreach (float age in new[] { 10f, 10.01f, 20f, 20.01f })
+{
+    float chance = age <= 10f ? 50f : age <= 20f ? 30f : 0f;
+    foreach (float roll in new[] { .29f, .31f, .49f, .51f })
+    {
+        var probe = new GrenadeThrowDecider();
+        var foe = probe.Bot.GoalEnemy;
+        foe.KnownPlaces.LastKnownPlace = foe.KnownPlaces.LastHeardPlace = new EnemyPlace();
+        foe.TimeSinceLastKnownUpdated = age;
+        UnityEngine.Random.value = roll;
+        Expect(probe.TestJudgment() == (roll * 100f < chance), $"judgment at {age} s with roll {roll}");
+    }
+}
+
+AIGrenadeHelper.Accept = _ => true;
+foreach (float age in new[] { 10f, 10.01f, 20f, 20.01f })
+foreach (float distance in new[] { 44.99f, 45f, 45.01f })
+{
+    var probe = new GrenadeThrowDecider();
+    var foe = probe.Bot.GoalEnemy;
+    foe.KnownPlaces.LastKnownPlace = foe.KnownPlaces.LastHeardPlace = new EnemyPlace { Position = new(distance, 0, 0) };
+    foe.TimeSinceLastKnownUpdated = age;
+    int callsBefore = AIGrenadeHelper.Calls.Count;
+    for (int frame = 0; frame < 24 && probe.Throws == 0; frame++)
+        probe.Tick();
+    bool eligible = distance <= 45f && age <= 20f;
+    Expect((probe.Throws == 1) == eligible, $"release at {distance} m after {age} s");
+    Expect((AIGrenadeHelper.Calls.Count > callsBefore) == eligible, $"native arc query at {distance} m after {age} s");
+}
+foreach (bool judgment in new[]{ false, true })
+foreach (float range in new[]{30f,45f})
+foreach (float delta in new[]{-.01f,0f,.01f})
+foreach (float age in new[]{10f,20f,20.01f})
+{
+    var probe=new GrenadeThrowDecider();
+    GrenadeThrowDecider.GlobalSettings.General.JudgeOffensiveGrenades=judgment;
+    GrenadeThrowDecider.GlobalSettings.General.TacticalThrowRange=range;
+    var contactPlace=new EnemyPlace { Position=new(range+delta,0,0) };
+    probe.Bot.GoalEnemy.KnownPlaces.LastKnownPlace=probe.Bot.GoalEnemy.KnownPlaces.LastHeardPlace=contactPlace;
+    probe.Bot.GoalEnemy.TimeSinceLastKnownUpdated=age;
+    int before=AIGrenadeHelper.Calls.Count;
+    bool expected=!judgment || delta<=0 && age<=20;
+    Expect(probe.TestNativeTarget()==expected && (AIGrenadeHelper.Calls.Count>before)==expected,
+        $"native FindThrowTarget range={range}+{delta}, age={age}, judgment={judgment}");
+}
 Console.WriteLine($"{checks} trajectory, judgment and inventory checks passed");

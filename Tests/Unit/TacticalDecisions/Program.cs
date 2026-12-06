@@ -9,6 +9,25 @@ var second = new object();
 const ECombatDecision shoot = ECombatDecision.StandAndShoot, push = ECombatDecision.RushEnemy;
 int checks = 0;
 void Check(bool value) { if (!value) throw new Exception($"Failed check {checks + 1}"); checks++; }
+double HoldScore(double radius, double distance, double longGun)
+{
+    var frame = new CombatContact { Health=1, Ammo=1, FreezeDistance=radius, KnownDistance=distance,
+        PathLength=25, IdealRange=50, Long=longGun };
+    var ranked = new CombatRanking();
+    CombatUtilityScores.Hidden(ranked, frame, .5, 0, false);
+    return ranked.Score(CombatTactic.Hold);
+}
+foreach (double radius in new[] {10d, 45d, 100d})
+foreach (double weapon in new[] {0d, 1d})
+{
+    double inside = HoldScore(radius, radius - .01, weapon);
+    double penalty = 35 * (1 - .6 * weapon);
+    foreach (var (distance, expected) in new[] {(radius, 0d), (1.5 * radius, penalty / 2),
+        (2 * radius, penalty), (2 * radius + 1, penalty)})
+        if (Math.Abs(inside - HoldScore(radius, distance, weapon) - expected) > 1e-8)
+            throw new Exception($"Ambush hold score at {distance} m with radius {radius} and long weapon {weapon}");
+}
+Console.WriteLine("24 ambush range boundaries passed across three radii and two weapon types.");
 var personality = new PersonalityGeneralSettings();
 Check(personality.GetContactTacticAggression(EPersonality.Chad) == .8);
 Check(personality.GetContactTacticAggression(EPersonality.Rat) == .2);
@@ -47,6 +66,14 @@ var c = new CombatContact { Health=1, Ammo=1, Cqb=.5, IdealRange=30, FreezeDista
     KnownDistance=20, EnemyDistance=30, PathLength=20, ContactAge=5, CoverDistance=99 };
 CombatUtilityScores.Hidden(rank,c,.5,0,false);
 Check(rank.Count == 6);
+var medicalContact = c;
+medicalContact.Health = .35;
+var medicalRank = new CombatRanking();
+CombatUtilityScores.Hidden(medicalRank,medicalContact,.5,0,false);
+double baseRetreat = medicalRank.Score(CombatTactic.FallBack);
+medicalContact.MedicalRetreatBonus = true;
+CombatUtilityScores.Hidden(medicalRank,medicalContact,.5,0,false);
+Check(Math.Abs(medicalRank.Score(CombatTactic.FallBack)-baseRetreat-20)<.000001);
 var search = rank.Score(CombatTactic.Search);
 var hold = rank.Score(CombatTactic.Hold);
 c.QuietSearchBonus = 15; c.KnownDistance = 90;
@@ -129,6 +156,17 @@ Check(!Walk(1,ECombatDecision.Search,1));Check(Walk(3,ECombatDecision.Search,1))
 w.Reset();Check(!Walk(1,ECombatDecision.SeekCover,10,true));Check(!Walk(6,ECombatDecision.SeekCover,10,true));
 Check(w.MoveBanUntil==0 && w.FallBackBanUntil==21);
 w.Reset();Check(!Walk(1,ECombatDecision.Search));Check(!Walk(5,ECombatDecision.Freeze));Check(!Walk(8,ECombatDecision.Search));
+w.Reset();
+Check(!Walk(1,ECombatDecision.Search));
+Check(!w.Observe(6, new(.5f,0,0), ECombatDecision.Search,false,false,10));
+Check(w.Observe(7, new(.5f,0,0), ECombatDecision.Search,false,false,10));
+w.Reset();
+Check(!Walk(1,ECombatDecision.Search));
+Check(!w.Observe(6, new(.501f,0,0), ECombatDecision.Search,false,false,10));
+Check(!w.Observe(7, new(.501f,0,0), ECombatDecision.Search,false,false,10));
+w.Reset(); // Same production reset called when control passes to ghost mode.
+Check(!Walk(90,ECombatDecision.Search) && w.MoveBanUntil==0 && w.FallBackBanUntil==0);
+Check(!Walk(95.99f,ECombatDecision.Search) && Walk(96,ECombatDecision.Search));
 var weights = new SAIN.Preset.Shared.GlobalSettings.Categories.General.GeneralSettings{HiddenPushWeight=0,HiddenSearchWeight=2};
 rank.Clear();rank.Add(CombatTactic.Hold,11);rank.Add(CombatTactic.Search,6);rank.Add(CombatTactic.Push,100);
 rank.ApplySettings(weights,false);Check(rank.Count==2 && rank[0]==CombatTactic.Search && rank.Score(CombatTactic.Search)==12);

@@ -30,23 +30,22 @@ public class BotManagerComponent : MonoBehaviour
         get { return Singleton<IBotGame>.Instance; }
     }
 
-    public GlobalEventDispatcher BotEventHandler
-    {
-        get
-        {
-            if (_eventHandler == null)
-            {
-                _eventHandler = Singleton<GlobalEventDispatcher>.Instance;
-                if (_eventHandler != null)
-                {
-                    GrenadeController.Subscribe(_eventHandler);
-                }
-            }
-            return _eventHandler;
-        }
-    }
+    public GlobalEventDispatcher BotEventHandler => BindEventHandler();
 
     private GlobalEventDispatcher _eventHandler;
+
+    private GlobalEventDispatcher BindEventHandler()
+    {
+        if (_disposing || GrenadeController == null) return null;
+        var current = Singleton<GlobalEventDispatcher>.Instance;
+        if (!ReferenceEquals(current, _eventHandler))
+        {
+            if (!ReferenceEquals(_eventHandler, null)) GrenadeController.UnSubscribe(_eventHandler);
+            _eventHandler = current;
+            if (current != null) GrenadeController.Subscribe(current);
+        }
+        return current;
+    }
 
     public GameWorldComponent SAINGameWorld { get; private set; }
     public BotsController DefaultController { get; set; }
@@ -88,10 +87,12 @@ public class BotManagerComponent : MonoBehaviour
         BotHearing = new BotHearingClass(this);
         BotJobs = new BotJobsClass(this);
         GrenadeController = new GrenadeController(this);
+        BindEventHandler();
     }
 
     public void ManualUpdate(float currentTime, float deltaTime)
     {
+        BindEventHandler();
         BotSpawnController.ManualUpdate(currentTime, deltaTime);
         BotExtractManager.Update(currentTime, deltaTime);
         TimeVision.Update(currentTime, deltaTime);

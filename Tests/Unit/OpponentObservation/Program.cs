@@ -73,6 +73,22 @@ foreach (bool isAi in new[] {true, false})
     Observe(22);
     Expect(events.GetObservedOpponent().Body.Value == "visible-protection" && Math.Abs(SquadScore() - .45f) < .001f,
         $"visible armor changes squad decision input, AI={isAi}");
+    // A replacement contact for the same human starts with no equipment clues.
+    var nextEncounter = new EnemyEvents(enemy);
+    Expect(nextEncounter.GetObservedOpponent().Weapon.Value == null, "Old encounter did not seed the next one");
+    enemy.EnemyPlayer.HandsController.Item = new EFT.InventoryLogic.Weapon { WeapClass = "assaultRifle" };
+    enemy.IsVisible = false;
+    float nextScan = 0;
+    UnityEngine.Time.time = 23;
+    UnityEngine.Time.frameCount++;
+    nextEncounter.ObserveVisibleOpponent(10, ref nextScan);
+    Expect(nextEncounter.GetObservedOpponent().Weapon.Value == null, "An unseen equipment swap remains unknown");
+    enemy.IsVisible = true;
+    UnityEngine.Time.time = 24;
+    UnityEngine.Time.frameCount++;
+    nextEncounter.ObserveVisibleOpponent(10, ref nextScan);
+    Expect(nextEncounter.GetObservedOpponent().Weapon.Value != null &&
+        nextEncounter.GetObservedOpponent().Weapon.Value != "pistol", "Personally seeing the new weapon updates the new encounter");
     UnityEngine.Time.time = 60;
     Expect(SquadScore() == 0, $"expired equipment, AI={isAi}");
 }

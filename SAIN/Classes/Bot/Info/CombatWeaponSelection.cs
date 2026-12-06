@@ -12,7 +12,14 @@ internal sealed class CombatWeaponSelection
 {
     private readonly ReturnInventoryRead inventoryRead = new();
     private Weapon expected, lastDraw;
+    private Weapon returnSource;
+    private EquipmentSlot returnSlot;
+    private int drawSequence;
+    private bool hadPistol;
+    private float pistolBlockedUntil;
     private string feature;
+    private string lastDrawFeature;
+    internal bool PendingSidearm => expected != null && feature == "W02";
     private float sampleAt, retryAt, drewAt, lastPressure = -100f, requestedAt;
 
     internal void Update(BotComponent bot, TacticalLoadoutSettings cfg)
@@ -24,19 +31,43 @@ internal sealed class CombatWeaponSelection
         var selector = manager?.Selector;
         if (cfg?.TacticalWeaponSwitch != true || !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
         {
-            expected = lastDraw = null;
+            expected = lastDraw = returnSource = null;
+            hadPistol = false;
+            pistolBlockedUntil = 0f;
             return;
         }
         var firearm = bot.Player.HandsController as Player.FirearmController;
         var held = firearm?.Item as Weapon;
+        if (held!=null && selector?.IsWeaponReady==true)
+        {
+            bool pistolNow = held == bot.Player.Inventory?.Equipment?.GetSlot(EquipmentSlot.Holster)?.ContainedItem;
+            if (hadPistol && !pistolNow) pistolBlockedUntil = now + 5f;
+            hadPistol = pistolNow;
+        }
         if (expected != null)
         {
-            if (held == expected && selector?.IsWeaponReady == true)
+            bool ready = selector?.IsWeaponReady == true;
+            if (feature == "W03")
+            {
+                var observation = AcceptedWeaponReturn.Observe(held == expected, ready,
+                    held != null && held != expected && held != returnSource,
+                    bot.Player.Inventory?.Equipment?.GetSlot(returnSlot)?.ContainedItem == expected);
+                if (observation == ReturnObservation.Pending) return;
+                if (observation == ReturnObservation.Superseded)
+                {
+                    Report(bot, "superseded", expected);
+                    returnSource = expected = null;
+                    return;
+                }
+            }
+            if (held == expected && ready)
             {
                 lastDraw = held;
+                lastDrawFeature = feature;
                 drewAt = now;
                 Report(bot, "ready", expected);
-                expected = null;
+                if (readyReceipt != null) bot.ReplayExecution(feature, readyReceipt);
+                returnSource = expected = null;
             }
             else if (now - requestedAt >= 4f)
             {
@@ -61,11 +92,15 @@ internal sealed class CombatWeaponSelection
         var main = Slot(mainSlot);
         var other = Slot(otherSlot);
         var pistol = Slot(EquipmentSlot.Holster);
-        int rounds = Loaded(held);
+        int rounds = ReloadMagazineGain.Loaded(held);
         int capacity = Math.Max(1, held.GetCurrentMagazine()?.MaxCount ?? held.Chambers.Length);
         if (held == pistol)
         {
-            if ((rounds == 0 || !close && now - lastPressure >= 6f) && now - drewAt >= 3f)
+            bool far = enemy != null && enemy.RealDistance > 45f;
+            bool incoming = enemy?.Status.ShotAtMe == true && enemy.Status.TimeLastShotAtMe > 0f &&
+                now - enemy.Status.TimeLastShotAtMe < 6f;
+            bool calm = enemy == null || !enemy.IsVisible && (!enemy.Seen || enemy.TimeSinceSeen > 6f) && !incoming;
+            if ((rounds == 0 || held == lastDraw && lastDrawFeature == "W02" && (far || calm)) && now - drewAt >= 3f)
             {
                 using var supply = inventoryRead.Begin();
                 if (Usable(main) && IndoorRifleSupply.Enough(main,bot.Player.InventoryController,supply,1,true))
@@ -76,7 +111,7 @@ internal sealed class CombatWeaponSelection
             return;
         }
         if (held != main && held != other) return;
-        if (close && Usable(pistol) && Loaded(pistol) > 0 &&
+        if ((!cfg.UseReloadTiming || enemy?.IsVisible != true) && now >= pistolBlockedUntil && close && Usable(pistol) && ReloadMagazineGain.Loaded(pistol) > 0 &&
             (rounds == 0 || rounds <= 3 && rounds <= capacity * .1f && enemy.IsVisible && bot.Cover.CoverInUse?.BotInThisCover != true))
         {
             Draw(bot,pistol,EquipmentSlot.Holster,"W02",now);
@@ -104,12 +139,12 @@ internal sealed class CombatWeaponSelection
             var inventory = bot.PlayerComponent.Equipment;
             var alternate = inventory.GetWeaponInfo(otherSlot);
             var primary = inventory.GetWeaponInfo(mainSlot);
-            bool better=alternate?.Weapon==other && primary?.Weapon==main && Loaded(other)>0 &&
+            bool better=alternate?.Weapon==other && primary?.Weapon==main && ReloadMagazineGain.Loaded(other)>0 &&
                 (other.BoltAction || alternate.HasOptic) && !main.BoltAction && !primary.HasOptic;
             if (OutdoorWeaponRange.PreferLong(enemy.IsVisible ? 0f : enemy.TimeSinceSeen,distance,now-lastPressure<1f,better))
                 Draw(bot,other,otherSlot,"W05",now);
         }
-        else if (held==lastDraw && held==other && feature=="W05" && Loaded(main)>0)
+        else if (held==lastDraw && held==other && lastDrawFeature=="W05" && ReloadMagazineGain.Loaded(main)>0)
         {
             var position=enemy?.LastKnownPosition;
             float age=position.HasValue ? enemy.TimeSinceLastKnownUpdated : -1f;
@@ -119,29 +154,74 @@ internal sealed class CombatWeaponSelection
                 foreach (var known in bot.EnemyController.KnownEnemies)
                     if (known!=enemy && known.TimeSinceLastKnownUpdated<=20f && known.LastKnownPosition is { } remembered &&
                         (remembered-bot.Position).sqrMagnitude>=45f*45f) { otherDistant=true; break; }
-            if (OutdoorWeaponRange.PreferMain(age,distance,otherDistant,Loaded(other)>0)) Draw(bot,main,mainSlot,"W05",now);
+            if (OutdoorWeaponRange.PreferMain(age,distance,otherDistant,ReloadMagazineGain.Loaded(other)>0)) Draw(bot,main,mainSlot,"W05",now);
         }
     }
 
     private static bool Usable(Weapon weapon) => weapon != null && weapon.Repairable.Durability > 0 &&
         weapon.MalfState.State == Weapon.EMalfunctionState.None;
 
-    private static int Loaded(Weapon weapon)
+    internal bool TryRankedSidearm(BotComponent bot)
     {
-        int rounds = weapon.GetCurrentMagazine() is { } magazine ? ReloadMagazineGain.Feedable(weapon,magazine) : 0;
-        foreach (var chamber in weapon.Chambers)
-            if (chamber.ContainedItem is Ammo { IsUsed: false } round && chamber.CanAccept(round)) rounds++;
-        return rounds;
+        float now = Time.time;
+        if (expected != null || now < retryAt || now < pistolBlockedUntil ||
+            bot.Player.HandsController is not Player.FirearmController gun ||
+            gun.IsInReloadOperation() || gun.IsInInteraction() ||
+            bot.BotOwner.WeaponManager.Selector?.IsWeaponReady != true ||
+            bot.BotOwner.WeaponManager.Grenades.ThrowindNow) return false;
+        var equipment = bot.Player.Inventory?.Equipment;
+        var held = gun.Item;
+        if (held == null || equipment == null || held == lastDraw && now-drewAt < 3f ||
+            held != equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem &&
+            held != equipment.GetSlot(EquipmentSlot.SecondPrimaryWeapon)?.ContainedItem) return false;
+        var pistol = equipment.GetSlot(EquipmentSlot.Holster)?.ContainedItem as Weapon;
+        return Usable(pistol) && ReloadMagazineGain.Loaded(pistol) > 0 && Draw(bot,pistol,EquipmentSlot.Holster,"W02",now);
     }
 
-    private void Draw(BotComponent bot, Weapon target, EquipmentSlot slot, string key, float now)
+    private string readyReceipt;
+    private bool Draw(BotComponent bot, Weapon target, EquipmentSlot slot, string key, float now)
     {
         feature = key;
+        var source = bot.Player.HandsController?.Item as Weapon;
+        readyReceipt = key switch
+        {
+            "W02" when source != null && ReloadMagazineGain.Loaded(source) == 0 => "sidearm ready empty",
+            "W02" => "sidearm ready",
+            "W03" when source != null && source == bot.Player.Inventory?.Equipment?.GetSlot(EquipmentSlot.Holster)?.ContainedItem => "returned from holster",
+            "W03" => "primary ready",
+            "W05" => "range weapon ready",
+            _ => null
+        };
         retryAt = now + 3f;
         requestedAt = now;
         Report(bot,"requested",target);
-        if (bot.BotOwner.WeaponManager.Selector.TryChangeToSlot(slot,true)) expected = target;
-        else Report(bot,"declined",target);
+        var selector = bot.BotOwner.WeaponManager.Selector;
+        float priorTimer = selector._nextChangeTime;
+        if (key == "W02" || key == "W03") selector._nextChangeTime = 0f;
+        int sequence = ++drawSequence;
+        expected = target;
+        bool accepted;
+        if (key == "W03")
+        {
+            returnSource = bot.Player.HandsController?.Item as Weapon;
+            returnSlot = slot;
+            accepted = selector.TryChangeToSlot(slot, true, result =>
+            {
+                if (result.Succeed || drawSequence != sequence || expected != target) return;
+                Report(bot, "declined", target);
+                returnSource = expected = null;
+                retryAt = Time.time + 3f;
+            });
+        }
+        else accepted = selector.TryChangeToSlot(slot,true);
+        if (!accepted)
+        {
+            if (key == "W03" && selector._nextChangeTime == 0f) selector._nextChangeTime = priorTimer;
+            returnSource = expected = null;
+            Report(bot,"declined",target);
+            return false;
+        }
+        return true;
     }
 
     private void Report(BotComponent bot, string phase, Weapon target)

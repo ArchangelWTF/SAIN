@@ -107,8 +107,8 @@ public class BotSurgery : BotBase
             return keep;
         }
         _relaxedActive = false;
-        var cover = Bot.Cover.CoverInUse;
-        if (cover == null || !cover.BotInThisCover || NearestPath(quiet, out bool quietOk) < dist || !quietOk)
+        var cover = Bot.Cover.MedicalCoverAtFeet();
+        if (cover == null || NearestPath(quiet, out bool quietOk) < dist || !quietOk)
         {
             return false;
         }

@@ -1,5 +1,6 @@
 using System;
 using EFT;
+using SAIN.Helpers;
 using SAIN.Preset.Shared.Enums;
 using SAIN.Models.Enums;
 using SAIN.SAINComponent.Classes.Mover;
@@ -22,6 +23,7 @@ internal sealed partial class ContactManeuvers
     private static readonly OutdoorRelocationConfig Relocate = new();
     private static readonly CoverFeintConfig Feint = new();
     private float nextCoverRoll;
+    private CandidateProbeClock coverProbes;
     private Enemy coverContact;
     private string relocationItem;
     private WeakReference<Grenade> releasedGrenade;
@@ -75,6 +77,7 @@ internal sealed partial class ContactManeuvers
         CoverFrame(e);
         if (Environment.Relocation && relocation.Begin(relocationFrame,Relocate,Draw))
         {
+            coverProbes = default;
             StartRelocationSearch();
             sampledRelocationThrow = false;
             releasedGrenade = null;
@@ -84,6 +87,7 @@ internal sealed partial class ContactManeuvers
         feint??=new(repositionCooldown);
         if (Environment.CoverFeints && feint.Begin(feintFrame,Feint,Draw))
         {
+            coverProbes = default;
             feintCandidate = 0;
             return "M14";
         }
@@ -156,7 +160,9 @@ internal sealed partial class ContactManeuvers
             }
             if (relocation.Trace.State == "planning")
             {
-                TickRelocationSearch();
+                int attempts = coverProbes.Take(Time.timeAsDouble);
+                for (int i = 0; i < attempts && relocation.Active && relocation.Trace.State == "planning"; i++)
+                    TickRelocationSearch();
                 return relocation.Active;
             }
             if (!sampledRelocationThrow && relocation.Trace.State == "ready")
@@ -214,8 +220,16 @@ internal sealed partial class ContactManeuvers
             if (magazine) feint.Plan(f.Position,Now);
             else
             {
-                if (!TryPlanFeintPoint() && feintCandidate >= CoverFeintPolicy.PeekCandidates)
-                    feint.NoPeekPoint(f,Feint);
+                int attempts = coverProbes.Take(Time.timeAsDouble);
+                for (int i = 0; i < attempts; i++)
+                {
+                    if (TryPlanFeintPoint()) break;
+                    if (feintCandidate >= CoverFeintPolicy.PeekCandidates)
+                    {
+                        feint.NoPeekPoint(f, Feint);
+                        break;
+                    }
+                }
             }
         }
         if (feint.Trace.State=="mag-pending" && !feint.Trace.MagazineRequested)

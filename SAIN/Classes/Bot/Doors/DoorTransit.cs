@@ -100,22 +100,44 @@ internal struct DoorTransitProgress
 // All actors share the probe budget on Unity's main thread. A queued ID does not keep a bot alive.
 internal sealed class DoorTransitBudget
 {
-    private readonly List<(int id, int seen)> _waiting = [];
-    private int _frame = -1, _count;
+    private const double ProbesPerSecond = 120d;
+    private const double QueueTimeout = 2d / 60d;
+    private readonly List<(int id, double seen)> _waiting = [];
+    private double _lastTime = double.NaN;
+    private double _credit;
     private long _ticks;
+    private long _costWindow = -1;
 
-    internal bool TryBegin(int frame, int id)
+    internal bool TryBegin(double now, int id)
     {
-        if (frame != _frame)
+        if (now != _lastTime)
         {
-            _frame = frame;
-            _count = 0;
-            _ticks = 0;
+            double elapsed = now - _lastTime;
+            if (double.IsNaN(_lastTime) || elapsed < 0d)
+            {
+                _waiting.Clear();
+                _credit = 2d;
+                _ticks = 0;
+            }
+            else
+            {
+                // At 30 Hz allow up to four cheap probes; never bank a raid hitch.
+                double refill = elapsed * ProbesPerSecond;
+                double capacity = Math.Clamp(refill, 2d, 4d);
+                _credit = Math.Min(capacity, _credit + refill);
+            }
+            _lastTime = now;
+            long window = (long)Math.Floor(now * 60d + 1e-8);
+            if (window != _costWindow)
+            {
+                _costWindow = window;
+                _ticks = 0;
+            }
             for (int i = _waiting.Count - 1; i >= 0; i--)
-                if (frame - _waiting[i].seen is < 0 or > 2)
+                if (now - _waiting[i].seen > QueueTimeout + 1e-8)
                     _waiting.RemoveAt(i);
         }
-        bool available = _count < 2 && _ticks < Stopwatch.Frequency * .0005;
+        bool available = _credit >= 1d - 1e-8 && _ticks < Stopwatch.Frequency * .0005;
         if (_waiting.Count != 0 || !available)
         {
             int index = 0;
@@ -125,15 +147,15 @@ internal sealed class DoorTransitBudget
             {
                 if (index >= 256)
                     return false;
-                _waiting.Add((id, frame));
+                _waiting.Add((id, now));
             }
             else
-                _waiting[index] = (id, frame);
+                _waiting[index] = (id, now);
             if (index != 0 || !available)
                 return false;
             _waiting.RemoveAt(0);
         }
-        _count++;
+        _credit -= 1d;
         return true;
     }
 

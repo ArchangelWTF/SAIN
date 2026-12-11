@@ -1,3 +1,4 @@
+using SAIN.Helpers;
 using UnityEngine;
 
 namespace SAIN.Types.TurnSmoothing;
@@ -78,7 +79,7 @@ public static class PredictiveLookSmoothing
         var angularVelocityVector = cross.magnitude > 0.001f ? cross.normalized * (angularChange / deltaTime) : Vector3.zero;
 
         // Smooth the velocity estimate to reduce noise
-        var velocitySmoothingFactor = Mathf.Clamp01(deltaTime * 10f);
+        var velocitySmoothingFactor = BotFrameTiming.Blend(10f * BotFrameTiming.ReferenceStep, deltaTime);
         turnData.TargetVelocity = Vector3.Lerp(turnData.TargetVelocity, angularVelocityVector, velocitySmoothingFactor);
         turnData.TargetVelocityMagnitude = turnData.TargetVelocity.magnitude;
 
@@ -115,12 +116,7 @@ public static class PredictiveLookSmoothing
             );
         }
 
-        // Scale smoothing factor by delta time and convergence boost
-        var adaptiveFactor = config.SmoothingFactor * convergenceMultiplier;
-
-        return adaptiveFactor;
-        // Ensure we don't overshoot with large delta times
-        //return Mathf.Clamp01(adaptiveFactor * (deltaTime * 60f)); // Normalize for 60 FPS baseline
+        return BotFrameTiming.Blend(config.SmoothingFactor * convergenceMultiplier, deltaTime);
     }
 
     private static Vector3 SmoothTowardsTarget(Vector3 current, Vector3 target, float smoothingFactor, SmoothTurnConfig config)

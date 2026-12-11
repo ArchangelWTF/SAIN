@@ -45,7 +45,7 @@ public partial class DoorOpener
         if (Vector3.Dot(swing, normal) < 0) normal = -normal;
         if (Vector3.Dot(Player.Position-d.transform.position,normal) <= 0) return false;
         target = (float)DoorMotion.Away(shut,open);
-        if (!MaintenanceBudget.TryBegin(Time.frameCount, Player.GetInstanceID())) return false;
+        if (!MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID())) return false;
         long start = Stopwatch.GetTimestamp();
         try { if (DoorSwingSpace.SwingClear(d,d.CurrentAngle,target,Bot,false)) return true; }
         finally { MaintenanceBudget.Charge(Stopwatch.GetTimestamp() - start); }
@@ -86,7 +86,7 @@ public partial class DoorOpener
             }
             if (_unjamming)
             {
-                if (!MaintenanceBudget.TryBegin(Time.frameCount, Player.GetInstanceID())) return;
+                if (!MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID())) return;
                 long start = Stopwatch.GetTimestamp();
                 try
                 {
@@ -122,7 +122,7 @@ public partial class DoorOpener
             return;
         }
         if (now-_stuckSince < DoorOptions.DoorJamDelay || now < _nextUnjam ||
-            !MaintenanceBudget.TryBegin(Time.frameCount, Player.GetInstanceID())) return;
+            !MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID())) return;
         long before = Stopwatch.GetTimestamp();
         try
         {

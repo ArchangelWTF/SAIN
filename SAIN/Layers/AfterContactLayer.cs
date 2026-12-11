@@ -14,8 +14,10 @@ namespace SAIN.Layers;
 
 // Below the native combat and self-action layers, above normal patrol and looting.
 public sealed class AfterContactLayer(BotOwner owner, int priority)
-    : SAINLayer(owner,priority,BuildLayerName("After contact"),ESAINLayer.Squad)
+    : SAINLayer(owner,priority,Name,ESAINLayer.Squad)
 {
+    public static readonly string Name = BuildLayerName("After contact");
+
     public override bool IsActive()
     {
         bool active = GetBotComponent() && Bot.AfterContact.Available(Bot);

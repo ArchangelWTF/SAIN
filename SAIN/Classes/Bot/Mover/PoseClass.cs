@@ -20,9 +20,9 @@ public class PoseClass : BotBase
         {
             _stopSprintAndPoseChangeTime = Time.time + 0.5f;
         }
+        float deltaTime = poseClock.Elapsed(Time.timeAsDouble);
         if (Bot.SAINLayersActive && Bot.HasEnemy)
         {
-            float deltaTime = poseClock.Elapsed(Time.timeAsDouble, TacticalRoleScope.OwnsNativeCorrections(Bot), Time.fixedDeltaTime);
             if (_stopSprintAndPoseChangeTime > Time.time)
             {
                 PoseValue.Set(1);

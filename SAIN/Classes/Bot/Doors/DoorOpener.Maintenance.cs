@@ -110,7 +110,7 @@ public partial class DoorOpener
             || _selectedPath.TimeStarted != _selectionPathStart ? "route-changed" : ClosingRefusal(data, _selectedPath);
         if (why == null)
         {
-            if (MaintenanceBudget.TryBegin(Time.frameCount, Player.GetInstanceID()))
+            if (MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
             {
                 long start = Stopwatch.GetTimestamp();
                 try { why = ClosingGeometry(data, _selectedPath); }
@@ -204,7 +204,7 @@ public partial class DoorOpener
         if (time < _nextDoorSample) return;
         if (_watch == null && (!DoorOptions.RecoverFrozenDoors || _routeDoor?.Door == null
             || _routeDoor.Door.DoorState != EDoorState.Interacting || !IsUsablePath(route))) return;
-        if (!MaintenanceBudget.TryBegin(Time.frameCount, Player.GetInstanceID())) return;
+        if (!MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID())) return;
         long before = Stopwatch.GetTimestamp();
         try
         {

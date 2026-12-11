@@ -78,7 +78,7 @@ public partial class DoorOpener
             _crossingDoor = null;
         }
 
-        if (now < _nextTransitProbe || !ProbeBudget.TryBegin(Time.frameCount, Player.GetInstanceID()))
+        if (now < _nextTransitProbe || !ProbeBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
             return false;
         long start = Stopwatch.GetTimestamp();
         try

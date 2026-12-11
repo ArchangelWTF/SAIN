@@ -42,7 +42,7 @@ public partial class DoorTacticClass
             ReleaseRecovery();
             return false;
         }
-        if (!RecoveryBudget.TryBegin(Time.frameCount, Bot.GetInstanceID())) return true;
+        if (!RecoveryBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID())) return true;
         long start = Stopwatch.GetTimestamp();
         try
         {
@@ -150,7 +150,7 @@ public partial class DoorTacticClass
             return false;
         }
         if (now < move.CheckAt) return true;
-        if (!RecoveryBudget.TryBegin(Time.frameCount, Bot.GetInstanceID()))
+        if (!RecoveryBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
         {
             if (now - move.CheckAt <= .5f) return true;
             ReleaseRecovery();

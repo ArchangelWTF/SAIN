@@ -53,35 +53,22 @@ public class Recoil(BotComponent sain) : BotBase(sain)
 
     public void CalcRecoilDecay()
     {
-        if (!_recoilFinished)
+        if (_recoilFinished) return;
+
+        double now = Time.timeAsDouble;
+        double elapsed = now - _lastDecay;
+        _lastDecay = now;
+        float multiplier = 1f;
+        var settings = GlobalSettings.General.TacticalLoadout;
+        if (settings?.FasterRifleRecovery == true && _shotWeapon != null &&
+            TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot) &&
+            ReferenceEquals((Player.HandsController as EFT.Player.FirearmController)?.Item, _shotWeapon))
         {
-            double now = Time.timeAsDouble;
-            double elapsed = now - _lastDecay;
-            _lastDecay = now;
-            if (TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot))
-            {
-                var settings = GlobalSettings.General.TacticalLoadout;
-                float multiplier = 1f;
-                if (settings?.FasterRifleRecovery == true && _shotWeapon != null &&
-                    ReferenceEquals((Player.HandsController as EFT.Player.FirearmController)?.Item, _shotWeapon))
-                {
-                    multiplier = RecoilDecay.RecoveryMultiplier(Bot.Info.WeaponInfo.EWeaponClass,
-                        settings.MarksmanRecovery, settings.SniperRecovery);
-                }
-                RecoilDecay.Advance(ref _currentRecoilHorizAngle, ref _currentRecoilVertAngle, elapsed,
-                    Time.fixedDeltaTime, _recoilDecayCoef, multiplier, out _recoilFinished);
-                return;
-            }
-            float decayTime = Time.fixedDeltaTime * _recoilDecayCoef;
-            _currentRecoilHorizAngle = Mathf.LerpAngle(0, _currentRecoilHorizAngle, 1f - decayTime);
-            _currentRecoilVertAngle = Mathf.LerpAngle(0, _currentRecoilVertAngle, 1f - decayTime);
-            if (_currentRecoilHorizAngle <= 0.001f && _currentRecoilVertAngle < 0.001f)
-            {
-                _recoilFinished = true;
-                _currentRecoilHorizAngle = 0f;
-                _currentRecoilVertAngle = 0f;
-            }
+            multiplier = RecoilDecay.RecoveryMultiplier(Bot.Info.WeaponInfo.EWeaponClass,
+                settings.MarksmanRecovery, settings.SniperRecovery);
         }
+        RecoilDecay.Advance(ref _currentRecoilHorizAngle, ref _currentRecoilVertAngle, elapsed,
+            BotFrameTiming.ReferenceStep, _recoilDecayCoef, multiplier, out _recoilFinished);
     }
 
     public void WeaponShot(WeaponInfo WeaponInfo, Vector3 force)

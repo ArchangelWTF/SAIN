@@ -6,9 +6,12 @@ import tempfile
 from pathlib import Path
 
 
-def export(folder, destination):
+def export(folder, destination, window=None):
     with (folder/"frames.csv").open(newline="", encoding="utf-8-sig") as src:
         rows=list(csv.DictReader(src))
+    if window:
+        from datetime import datetime
+        rows=[r for r in rows if window[0]<=datetime.fromisoformat(r["utc"].replace("Z","+00:00")).timestamp()<=window[1]]
     if len(rows)<2 or len({r["unityFrame"] for r in rows})!=len(rows):
         raise ValueError("Insufficient independent observer frames")
     times=[float(r["elapsedSeconds"]) for r in rows]

@@ -33,7 +33,12 @@ namespace UnityEngine
     public struct Ray { public Vector3 origin, direction; }
     public struct Color { public static Color red => default; }
     public struct RaycastHit { public Collider collider; public Vector3 point; }
-    public static class Time { public static float time; public static int frameCount; }
+    public static class Time
+    {
+        public static float time;
+        public static int frameCount;
+        public static double timeAsDouble => time;
+    }
     public enum QueryTriggerInteraction { Ignore }
     public static class Physics
     {

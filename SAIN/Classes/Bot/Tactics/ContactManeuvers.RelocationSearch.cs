@@ -27,7 +27,7 @@ internal sealed partial class ContactManeuvers
 
     private void TickRelocationSearch()
     {
-        if (!RelocationBudget.TryBegin(Time.frameCount, bot.GetInstanceID())) return;
+        if (!RelocationBudget.TryBegin(Time.timeAsDouble, bot.GetInstanceID())) return;
         long start = Stopwatch.GetTimestamp();
         try
         {

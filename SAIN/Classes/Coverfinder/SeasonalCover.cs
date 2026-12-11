@@ -1,4 +1,3 @@
-using System;
 using System.Runtime.CompilerServices;
 using SAIN.Components;
 using SAIN.SAINComponent.Classes;
@@ -8,8 +7,6 @@ namespace SAIN.SAINComponent.SubComponents.CoverFinder;
 
 internal static class SeasonalCover
 {
-    private static readonly Collider[] seasonalCoverOverlaps = new Collider[8];
-
     private sealed class SeasonalPositionCheck
     {
         internal ESeason Season;
@@ -36,23 +33,8 @@ internal static class SeasonalCover
         && ((1 << collider.gameObject.layer) & (int)LayersMaskController.Foliage) != 0;
 
     // Static foliage occupancy can be cached independently of the threat.
-    private static bool CoverPositionInFoliage(Vector3 position)
-    {
-        try
-        {
-            return Physics.OverlapSphereNonAlloc(
-                    position + Vector3.up,
-                    .05f,
-                    seasonalCoverOverlaps,
-                    LayersMaskController.Foliage,
-                    QueryTriggerInteraction.Collide
-                ) > 0;
-        }
-        finally
-        {
-            Array.Clear(seasonalCoverOverlaps, 0, seasonalCoverOverlaps.Length);
-        }
-    }
+    private static bool CoverPositionInFoliage(Vector3 position) =>
+        Physics.CheckSphere(position + Vector3.up, .05f, LayersMaskController.Foliage, QueryTriggerInteraction.Collide);
 
     private static bool SolidCoverBetween(Vector3 position, Vector3 threat) =>
         NearbySolidBetween(position + Vector3.up, threat + Vector3.up);

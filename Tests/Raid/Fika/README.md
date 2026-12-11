@@ -29,3 +29,11 @@ The observer starts before the headless to accommodate Unity's single-instance c
 * **C09.** The fixture records the bot's concrete health controller. Stock Fika 2.4.5 implements downing and revival on the local human player's client health controller. This setup can verify a bot's identity and its replicated movement. It cannot provide an actual bot revival event. `RaidOwnership` covers replacement of an actor with the same profile and stale callbacks.
 
 Run `python -B test_verify_network.py` to check that host-only changes, mismatched sessions or actors, and door receipts without a sustained physical change do not pass review.
+
+## Late join, concurrent door use and remote combat
+
+Build the fixture, then run `python -B prepare_registry.py` from this directory. The launcher backs up the isolated server's PMC configuration, adds a Factory squad for the run, and restores the original file on exit. The ordinary Fika tests remain available through `run_cases.py`.
+
+The remote DEV player fires a real shot. The headless log must attribute the contact to that human, associate a request and the released projectile with the same item, and record a second squad member holding position. The observer separately checks a door opened before it joined, a subsequent correction cancelled by the player's close, and a bot displacement. Inspect both logs with `python -B verify_registry.py C:/Games/SPT-Fika-DEV/session`. Each video frame carries its capture time so evidence can be cut around the actual release.
+
+For the camera run the DEV fixture supplies the same carried frag used in the reference raid. Once the observer is filming, it can supply a throw arc evaluated by EFT to SAIN after an attributed hit. The production request and the projectile acknowledgement must still occur. These preparations appear as `dev-native-arc` in the headless trace.

@@ -20,12 +20,14 @@ public sealed class TrialCamera : MonoBehaviour
     private Texture2D pixels;
     private StreamWriter times;
     private string directory;
+    private float duration;
 
-    internal void StartClip(Transform target, bool bot, string folder)
+    internal void StartClip(Transform target, bool bot, string folder, float seconds)
     {
         subject = target;
         actor = bot;
         directory = folder;
+        duration = seconds;
         spectator = FindObjectOfType<FreeCameraController>();
         if (spectator == null || spectator.CameraMain == null) throw new InvalidOperationException("Fika spectator camera unavailable");
         view = spectator.CameraMain;
@@ -81,7 +83,7 @@ public sealed class TrialCamera : MonoBehaviour
         float start = Time.realtimeSinceStartup;
         float next = 0;
         int frame = 0;
-        while (subject != null && Time.realtimeSinceStartup - start < 13f)
+        while (subject != null && Time.realtimeSinceStartup - start < duration)
         {
             yield return endOfFrame;
             float elapsed = Time.realtimeSinceStartup - start;

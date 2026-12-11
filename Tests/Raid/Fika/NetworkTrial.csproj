@@ -9,7 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <GameRef Include="$(Managed)/Assembly-CSharp.dll;$(Managed)/Comfort.dll;$(Managed)/ItemComponent.Types.dll;$(Managed)/Sirenix.Serialization.dll;$(Managed)/DissonanceVoip.dll;$(Managed)/Newtonsoft.Json.dll;$(Managed)/UnityEngine*.dll"/>
-    <GameRef Include="$(LabRoot)/BepInEx/core/BepInEx.dll;$(LabRoot)/BepInEx/core/0Harmony.dll;$(Plugins)/spt/spt-common.dll;$(Plugins)/SAIN/SAIN.dll;$(Plugins)/Fika/Fika.Core.dll"/>
+    <GameRef Include="$(LabRoot)/BepInEx/core/BepInEx.dll;$(LabRoot)/BepInEx/core/0Harmony.dll;$(Plugins)/spt/spt-common.dll;$(Plugins)/SAIN/SAIN.dll;$(Plugins)/SAIN/SAIN.Preset.Shared.dll;$(Plugins)/DrakiaXYZ-BigBrain.dll;$(Plugins)/Fika/Fika.Core.dll"/>
     <Reference Include="@(GameRef)"><Private>false</Private></Reference>
   </ItemGroup>
 </Project>

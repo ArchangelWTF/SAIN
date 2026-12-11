@@ -18,9 +18,11 @@ public static class PlayerDataExtensions
     private const float NAVMESH_DISTANCE_FAR = 1f;
 
     public static PlayerHeadData Update(this PlayerHeadData headData, Vector3 headPosition, Quaternion headRotation, Vector3 headUpVector)
+        => Update(headData, headPosition, headUpVector);
+
+    internal static PlayerHeadData Update(this PlayerHeadData headData, Vector3 headPosition, Vector3 headUpVector)
     {
         headData.HeadPosition = headPosition;
-        //headData.HeadLookDirection = headRotation * headUpVector;
         headData.HeadLookDirection = headUpVector;
         return headData;
     }
@@ -28,7 +30,7 @@ public static class PlayerDataExtensions
     public static PlayerWeaponData Update(this PlayerWeaponData weaponData, Vector3 playerPosition, Player player)
     {
         Vector3 weapRoot = player.WeaponRoot.position;
-        weaponData.WeaponRoot = new Vector3(weapRoot.x, weapRoot.y, weapRoot.z);
+        weaponData.WeaponRoot = weapRoot;
         weaponData.WeaponRootOffset = new Vector3(
             weapRoot.x - playerPosition.x,
             weapRoot.y - playerPosition.y,

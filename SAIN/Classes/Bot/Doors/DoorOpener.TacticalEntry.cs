@@ -99,7 +99,7 @@ public partial class DoorOpener
             (goal.HasValue && frame.Side(PointOf(Bot.Position)) * frame.Side(PointOf(goal.Value)) >= 0f))
             return false;
         var door = data.Door;
-        if (!EntryProbeBudget.TryBegin(Time.frameCount, Bot.GetInstanceID())) return false;
+        if (!EntryProbeBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID())) return false;
         long start = Stopwatch.GetTimestamp();
         try
         {
@@ -243,7 +243,7 @@ public partial class DoorOpener
         }
         if (now >= entry.NextClearance)
         {
-            if (!EntryProbeBudget.TryBegin(Time.frameCount, Bot.GetInstanceID())) return;
+            if (!EntryProbeBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID())) return;
             long start = Stopwatch.GetTimestamp();
             try
             {

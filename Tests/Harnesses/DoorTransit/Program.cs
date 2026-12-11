@@ -37,10 +37,24 @@ Expect(!SAIN.SAINComponent.Classes.Tactics.SquadEntrance.TryWatchPoint(frame,new
     "the door used by the first participant cannot be the alternate entrance");
 
 var budget = new DoorTransitBudget();
-Expect(budget.TryBegin(1,1) && budget.TryBegin(1,2) && !budget.TryBegin(1,3), "two probes per frame");
-Expect(!budget.TryBegin(2,1) && budget.TryBegin(2,3) && budget.TryBegin(2,1), "queued actor first");
+Expect(budget.TryBegin(1 / 60d,1) && budget.TryBegin(1 / 60d,2) && !budget.TryBegin(1 / 60d,3), "two probes per frame");
+Expect(!budget.TryBegin(2 / 60d,1) && budget.TryBegin(2 / 60d,3) && budget.TryBegin(2 / 60d,1), "queued actor first");
 budget.Charge(Stopwatch.Frequency);
-Expect(!budget.TryBegin(2,4) && !budget.TryBegin(3,5) && budget.TryBegin(7,5), "cost bound and abandoned requests expire");
+Expect(!budget.TryBegin(2 / 60d,4) && !budget.TryBegin(3 / 60d,5) && budget.TryBegin(7 / 60d,5), "cost bound and abandoned requests expire");
+
+foreach (int fps in new[] { 30, 40, 60, 120, 144, 240 })
+{
+    var shared = new DoorTransitBudget();
+    int accepted = 0;
+    for (int tick = 0; tick <= fps; tick++)
+        while (shared.TryBegin(tick / (double)fps, 1)) accepted++;
+    Expect(accepted == 122, $"120 probes per second plus two initial probes at {fps} FPS");
+    int afterStall = 0;
+    while (shared.TryBegin(30d, 1)) afterStall++;
+    Expect(afterStall == 4, "bounded catch-up after a stall");
+    shared.Charge(Stopwatch.Frequency);
+    Expect(!shared.TryBegin(30.001d, 1), "faster render frames do not reset the CPU allowance");
+}
 
 var runtime = new DoorOpener();
 var path = new BotPathDataManual { PathCorners = [new(new(0,0,2))] };

@@ -108,6 +108,9 @@ Require("GrenadeReactionClass","Init","GrenadeReactionClass.BindGrenadeControlle
 Require("GrenadeReactionClass","Dispose","GrenadeReactionClass.BindGrenadeController");
 Require("GrenadeReactionClass","BindGrenadeController","GrenadeController.add_OnBotGrenadeThrown","GrenadeController.remove_OnBotGrenadeThrown");
 Require("GrenadeReactionClass","ObservedGrenadeThrown","TacticalRoleScope.OwnsNativeCorrections","GrenadeReactionClass.EnemyGrenadeThrown");
+Require("PredictiveLookSmoothing", "CalculateAdaptiveSmoothingFactor", "BotFrameTiming.Blend");
+Require("BotPoseTimingPatch", "ScalePoseStep", "BotFrameTiming.Blend");
+Require("BotMovementAimTimingPatch", "SmoothMovement", "BotFrameTiming.SmoothMovement");
 Require("PoseClass","ManualUpdate","MovementSampleClock.Elapsed");
 Require("LeanClass","SetTilt","MovementSampleClock.Elapsed");
 Require("DogFightDecisionClass","CheckShallDogFight","DogFightDecisionClass.FindCloserVisibleEnemy");
@@ -156,6 +159,9 @@ if (callsToDecay.Count != 1 || callsToDecay[0].Name != "ManualUpdate" || callsTo
     missing.Add("Recoil decay must run once per native weapon info tick");
 if (decay.Body.Instructions.Count(i => i.Operand is MethodReference m && m.DeclaringType.Name == "RecoilDecay" && m.Name == "Advance") != 1)
     missing.Add("One managed recoil decay per tick");
+if (decay.Body.Instructions.Any(i => i.Operand is MethodReference m && m.Name is "get_fixedDeltaTime" or "LerpAngle"))
+    missing.Add("A frame-based recoil fallback remains in the compiled client");
+checkedCalls++;
 var shot = recoilType.Methods.Single(m => m.Name == "WeaponShot");
 var cheater = shot.Body.Instructions.Single(i => i.Operand is MethodReference m && m.Name == "get_IsCheater");
 if (cheater.Next.OpCode.Code is not (Code.Brfalse or Code.Brfalse_S) || cheater.Next.Next.OpCode.Code != Code.Ret ||

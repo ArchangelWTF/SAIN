@@ -1,0 +1,154 @@
+using EFT;
+using SAIN.Models.Enums;
+using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.SubComponents.CoverFinder;
+using UnityEngine;
+using SAIN.Components;
+using Unity.Jobs;
+
+// Compare the three independent public updates with the batched path, including
+// a moving limb, all hit combinations and the quarter-second visibility boundary.
+var body=new BodyPartCollider();
+var original=new EnemyPartDataClass(EBodyPart.Head,new(),[body]);
+var grouped=new EnemyPartDataClass(EBodyPart.Head,new(),[body]);
+var wall=new Collider();
+float lastSight = 0, lastVision = 0, lastShot = 0;
+Vector3 lastLocalAimPoint = default;
+for(int i=0;i<32;i++)
+{
+    float time=Time.time=1+i*.17f;
+    body.transform.position=new(i,3,7);
+    Vector3 point=new(i*2,4,8);
+    RaycastHit Hit(int bit)=>new((i & bit)==0 ? null : wall);
+    if ((i & 1) == 0) lastSight = time;
+    if ((i & 2) == 0) lastVision = time;
+    if ((i & 4) == 0)
+    {
+        lastShot = time;
+        lastLocalAimPoint = point - body.transform.position;
+    }
+    original.SetLineOfSight(point,body.BodyPartColliderType,Hit(1),ERaycastCheck.LineofSight,time);
+    original.SetLineOfSight(point,body.BodyPartColliderType,Hit(2),ERaycastCheck.Vision,time);
+    original.SetLineOfSight(point,body.BodyPartColliderType,Hit(4),ERaycastCheck.Shoot,time);
+    int before=body.transform.Inverses;
+    grouped.ApplyRaycastHits(point,body.BodyPartColliderType,Hit(1),Hit(2),Hit(4),time);
+    if(body.transform.Inverses-before!=((i&7)==7 ? 0 : 1))throw new Exception("Point transformed more often than needed");
+    body.transform.position+=new Vector3(3,-1,2);
+    foreach(float sample in new[]{time,time+.25f,time+.25001f})
+    {
+        original.Update(sample); grouped.Update(sample);
+        bool expectedSight = sample - lastSight <= .25f;
+        bool expectedVision = expectedSight && sample - lastVision <= .25f;
+        bool expectedShot = sample - lastShot <= .25f;
+        Vector3? expectedAim = expectedShot ? lastLocalAimPoint + body.transform.position : null;
+        if ((grouped.LineOfSight, grouped.CanBeSeen, grouped.CanShoot, grouped.ShootPoint) !=
+            (expectedSight, expectedVision, expectedShot, expectedAim))
+            throw new Exception($"Unexpected visibility history for mask {i & 7} at {sample}");
+        if((original.LineOfSight,original.CanBeSeen,original.CanShoot,original.ShootPoint,original.TimeSeen)!=
+           (grouped.LineOfSight,grouped.CanBeSeen,grouped.CanShoot,grouped.ShootPoint,grouped.TimeSeen))
+            throw new Exception($"Raycast result diverged for mask {i&7} at {sample}");
+    }
+}
+
+var cover=new SainBotCoverData();
+var options=new SainBotCoverData.BotColliderQueryParams {minColliderSize=new(.25f,.5f,.25f),maxColliderSize=new(30,30,30)};
+var first=new Collider(); var second=new Collider(); var third=new Collider();
+var low=new Collider {bounds=new(new(1,.49f,1))};
+var excluded=new Collider(); excluded.transform.parent=new Transform {name="ladder_metal"};
+void Check(Collider[] hits,params Collider[] expected)
+{
+    Physics.Hits=hits;
+    if(cover.OverlapBoxAndFilter(options)!=expected.Length || !cover.ValidCollidersList.Select(x=>x.Collider).SequenceEqual(expected))
+        throw new Exception("Cover membership or encounter order changed");
+}
+Check([first,low,excluded,first,second,null],first,second);
+first.bounds=low.bounds;
+Check([first,third],first,second,third);
+Check([],first,second,third);
+excluded.transform.parent.name="usable";
+Check([excluded],first,second,third,excluded);
+
+// Equal-distance entries must receive the same ordering as the original unstable sort.
+var ordered = new SainBotCoverData();
+var sampleColliders = Enumerable.Range(0, 40).Select(i => new Collider()).ToArray();
+for (int i = 0; i < sampleColliders.Length; i++)
+    sampleColliders[i].transform.position = new Vector3(i % 3, 0, 0);
+Physics.Hits = sampleColliders;
+ordered.OverlapBoxAndFilter(options);
+var referenceOrder = ordered.ValidCollidersList.ToList();
+foreach (int step in new[] { 0, 1, 2, 3 })
+{
+    var origin = new Vector3(step, 0, 0);
+    if (step == 2) sampleColliders[8].transform.position = new Vector3(65, 0, 0);
+    for (int i = 0; i < referenceOrder.Count; i++)
+    {
+        var data = referenceOrder[i];
+        data.SqrMagnitude = (data.Collider.transform.position - origin).sqrMagnitude;
+        referenceOrder[i] = data;
+    }
+    referenceOrder.Sort((a, b) => a.SqrMagnitude.CompareTo(b.SqrMagnitude));
+    if (referenceOrder.Count > 30) referenceOrder.RemoveAll(x => x.SqrMagnitude > 2500);
+    ordered.HandleLists(origin);
+    if (!referenceOrder.Select(x => (x.Collider, x.SqrMagnitude)).SequenceEqual(
+        ordered.ValidCollidersList.Select(x => (x.Collider, x.SqrMagnitude))))
+        throw new Exception("Retained cover order or moving collider distance changed");
+}
+var reassigned = new SainBotColliderData(sampleColliders[0]) { Collider = sampleColliders[8] };
+if (reassigned.CurrentPosition != sampleColliders[8].transform.position)
+    throw new Exception("Cover query retained the transform of a replaced collider");
+
+var sensors = Enumerable.Range(0, 3)
+    .Select(_ => new EnemyPartDataClass(EBodyPart.Head, new(), [body])).ToArray();
+var samples = new Dictionary<BodyPartCollider, EnemyPartDataClass.ColliderSample>();
+for (int sweep = 0; sweep < 3; sweep++)
+{
+    body.transform.position = new Vector3(10 * sweep, sweep, 0);
+    body.Collider.bounds = new Bounds(new Vector3(1 + sweep, 2 + sweep, 3));
+    UnityEngine.Random.Draws = 0;
+    var expected = sensors.Select(sensor => sensor.GetRaycast().CastPoint).ToArray();
+    UnityEngine.Random.Draws = 0;
+    samples.Clear();
+    var actual = sensors.Select(sensor => sensor.GetRaycast(samples).CastPoint).ToArray();
+    if (!actual.SequenceEqual(expected) || samples.Count != 1 || UnityEngine.Random.Draws != 3)
+        throw new Exception("Synchronous raycast capture changed the random draws or target positions");
+}
+Console.WriteLine("Passed 96 vision comparisons, 3 moving-target sweeps, 4 cover queries and 4 cover order comparisons.");
+
+var controller = new BotManagerComponent();
+var observer = new BotComponent();
+var target = new Enemy();
+var place = new EnemyPlace(observer, target);
+controller.BotSpawnController.SAINBots.Add(observer);
+observer.EnemyController.EnemiesArray.Add(target);
+target.KnownPlaces.LastSeenPlace = place;
+var jobs = new EnemyPlaceRaycastJob(controller);
+var routine = controller.Routine;
+routine.MoveNext();
+for (int sample = 0; sample < 3; sample++)
+{
+    place.Position = new Vector3(3 + sample, 0, 4);
+    var before = place.Position;
+    observer.Transform.Position = new Vector3(0, sample, 0);
+    target.EnemyTransform.Position = new Vector3(sample, 0, 0);
+    var expected = ((observer.Transform.Position - before).magnitude, (target.EnemyTransform.Position - before).magnitude);
+    RaycastCommand.Result = sample == 1 ? wall : null;
+    target.EnemyKnown = true;
+    routine.MoveNext();
+    if (place.DistanceUpdates.Count != sample) throw new Exception("Distance published a frame early");
+    // The positions at publication can differ from the positions at scheduling.
+    place.Position = new Vector3(100, 100, 100);
+    target.EnemyKnown = false;
+    routine.MoveNext();
+    if (place.DistanceUpdates[sample] != expected || place.VisibilityUpdates[sample] != (sample != 1))
+        throw new Exception("Enemy place sample changed when observer or target moved between frames");
+    var command = RaycastCommand.Issued[sample];
+    if (command.Direction != before + Vector3.up - observer.Transform.EyePosition || command.Distance != 1f)
+        throw new Exception("Visibility ray changed");
+}
+target.EnemyKnown = true;
+routine.MoveNext();
+jobs.Dispose();
+jobs.Dispose();
+if (routine.MoveNext() || JobHandle.Completions != 4 || place.DistanceUpdates.Count != 3)
+    throw new Exception("Shutdown published stale distances or completed the same batch twice");
+Console.WriteLine("Passed enemy-place sampling, next-frame publication, visibility and pending-job shutdown.");

@@ -44,12 +44,12 @@ Require(!ended && h < 0 && v < 0, "Negative angles are still active");
 RecoilDecay.Advance(ref h, ref v, 600, .02f, .3f, 1, out ended);
 Require(ended && h == 0 && v == 0, "Finish at rest");
 
-foreach (int hz in new[] { 30, 60, 144 })
+foreach (int hz in new[] { 30, 40, 60, 120, 144, 240 })
 {
     float horizontal = -2f, vertical = 3f, onceH = horizontal, onceV = vertical;
-    RecoilDecay.Advance(ref onceH, ref onceV, 1, .02f, .3f, 2f, out _);
+    RecoilDecay.Advance(ref onceH, ref onceV, 1, 1f / 60f, .3f, 1f, out _);
     for (int frame = 0; frame < hz; frame++)
-        RecoilDecay.Advance(ref horizontal, ref vertical, 1.0 / hz, .02f, .3f, 2f, out _);
+        RecoilDecay.Advance(ref horizontal, ref vertical, 1.0 / hz, 1f / 60f, .3f, 1f, out _);
     Require(Math.Abs(horizontal-onceH) < .00002f && Math.Abs(vertical-onceV) < .00002f, $"One second at {hz} FPS");
 }
 var watch = new ReloadWatchdog();

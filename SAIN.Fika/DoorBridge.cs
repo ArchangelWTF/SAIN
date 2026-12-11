@@ -17,7 +17,7 @@ public sealed class DoorBridge : IDisposable
 {
     private static DoorBridge? instance;
     private IFikaNetworkManager? network;
-    private bool host;
+    private bool host, raidStarted;
     private string session = "";
     private long revision;
     private float helloAt;
@@ -54,6 +54,11 @@ public sealed class DoorBridge : IDisposable
             AccessTools.DeclaredMethod(typeof(FikaPlayer), nameof(FikaPlayer.ExecuteInteraction)),
             postfix: new HarmonyMethod(typeof(DoorBridge), nameof(AfterInteraction))
         );
+        // Incoming human interactions execute on ObservedPlayer without calling the base override.
+        harmony.Patch(
+            AccessTools.DeclaredMethod(typeof(ObservedPlayer), nameof(ObservedPlayer.ExecuteInteraction)),
+            postfix: new HarmonyMethod(typeof(DoorBridge), nameof(AfterRemoteInteraction))
+        );
     }
 
     private void OnEvent(FikaEvent e)
@@ -76,6 +81,9 @@ public sealed class DoorBridge : IDisposable
                 break;
             case FikaNetworkManagerDestroyedEvent destroyed when destroyed.Manager == network:
                 Reset();
+                break;
+            case FikaRaidStartedEvent when network != null:
+                raidStarted = true;
                 break;
             case PeerConnectedEvent connected when connected.NetworkManager == network:
                 peers.Add(connected.Peer);
@@ -104,6 +112,7 @@ public sealed class DoorBridge : IDisposable
         revision = 0;
         helloAt = 0;
         host = false;
+        raidStarted = false;
         peers.Clear();
         ready.Clear();
         latest.Clear();
@@ -160,6 +169,12 @@ public sealed class DoorBridge : IDisposable
         latest[door] = queued[door] = packet;
     }
 
+    private static void AfterRemoteInteraction(ObservedPlayer __instance, WorldInteractiveObject door)
+    {
+        if (!__instance.IsAI)
+            AfterInteraction(door);
+    }
+
     private static void AfterInteraction(WorldInteractiveObject door)
     {
         var p = instance;
@@ -167,7 +182,10 @@ public sealed class DoorBridge : IDisposable
             return;
         if (p.host)
         {
-            p.latest.Remove(door.Id);
+            // Only a published SAIN correction can become stale. Ordinary containers and doors
+            // have their own Fika interaction stream.
+            if (string.IsNullOrEmpty(door.Id) || !p.latest.Remove(door.Id))
+                return;
             p.queued[door.Id] = new()
             {
                 Kind = 3,
@@ -252,7 +270,8 @@ public sealed class DoorBridge : IDisposable
                 network.SendData(ref hello, DeliveryMethod.ReliableOrdered);
                 helloAt = Time.unscaledTime + 1;
             }
-            if (queued.Count == 0)
+            // Fika applies its ordinary object snapshot during deployment. Apply our door angles afterwards.
+            if (queued.Count == 0 || !host && !raidStarted)
                 return;
             if (!host && Time.unscaledTime < applyAt)
                 return;

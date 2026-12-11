@@ -1,0 +1,53 @@
+using System;
+
+namespace SAIN.Helpers;
+
+internal static class BotFrameTiming
+{
+    internal const float ReferenceStep = 1f / 60f;
+
+    // Preserve the fraction of the remaining error removed by one 60 Hz update.
+    internal static float Blend(float fraction, float elapsed)
+    {
+        if (elapsed <= 0f || fraction <= 0f) return 0f;
+        if (fraction >= 1f) return 1f;
+        if (elapsed == ReferenceStep) return fraction;
+        return (float)(1d - Math.Pow(1d - fraction, elapsed * 60d));
+    }
+
+    internal static float SmoothMovement(float sample, float previous, float previousWeight, float elapsed) =>
+        previous + (sample - previous) * Blend(1f - previousWeight, elapsed);
+}
+
+internal struct VisionSweepClock(double start)
+{
+    internal const double Interval = 1d / 20d;
+    private double next = start + Interval;
+
+    internal bool TryStart(double now, out double sweepTime)
+    {
+        sweepTime = next;
+        if (now + 1e-8 < next) return false;
+        // Evaluate each enemy on the same game-time grid, even if a frame arrives late.
+        // After a hitch, skip missed sweeps instead of issuing a burst of raycasts.
+        if (now + 1e-8 >= next + Interval) sweepTime = now;
+        next = sweepTime + Interval;
+        return true;
+    }
+}
+
+// Incremental geometry searches historically examined one candidate per frame at 60 FPS.
+internal struct CandidateProbeClock
+{
+    private long lastSlot;
+    private bool started;
+
+    internal int Take(double now)
+    {
+        long slot = (long)Math.Floor(now * 60d + 1e-8);
+        int count = started && slot >= lastSlot ? (int)Math.Min(2L, slot - lastSlot) : 1;
+        lastSlot = slot;
+        started = true;
+        return count;
+    }
+}

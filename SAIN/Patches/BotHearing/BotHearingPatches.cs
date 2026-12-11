@@ -53,19 +53,12 @@ public class DoorSoundPatch : ModulePatch
     [PatchPrefix]
     public static void PatchPrefix(Door __instance, InteractionResult interactionResult)
     {
-        switch (interactionResult.InteractionType)
-        {
-            case EInteractionType.Open:
-                float baseRange = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.DOOR_OPEN_SOUND_RANGE;
-                BotManagerComponent.Instance?.BotHearing.PlayAISound(
-                    __instance.InteractingPlayer.ProfileId,
-                    SAINSoundType.Door,
-                    __instance.InteractingPlayer.Position,
-                    baseRange,
-                    1f
-                );
-                break;
-        }
+        var actor = __instance.InteractingPlayer;
+        if (interactionResult.InteractionType != EInteractionType.Open || actor == null)
+            return;
+
+        float range = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.DOOR_OPEN_SOUND_RANGE;
+        BotManagerComponent.Instance?.BotHearing.PlayAISound(actor.ProfileId, SAINSoundType.Door, actor.Position, range, 1f);
     }
 }
 

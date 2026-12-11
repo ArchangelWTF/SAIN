@@ -9,6 +9,7 @@ namespace UnityEngine
     public static class Time
     {
         public static float time;
+        public static double timeAsDouble => time;
         public static int frameCount;
         public static void Advance(float seconds) { time += seconds; frameCount++; }
     }

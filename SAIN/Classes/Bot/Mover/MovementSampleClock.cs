@@ -7,12 +7,12 @@ internal struct MovementSampleClock
     private bool sampled;
     private double last;
 
-    internal float Elapsed(double now, bool owned, float nativeStep)
+    internal float Elapsed(double now)
     {
-        if (!owned || !double.IsFinite(now))
+        if (!double.IsFinite(now))
         {
             sampled = false;
-            return nativeStep;
+            return 0f;
         }
         float elapsed = sampled ? (float)Math.Min(.25, Math.Max(0, now - last)) : 0f;
         sampled = true;

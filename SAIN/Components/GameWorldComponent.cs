@@ -228,7 +228,7 @@ public class GameWorldComponent : MonoBehaviour
     protected static void UpdatePlayerSoundCache(PlayerComponent Player)
     {
         List<SoundEvent> events = Player.AISoundCachedEvents;
-        if (Player.IsActive)
+        if (events.Count != 0 && Player.IsActive)
         {
             foreach (OtherPlayerData OtherPlayerData in Player.OtherPlayersData.DataHashSet)
             {

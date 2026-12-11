@@ -52,7 +52,7 @@ public class LeanClass : BotBase
 
     private void SetTilt()
     {
-        float elapsed = leanClock.Elapsed(Time.timeAsDouble, TacticalRoleScope.OwnsNativeCorrections(Bot), Time.fixedDeltaTime);
+        float elapsed = leanClock.Elapsed(Time.timeAsDouble);
         if (Player.IsSprintEnabled)
         {
             Player.MovementContext.SetTilt(0);

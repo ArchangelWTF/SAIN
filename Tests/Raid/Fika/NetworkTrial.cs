@@ -26,11 +26,11 @@ namespace SainFikaDev;
 
 [BepInPlugin("local.dev.sain.fika.trial", "SAIN DEV network trial", "1.0.0")]
 [BepInDependency("me.sol.sain.fika.doors")]
-public sealed class NetworkTrial : BaseUnityPlugin
+public sealed partial class NetworkTrial : BaseUnityPlugin
 {
     private string role, folder, subject, watchedDoor;
     private bool host, requestPending, joined, deploymentRequested;
-    private float next, sampled, nextError;
+    private float next, sampled, nextError, steadyUntil;
     private System.Threading.Timer clock;
     private int scheduled;
     private int commandNumber;
@@ -47,10 +47,19 @@ public sealed class NetworkTrial : BaseUnityPlugin
         host = role == "Headless";
         folder = Path.Combine(client.Parent.FullName, "session");
         Directory.CreateDirectory(folder);
+        registry = File.Exists(Path.Combine(client.Parent.FullName,"registry-network.enabled"));
         instance = this;
         var patch = new Harmony("local.dev.sain.fika.measure");
         patch.Patch(AccessTools.Method(typeof(DoorMotionNetwork), nameof(DoorMotionNetwork.Apply)),
                     postfix: new HarmonyMethod(typeof(NetworkTrial), nameof(Applied)));
+        if (registry)
+        {
+            patch.Patch(AccessTools.DeclaredMethod(AccessTools.TypeByName("SAIN.FikaInterop.DoorBridge"),"Receive"),
+                prefix:new HarmonyMethod(typeof(NetworkTrial),nameof(ReceivedPacket)));
+            var squadThrow=typeof(SAIN.Components.BotComponent).Assembly.GetType("SAIN.SAINComponent.Classes.SquadPlay.SquadThrow",true);
+            patch.Patch(AccessTools.DeclaredMethod(squadThrow,"Log"),postfix:new HarmonyMethod(typeof(NetworkTrial),nameof(ObservedSquadThrow)));
+            patch.Patch(AccessTools.DeclaredMethod(typeof(ObservedPlayer),nameof(ObservedPlayer.ExecuteInteraction)),postfix:new HarmonyMethod(typeof(NetworkTrial),nameof(RemoteNativeDoor)));
+        }
         Log("boot", new { role, pid=System.Diagnostics.Process.GetCurrentProcess().Id });
         var context = System.Threading.SynchronizationContext.Current;
         if(context == null) throw new InvalidOperationException("Unity main thread context unavailable");
@@ -98,6 +107,10 @@ public sealed class NetworkTrial : BaseUnityPlugin
         if (folder == null) return;
         var world = Singleton<GameWorld>.Instance;
         float now=Time.realtimeSinceStartup;
+        RegistryTick(world,now);
+        if (registry && host && now < steadyUntil && !string.IsNullOrEmpty(subject) &&
+            SAIN.SAINEnableClass.GetSAIN(subject, out var witness) && !witness.IsDead)
+            witness.Mover.PauseMovement(.5f);
         if (now >= sampled && world != null && (host || world.MainPlayer != null))
         {
             sampled=now+.15f;
@@ -141,6 +154,16 @@ public sealed class NetworkTrial : BaseUnityPlugin
             if (!host && args[0]=="start") { _=StartObserver(); return; }
             if (world==null || (!host && world.MainPlayer==null) || !string.Equals(world.LocationId,"factory4_day",StringComparison.OrdinalIgnoreCase) || host!=FikaBackendUtils.IsServer)
                 throw new InvalidOperationException("Factory network world is not ready");
+            if (registry && args[0]=="squad-start") { armed=true;return; }
+            if (registry && !host && args[0]=="human-door")
+            {
+                var leaf=world.FindDoor(args[1]) as Door;
+                if (leaf==null || world.MainPlayer is not FikaPlayer human) throw new InvalidOperationException("Real client door unavailable");
+                var action=args[2]=="close"?EInteractionType.Close:EInteractionType.Open;
+                human.ExecuteInteraction(leaf,new InteractionResult(action));
+                Log("client-interaction",new {id=leaf.Id,human=human.ProfileId,action=action.ToString()});
+                return;
+            }
             if (args[0]=="doors")
             {
                 Log("doors",FindObjectsOfType<Door>().Where(x=>x.GetType()==typeof(Door) && x.DoorState==EDoorState.Shut)
@@ -152,9 +175,18 @@ public sealed class NetworkTrial : BaseUnityPlugin
                 if(door==null) throw new InvalidOperationException("Door missing");
                 if(!host) Capture(door.transform,false);
             }
+            if (registry && !host && args[0]=="finish-clip") { film?.Stop(); film=null; return; }
+            if (registry && !host && args[0]=="film-throw")
+            {
+                var player=world.AllAlivePlayersList.First(p=>p.ProfileId==args[1]);
+                Capture(player.Transform.Original,true,310f);
+                Log("throw-camera",new {id=player.ProfileId,clip=commandNumber});
+                return;
+            }
             if(args[0]=="watch-bot")
             {
                 subject=args[1];
+                if (host && registry) steadyUntil=Time.realtimeSinceStartup+9;
                 var player=world.AllAlivePlayersList.First(x=>x.ProfileId==subject);
                 Log("bot-controller",new {id=subject,type=player.GetType().Name,health=player.ActiveHealthController?.GetType().Name});
                 if(!host) Capture(player.Transform.Original,true);
@@ -189,11 +221,11 @@ public sealed class NetworkTrial : BaseUnityPlugin
         catch(Exception ex){Log("error",ex.ToString());}
     }
 
-    private void Capture(Transform target,bool player)
+    private void Capture(Transform target,bool player,float seconds=13f)
     {
         film?.Stop();
         film=gameObject.AddComponent<TrialCamera>();
-        film.StartClip(target,player,Path.Combine(folder,"clip-"+commandNumber));
+        film.StartClip(target,player,Path.Combine(folder,"clip-"+commandNumber),seconds);
     }
 
     private async Task StartObserver()
@@ -221,6 +253,11 @@ public sealed class NetworkTrial : BaseUnityPlugin
             string match=string.IsNullOrEmpty(response.MatchId)?available[0].HeadlessSessionID:response.MatchId;
             Log("requested",new {match});
             FikaBackendUtils.IsHeadlessRequester=true;
+            if(registry)
+            {
+                // A fresh observer uses the normal lobby. Give the headless time to persist a real door correction first.
+                for (int frames=0;frames<100 && !File.Exists(Signal("door"));frames++) await Task.Delay(300);
+            }
             for(int i=0;i<120;i++)
             {
                 await Task.Delay(1500);

@@ -75,13 +75,30 @@ public class EnemyPartDataClass
         _raycastResults[(int)type].Update(castPoint, _colliderDictionary[colliderType], raycastHit, time);
     }
 
-    public SAINBodyPartRaycast GetRaycast()
+    internal void ApplyRaycastHits(Vector3 castPoint, EBodyPartColliderType colliderType, RaycastHit sight, RaycastHit vision, RaycastHit shot, float time)
+    {
+        // All three rays end at the same point on the same body part in this batch.
+        var collider = _colliderDictionary[colliderType];
+        Vector3? localPoint = null;
+        _raycastResults[(int)ERaycastCheck.LineofSight].Update(castPoint, collider, sight, time, ref localPoint);
+        _raycastResults[(int)ERaycastCheck.Vision].Update(castPoint, collider, vision, time, ref localPoint);
+        _raycastResults[(int)ERaycastCheck.Shoot].Update(castPoint, collider, shot, time, ref localPoint);
+    }
+
+    public SAINBodyPartRaycast GetRaycast() => GetRaycast(null);
+
+    internal SAINBodyPartRaycast GetRaycast(Dictionary<BodyPartCollider, ColliderSample> samples)
     {
         BodyPartCollider collider = GetCollider();
+        if (samples == null || !samples.TryGetValue(collider, out var sample))
+        {
+            sample = new ColliderSample(collider);
+            samples?.Add(collider, sample);
+        }
 
         return new SAINBodyPartRaycast
         {
-            CastPoint = GetCastPoint(collider),
+            CastPoint = sample.ClosestPoint(),
             PartType = BodyPart,
             ColliderType = collider.BodyPartColliderType,
         };
@@ -105,31 +122,23 @@ public class EnemyPartDataClass
     private int _index;
     private readonly int _indexMax;
 
-    private Vector3 GetCastPoint(BodyPartCollider collider)
+    internal readonly struct ColliderSample
     {
-        float size = GetColliderMinSize(collider);
-        //Logger.LogInfo(size);
-        Vector3 random = UnityEngine.Random.insideUnitSphere * size;
-        Vector3 result = collider.Collider.ClosestPoint(collider.transform.position + random);
-        return result;
-    }
+        private readonly Collider collider;
+        private readonly Vector3 position;
+        private readonly float size;
 
-    private float GetColliderMinSize(BodyPartCollider collider)
-    {
-        if (collider.Collider == null)
+        internal ColliderSample(BodyPartCollider bodyPart)
         {
-            return 0f;
+            collider = bodyPart.Collider;
+            position = bodyPart.transform.position;
+            var bounds = collider == null ? default : collider.bounds.size;
+            size = bounds.x;
+            if (bounds.y < size) size = bounds.y;
+            if (bounds.z < size) size = bounds.z;
         }
-        Vector3 bounds = collider.Collider.bounds.size;
-        float lowest = bounds.x;
-        if (bounds.y < lowest)
-        {
-            lowest = bounds.y;
-        }
-        if (bounds.z < lowest)
-        {
-            lowest = bounds.z;
-        }
-        return lowest;
+
+        internal Vector3 ClosestPoint() =>
+            collider.ClosestPoint(position + UnityEngine.Random.insideUnitSphere * size);
     }
 }

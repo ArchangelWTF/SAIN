@@ -8,8 +8,10 @@ namespace SAIN.Layers;
 // Below post-combat medical recovery (21), above ORBIT travel/looting (19).
 public sealed class MagazineRecoveryLayer : SAINLayer
 {
+    public const string Name = "Recover magazine";
+
     public MagazineRecoveryLayer(BotOwner owner, int priority)
-        : base(owner, priority, "Recover magazine", ESAINLayer.Squad) { }
+        : base(owner, priority, Name, ESAINLayer.Squad) { }
 
     public override bool IsActive()
     {

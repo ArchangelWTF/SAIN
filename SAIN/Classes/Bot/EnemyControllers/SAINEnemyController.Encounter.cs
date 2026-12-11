@@ -104,7 +104,7 @@ public partial class SAINEnemyController
         bool changed = !ReferenceEquals(probedEnemy,enemy) || (eye-probeEye).sqrMagnitude > .0625f ||
             (seen-probeSeen).sqrMagnitude > .0625f;
         if (changed) lastOpening = default;
-        if ((changed || now-lastProbe >= .25f) && angleProbes.TryBegin(Time.frameCount,Bot.GetInstanceID()))
+        if ((changed || now-lastProbe >= .25f) && angleProbes.TryBegin(Time.timeAsDouble,Bot.GetInstanceID()))
         {
             long start = Stopwatch.GetTimestamp();
             try

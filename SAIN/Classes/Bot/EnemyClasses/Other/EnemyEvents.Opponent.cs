@@ -14,7 +14,7 @@ public partial class EnemyEvents
         observed.Read(Time.time, SAINPlugin.LoadedPreset.GlobalSettings.General.OpponentObservations);
 
     private bool CanRecordOpponent() => SAINPlugin.LoadedPreset.GlobalSettings.General.OpponentObservations.Enabled &&
-        TacticalRoleScope.Supports(Enemy.Bot) && TacticalIntegration.Allows(Enemy.Bot);
+        TacticalRoleScope.Supports(Enemy.Bot, Enemy.EnemyPlayer) && TacticalIntegration.Allows(Enemy.Bot);
 
     internal void ObserveVisibleOpponent(float distance, ref float nextSample)
     {

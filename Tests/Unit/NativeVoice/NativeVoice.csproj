@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
+    <Compile Include="../../../SAIN/Classes/Bot/Talk/BotVoiceFilter.cs" Link="BotVoiceFilter.cs" />
     <Compile Include="../../../SAIN/Patches/TalkPatches.cs" Link="TalkPatches.cs" />
   </ItemGroup>
 </Project>

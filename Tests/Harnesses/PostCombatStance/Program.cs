@@ -41,7 +41,12 @@ internal partial class Mover
 internal static class Time { internal static float time; }
 internal class Settings { internal General General = new(); }
 internal class General { internal bool HoldPostCombatReady = true; internal float PostCombatReadySeconds = 25; }
-internal class BotState { internal object GoalEnemy; }
+internal class BotState
+{
+    internal object GoalEnemy;
+    internal string ProfileId => "observer";
+    internal DiagnosticJournalStub DiagnosticJournal => null;
+}
 internal class Owner
 {
     internal Movement Mover = new();

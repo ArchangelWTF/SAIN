@@ -24,6 +24,10 @@ public partial class SAINCoverClass
         var path = Bot.Mover.ActivePath;
         var cover = CoverPoint_MovingTo;
         var config = SAINPlugin.LoadedPreset.GlobalSettings.General.CoverTravel;
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "M09") == true)
+            journal.Detail(Bot, "M09", "evaluated", new { seen = enemy?.Seen, moving = path?.Moving, hasCover = cover != null,
+                spotted = cover?.Spotted, inCover = CoverInUse != null, following = FacingContactWhileWalking }, enemy?.EnemyProfileId);
         if (enemy == null || !ReferenceEquals(enemy,Bot.GoalEnemy) || !enemy.Seen ||
             enemy.KnownPlaces.LastSeenPlace is not { } sight || cover == null ||
             cover.Collider == null || cover.CoverData.IsBad || cover.Spotted || CoverInUse != null || path?.Moving != true ||

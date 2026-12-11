@@ -1,8 +1,10 @@
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using SAIN.Components;
+using SAIN.SAINComponent.SubComponents.CoverFinder;
 using SAIN.Models.Enums;
 using SAIN.SAINComponent.Classes.WeaponFunction;
+using SAIN.SAINComponent.Classes.Decision;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes;
 using UnityEngine;
@@ -55,6 +57,7 @@ internal sealed class AfterContactRecovery
     private float supportStarted, supportRetry, nextMedicalAttempt;
     private string combatSupport;
     internal Vector3? CombatSupportLook { get; private set; }
+    internal Vector3? TreatmentContact => feature == "H04" && Time.time-lastFight < 60f ? lastContact : null;
     internal string DisplayAction => combatSupport != null && Time.time <= nextMateCheck + .25f || feature == "S04" && supporting != null
         ? "SAIN:Action:Squad support:Covering teammate"
         : feature == "H04" ? phase switch
@@ -73,6 +76,7 @@ internal sealed class AfterContactRecovery
     private NavMeshPath route;
     private Vector3 routeTarget;
     private bool triedCover;
+    private CoverPoint lastCombatCover;
 
     // Sample even while native combat owns the brain. BigBrain can skip evaluating lower layers.
     internal void Sample(BotComponent bot)
@@ -83,6 +87,7 @@ internal sealed class AfterContactRecovery
         if (!TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
         {
             lastContact=null;
+            lastCombatCover=null;
             recovery.LeaveCombat();
             recovery.Finish();
             supporting=null;
@@ -92,7 +97,10 @@ internal sealed class AfterContactRecovery
         var enemy=bot.GoalEnemy;
         if (bot.ActiveLayer == ESAINLayer.Combat)
         {
-            if (Time.time - lastFight >= 60f) lastContact = null;
+            if (Time.time - lastFight >= 60f) { lastContact = null; lastCombatCover = null; }
+            var cover = bot.Cover.CoverInUse ?? bot.Cover.CoverPoint_MovingTo;
+            if (cover != null) lastCombatCover = cover;
+            else if (lastCombatCover == null && bot.Cover.CoverPoints.Count > 0) lastCombatCover = bot.Cover.CoverPoints[0];
             recovery.ObserveCombat(Time.time);
             lastFight=Time.time;
             if (enemy?.LastKnownPosition is { } known) lastContact=known;
@@ -249,6 +257,7 @@ internal sealed class AfterContactRecovery
         if (!reload.Reloading && !triedReload && NeedsPostCombatReload(owner))
         {
             triedReload=true;
+            using var rifleCheck = new RifleReloadCheck(bot);
             if (reload.CanReload(true,out var magazine,out var rounds) && (magazine!=null || rounds?.Count>0))
             {
                 owner.ShootData.EndShoot();
@@ -257,16 +266,19 @@ internal sealed class AfterContactRecovery
                 Set(bot,"H04","requested reload");
             }
         }
-        var cover=bot.Cover.CoverInUse ?? bot.Cover.CoverPoint_MovingTo;
-        if (!triedCover && Time.time-lastFight<14f && cover!=null && !cover.BotInThisCover && !cover.CoverData.IsBad && Move(bot,cover.Position))
+        bool needsCare = MedicalWork(bot);
+        var cover = bot.Cover.CoverInUse ?? bot.Cover.CoverPoint_MovingTo ?? (needsCare ? lastCombatCover : null);
+        bool usable = cover?.Collider != null && !cover.CoverData.IsBad && !cover.Spotted && !SeasonalCover.FoliageCoverCollider(cover.Collider);
+        bool reached = usable && cover.GetStraightDistanceStatus(cover.GetDistance(bot.Position)) == CoverStatus.InCover;
+        if ((needsCare || !triedCover && Time.time-lastFight<14f) && usable && !reached && Move(bot,cover.Position))
         { Set(bot,"H04","moving to cover"); return; }
-        if (!triedCover && phase=="moving to cover" && cover?.BotInThisCover==true)
+        if (!triedCover && phase=="moving to cover" && reached)
             recovery.RenewWatch(Time.time,Random.Range(3f,6f));
         triedCover=true;
-        if (!approaching && !reload.Reloading && Time.time>=nextMedicalAttempt && MedicalWork(bot))
+        if (!approaching && !reload.Reloading && Time.time>=nextMedicalAttempt && needsCare)
         {
             nextMedicalAttempt=Time.time+1f;
-            if (bot.SelfActions.DoFirstAid()) { StopRoute(bot); Set(bot,"H04","requested first aid"); return; }
+            if (bot.SelfActions.TryStartFirstAid(lastContact)) { StopRoute(bot); Set(bot,"H04","requested first aid"); return; }
         }
         var leader=bot.Squad.LeaderComponent;
         if (!heard && leader!=null && leader!=bot && !leader.IsDead &&
@@ -275,9 +287,9 @@ internal sealed class AfterContactRecovery
         if (reload.Reloading) { StopRoute(bot); Set(bot,"H04","reloading"); return; }
         if (!recovery.Watching(Time.time))
         {
-            if (recovery.Inspect && distance>3f && Move(bot,lastContact.Value))
+            if (!needsCare && recovery.Inspect && distance>3f && Move(bot,lastContact.Value))
             { Set(bot,"H04","inspecting last contact"); return; }
-            if (!MedicalWork(bot)) { recovery.Finish(); StopRoute(bot); return; }
+            if (!needsCare) { recovery.Finish(); StopRoute(bot); return; }
         }
         StopRoute(bot);
         Set(bot,"H04","watching last contact");
@@ -308,6 +320,8 @@ internal sealed class AfterContactRecovery
         if (feature!=null && feature!=id) bot.OnTacticalManeuver(feature,"released");
         feature=id;
         phase=next;
+        bot.DiagnosticJournal?.Detail(bot, id, next, new { secondsSinceFight = Time.time - lastFight,
+            triedCover, triedReload, support = supporting?.ProfileId, routeActive = route != null });
         bot.OnTacticalManeuver(id,next);
     }
 

@@ -135,6 +135,10 @@ public class GameWorldComponent : MonoBehaviour
         {
             _exposure.RefreshFixtures(now);
             _exposure.MeasurePendingAi(now);
+            if (TacticalJournal.Sample(null, "local-lighting", 10f))
+                TacticalJournal.RaidDetail("local-lighting", "sample", new { _exposure.Samples, _exposure.AiSamples,
+                    _exposure.AiCacheHits, _exposure.AiDeferred, _exposure.AiSampleTicks, _exposure.MaxAiSampleTicks,
+                    _exposure.PendingAi, _exposure.FixtureCount });
         }
         catch (Exception ex)
         {
@@ -157,7 +161,6 @@ public class GameWorldComponent : MonoBehaviour
     public void WorldTick(float deltaTime)
     {
         TacticalJournal.UpdateLocation(GameWorld?.LocationId);
-        TacticalJournal.Review?.Tick();
         cpuCapture.Tick(SAINPlugin.LoadedPreset?.GlobalSettings.General.CaptureTacticalCpu == true, TacticalJournal.Raid);
         float currentTime = Time.time;
         ManualUpdate(currentTime, deltaTime);
@@ -323,9 +326,6 @@ public class GameWorldComponent : MonoBehaviour
             return;
         }
 
-        var diagnostics = SAINPlugin.LoadedPreset?.GlobalSettings.General;
-        if (SAINComponent.Classes.TacticalIntegration.IsTacticalHost && diagnostics != null)
-            TacticalJournal.EnableReplay(diagnostics.RecordEssentialTactics, diagnostics.RecordExtendedTactics);
         TacticalJournal.UpdateLocation(gameWorld.LocationId);
         SAINBotController = sainBotController;
         PlayerTracker = new PlayerSpawnTracker(this);
@@ -354,6 +354,8 @@ public class GameWorldComponent : MonoBehaviour
         if (_disposing)
             return;
         _disposing = true;
+        long cleanupStart = TacticalJournal.WritesDebug ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        int cleanupFailures = 0;
         if (ReferenceEquals(Instance,this)) SAINComponent.Classes.Tactics.SquadCombatClass.ClearStatic();
         Interop.GasIntegration.EndRaid(this);
         ActiveRaidOwner<GameWorldComponent>.Release(this);
@@ -366,24 +368,35 @@ public class GameWorldComponent : MonoBehaviour
         }
         catch (Exception e)
         {
+            cleanupFailures++;
             Logger.LogError($"Dispose GameWorld BotManager Error: {e}");
         }
 
-        DisposePart(() => PlayerTracker?.Dispose());
-        DisposePart(cpuCapture.Dispose);
-        DisposePart(TacticalJournal.Dispose);
-        SAIN.SAINComponent.Classes.Decision.CombatEscortIdentities.ClearWorld(this);
-        DisposePart(() => Doors?.Dispose());
-        DisposePart(() => Location?.Dispose());
-        DisposePart(() => JobManager?.Dispose());
+        try
+        {
+            DisposePart(() => PlayerTracker?.Dispose());
+            DisposePart(cpuCapture.Dispose);
+            DisposePart(() => SAIN.SAINComponent.Classes.Decision.CombatEscortIdentities.ClearWorld(this));
+            DisposePart(() => Doors?.Dispose());
+            DisposePart(() => Location?.Dispose());
+            DisposePart(() => JobManager?.Dispose());
+            if (cleanupStart != 0)
+                TacticalJournal.RaidDetail("C13", "cleanup", new { failures = cleanupFailures, elapsedMs =
+                    (System.Diagnostics.Stopwatch.GetTimestamp() - cleanupStart) * 1000d / System.Diagnostics.Stopwatch.Frequency });
+        }
+        finally { DisposePart(TacticalJournal.Dispose); }
         StopAllCoroutines();
         Destroy(this);
-    }
 
-    private static void DisposePart(Action dispose)
-    {
-        try { dispose(); }
-        catch (Exception ex) { Logger.LogError($"Dispose GameWorld Component Error: {ex}"); }
+        void DisposePart(Action dispose)
+        {
+            try { dispose(); }
+            catch (Exception ex)
+            {
+                cleanupFailures++;
+                Logger.LogError($"Dispose GameWorld Component Error: {ex}");
+            }
+        }
     }
 
     private float _Sounds_PlayerCache_Time;

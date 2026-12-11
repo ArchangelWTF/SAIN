@@ -630,7 +630,12 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
                     //    leftStance.ToggleLeftStance();
                     //    return;
                     //}
+                    bool before = movementContext._isInPatrol;
                     movementContext.SetPatrol(wantToPatrolStance && CanSetPatrol());
+                    var journal = Bot.DiagnosticJournal;
+                    if (journal != null && (before != movementContext._isInPatrol || journal.Sample(Bot.ProfileId, "H05")))
+                        journal.Detail(Bot, "H05", "patrol-stance", new { requested = wantToPatrolStance, before,
+                            observed = movementContext._isInPatrol, postCombatHold = HoldingPostCombatReady });
                     return;
                 }
 

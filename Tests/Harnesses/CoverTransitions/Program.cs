@@ -62,4 +62,36 @@ foreach(var change in new[]{"valid","refused","replacement","walked-away","bad",
     Check(ReferenceEquals(c.MedicalCoverAtFeet(),med)==(change=="valid"),"medical handoff "+change);
     if(change=="replacement"){c.CoverPoint_MovingTo=null;Check(c.MedicalCoverAtFeet()==null,"superseded medical origin cannot return");}
 }
+var patient = new BotComponent();
+var threat = patient.GoalEnemy = new Enemy {LastKnownPosition=new(18,0,0)};
+var medic = patient.Cover;
+Check(!medic.CanStartTreatmentHere(), "open ground during contact");
+medic.CoverInUse = new CoverPoint();
+Check(!medic.CanStartTreatmentHere(), "a selected point alone cannot authorize treatment");
+Physics.Obstructed=(from,dir,range,mask)=>dir.x>0 && range<=3 && mask==1 && from.y<1.4f;
+Check(!medic.CanStartTreatmentHere(), "head above low cover");
+Physics.Obstructed=(from,dir,range,mask)=>dir.x>0 && range<=3 && mask==1;
+Check(medic.CanStartTreatmentHere(), "head and torso behind nearby solid cover");
+medic.CoverInUse=null;
+medic.CoverPoint_MovingTo=new CoverPoint {Position=new(9,0,0)};
+Check(!medic.CanStartTreatmentHere(), "still walking to the selected shelter");
+medic.CoverPoint_MovingTo.Position=patient.Position;
+Check(medic.CanStartTreatmentHere(), "arrived and sheltered");
+var flank=new Enemy {LastKnownPosition=new(-8,0,0)};
+patient.Enemies["flank"]=flank;
+Check(!medic.CanStartTreatmentHere(), "second opponent with a clear angle");
+flank.TimeSinceLastKnownUpdated=31;
+Check(medic.CanStartTreatmentHere(), "old secondary contact expires");
+flank.IsVisible=true;
+Check(!medic.CanStartTreatmentHere(), "visible secondary opponent even with stale coordinates");
+flank.IsVisible=false; patient.IsUnderFire=true;
+Check(!medic.CanStartTreatmentHere(), "incoming fire");
+patient.IsUnderFire=false; patient.TimeSinceShot=0;
+Check(!medic.CanStartTreatmentHere(), "hit just before treatment");
+patient.TimeSinceShot=5;patient.GoalEnemy=null;medic.CoverPoint_MovingTo=null;
+Check(!medic.CanStartTreatmentHere(new(-18,0,0)), "exposed after combat without a selected enemy");
+Check(medic.CanStartTreatmentHere(new(18,0,0)), "physical shelter after handoff");
+Check(medic.CanStartTreatmentHere(), "peaceful treatment with no known threat");
+patient.Allowed=false;
+Check(medic.CanStartTreatmentHere(new(-18,0,0)), "unowned bots retain baseline behaviour");
 Console.WriteLine($"{checks} native seek/shift ownership, alternate cover, protected routes and exposure expiry checks passed.");

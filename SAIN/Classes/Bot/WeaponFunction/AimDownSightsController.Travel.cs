@@ -61,6 +61,10 @@ public partial class AimDownSightsController
         speed.y = 0;
         bool lower = travel.Lower(config,now,owned ? nativeTravelWish : AimingDownSights,route,
             Bot.GoalEnemy?.EnemyProfileId,safe,speed.magnitude,now-lastFire);
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "M10") == true)
+            journal.Detail(Bot, "M10", "evaluated", new { route = route.ToString(), safe, owned, speed = speed.magnitude,
+                secondsSinceFire = now-lastFire, lower }, Bot.GoalEnemy?.EnemyProfileId);
         if (!lower)
         {
             if (owned) RestoreTravelAim();

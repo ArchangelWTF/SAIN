@@ -20,7 +20,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
             bool step = sound.SoundType is SAINSoundType.FootStep or SAINSoundType.Sprint;
             if (!movement.Enabled || !(step ? movement.Footsteps : movement.JumpsAndLandings) ||
                 Time.time - sound.Sound.TimeCreated > 1f || !TacticalIntegration.Allows(Bot) ||
-                !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.IsAwakeTarget(sound.Sound.ProfileId))
+                !TacticalRoleScope.Supports(Bot, sound.Sound.PlayerComponent.Player) || !TacticalIntegration.IsAwakeTarget(sound.Sound.ProfileId))
                 return false;
             if (sound.Sound.UseGaitRange)
                 return movement.GaitBasedRange && DetectGaitSound(sound);
@@ -60,10 +60,15 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
             && (Bot.Memory.Location.IsIndoors || Player.Environment == EnvironmentType.Indoor))
         {
             float height = Mathf.Abs(sound.Sound.PlayerComponent.Position.y - Bot.Position.y);
-            if (height >= floors.MinimumHeight && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot))
+            if (height >= floors.MinimumHeight && TacticalRoleScope.Supports(Bot, sound.Sound.PlayerComponent.Player) && TacticalIntegration.Allows(Bot))
             {
                 var range = TacticalPerception.HearingRange(floors, FinalRange, sound.PlayerDistance, height,
                     EnvironmentModifier, OcclusionModifier, sound.IsGunShot);
+                var journal = Bot.DiagnosticJournal;
+                if (journal?.Sample(Bot.ProfileId, "P04") == true)
+                    journal.Detail(Bot, "P04", "evaluated", new { height, environment = EnvironmentModifier,
+                        occlusion = OcclusionModifier, originalRange = FinalRange, range, distance = sound.PlayerDistance,
+                        sound.IsGunShot, heard = sound.PlayerDistance <= range }, sound.Sound.ProfileId);
                 return sound.PlayerDistance <= range;
             }
         }
@@ -91,7 +96,13 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
             range = TacticalPerception.HearingRange(_settings.FloorHearing, range, sound.PlayerDistance,
                 Mathf.Abs(sound.HeardPlayerComponent.Position.y - Bot.Position.y), environment, occlusion, false);
         float chance = FootstepAudibility.Chance(sound.PlayerDistance, range, gear.HasEarPiece);
-        return chance >= 1f || chance > 0f && UnityEngine.Random.value < chance;
+        float? roll = chance is > 0f and < 1f ? UnityEngine.Random.value : null;
+        bool heard = chance >= 1f || roll < chance;
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "P01") == true)
+            journal.Detail(Bot, "P01", "evaluated", new { environment, occlusion, range, chance, roll, heard,
+                distance = sound.PlayerDistance, sound = sound.SoundType.ToString() }, sound.Sound.ProfileId);
+        return heard;
     }
 
     private float CalcBunkerVolumeReduction(AISoundData sound)

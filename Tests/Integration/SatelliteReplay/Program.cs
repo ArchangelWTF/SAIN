@@ -87,7 +87,7 @@ internal static class Program
         Step(()=>SAIN.Interop.SAINExternal.RecordTacticalMagazine("bot-A","Replay bot","mag-42","queued",true,12,3,45,UnityEngine.Time.realtimeSinceStartup));
         Step(()=>SAIN.Interop.SAINExternal.RecordTacticalMagazine("bot-A","Replay bot","mag-42","completed",false,0,0,0,UnityEngine.Time.realtimeSinceStartup));
         foreach (var (feature,receipt) in new (string,string)[] {("W02","sidearm ready empty"),("W02","sidearm ready"),
-            ("W03","returned from holster"),("W03","primary ready"),("W05","range weapon ready"),("W08","devices dark")})
+            ("W03","returned from holster"),("W03","primary ready"),("W05","range weapon ready"),("W08","devices on"),("W08","devices dark")})
             Step(()=>bot.ReplayExecution(feature,receipt));
         foreach (string mode in new[] {"Crossfire","Squad maneuver"})
             Step(()=> {bot.SquadCombat.ReplayTargetInSight=true;bot.SquadCombat.Action="SAIN:Action:"+mode+":In position"; bot.ReplaySquadShot();});
@@ -185,6 +185,12 @@ internal static class Program
                 throw new Exception("Magazine marker position or stage");
         }
         Events.Tick(false);
+        var offlineBot = new BotComponent { DiagnosticJournal = new Journal() };
+        offlineBot.Start();
+        offlineBot.Receipt("M06", "first shot");
+        offlineBot.End();
+        if (TacticalReplayFeed.Observed || offlineBot.DiagnosticJournal.Writes == 0)
+            throw new Exception("The debug file must observe confirmed gestures without a Satellite reader");
         return 0;
     }
 }

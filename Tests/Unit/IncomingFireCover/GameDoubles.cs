@@ -143,8 +143,14 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses
 }
 namespace SAIN.SAINComponent.Classes
 {
+    internal static class TacticalRoleScope
+    {
+        public static bool HumanOpponentsOnly;
+        public static bool AllowsOpponent(BotDouble bot, IPlayer shooter) => !HumanOpponentsOnly || shooter?.IsAI == false;
+    }
     public class BotDouble
     {
+        internal DiagnosticJournalStub DiagnosticJournal => null;
         public IPlayer Player = new() { ProfileId = "subject" };
         public Vector3 Position => Player.Position;
         public string ProfileId => Player.ProfileId;

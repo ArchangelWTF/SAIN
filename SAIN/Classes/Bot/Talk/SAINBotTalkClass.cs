@@ -174,7 +174,7 @@ public class SAINBotTalkClass : BotComponentClassBase
     public bool CanSay(EPhraseTrigger trigger, bool withGroupDelay, bool skipCheck)
     {
         var speaker = Player?.Speaker;
-        if (speaker == null)
+        if (speaker == null || BotVoiceFilter.IsMuted(Player, trigger))
         {
             return false;
         }
@@ -263,7 +263,7 @@ public class SAINBotTalkClass : BotComponentClassBase
 
     public void TalkAfterDelay(EPhraseTrigger phrase, ETagStatus? mask = null, float delay = 0.5f)
     {
-        if (CanTalk && _timeCanTalk < Time.time)
+        if (!BotVoiceFilter.IsMuted(Player, phrase) && CanTalk && _timeCanTalk < Time.time)
         {
             if (!_phraseDictionary.ContainsKey(phrase))
             {
@@ -288,6 +288,12 @@ public class SAINBotTalkClass : BotComponentClassBase
 
     private void tellSpeakerToSay(EPhraseTrigger trigger, ETagStatus mask = (ETagStatus)0, bool aggressive = false)
     {
+        // The preset can change while a line is queued.
+        if (BotVoiceFilter.IsMuted(Player, trigger))
+        {
+            return;
+        }
+
         if (trigger == EPhraseTrigger.MumblePhrase)
         {
             trigger = ((aggressive || Time.time < Player.Awareness) ? EPhraseTrigger.OnFight : EPhraseTrigger.OnMutter);

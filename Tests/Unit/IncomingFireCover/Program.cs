@@ -86,6 +86,14 @@ foreach (string relation in new[] { "SAIN squad", "EFT group", "EFT member", "al
     trial.Bot.BotOwner.BotsGroup.ContainsOwner = trial.Bot.BotOwner.BotsGroup.Ally = false;
     Require(!trial.Choose() && trial.Impact.LastIncomingFireSelectionTime < 0, relation + ": cancelled cue stays cancelled");
 }
+var mixed = new Trial();
+Require(mixed.Hit(), "AI shooter accepted with unrestricted tactics");
+TacticalRoleScope.HumanOpponentsOnly = true;
+Require(!mixed.Choose() && !mixed.Hit(), "AI shooter excluded even with an older pending hit");
+mixed.Shooter.IsAI = false;
+Require(mixed.Hit() && mixed.Choose(), "human shooter can initiate distant-hit response");
+TacticalRoleScope.HumanOpponentsOnly = false;
+
 var roleSwitch = new Trial();
 Require(roleSwitch.Hit(), "Eligible PMC arms a cover request");
 SAIN.SAINPlugin.LoadedPreset.GlobalSettings.General.TacticsForPmcs = false;

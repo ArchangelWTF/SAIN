@@ -24,7 +24,9 @@ public partial class BotHitByEnemyClass : BotBase
         var player = DamageInfo.Player?.iPlayer;
         var journal = GameWorldComponent.Instance?.TacticalJournal;
         if (journal?.Recording == true)
-            journal.Record(Bot,"combat","hit",bodyPart.ToString(),floatVal,player?.ProfileId ?? "");
+            journal.Record(Bot,"combat","hit",bodyPart.ToString(),floatVal,player?.ProfileId ?? "",
+                data: journal.WritesDebug ? new { damageType = DamageInfo.DamageType.ToString(),
+                    weapon = DamageInfo.Weapon?.Id.ToString(), damage = DamageInfo.Damage } : null);
         if (player == null)
         {
             return;

@@ -52,9 +52,12 @@ public partial class LocationTracker
                 changed = true;
             }
             var observers = TacticalEnvironmentObserved;
-            if (changed && observers != null)
+            var journal = Bot.DiagnosticJournal;
+            if (changed && (journal != null || observers != null))
             {
                 var trace = environment.Read(now, p.x, p.y, p.z, c, ceiling ? "grenade-preparation" : "combat-context");
+                journal?.Detail(Bot, "P10", "evaluated", trace);
+                if (observers == null) return;
                 foreach (Action<BotComponent, EnvironmentTrace> observer in observers.GetInvocationList())
                 {
                     try { observer(Bot, trace); }

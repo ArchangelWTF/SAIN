@@ -295,17 +295,13 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
             var journal = GameWorldComponent.Instance?.TacticalJournal;
             if (journal?.Recording == true && BotComponent is { } shooter)
             {
-                var review = journal.Review;
-                var manual = shooter.ManualShoot;
-                var target = manual?.ObservedShotTarget ?? shooter.GoalEnemy;
-                string action = review?.Extended == true ? shooter.Decision?.CurrentCombatDecision.ToString() : null;
-                journal.Record(shooter, "combat", "shot", target:target?.EnemyProfileId ?? "", action:action);
-                if (review?.CountShot(shooter.ProfileId) == true)
-                    review.Shot(shooter.ProfileId, shooter.Player?.Profile?.Nickname, target?.EnemyProfileId,
-                        manual?.ObservedShotTarget != null ? "manual" : target != null ? "goal" : "none",
-                        target?.IsVisible, target?.InLineOfSight, target?.CanShoot, manual?.Reason.ToString(),
-                        shooter.PlayerComponent?.Flashlight?.WhiteLight, target?.TimeSinceLastKnownUpdated,
-                        shooter.BotOwner?.WeaponManager?.ShootController?.IsAiming, action);
+                var target = shooter.ManualShoot?.ObservedShotTarget ?? shooter.GoalEnemy;
+                string action = journal.WritesDebug || SAINPlugin.LoadedPreset?.GlobalSettings.General.RecordExtendedTactics == true
+                    ? shooter.Decision?.CurrentCombatDecision.ToString()
+                    : null;
+                journal.Record(shooter, "combat", "shot", target: target?.EnemyProfileId ?? "", action: action,
+                    data: journal.WritesDebug ? new { weapon = WeaponInfo?.Weapon?.Id.ToString(), name = shooter.Player?.Profile?.Nickname,
+                        range = target?.RealDistance, layer = shooter.ActiveLayer.ToString(), manualReason = shooter.ManualShoot?.Reason.ToString() } : null);
             }
             BotComponent?.ContactMotion?.Shot();
             BotComponent?.ReplaySquadShot();

@@ -1,6 +1,6 @@
 # Choosing presets in the SAIN WebUI
 
-Open **SAIN → Presets** in the SPT server web interface and click a preset name. **Active preset** shows the selection shared by every SPT profile. Clients at the game menu apply the change immediately. Clients in a raid apply it when they return to the menu.
+Press **F6** in game or open **SAIN → Presets** in the SPT server web interface, then click a preset name. You can rebind the shortcut in **F12 → SAIN → SAIN Editor → Open Editor Shortcut**. **Active preset** shows the selection shared by every SPT profile. Clients at the game menu apply the change immediately. Clients in a raid apply it when they return to the menu.
 
 | Selection | Applies to | Where to change it |
 | --- | --- | --- |

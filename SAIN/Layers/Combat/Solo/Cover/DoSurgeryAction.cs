@@ -25,6 +25,11 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
             var eftSurgery = bot.BotOwner.Medecine.SurgicalKit;
             if (_startSurgeryTime < Time.time && !eftSurgery.Using && eftSurgery.ShallStartUse())
             {
+                if (!bot.Cover.CanStartTreatmentHere())
+                {
+                    bot.Decision.ResetDecisions(true);
+                    return;
+                }
                 sainSurgery.SurgeryStarted = true;
                 eftSurgery.ApplyToCurrentPart(new System.Action(onSurgeryDone));
             }

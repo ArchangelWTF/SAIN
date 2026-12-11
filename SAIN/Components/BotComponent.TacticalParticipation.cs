@@ -45,6 +45,33 @@ public partial class BotComponent
             ChangeTacticalOwner(TacticalParticipation.OwnerFor(TacticalIntegration.Read(this), _tacticalLayer));
     }
 
+    internal void LeaveTacticalContact()
+    {
+        if (_disposed) return;
+        // A fight can start and leave scope between two owner samples.
+        if (_participation.Owner != "combat")
+            ReleaseTacticalActions();
+        ChangeTacticalOwner("inactive");
+    }
+
+    private void ReleaseTacticalActions()
+    {
+        DoorTactic?.ReleaseOwnership();
+        SquadCombat?.End("ownershipChanged");
+        Decision?.EnemyDecisions?.ResetTacticalState();
+        Grenade?.GrenadeReactionClass?.ClearOwnProjectiles();
+        Grenade?.GrenadeThrowDecider?.ResetTacticalThrow();
+        DoorOpener?.ResetTacticalTransit();
+        Medical?.HitByEnemy?.ResetIncomingFire();
+        if (ContactMotion != null && (TacticalRoleScope.HumanOpponentsOnly
+            || !TacticalRoleScope.AllowsOpponent(this, EnemyController?.GoalEnemy?.EnemyPlayer)))
+        {
+            ContactMotion.ResetAction();
+            ContactMotion.EndCover("ownershipChanged");
+            ContactMotion = null;
+        }
+    }
+
     private void ChangeTacticalOwner(string owner)
     {
         var previous = _participation.Owner;
@@ -53,18 +80,14 @@ public partial class BotComponent
         float now = UnityEngine.Time.time;
         GameWorldComponent.Instance?.TacticalJournal.Record(this, "control", owner, previous,
             _ownerSince.HasValue ? now - _ownerSince.Value : 0f);
+        DiagnosticJournal?.Detail(this, owner == "downed" || previous == "downed" ? "C09" : "I02", "owner-changed", new { previous, owner, layer = _tacticalLayer,
+            generation = _participation.Generation, released = release, name = Player?.Profile?.Nickname });
         _ownerSince = now;
         if (owner is "sleep" or "external" or "downed" or "dead" or "removed" or "ending" or "inactive")
             Info?.WeaponInfo?.DiscardedMagazine?.Abandon();
         if (release || owner is "downed" or "dead" or "removed" or "sleep")
         {
-            DoorTactic?.ReleaseOwnership();
-            SquadCombat?.End("ownershipChanged");
-            Decision?.EnemyDecisions?.ResetTacticalState();
-            Grenade?.GrenadeReactionClass?.ClearOwnProjectiles();
-            Grenade?.GrenadeThrowDecider?.ResetTacticalThrow();
-            DoorOpener?.ResetTacticalTransit();
-            Medical?.HitByEnemy?.ResetIncomingFire();
+            ReleaseTacticalActions();
         }
         var observers = TacticalOwnerChanged;
         if (observers == null) return;

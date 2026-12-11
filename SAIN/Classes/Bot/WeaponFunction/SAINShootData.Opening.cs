@@ -139,5 +139,9 @@ public partial class SAINShootData
             return;
         bot.Shoot.EndShoot();
         bot.OnTacticalManeuver("X-OPEN", "opening shot fired");
+        if (Logger.InfoEnabled)
+            Logger.LogInfo($"Opening shot {bot.ProfileId} -> {target.EnemyProfileId}, aim={(aim.Shot.Head ? "head" : "SAIN")}, settle target={aim.Shot.SettleSeconds:F2}s");
+        bot.DiagnosticJournal?.Detail(bot, "X-OPEN", "fired", new { aim = aim.Shot.Head ? "head" : "SAIN",
+            settleSeconds = aim.Shot.SettleSeconds, distance = target.RealDistance }, target.EnemyProfileId);
     }
 }

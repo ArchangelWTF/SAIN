@@ -7,12 +7,24 @@ using SAIN.SAINComponent.SubComponents.CoverFinder;
 using UnityEngine;
 using UnityEngine.AI;
 
+namespace SAIN {
+    internal static class Logger {
+        internal static bool DebugEnabled => false;
+        internal static bool InfoEnabled => false;
+        internal static void LogInfo(string message) { }
+        internal static void LogDebug(string message) { }
+    }
+}
+
 namespace UnityEngine {
     internal static class Time {public static float time;public static int frameCount;}
     internal class Collider {}
     internal enum QueryTriggerInteraction {Ignore}
     internal static class Physics {
         internal static Func<Vector3,bool> Protected=_=>false;
+        internal static Func<Vector3,Vector3,float,int,bool> Obstructed=(_,_,_,_)=>false;
+        internal static bool Raycast(Vector3 from,Vector3 dir,float distance,int mask,QueryTriggerInteraction trigger)
+            => Obstructed(from,dir,distance,mask);
         internal static bool Linecast(Vector3 end,Vector3 start,int mask,QueryTriggerInteraction trigger)=>Protected(end);
     }
 }
@@ -27,7 +39,7 @@ namespace EFT.Ballistics {
 namespace SAIN.Layers.Combat.Solo.Cover {internal class SeekCoverAction {}}
 namespace SAIN.Preset.Shared.Enums {internal enum CoverStatus {InCover,Far} internal enum ESelfActionType{None,Surgery} internal enum ECombatDecision {SeekCover,ShiftCover}}
 namespace SAIN.Models.Enums {internal enum ESprintUrgency {High}}
-namespace SAIN.SAINComponent.Classes.EnemyClasses {internal class Enemy {public Vector3? LastKnownPosition;}}
+namespace SAIN.SAINComponent.Classes.EnemyClasses {internal class Enemy {public Vector3? LastKnownPosition;public bool IsVisible;public float TimeSinceLastKnownUpdated;}}
 namespace SAIN.SAINComponent.SubComponents.CoverFinder {
     internal partial class CoverPoint {
         public Collider Collider=new(); public Vector3 Position; public float CoverHeight;public bool IsBad;
@@ -40,14 +52,21 @@ namespace SAIN.SAINComponent.SubComponents.CoverFinder {
         private bool checkSpotted()=>Hit;
         private void ResetGetHit(){Hit=false;_hitsInCover.Spotted=false;}
     }
-    internal static class SeasonalCover { internal static bool FoliageCoverCollider(Collider c)=>false; internal static bool SeasonalCoverUsable(BotComponent bot,CoverPoint point)=>true;}
+    internal static partial class SeasonalCover { internal static bool FoliageCoverCollider(Collider c)=>false; internal static bool SeasonalCoverUsable(BotComponent bot,CoverPoint point)=>true;}
 }
 namespace SAIN.Components {
+    internal class TestJournal { internal void Detail(BotComponent bot, string feature, string stage, object data) { } }
     internal class BotComponent {
+        internal string ProfileId => "observer";
+        internal TestJournal DiagnosticJournal => null;
         public SAIN.SAINComponent.Classes.SAINCoverClass Cover;
         public BotComponent(){Cover=new(this);}
         public object CurrentAction;public Enemy GoalEnemy=new();public ECombatDecision CurrentCombatDecision; public ESelfActionType CurrentSelfDecision;
         public bool BotActive=true,IsDead,GameEnding,Allowed=true,Supported=true;
+        public BotComponent BotOwner=>this;public BotComponent Medical=>this;public BotComponent Memory=>this;
+        public float TimeSinceShot=10;public bool IsUnderFire;
+        public Vector3 EyePosition=>Position+Vector3.up*1.6f;
+        public IEnumerable<Enemy> KnownEnemies=>Enemies.Values;
         public BotComponent Transform=>this;public BotComponent EnemyController=>this;public BotComponent Decision=>this;
         public BotComponent Mover=>this;public Dictionary<string,Enemy> Enemies=new();
         public Vector3 Position, LookDirection=Vector3.forward;public NavMeshPath ActivePath;public int Starts,Reports;
@@ -63,7 +82,7 @@ namespace SAIN.Components {
 namespace SAIN.SAINComponent.Classes {
     internal static class TacticalIntegration {internal static bool Allows(BotComponent b)=>b.Allowed;}
     internal static class TacticalRoleScope { internal static bool Supports(BotComponent b)=>b.Supported; internal static bool AllowsCustomRole(BotComponent b)=>true; internal static bool OwnsNativeCorrections(BotComponent b)=>Supports(b)&&b.Allowed; }
-    internal static class LayersMaskController {public const int HighPolyWithTerrainMask=1;}
+    internal static class LayersMaskController {public const int HighPolyWithTerrainMask=5, Foliage=4;}
     internal class SAINPlugin {public static SAINPlugin LoadedPreset=new();public SAINPlugin GlobalSettings=>this;public SAINPlugin General=>this;public bool LeaveSpottedCover=true;}
     public partial class SAINCoverClass {
         internal SAINCoverClass(BotComponent bot)=>Bot=bot;

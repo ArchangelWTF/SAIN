@@ -49,7 +49,7 @@ public class SAINBotMedicalClass : BotComponentClassBase
 
     public bool TryUseMedItem()
     {
-        if (Meds.Count == 0)
+        if (Meds.Count == 0 || !Bot.Cover.CanStartTreatmentHere())
         {
             return false;
         }

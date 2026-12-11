@@ -122,6 +122,17 @@ public class SquadCombatClass : BotComponentClassBase
     /// </summary>
     public bool ShallUse(Enemy enemy, out string reason)
     {
+        bool selected = Decide(enemy, out reason);
+        var journal = Bot.DiagnosticJournal;
+        if (journal != null && reason != "throttled" &&
+            ((selected && reason != "active") || journal.Sample(Bot.ProfileId, "squad-choice")))
+            journal.Detail(Bot, "squad-combat", "selection", new { selected, reason, mode = Mode.ToString(),
+                mate = _session?.Mate?.ProfileId, members = Bot.Squad?.Members?.Count }, enemy?.EnemyProfileId);
+        return selected;
+    }
+
+    private bool Decide(Enemy enemy, out string reason)
+    {
         if (_session != null)
         {
             reason = SquadApproachEnd.ForContact(TacticsOn, _session.EnemyId, enemy?.EnemyProfileId, enemy?.IsVisible == true);

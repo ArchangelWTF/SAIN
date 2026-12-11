@@ -35,7 +35,8 @@ public sealed class SAINCallbacks(
         {
             ForcedPresetName = config.ForcedPresetName,
             EditingAllowed = serverConfig.IsEditingAllowed(sessionID),
-            Tactics = tactics.Active(),
+            Tactics = tactics.Active(out bool humanOpponentsOnly),
+            HumanOpponentsOnly = humanOpponentsOnly,
         };
         return new ValueTask<StreamedJsonBody>(
             SAINJsonUtil.StreamRaw(

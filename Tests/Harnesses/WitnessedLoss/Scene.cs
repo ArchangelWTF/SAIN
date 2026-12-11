@@ -6,6 +6,7 @@ namespace SAIN.SAINComponent.Classes.Tactics.Contact
 }
 record struct Vector3(float X,float Y=0)
 {
+    public float magnitude => MathF.Sqrt(sqrMagnitude);
     public float sqrMagnitude=>X*X+Y*Y; public Vector3 normalized=>this*(1/MathF.Sqrt(sqrMagnitude));
     public static Vector3 up=>new(0,1); public static Vector3 operator-(Vector3 a,Vector3 b)=>new(a.X-b.X,a.Y-b.Y);
     public static Vector3 operator+(Vector3 a,Vector3 b)=>new(a.X+b.X,a.Y+b.Y);
@@ -31,6 +32,7 @@ static class TacticalIntegration { public static bool Allows(Actor b)=>true; pub
 partial class Squad { public Dictionary<string,Actor> Members=new(); }
 class Actor(string id,Squad team)
 {
+    internal DiagnosticJournalStub DiagnosticJournal => null;
     public Player Player=new(id); public bool IsDead=>!Player.IsAlive; public Squad Squad=team;
     public Vector3 EyePosition,Position; public bool CanRushEnemyReloadHeal=true,Reloading,Using;
     public ESelfActionType CurrentSelfDecision; public ESquadDecision CurrentSquadDecision;

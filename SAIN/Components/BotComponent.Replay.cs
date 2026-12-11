@@ -13,7 +13,7 @@ public partial class BotComponent
 
     private void SyncReplay(bool active)
     {
-        if (!TacticalReplayFeed.Observed || !active || IsDead || !TacticalRoleScope.Supports(this) || !TacticalIntegration.Allows(this))
+        if ((!TacticalReplayFeed.Observed && DiagnosticJournal == null) || !active || IsDead || !TacticalRoleScope.Supports(this) || !TacticalIntegration.Allows(this))
         {
             StopReplay();
             return;
@@ -52,8 +52,11 @@ public partial class BotComponent
             if (bot.Search?.Decider != null) bot.Search.Decider.TacticalSearchObserved += Search;
         }
 
-        private void Publish(string kind, string action, string detail) =>
+        private void Publish(string kind, string action, string detail)
+        {
+            bot.DiagnosticJournal?.Detail(bot, "execution", kind, new { action, detail }, bot.GoalEnemy?.EnemyProfileId);
             TacticalReplayFeed.Publish(bot.ProfileId, bot.Player?.Profile?.Nickname, kind, action, detail, Time.realtimeSinceStartup);
+        }
 
         internal void Detach()
         {

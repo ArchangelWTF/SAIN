@@ -48,6 +48,18 @@ Task<string> Field(string path, string value, bool personal, string comparison =
         (await renderer.RenderComponentAsync<TacticalSettingField>(args)).ToHtmlString());
 }
 
+var general = new SAIN.Preset.Shared.GlobalSettings.Categories.General.GeneralSettings();
+var diagnosticFields = SAINServerMod.Web.Reflection.SainReflection.Categories(general)
+    .Single(section => section.Name == "Diagnostics").Members.ToDictionary(m => m.Member.Name);
+var quietSetting = diagnosticFields[nameof(general.QuietLogging)];
+var levelSetting = diagnosticFields[nameof(general.LogLevel)];
+Require(quietSetting.Kind == SAINServerMod.Web.Reflection.SainFieldKind.Bool && (bool)quietSetting.GetValue()!, "global Quiet toggle");
+Require(levelSetting.Kind == SAINServerMod.Web.Reflection.SainFieldKind.Enum && levelSetting.GetValue()!.ToString() == "Warnings" &&
+    Enum.GetNames(levelSetting.ValueType).SequenceEqual(new[] { "Warnings", "Info", "Debug" }), "global log level choices");
+quietSetting.SetValue(false);
+levelSetting.SetValue(Enum.Parse(levelSetting.ValueType, "Info"));
+Require(!general.QuietLogging && general.LogLevel.ToString() == "Info", "Global Settings writes effective diagnostics");
+
 var number = await Field("General.TacticalDifficulty.PrefireChance", "27", true);
 foreach (string expected in new[]{"Corner prefire chance", "Chance to prefire an eligible corner.", "Allowed range: 0 to 100",
     "value=\"27\"", "Use base value (30)"})
@@ -61,6 +73,7 @@ Require(typeof(SainTacticsPage).GetCustomAttributes<AuthorizeAttribute>().Any(x 
 Require(typeof(SainTacticsPage).GetCustomAttributes<RouteAttribute>().Any(x => x.Template == "/sain/tactics"), "stable editor route");
 var draft=TacticalCatalog.BuiltIn("Hard");
 var journal=TacticalEditorIndex.Items;
+Require(!catalog.Keys.Any(path => path.Contains("HumanOpponentsOnly")), "opponent filter is independent of every tactical profile");
 Require(journal.Length==catalog.Count && journal.Select(i=>i.Field.Path).Distinct().Count()==catalog.Count,"all live fields once");
 Require(journal.All(i=>!string.IsNullOrWhiteSpace(i.Help) && !string.IsNullOrWhiteSpace(i.Group)),"help and section for every field");
 foreach (var field in catalog.Values)

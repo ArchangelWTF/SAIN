@@ -5,6 +5,10 @@ var sim = new Probe();
 var selector = sim.bot.BotOwner.WeaponManager.Selector;
 var pistol = new Weapon();
 selector._nextChangeTime = 31;
+sim.bot.CarePending = true;
+if (sim.Draw(pistol, 9) || selector._nextChangeTime != 31 || sim.retryAt != 0)
+    throw new Exception("A tactical draw touched the selector or retry timer during treatment");
+sim.bot.CarePending = false;
 if (sim.Draw(pistol, 10) || selector.OnEntry != 0 || selector._nextChangeTime != 0 || sim.retryAt != 13)
     throw new Exception("Rejected holster restored EFT's timer or changed the retry deadline");
 selector.After = 75;
@@ -30,6 +34,10 @@ partial class Probe
     string feature; internal float retryAt; float requestedAt; int drawSequence;
     Weapon expected, returnSource; EquipmentSlot returnSlot;
     private static class ReloadMagazineGain { internal static int Loaded(Weapon source) => 3; }
+    private static class RifleReloadCheck
+    {
+        internal static bool CareHasPriority(BotComponent bot) => bot.CarePending;
+    }
     void Report(BotComponent bot, string phase, Weapon target) { }
     public bool Draw(Weapon p, float time) => Draw(bot, p, EquipmentSlot.Holster, "W02", time);
     public bool Jump() => TryNativeJump("M14", new());
@@ -39,7 +47,7 @@ partial class Probe
 }
 class Weapon { }
 enum EquipmentSlot { Holster }
-class BotComponent { public Player Player = new(); public Owner BotOwner = new(); public Mover Mover = new(); public Transform Transform = new(); public Vector3 Position; }
+class BotComponent { public bool CarePending; public Player Player = new(); public Owner BotOwner = new(); public Mover Mover = new(); public Transform Transform = new(); public Vector3 Position; }
 class Transform { public Vector3 EyePosition; }
 record struct Vector3 { public static Vector3 up => new(); }
 static class Physics { public static bool Blocked; public static float LastHeight; public static bool Raycast(Vector3 o, Vector3 d, float h, int mask) { LastHeight=h; return Blocked; } }

@@ -23,6 +23,7 @@ internal static class LibraryTabs
     {
         var page=new SainTacticsPage();
         typeof(SainTacticsPage).GetProperty("Service",Hidden)!.SetValue(page,service);
+        typeof(SainTacticsPage).GetProperty("Sync",Hidden)!.SetValue(page,new SAINServerMod.Ws.SAINPresetWebSocketHandler(null!));
         Invoke(page,"OnInitialized");
         return page;
     }
@@ -42,6 +43,21 @@ internal static class LibraryTabs
         var dir=Directory.CreateTempSubdirectory("sain-editor-tabs-");
         try
         {
+            var filterDir = Path.Combine(dir.FullName, "opponents");
+            var filterPage = Open(filterDir);
+            foreach (bool enabled in new[] { true, false })
+            {
+                await (Task)Invoke(filterPage, "SetHumanOpponentsOnly", enabled)!;
+                foreach (string difficulty in new[] { "Normal", "Hard", "Off" })
+                {
+                    await (Task)Invoke(filterPage, "Choose", difficulty)!;
+                    check(!Field<bool>(filterPage,"error"), "saving the filter or switching difficulty failed");
+                    filterPage = Open(filterDir);
+                    var library = Field<TacticalLibrary>(filterPage,"library");
+                    check(library.Active == difficulty && library.HumanOpponentsOnly == enabled, "global opponent toggle survives difficulty changes and restart");
+                    check(library.Profiles.Count == 0, "changing opponent scope does not create a custom profile");
+                }
+            }
             var first=Open(dir.FullName);
             var service=(TacticalPresetService)typeof(SainTacticsPage).GetProperty("Service",Hidden)!.GetValue(first)!;
             var second=Open(service);

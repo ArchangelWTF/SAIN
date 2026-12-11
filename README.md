@@ -42,7 +42,7 @@ A Bepinex plugin for Single-player Escape From Tarkov that replaces the combat A
 1. Confirm you have properly chosen the correct version of SAIN for the version of SPT you have installed. SAIN can only load for with the specific EFT version it was built for.
 2. Install Dependencies listed above.
 3. Extract zip file contents into your SPT install directory.
-4. Open **Presets** in the SAIN web interface and click a preset to apply it to the server.
+4. Press **F6** in game to open **SAIN → Presets** in your browser. Click a preset to apply it to the server.
 
 ## Contributing
 SAIN is an open source project, and I welcome anyone who wants to redesign, tweak, or add any features in the codebase.

@@ -138,6 +138,8 @@ public partial class EnemyDecisionClass
         pressAfterLoss=identified && Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal;
         lossStarted=-1f;
         lossArrived=-1f;
+        Bot.DiagnosticJournal?.Detail(Bot, "S05", "witnessed-loss", new { ally = mate.ProfileId, survivors,
+            identified, pressAfterLoss, distance = to.magnitude }, lossContact);
         Bot.OnTacticalManeuver("S05",identified ? "witnessed identified attacker" : "witnessed loss, known sector only");
     }
 
@@ -226,10 +228,18 @@ public partial class EnemyDecisionClass
                 }
                 var cause = withdrawal.NewCause(now, cfg.WithdrawOutnumbered && threats > friends,
                     checkSupplies && lowAmmo, checkSupplies && untreated, cfg.WithdrawOnLoss);
-                if (cause != WithdrawalCause.None && UnityEngine.Random.value < FightWithdrawal.Chance(cfg, personality, cause,
-                    Loaded(cfg.CargoThreshold(personality), now), LeavingRaid, withdrawal.Attacker == e.EnemyProfileId && e.IsVisible
-                    && e.Status.VulnerableAction is EEnemyAction.Reloading or EEnemyAction.Healing or EEnemyAction.UsingSurgery))
-                    withdrawal.Begin(now, FightWithdrawal.Label(cause), (float)cfg.WithdrawalTime);
+                if (cause != WithdrawalCause.None)
+                {
+                    float roll = UnityEngine.Random.value;
+                    double chance = FightWithdrawal.Chance(cfg, personality, cause, Loaded(cfg.CargoThreshold(personality), now),
+                        LeavingRaid, withdrawal.Attacker == e.EnemyProfileId && e.IsVisible &&
+                        e.Status.VulnerableAction is EEnemyAction.Reloading or EEnemyAction.Healing or EEnemyAction.UsingSurgery);
+                    if (roll < chance) withdrawal.Begin(now, FightWithdrawal.Label(cause), (float)cfg.WithdrawalTime);
+                    if (Logger.DebugEnabled)
+                        Logger.LogDebug($"A14 {Bot.ProfileId} withdrawal={cause} chance={chance:F2} roll={roll:F2}");
+                    Bot.DiagnosticJournal?.Detail(Bot, "A14", "withdrawal", new { cause = cause.ToString(), chance, roll,
+                        accepted = roll < chance, threats, friends, lowAmmo, untreated, personality }, e.EnemyProfileId);
+                }
             }
         }
         if (withdrawal.Active(now) && CoverAvailable && !danger)
@@ -256,6 +266,10 @@ public partial class EnemyDecisionClass
                 var roll=UnityEngine.Random.value;
                 choice.Reason = leaving ? "extracting" : hasCargo ? "valuable-cargo" : hurt ? "wounded" : "unaware-scav";
                 choice.Start(now,chance,roll,looking,(leaving || hurt) && Bot.Cover.CoverInUse?.BotInThisCover != true,CoverAvailable);
+                if (Logger.DebugEnabled)
+                    Logger.LogDebug($"A14 {Bot.ProfileId} vs {e.EnemyProfileId} personality={personality} valuable={hasCargo} chance={chance:F2} roll={roll:F2} action={choice.Action}");
+                Bot.DiagnosticJournal?.Detail(Bot, "A14", "avoidance", new { personality, cargoThreshold = cfg.CargoThreshold(personality),
+                    hasCargo, hurt, leaving, looking, chance, roll, choice.Reason, action = choice.Action.ToString() }, e.EnemyProfileId);
                 var journal=SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
                 if (journal?.Recording==true)
                     journal.Record(Bot,"decision",roll<chance ? "roll passed" : "roll declined","avoid conflict",roll,e.EnemyProfileId);
@@ -336,6 +350,9 @@ public partial class EnemyDecisionClass
         sample.HasContact &= retainedContacts.Contains(sample.Target);
         sample.Owned &= !actionInterrupted;
         outcomes.Observe(sample, OutcomeDefaults);
+        var diagnostics = Bot.DiagnosticJournal;
+        if (diagnostics?.Sample(Bot.ProfileId, "E04") == true)
+            diagnostics.Detail(Bot, "E04", "evaluated", outcomes.Trace, e.EnemyProfileId);
     }
 
     internal void RecordEncounterDamage(DamageInfo damage, float amount)

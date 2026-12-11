@@ -45,7 +45,7 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses
     using EFT;
     public class TestBot { public FlashState Flashed = new(); }
     public class FlashState { public bool IsFlashed; }
-    public static class TacticalRoleScope { public static bool Supports(TestBot bot) => true; }
+    public static class TacticalRoleScope { public static bool Supports(TestBot bot, Player opponent) => true; }
     public static class TacticalIntegration { public static bool Allows(TestBot bot) => true; }
     public class EnemyPlace { }
     public class Places { public bool LatestIsPersonalSight = true; public EnemyPlace LastHeardPlace; }

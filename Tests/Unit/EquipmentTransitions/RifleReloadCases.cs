@@ -1,0 +1,179 @@
+using EFT;
+using EFT.InventoryLogic;
+using SAIN;
+using SAIN.Components;
+using SAIN.Preset.Shared.Enums;
+using SAIN.SAINComponent.Classes.Decision;
+using static EFT.InventoryLogic.EquipmentSlot;
+
+internal static class RifleReloadCases
+{
+    internal static void Run(Action<bool, string> check)
+    {
+        SidearmCases.Run(check);
+        var bot = new BotComponent();
+        var selector = bot.BotOwner.WeaponManager.Selector;
+        var player = bot.BotOwner.GetPlayer;
+        var held = new Player.FirearmController();
+        player.HandsController = held;
+        var svds = new Weapon { Magazine = new() { Count = 5 } };
+        var rsass = new Weapon { Magazine = new() { Count = 8 } };
+        player.Inventory.Equipment.GetSlot(FirstPrimaryWeapon).ContainedItem = svds;
+        player.Inventory.Equipment.GetSlot(SecondPrimaryWeapon).ContainedItem = rsass;
+        held.Item = svds;
+        int swaps = 0, reloads = 0;
+
+        void NativeReloadCheck(bool hasSpare = false)
+        {
+            // EFT checks return-to-main first at 87 m. If refused, it searches for a
+            // magazine; failure there asks the selector for the opposite slot.
+            if (held.Item == rsass && RifleReloadCheck.AllowsDefaultPrimary(selector) && Draw(FirstPrimaryWeapon)) return;
+            if (hasSpare) { reloads++; return; }
+            Draw(held.Item == svds ? SecondPrimaryWeapon : FirstPrimaryWeapon);
+        }
+        bool Draw(EquipmentSlot slot)
+        {
+            if (!RifleReloadCheck.AllowsDraw(selector, slot)) return false;
+            held.Item = slot == FirstPrimaryWeapon ? svds : rsass;
+            selector.EquipmentSlot = slot;
+            swaps++;
+            return true;
+        }
+        for (int second = 0; second < 60; second++) NativeReloadCheck();
+        check(swaps == 60, "Unprotected native reload checks alternate the two rifles each second");
+        swaps = 0;
+        for (int second = 0; second < 60; second++)
+        {
+            using var query = new RifleReloadCheck(bot);
+            NativeReloadCheck();
+        }
+        check(swaps == 0 && held.Item == svds, "A loaded SVDS stays in hand while SAIN looks for a spare");
+        using (new RifleReloadCheck(bot))
+        {
+            NativeReloadCheck(hasSpare: true);
+            check(reloads == 1 && swaps == 0, "A real spare is still proposed for reloading");
+            svds.Magazine.Count = 0;
+            bot.Decision.CurrentSelfDecision = ESelfActionType.FirstAid;
+            NativeReloadCheck();
+            bot.Decision.CurrentSelfDecision = ESelfActionType.None;
+            player.HandsController = new MedicalHands();
+            NativeReloadCheck();
+            check(swaps == 0, "A selected treatment and medical hands both retain priority");
+            player.HandsController = held;
+            bot.BotOwner.Medecine.Using = true;
+            NativeReloadCheck();
+            check(swaps == 0, "Native medical ownership remains protected before the hands change");
+            bot.BotOwner.Medecine.Using = false;
+            NativeReloadCheck();
+            check(swaps == 1 && held.Item == rsass, "Dry SVDS hands over once to the loaded RSASS");
+            for (int tick = 0; tick < 60; tick++) NativeReloadCheck();
+            check(swaps == 1 && !RifleReloadCheck.AllowsDraw(selector, Scabbard), "Keep a usable backup despite repeated reload and melee requests");
+            rsass.Magazine.Count = 0;
+            NativeReloadCheck();
+            check(swaps == 1 && RifleReloadCheck.AllowsDraw(selector, Scabbard), "Two dry rifles cannot ping-pong and retain the close melee escape");
+            svds.Magazine.Count = 8;
+            svds.MalfState.State = Weapon.EMalfunctionState.Misfire;
+            NativeReloadCheck();
+            check(swaps == 1 && RifleReloadCheck.AllowsDraw(selector, Holster), "A jammed alternative is skipped and the sidearm remains available");
+            svds.MalfState.State = Weapon.EMalfunctionState.None;
+            svds.Magazine.AmmoCompatible = false;
+            NativeReloadCheck();
+            check(swaps == 1, "Incompatible cartridges do not qualify a backup");
+            svds.Magazine.AmmoCompatible = true;
+            var secondBot = new BotComponent();
+            using (new RifleReloadCheck(secondBot))
+                check(RifleReloadCheck.AllowsDraw(selector, FirstPrimaryWeapon), "Nested evaluation belongs to its own bot");
+            NativeReloadCheck();
+            check(swaps == 2 && held.Item == svds, "A newly usable primary is eligible again");
+        }
+        check(RifleReloadCheck.AllowsDraw(selector, SecondPrimaryWeapon), "Explicit range selection works outside a reload query");
+        held.Item = rsass;
+        rsass.Magazine.Count = 1;
+        svds.Magazine.Count = 0;
+        selector.EquipmentSlot = SecondPrimaryWeapon;
+        check(!RifleReloadCheck.AllowsDefaultPrimary(selector), "Losing contact cannot automatically redraw an empty main over a loaded backup");
+        player.HandsController = new MedicalHands();
+        check(RifleReloadCheck.AllowsDefaultPrimary(selector), "Returning from actual medical hands uses EFT's normal path");
+        player.HandsController = held;
+        bot.SAINLayersActive = false;
+        check(RifleReloadCheck.AllowsDefaultPrimary(selector), "ORBIT regains ordinary slot control on handoff");
+        bot.SAINLayersActive = true;
+        svds.Magazine.Count = 1;
+        check(RifleReloadCheck.AllowsDefaultPrimary(selector), "Default return resumes as soon as the primary can fire");
+        SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout.TacticalWeaponSwitch = false;
+        using (new RifleReloadCheck(bot)) NativeReloadCheck();
+        check(swaps == 3, "Disabling tactical switching preserves the original selector");
+        Console.WriteLine("Dual-rifle reload, care, native return and handoff regression passed.");
+    }
+}
+
+namespace EFT
+{
+    internal interface IMedsController { }
+    internal sealed class MedicalHands : IMedsController { }
+    internal class Player
+    {
+        internal readonly Inventory Inventory = new();
+        internal object HandsController;
+        internal class FirearmController
+        {
+            internal Item Item;
+            internal bool Busy, Reloading;
+            internal bool IsInInteraction() => Busy;
+            internal bool IsInReloadOperation() => Reloading;
+        }
+    }
+}
+namespace SAIN.Components
+{
+    internal sealed class BotComponent
+    {
+        internal readonly TestOwner BotOwner = new();
+        internal readonly TestDecision Decision = new();
+        internal readonly TestInfo Info = new();
+        internal bool SAINLayersActive = true;
+        internal BotComponent() => SAINEnableClass.Bots[BotOwner.ProfileId] = this;
+    }
+    internal sealed class TestDecision { internal ESelfActionType CurrentSelfDecision; }
+    internal sealed class TestInfo
+    {
+        internal TestInfo WeaponInfo => this;
+        internal void ReportRetainedRifle(Weapon held, Weapon other, string reason) { }
+    }
+    internal sealed class TestOwner
+    {
+        internal readonly string ProfileId = Guid.NewGuid().ToString();
+        internal readonly Player GetPlayer = new();
+        internal readonly TestWeaponManager WeaponManager = new();
+        internal readonly TestMedicine Medecine = new();
+        internal TestOwner() => WeaponManager.Selector._owner = this;
+    }
+    internal sealed class TestWeaponManager { internal readonly BotWeaponSelector Selector = new(); }
+    internal sealed class TestMedicine { internal bool Using; }
+}
+internal sealed class BotWeaponSelector
+{
+    internal TestOwner _owner;
+    internal bool IsWeaponReady = true;
+    internal EquipmentSlot _mainWeapon = FirstPrimaryWeapon, EquipmentSlot = FirstPrimaryWeapon;
+}
+namespace SAIN
+{
+    internal static class SAINEnableClass
+    {
+        internal static readonly Dictionary<string, BotComponent> Bots = new();
+        internal static bool GetSAIN(string id, out BotComponent bot) => Bots.TryGetValue(id, out bot);
+    }
+    internal static class SAINPlugin { internal static readonly TestSettings LoadedPreset = new(); }
+    internal sealed class TestSettings
+    {
+        internal TestSettings GlobalSettings => this;
+        internal TestSettings General => this;
+        internal TestSettings TacticalLoadout => this;
+        internal bool TacticalWeaponSwitch = true;
+    }
+}
+namespace SAIN.SAINComponent.Classes
+{
+    internal static class TacticalRoleScope { internal static bool OwnsNativeCorrections(BotComponent bot) => true; }
+}

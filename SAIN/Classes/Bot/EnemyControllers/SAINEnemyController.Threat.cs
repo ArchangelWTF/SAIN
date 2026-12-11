@@ -29,7 +29,8 @@ public partial class SAINEnemyController
 
     private bool UsableThreat(Enemy enemy)
     {
-        if (enemy == null || !enemy.EnemyKnown || !enemy.CheckValid() || !Enemy.IsEnemyActive(enemy) ||
+        if (enemy == null || !TacticalRoleScope.AllowsOpponent(Bot, enemy.EnemyPlayer)
+            || !enemy.EnemyKnown || !enemy.CheckValid() || !Enemy.IsEnemyActive(enemy) ||
             enemy.LastKnownPosition == null || enemy.EnemyPlayer == null || enemy.IsZombie ||
             enemy.EnemyProfileId == Bot.ProfileId || Bot.Squad?.Members?.ContainsKey(enemy.EnemyProfileId) == true ||
             !Enemies.TryGetValue(enemy.EnemyProfileId, out var registered) || !ReferenceEquals(registered,enemy))

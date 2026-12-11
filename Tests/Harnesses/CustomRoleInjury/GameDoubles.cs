@@ -10,7 +10,7 @@ public enum EBodyPart { Arm }
 
 namespace UnityEngine
 {
-    public readonly record struct Vector3(float X, float Y, float Z);
+    public readonly record struct Vector3(float X, float Y, float Z) { public float x => X; public float y => Y; public float z => Z; }
     public static class Time { public static float time => 10f; }
 }
 
@@ -47,7 +47,8 @@ namespace EFT
 namespace EFT.Ballistics
 {
     public sealed class DamageSource { public Player iPlayer; }
-    public sealed class DamageInfo { public DamageSource Player; }
+    public sealed class TestWeapon { public string Id; }
+    public sealed class DamageInfo { public DamageSource Player; public int DamageType; public TestWeapon Weapon; public float Damage; }
 }
 
 namespace SAIN.Preset
@@ -149,8 +150,10 @@ namespace SAIN.Components
     internal sealed class HitJournal
     {
         internal bool Recording { get; set; }
+        internal bool WritesDebug => Recording;
+        internal void Detail(BotComponent bot, string feature, string stage, object data, string target) { }
         internal int Hits { get; private set; }
-        internal void Record(BotComponent bot,string kind,string stage,string part,float damage,string source)
+        internal void Record(BotComponent bot,string kind,string stage,string part,float damage,string source,object data = null)
         {
             if (kind=="combat" && stage=="hit") Hits++;
         }
@@ -182,7 +185,7 @@ namespace SAIN.SAINComponent.Classes
 {
     public static class TacticalRoleScope
     {
-        public static bool AllowsCustomRole(BotComponent bot) => true;
+        public static bool AllowsCustomRole(BotComponent bot, EFT.Player opponent) => true;
     }
 
     public static class TacticalIntegration

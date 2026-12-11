@@ -39,6 +39,10 @@ public class LeanClass : BotBase
         float time = Time.time;
         if (Bot.Medical?.ProtectPosture == true)
         {
+            var journal = Bot.DiagnosticJournal;
+            if (journal?.Sample(Bot.ProfileId, "H03") == true)
+                journal.Detail(Bot, "H03", "medical-posture", new { medicalUse = BotOwner.Medecine.Using,
+                    leanBeforeReset = LeanAngleValue.LastSmoothedValue });
             ResetHoldLean();
             ResetLean();
         }

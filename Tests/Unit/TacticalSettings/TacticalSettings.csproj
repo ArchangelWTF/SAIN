@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
     <Reference Include="Newtonsoft.Json" HintPath="../../../References/Newtonsoft.Json.dll" />
+    <Compile Include="../../../SAIN/Classes/Bot/SAINAILimit.cs" Link="SAINAILimit.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/TacticalRoleScope.cs" Link="TacticalRoleScope.cs" />
   </ItemGroup>
 </Project>

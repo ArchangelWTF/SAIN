@@ -58,6 +58,8 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction
     public class ManualShoot { public bool Shooting; public EShootReason Reason; }
     public class Bot
     {
+        internal DiagnosticJournalStub DiagnosticJournal => null;
+        internal string ProfileId => "observer";
         public bool SAINLayersActive = true, BotActive = true, IsDead, GameEnding, Authority = true;
         public object CurrentAction = new Layers.Combat.Solo.Cover.SeekCoverAction();
         public Mover Mover = new();

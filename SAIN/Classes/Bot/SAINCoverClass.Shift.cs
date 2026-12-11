@@ -52,7 +52,12 @@ public partial class SAINCoverClass
         if (result == null && shiftOrigin != null && ReferenceEquals(action,shiftAction) &&
             ReferenceEquals(action,Bot.CurrentAction) && ReferenceEquals(shiftEnemy,Bot.GoalEnemy) &&
             Bot.Decision.CurrentCombatDecision == ECombatDecision.ShiftCover && CanHandOffShift)
+        {
             result = shiftOrigin;
+            if (Logger.DebugEnabled) Logger.LogDebug($"{Bot.ProfileId} ShiftCover used previous SeekCover origin {result.Position}");
+            Bot.DiagnosticJournal?.Detail(Bot, "cover-shift", "previous-seek-origin",
+                new { result.Position.x, result.Position.y, result.Position.z });
+        }
         ClearShift();
         return result;
     }

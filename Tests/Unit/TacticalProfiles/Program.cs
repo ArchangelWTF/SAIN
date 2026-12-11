@@ -120,6 +120,23 @@ Reject(()=>Preview("""{"Format":"SAIN.Tactics","Version":2,"Name":"Bad"}"""),"ne
 try
 {
     var file=Path.Combine(folder.FullName,"library.json");
+    var opponentsFile = Path.Combine(folder.FullName,"opponents.json");
+    File.WriteAllText(opponentsFile, """{"Version":1,"Active":"Hard","Profiles":[]}""");
+    var opponents = new TacticalPresetStore(opponentsFile);
+    Require(!opponents.Read().HumanOpponentsOnly, "existing installations default to all opponents");
+    var separate = TacticalCatalog.BuiltIn("Normal"); separate.Name="Personal";
+    opponents.Save(separate, opponents.Read().Revision);
+    foreach (bool enabled in new[] {true, false})
+    {
+        opponents.SetHumanOpponentsOnly(enabled, opponents.Read().Revision);
+        foreach (var name in new[] {"Normal", "Hard", "Off", "Easy", "Personal"})
+        {
+            opponents.Activate(name, opponents.Read().Revision);
+            opponents = new TacticalPresetStore(opponentsFile);
+            Require(opponents.Active(out var flag).Name == name && flag == enabled,
+                $"Restart preserves opponent filter {enabled} with {name}");
+        }
+    }
     var store=new TacticalPresetStore(file);
     Require(store.Active().Name=="Hard"&&!File.Exists(file),"default");
     Reject(()=>store.Save(TacticalCatalog.BuiltIn("Hard"),0),"protected");

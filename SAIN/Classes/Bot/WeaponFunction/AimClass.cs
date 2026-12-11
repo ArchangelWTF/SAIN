@@ -56,7 +56,9 @@ public class AimClass : BotComponentClassBase, IBotClass
     {
         BotOwner botOwner = bot.BotOwner;
         BotWeaponManager weaponManager = botOwner.WeaponManager;
-        if (!weaponManager.HaveBullets || weaponManager.Reload.Reloading)
+        // Hands can change before the equipment snapshot catches up. Skip only this tick.
+        var weaponInfo = bot.PlayerComponent?.Equipment?.CurrentWeaponInfo;
+        if (weaponInfo == null || currentAiming == null || !weaponManager.HaveBullets || weaponManager.Reload.Reloading)
         {
             botOwner.ShootData.EndShoot();
             AimComplete = false;
@@ -69,7 +71,7 @@ public class AimClass : BotComponentClassBase, IBotClass
             firePort,
             shootPoint,
             enemy.EnemyPlayer.Velocity,
-            bot.PlayerComponent.Equipment.CurrentWeaponInfo.BulletSpeed
+            weaponInfo.BulletSpeed
         );
         Vector3 aimPoint = shootPoint + ballisticOffset;
 
@@ -141,7 +143,7 @@ public class AimClass : BotComponentClassBase, IBotClass
 
     public void LoseAimTarget()
     {
-        if (BotOwner.AimingManager.CurrentAiming is BotAimingData aimClass && aimClass._status != AimStatus.NoTarget)
+        if (BotOwner.AimingManager?.CurrentAiming is BotAimingData aimClass && aimClass._status != AimStatus.NoTarget)
         {
             aimClass._status = AimStatus.NoTarget;
         }

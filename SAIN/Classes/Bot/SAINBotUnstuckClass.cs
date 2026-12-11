@@ -182,7 +182,12 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         recovery ??= new MovementRecoveryPolicy();
         recoveryConfig.Teleport = GlobalSettings.General.AllowTacticalReposition;
         string step = recovery.Observe(f,recoveryConfig);
-        if (step.Length == 0) return;
+        if (step.Length == 0)
+        {
+            var journal = Bot.DiagnosticJournal;
+            if (journal?.Sample(Bot.ProfileId, "C06") == true) journal.Detail(Bot, "C06", "evaluated", recovery.Trace);
+            return;
+        }
         bool applied = false;
         string reason = null;
         switch (step)
@@ -198,6 +203,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
                 Bot.Mover.CancelTacticalRoute(path.NavMeshPath); applied = true; break;
         }
         recovery.Result(applied,reason ?? (applied ? "requested" : "owner retained route"));
+        Bot.DiagnosticJournal?.Detail(Bot, "C06", "recovery", recovery.Trace);
         Bot.OnTacticalManeuver("C06", step + (applied ? " requested" : " declined"));
     }
 

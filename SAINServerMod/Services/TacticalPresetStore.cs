@@ -8,6 +8,7 @@ public sealed class TacticalLibrary
 {
     public int Version { get; set; } = 1;
     public long Revision { get; set; }
+    public bool HumanOpponentsOnly { get; set; }
     public string Active { get; set; } = "Hard";
     public List<TacticalProfile> Profiles { get; set; } = [];
 }
@@ -51,9 +52,21 @@ public sealed class TacticalPresetStore(string path)
     }
 
     private static TacticalLibrary Copy(TacticalLibrary current) => new() {Version=current.Version,Revision=current.Revision,
-        Active=current.Active,Profiles=current.Profiles.Select(p=>p.Copy()).ToList()};
+        Active=current.Active,HumanOpponentsOnly=current.HumanOpponentsOnly,Profiles=current.Profiles.Select(p=>p.Copy()).ToList()};
     public TacticalLibrary Read() { lock(gate) return Copy(Load()); }
-    public TacticalProfile Active() { lock(gate) {var current=Load();return Select(current,current.Active);} }
+    public TacticalProfile Active() => Active(out _);
+    public TacticalProfile Active(out bool humanOpponentsOnly)
+    {
+        lock (gate)
+        {
+            var current = Load();
+            humanOpponentsOnly = current.HumanOpponentsOnly;
+            return Select(current, current.Active);
+        }
+    }
+
+    public void SetHumanOpponentsOnly(bool enabled, long revision) =>
+        Change(revision, state => state.HumanOpponentsOnly = enabled);
     public void Save(TacticalProfile draft,long revision, string? originalName = null)
     {
         TacticalCatalog.Validate(draft);

@@ -135,6 +135,10 @@ public partial class SAINCoverClass
         if (route == null && (!finishedRing || (e.Candidate == 3 && e.FirstOpenRoute == null)))
             return false;
         route ??= e.FirstOpenRoute;
+        if (b.DiagnosticJournal is { } journal)
+            journal.Detail(b, "C16", "escape-probe", new { probes = e.Candidate, origin = new { e.Anchor.x, e.Anchor.y, e.Anchor.z },
+                requested = new { x = e.Anchor.x + offset.x * distance, y = e.Anchor.y + offset.y * distance,
+                    z = e.Anchor.z + offset.z * distance }, routeFound = route != null });
         if (route != null && b.Mover.RunToPointByWay(route, true, .75f, SAIN.Models.Enums.ESprintUrgency.High, false))
         {
             var corners = route.corners;
@@ -142,9 +146,11 @@ public partial class SAINCoverClass
             e.Running = true;
             e.Started = Time.time;
             e.Until = Time.time + 6f;
+            if (Logger.InfoEnabled) Logger.LogInfo($"Cover escape {b.ProfileId} started, probes={e.Candidate}, origin={e.Anchor}, destination={e.Destination}");
             b.OnTacticalManeuver("C16", "escape route started");
             return true;
         }
+        if (Logger.InfoEnabled) Logger.LogInfo($"Cover escape {b.ProfileId} failed, probes={e.Candidate}, origin={e.Anchor}, routeFound={route != null}");
         b.OnTacticalManeuver("C16", route == null ? "no reachable escape point" : "escape route declined");
         // Retry only on fresh damage at this spot, including when SAIN never
         // reacquired the original point. Native movement runs in the meantime.

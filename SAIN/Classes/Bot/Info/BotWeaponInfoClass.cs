@@ -11,7 +11,7 @@ using static EFT.InventoryLogic.Weapon;
 
 namespace SAIN.SAINComponent.Classes.Info;
 
-public class BotWeaponInfoClass : BotBase
+public partial class BotWeaponInfoClass : BotBase
 {
     public float FinalModifier { get; private set; }
     public EWeaponClass EWeaponClass { get; private set; }
@@ -46,6 +46,7 @@ public class BotWeaponInfoClass : BotBase
     {
         CheckStaleReload();
         _selection.Update(Bot, GlobalSettings.General.TacticalLoadout);
+        if (SAIN.Components.GameWorldComponent.Instance?.TacticalJournal.Recording == true) ObserveRifleInHands();
         checkCalcWeaponInfo();
         Firemode.CheckSwapFireMode(Bot, this);
         Recoil.CalcRecoilDecay();
@@ -70,7 +71,11 @@ public class BotWeaponInfoClass : BotBase
             TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
         bool nativeReload = watching && Player.HandsController is EFT.Player.FirearmController gun && gun.IsInReloadOperation();
         if (_reloadWatchdog.IsStale(Time.timeAsDouble, watching, nativeReload, cfg?.StaleReloadSeconds ?? 6f))
+        {
             reload.Reloading = false;
+            Bot.DiagnosticJournal?.Detail(Bot, "W10", "stale-reload-cleared", new { nativeReload,
+                timeoutSeconds = cfg?.StaleReloadSeconds ?? 6f });
+        }
     }
 
     public void checkCalcWeaponInfo()
@@ -91,6 +96,8 @@ public class BotWeaponInfoClass : BotBase
                     _nextRecalcTime = Time.time + _recalcFreq;
                     _lastCheckedWeapon = currentWeapon;
                     calculateCurrentWeapon(currentWeapon);
+                    Bot.DiagnosticJournal?.Detail(Bot, "W06", "weapon-info-refreshed", new { weapon = currentWeapon.Id.ToString(),
+                        weaponClass = EWeaponClass.ToString(), Caliber, FinalModifier, SwapToSemiDist, SwapToAutoDist });
                 }
             }
         }

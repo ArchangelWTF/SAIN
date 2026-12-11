@@ -9,16 +9,6 @@ namespace SAIN.SAINComponent.Classes;
 
 internal static class TacticalIntegration
 {
-    internal static bool IsTacticalHost
-    {
-        get
-        {
-            if (StandaloneOwnsTactics) return false;
-            try { return IsFikaServer == null || IsFikaServer(); }
-            catch { return false; }
-        }
-    }
-
     internal enum Availability { Inactive, Alive, Dead, Downed, Sleeping, Ending, ExternalAuthority }
 
     // The first bot is created after BepInEx has finished loading plugins.

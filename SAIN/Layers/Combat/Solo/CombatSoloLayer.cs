@@ -1,4 +1,5 @@
 using EFT;
+using UnityEngine;
 using SAIN.Extensions;
 using SAIN.Layers.Combat.Solo.Cover;
 using SAIN.Models.Enums;
@@ -96,10 +97,15 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
         }
 
         // this is dumb im sorry
-        if (!_doSurgeryAction && _currentSelfDecision == ESelfActionType.Surgery && Bot.Cover.CoverInUse != null)
+        if (!_doSurgeryAction && _currentSelfDecision == ESelfActionType.Surgery &&
+            Bot.Cover.CoverInUse != null && Time.time >= _nextSurgeryCoverCheck)
         {
-            _doSurgeryAction = true;
-            return true;
+            _nextSurgeryCoverCheck = Time.time + 0.25f;
+            if (Bot.Cover.CanStartTreatmentHere())
+            {
+                _doSurgeryAction = true;
+                return true;
+            }
         }
 
         if (_lastSelfDecision == ESelfActionType.Surgery && _currentSelfDecision != ESelfActionType.Surgery)
@@ -109,6 +115,7 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
         return _currentDecision != _lastDecision;
     }
 
+    private float _nextSurgeryCoverCheck;
     private bool _doSurgeryAction;
 
     private ECombatDecision _lastDecision = ECombatDecision.None;

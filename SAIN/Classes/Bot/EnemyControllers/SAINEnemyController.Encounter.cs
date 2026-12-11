@@ -81,6 +81,11 @@ public partial class SAINEnemyController
         sampledAngle = track.Angle;
         lastAngle = now;
         holdBonus = track.Angle.Bonus;
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "E03") == true)
+            journal.Detail(Bot, "E03", "encounter-angle", new { watching, visible = enemy.IsVisible,
+                personallySeen = enemy.KnownPlaces.LatestIsPersonalSight, appearances = track.Angle.Count,
+                lastSeen = track.Angle.LastSeen, holdBonus, opening.Surface, opening.Side }, enemy.EnemyProfileId);
     }
 
     internal float GetEncounterHoldBonus(Enemy enemy)

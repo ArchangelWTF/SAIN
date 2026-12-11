@@ -51,6 +51,10 @@
                     }
                 </MudStack>
             }
+            <MudDivider Class="my-3" />
+            <MudSwitch T="bool" Value="@library.HumanOpponentsOnly" ValueChanged="SetHumanOpponentsOnly"
+                       Color="Color.Primary" Label="Use combat tactics against human players only" />
+            <MudText Typo="Typo.body2" Class="spt-muted">When on, bots use regular SAIN combat against other bots at any distance. When off, Limit AI vs AI lets bots use combat tactics against each other only within its Far range of a human player. Turn both filters off to allow tactics at any distance.</MudText>
         </MudPaper>
 
         @if (draft.Base == TacticalCatalog.Off)
@@ -297,6 +301,18 @@
             Open(library.Active);
             if (active) await Sync.BroadcastPresetChanged(library.Active, EPresetSyncChange.TacticsChanged);
             Notice("Profile deleted.");
+        }
+        catch (Exception ex) { Notice(ex.Message, true); }
+    }
+
+    private async Task SetHumanOpponentsOnly(bool enabled)
+    {
+        try
+        {
+            Service.SetHumanOpponentsOnly(enabled, library.Revision);
+            library = Service.Read();
+            await Sync.BroadcastPresetChanged(library.Active, EPresetSyncChange.TacticsChanged);
+            Notice("Opponent setting saved. Players in raid get the change at the menu.");
         }
         catch (Exception ex) { Notice(ex.Message, true); }
     }

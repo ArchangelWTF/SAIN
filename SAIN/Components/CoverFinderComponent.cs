@@ -231,9 +231,14 @@ public class CoverFinderComponent : BotComponentBase
 
                     yield return null;
                 }
-                sort(candidates.Count, candidates);
+                int candidateCount = candidates.Count;
+                sort(candidateCount, candidates);
                 if (mode == ScanOwnership.Buffered && !CanFinish(target)) results.Clear();
                 else results.Complete();
+                var journal = Bot.DiagnosticJournal;
+                if (journal?.Sample(Bot.ProfileId, "C07") == true)
+                    journal.Detail(Bot, "C07", "scan", new { mode = mode.ToString(), availableColliders = validCount,
+                        candidates = candidateCount, published = CoverPoints.Count, max }, target);
 #if DEBUG
                 log(CoverPoints.Count);
 #endif

@@ -42,14 +42,23 @@ public partial class GeneralSettings
     [DataMember, Category("Combat tactics"), Name("Leave exposed cover after confirmed hits")]
     public bool LeaveSpottedCover = true;
 
+    [Description("Keeps warnings and errors in the SAIN log. If the raid journal is enabled, it still writes raid boundaries, configuration and a summary. Turn off to use the selected log level.")]
+    [DataMember, Category("Diagnostics"), Name("Quiet mode")]
+    public bool QuietLogging = true;
+
+    [Description("Warnings logs warnings and errors. Info adds action requests and what actually happened. Debug also records decisions, refusal reasons and sampled measurements. Quiet mode takes priority. BepInEx can further filter its own output.")]
+    [DataMember, Category("Diagnostics"), Name("Log level")]
+    public DiagnosticLogLevel LogLevel = DiagnosticLogLevel.Warnings;
+
+    [Description("Saves a JSONL file for each raid under BepInEx/SAIN/TacticalJournal. Its detail depends on Quiet mode and Log level.")]
     [DataMember, Category("Diagnostics"), Name("Write tactical observations to a per-raid journal")]
     public bool WriteTacticalJournal = false;
 
-    [Description("Shows confirmed bot actions on the Satellite map and sends tactical decisions to Raid Review when installed.")]
+    [Description("Lets Satellite show and record confirmed bot actions, including brief gestures and magazine changes.")]
     [DataMember, Category("Diagnostics"), Name("Record essential tactical events")]
     public bool RecordEssentialTactics = true;
 
-    [Description("Also records weapon changes, shot details and control changes, and sends four end-of-raid reports to Raid Review.")]
+    [Description("Includes essential events for Satellite. When the tactical journal is active, each shot also records the bot's current combat decision.")]
     [DataMember, Category("Diagnostics"), Name("Record extended tactical events")]
     public bool RecordExtendedTactics = false;
 

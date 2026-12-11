@@ -129,7 +129,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     internal void OnTacticalManeuver(string feature, string stage)
     {
         RecentTactic.Observe(feature, stage, UnityEngine.Time.time);
-        GameWorldComponent.Instance?.TacticalJournal.Record(this,"maneuver",stage,feature);
+        GameWorldComponent.Instance?.TacticalJournal.Record(this,"maneuver",stage,feature,feature:feature);
         replay?.Maneuver(feature, stage);
         TacticalManeuverExecuted?.Invoke(feature, stage);
     }
@@ -222,6 +222,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
 
                 bool active = BotActive;
                 SyncReplay(active);
+                SyncJournalObservers(active);
                 if (active)
                 {
                     if (!_appliedSpawnTactics && currentTime >= _nextSpawnPresetCheck)
@@ -252,6 +253,9 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                     TickClassGroup(_tickWhenCombatClasses, currentTime);
                 }
                 replay?.Sample();
+                var journal = DiagnosticJournal;
+                if (inCombat && ContactMotion != null && journal?.Sample(ProfileId, "contact-maneuvers", 2f) == true)
+                    ContactMotion.RecordDiagnostics(journal);
             }
         }
     }
@@ -290,6 +294,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 }
                 _moduleFaults ??= new FaultIsolation();
                 var fault = _moduleFaults.Fail(this,name,"ManualUpdate",ex,CurrentTime,FaultDefaults,cleanupFailed);
+                GameWorldComponent.Instance?.TacticalJournal.Fault(this, fault);
                 Logger.LogWarning($"[{ProfileId}] {name} {fault.State}: {ex}");
             }
         }
@@ -580,6 +585,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     {
         if (_disposed) return;
         _disposed = true;
+        StopJournalObservers();
         StopReplay();
         DetachTacticalParticipation();
         base.Dispose();

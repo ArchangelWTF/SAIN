@@ -81,7 +81,7 @@ public partial class EnemyEvents
         var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.HeardOpportunities;
         if (settings.Enabled && place != null && float.IsFinite(place.Position.x) && float.IsFinite(place.Position.y) &&
             float.IsFinite(place.Position.z) && ReferenceEquals(place, Enemy.KnownPlaces.LastHeardPlace) &&
-            TacticalRoleScope.Supports(Enemy.Bot) && TacticalIntegration.Allows(Enemy.Bot))
+            TacticalRoleScope.Supports(Enemy.Bot, Enemy.EnemyPlayer) && TacticalIntegration.Allows(Enemy.Bot))
             PersonalOpportunity.Hear(type, UnityEngine.Time.time, settings);
         RecordHeardInjury(type, place);
         OnEnemyHeard?.Invoke(Enemy, type, gunFire, place);

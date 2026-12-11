@@ -826,6 +826,10 @@ public partial class DoorTacticClass : BotComponentClassBase
 
     public event System.Action<string, string, string, string> ActionObserved;
     public int ActionDoorId { get; private set; } = -1;
+    internal object JournalContext => new { leaseOwner = _lease?.Owner, leaseUntil = _lease?.Until,
+        leaseDeadline = _lease?.Deadline, start = _session?.StartTime, stepStart = _session?.StepStartTime,
+        holdSeconds = _session?.HoldTime, peekStyle = _session?.PeekStyle, sideX = _session?.BotSide.x,
+        sideZ = _session?.BotSide.z, x = _session?.Center.x, y = _session?.Center.y, z = _session?.Center.z };
     private bool _observerWarning;
 
     private void Record(string action, Session session = null, int? doorId = null)
@@ -859,7 +863,7 @@ public partial class DoorTacticClass : BotComponentClassBase
     {
         if (Settings.DiagnosticLogs)
         {
-            Logger.LogWarning(message);
+            Logger.LogInfo(message);
         }
     }
 
@@ -874,7 +878,7 @@ public partial class DoorTacticClass : BotComponentClassBase
             return;
         }
         _nextVerboseLogTime = Time.time + VERBOSE_LOG_INTERVAL;
-        Logger.LogWarning($"{Who()} not used: {reason}");
+        Logger.LogDebug($"{Who()} not used: {reason}");
     }
 
     private Session _session;

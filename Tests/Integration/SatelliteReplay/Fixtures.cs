@@ -32,6 +32,8 @@ namespace SAIN.Components
 {
     public partial class BotComponent
     {
+        internal Journal DiagnosticJournal;
+        internal Node GoalEnemy;
         internal void Start() => SyncReplay(true);
         internal void Tick() => replay.Sample();
         internal void End() => StopReplay();
@@ -41,6 +43,7 @@ namespace SAIN.Components
         internal Node BotOwner = new(), Player = new(), Search = new(), Grenade = new(), Flashed = new(),
             DoorTactic = new(), SquadCombat = new(), Cover = new(), Decision = new(), Squad = new(), Medical = new(), AimDownSightsController = new();
     }
+    internal class Journal { internal int Writes; internal void Detail(BotComponent bot, string feature, string stage, object data, string target) => Writes++; }
     internal class Node
     {
         public event Action<string,string,string,string> ActionObserved;
@@ -48,6 +51,7 @@ namespace SAIN.Components
         internal void Door(string receipt,string plan="Peek",string step="Hold") => ActionObserved?.Invoke("bot-A",receipt,plan,step);
         internal void SearchEvent(string phase) => TacticalSearchObserved?.Invoke("opponent",phase,.7f,1f);
         internal Node Profile => this;
+        internal string EnemyProfileId;
         internal string Nickname = "Replay bot";
         internal bool Using => FirstAid.Using || SurgicalKit.Using || Stimulators.Using;
         internal object HandsController = new EFT.Player.FirearmController();

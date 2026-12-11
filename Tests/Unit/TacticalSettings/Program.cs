@@ -13,6 +13,15 @@ void Expect(bool actual, string label)
 }
 
 var legacy = JsonConvert.DeserializeObject<GeneralSettings>("""{"Doors":{"NoDoorAnimations":false}}""");
+Expect(legacy.QuietLogging && legacy.LogLevel == DiagnosticLogLevel.Warnings, "A previous preset gets quiet defaults");
+var global = SAIN.Preset.Shared.GlobalSettings.GlobalSettingsClass.CreateDetached();
+Expect(global.General.LogLevel == DiagnosticLogLevel.Warnings, "New presets default to warnings and errors");
+global.General.QuietLogging = false;
+global.General.LogLevel = DiagnosticLogLevel.Info;
+var writtenSettings = JsonConvert.SerializeObject(global);
+var restoredSettings = JsonConvert.DeserializeObject<SAIN.Preset.Shared.GlobalSettings.GlobalSettingsClass>(writtenSettings);
+Expect(!restoredSettings.General.QuietLogging && restoredSettings.General.LogLevel == DiagnosticLogLevel.Info,
+    "The runtime configuration snapshot round-trips quiet and verbosity");
 Expect(legacy.TacticsForPmcs && legacy.TacticsForAiPlayerScavs, "Old presets enable both COMET audiences");
 Expect(!legacy.Doors.NoDoorAnimations && legacy.Doors.DoorTransitEnabled && legacy.Doors.NativeDoorEntry, "Existing and new door options");
 Expect(legacy.Doors.DoorTransitAnticipation == 3 && legacy.Doors.DoorTransitSlowDistance == 1.5f
@@ -45,6 +54,7 @@ Expect(saved.DoorTransitSpeedCap == 0.25f && saved.DoorTransitSlowDistance == 1f
 
 var settings = SAINPlugin.LoadedPreset.GlobalSettings.General;
 var bot = new BotComponent();
+settings.AILimit.LimitAIvsAIGlobal = false;
 foreach (bool pmcs in new[] { false, true })
 foreach (bool scavPlayers in new[] { false, true })
 {
@@ -83,6 +93,31 @@ bot.Player.IsAI = true;
 bot.Info.Profile.WildSpawnType = WildSpawnType.pmcUSEC;
 settings.TacticsForPmcs = true;
 Expect(TacticalRoleScope.OwnsNativeCorrections(bot), "native owner");
+Expect(!TacticalRoleScope.HumanOpponentsOnly, "unrestricted target scope by default");
+var human = new Player { IsAI = false };
+var ai = new Player { IsAI = true };
+SAIN.Preset.Server.ServerConfigClient.HumanOpponentsOnly = true;
+Expect(!TacticalRoleScope.Supports(bot), "idle bots skip combat tactics");
+Expect(TacticalRoleScope.Supports(bot, human) && !TacticalRoleScope.Supports(bot, ai), "sight or hearing before a goal is selected");
+foreach (var opponent in new[] { human, ai, human })
+{
+    bot.EnemyController.GoalEnemy = new Contact { EnemyPlayer = opponent };
+    Expect(TacticalRoleScope.Supports(bot) == !opponent.IsAI, "current opponent changes without a new bot");
+    Expect(TacticalRoleScope.OwnsNativeCorrections(bot) == !opponent.IsAI, "native tactical work follows the current fight");
+    Expect(!TacticalRoleScope.Supports(bot, ai) && TacticalRoleScope.Supports(bot, human), "mixed contacts use the actual sensor target");
+}
+bot.Info.Profile.WildSpawnType = WildSpawnType.assault;
+bot.Info.Profile.IsPlayerScav = true;
+settings.TacticsForAiPlayerScavs = true;
+Expect(TacticalRoleScope.Supports(bot, human) && !TacticalRoleScope.Supports(bot, ai), "AI player scav is an eligible actor");
+settings.TacticsForAiPlayerScavs = false;
+Expect(!TacticalRoleScope.Supports(bot, human), "opponent filter respects actor exclusions");
+bot.Info.Profile.WildSpawnType = WildSpawnType.pmcUSEC;
+bot.EnemyController.GoalEnemy = null;
+Expect(!TacticalRoleScope.Supports(bot), "lost contact");
+SAIN.Preset.Server.ServerConfigClient.HumanOpponentsOnly = false;
+Expect(TacticalRoleScope.Supports(bot, ai) && TacticalRoleScope.Supports(bot), "disabling restriction restores ordinary scope");
+TacticalDistanceCases.Verify(Expect, bot, human, ai);
 TacticalIntegration.Enabled = false;
 foreach (var role in Enum.GetValues<WildSpawnType>())
 {
@@ -98,16 +133,29 @@ bot.LocalOwner=false;
 Expect(!TacticalRoleScope.OwnsNativeCorrections(bot), "external provider owns the bot");
 Console.WriteLine($"{checks} tactical setting and audience checks passed");
 
+namespace SAIN.Preset.Server
+{
+    internal static class ServerConfigClient { public static bool HumanOpponentsOnly; }
+}
 namespace EFT
 {
+    public interface IPlayer { bool IsAI { get; } }
     public enum WildSpawnType { pmcUSEC, pmcBEAR, assault, boss, pmcBot, follower, assaultGroup }
 }
 namespace SAIN.Components
 {
-    public class BotComponent { public Info Info = new(); public Player Player = new(); public bool BotActive=true, LocalOwner=true, GameEnding; }
+    public class BotComponent {
+        public SAINAILimit AILimit { get; }
+        public float Position;
+        public int Leaves;
+        public BotComponent() => AILimit = new(this);
+        public void LeaveTacticalContact() => Leaves++;
+        public EnemyController EnemyController = new(); public Info Info = new(); public Player Player = new(); public bool BotActive=true, LocalOwner=true, GameEnding; }
     public class Info { public BotProfile Profile = new(); }
     public class BotProfile { public WildSpawnType WildSpawnType; public bool IsPlayerScav; }
-    public class Player { public bool IsAI = true; }
+    public class EnemyController { public bool ActiveHumanEnemy; public Contact GoalEnemy; }
+    public class Contact { public EFT.IPlayer EnemyPlayer; }
+    public class Player : EFT.IPlayer { public bool IsAI { get; set; } = true; }
 }
 namespace SAIN
 {

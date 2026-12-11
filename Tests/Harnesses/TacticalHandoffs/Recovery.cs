@@ -9,11 +9,13 @@ internal partial class Recovery
     private readonly AfterContactWindow recovery=new();
     private float lastFight=2, nextAction, retryMove, nextMedicalAttempt;
     private bool triedReload,triedCover,approaching;
+    private CoverPoint lastCombatCover;
     private BotComponent supporting;
     private string phase, feature;
     private NavMeshPath route;
     private Vector3 routeTarget;
-    private bool MedicalWork(BotComponent bot)=>bot.BotOwner.Medecine.Using;
+    private bool MedicalWork(BotComponent bot)=>bot.BotOwner.Medecine.Using || needsKit;
+    private bool needsKit;
     private bool Heard(BotComponent bot)=>heardAt.HasValue;
     private bool Busy(BotComponent bot)=>false;
     private BotComponent FindPatient(BotComponent bot)=>null;
@@ -53,6 +55,17 @@ internal partial class Recovery
         actor.Decision.CurrentSelfDecision=ESelfActionType.Reload;That(!patient.Available(actor),"self-action priority");
         actor.Decision.CurrentSelfDecision=ESelfActionType.None;actor.Local=false;That(!patient.Available(actor),"third party reclaimed bot");
         actor.Local=true;Time.time=62;That(!patient.Available(actor),"return to normal objective after window");
+        var wounded = new BotComponent();
+        var recovering = new Recovery {needsKit=true, triedReload=true, lastCombatCover=new CoverPoint {Position=new(6,0,0)}};
+        recovering.recovery.ObserveCombat(0);recovering.recovery.ObserveCombat(2);recovering.recovery.LeaveCombat();
+        Time.time=12;recovering.Act(wounded);
+        That(wounded.Events[^1]=="moving to cover" && !wounded.SelfActions.CheckedThreat.HasValue,"wounded bot starts the saved cover route");
+        Time.time=19;recovering.Act(wounded);
+        That(wounded.Mover.Paths.Count==1 && !wounded.SelfActions.CheckedThreat.HasValue,"long route remains active beyond the ordinary 14 seconds");
+        wounded.Position=wounded.Mover.LastTarget;Time.time=20;recovering.Act(wounded);
+        That(wounded.SelfActions.CheckedThreat==recovering.lastContact && !wounded.Events.Contains("requested first aid"),"arrival still checks protection from the last contact");
+        wounded.SelfActions.CanTreat=true;Time.time=22;recovering.Act(wounded);
+        That(wounded.Events[^1]=="requested first aid" && wounded.Mover.Paths.Count==0,"treatment starts after reaching shelter");
         foreach(var name in new[]{"PMC","PmcUsec","PmcBear","Assault"})
         {
             var registry=new Registry();registry.Load();var entries=registry.BrainManager.Layers[name];

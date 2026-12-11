@@ -14,6 +14,7 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public partial class EnemyDecisionClass : BotBase
 {
+    private float nextShiftDiagnostic;
     private static readonly float RushEnemyMaxPathDistance = 10f;
     private static readonly float RushEnemyMaxPathDistanceSprint = 20f;
     private static readonly float RushEnemyLowAmmoRatio = 0.5f;
@@ -495,6 +496,14 @@ public partial class EnemyDecisionClass : BotBase
         if (Bot.Cover.WaitForShiftCandidate())
         {
             reason = "no-native-shift-candidate";
+            if (Logger.DebugEnabled && Time.time >= nextShiftDiagnostic)
+            {
+                nextShiftDiagnostic = Time.time + 5f;
+                Logger.LogDebug($"{Bot.ProfileId} kept SeekCover: {reason}");
+            }
+            var journal = Bot.DiagnosticJournal;
+            if (journal?.Sample(Bot.ProfileId,"cover-shift") == true)
+                journal.Detail(Bot, "cover-shift", reason, new { candidates = Bot.Cover.CoverPoints.Count });
             return false;
         }
         if (

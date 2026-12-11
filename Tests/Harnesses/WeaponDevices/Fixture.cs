@@ -26,6 +26,7 @@ namespace EFT.InventoryLogic
 
     internal sealed class Weapon
     {
+        public string Id => "weapon";
         private readonly List<Mod> mods = [];
         internal int Scans;
         public List<Mod> Mods { get { Scans++; return mods; } }
@@ -79,8 +80,9 @@ namespace SAIN.Components
 {
     internal sealed class BotComponent
     {
-        internal void ReplayExecution(string feature, string stage) => ReplayReceipt = (feature, stage);
-        internal (string, string) ReplayReceipt;
+        internal DiagnosticJournalStub DiagnosticJournal { get; set; }
+        internal void ReplayExecution(string feature, string stage) => ReplayReceipts.Add((feature, stage));
+        internal readonly List<(string, string)> ReplayReceipts = new();
         public bool Supported { get; set; } = true;
         public bool Owned { get; set; } = true;
         public string ProfileId => "test";
@@ -98,6 +100,7 @@ namespace SAIN.Components
     internal sealed class Decisions { public ECombatDecision CurrentCombatDecision { get; set; } }
     internal sealed class Contact
     {
+        public string EnemyProfileId => "enemy";
         public bool Seen { get; set; }
         public bool Heard { get; set; }
         public bool IsVisible { get; set; }

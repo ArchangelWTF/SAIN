@@ -117,6 +117,20 @@ public partial class EnemyDecisionClass
                 rankedHidden = enemy;
                 rescoreHidden = now + (holding ? UnityEngine.Random.Range(4f, 7f) : UnityEngine.Random.Range(2.5f, 4f));
             }
+            var diagnostics = Bot.DiagnosticJournal;
+            if (diagnostics != null)
+            {
+                var candidates = new object[ranking.Count];
+                for (int rank = 0; rank < ranking.Count; rank++)
+                    candidates[rank] = new { choice = ranking[rank].ToString(), score = ranking.Score(ranking[rank]) };
+                diagnostics.Detail(Bot, visible ? "A02" : "A01", "ranked", new { candidates, aggression, visible,
+                    personality = Bot.Info.Personality.ToString(), c.Health, c.Ammo, c.Grenades, c.Fear, c.Weakness,
+                    c.KnownDistance, c.ContactAge, c.PathLength, c.IdealRange, c.EnemyDistance, c.Indoor, c.InCover,
+                    c.Busy, c.RecentHit, c.CoverReachable, c.MedicalRetreatBonus, c.Numbers, c.Looking,
+                    c.VisibleMates, c.HoldsAngle, c.BrokeOffToCover, c.Caution, c.CurrentExposure,
+                    c.FreezeDistance, c.CoverDistance, c.Cqb, c.Long, c.OpenGround, c.QuietSearchBonus,
+                    c.GrenadeReady, c.GrenadeOut, c.Coming }, enemy.EnemyProfileId);
+            }
         }
 
         bool holdSkipped = false, searchRefused = false, flankRefused = false;
@@ -134,7 +148,7 @@ public partial class EnemyDecisionClass
             {
                 string name = option.ToString();
                 journal.Record(Bot,"decision","considered",name,(float)score,enemy.EnemyProfileId,visible ? "A02" : "A01");
-                journal.Record(Bot,"decision",available ? "eligible" : "rejected",name,(float)score,enemy.EnemyProfileId,visible ? "A02" : "A01");
+                journal.Record(Bot,"decision",available ? "eligible" : "rejected",name,(float)score,enemy.EnemyProfileId,visible ? "A02" : "A01", data: reason);
             }
             NotifyUtility(enemy.EnemyProfileId, option, score, available ? "accepted" : reason);
             if (!available)

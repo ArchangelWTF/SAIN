@@ -72,6 +72,10 @@ public partial class GrenadeThrowDecider
         if (_throwEnemy != null && ReferenceEquals(_throwItem, controller.grenade) &&
             Rank(controller.grenade, GlobalSettings.General.AllowOffensiveFlash) > 0) return true;
         var best = ChooseCarriedGrenade(controller.grenade);
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "G07") == true)
+            journal.Detail(Bot, "G07", "carried-grenade-selection", new { selected = best?.Id.ToString(),
+                current = controller.grenade?.Id.ToString(), allowFlash = GlobalSettings.General.AllowOffensiveFlash });
         if (best == null) return false;
         if (!ReferenceEquals(best, controller.grenade))
         {

@@ -97,14 +97,16 @@ public class SAINSelfActionClass : BotComponentClassBase
         get { return BotOwner.Medecine?.Using == true; }
     }
 
-    public bool DoFirstAid()
+    public bool DoFirstAid() => TryStartFirstAid(null);
+
+    internal bool TryStartFirstAid(Vector3? lastContact)
     {
         var heal = BotOwner.Medecine?.FirstAid;
         if (heal == null || BotOwner.IsDead)
         {
             return false;
         }
-        if (_firstAidTimer < Time.time && Bot.Decision.SelfActionDecisions.CanUseFirstAid)
+        if (_firstAidTimer < Time.time && Bot.Decision.SelfActionDecisions.CanUseFirstAid && Bot.Cover.CanStartTreatmentHere(lastContact))
         {
             _firstAidTimer = Time.time + 5f;
             heal.TryApplyToCurrentPart();
@@ -122,7 +124,7 @@ public class SAINSelfActionClass : BotComponentClassBase
         {
             return false;
         }
-        if (_trySurgeryTime < Time.time && surgery.ShallStartUse())
+        if (_trySurgeryTime < Time.time && surgery.ShallStartUse() && Bot.Cover.CanStartTreatmentHere())
         {
             _trySurgeryTime = Time.time + 5f;
             surgery.ApplyToCurrentPart();

@@ -405,6 +405,8 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
         };
 
         enemy.Hearing.SetHeard(report, currentTime);
+        Bot.DiagnosticJournal?.Detail(Bot, "bullet-impact", "heard-impact", new { distance = Mathf.Sqrt(sqrDistance), dispersion,
+            estimateX = estimatedPos.x, estimateY = estimatedPos.y, estimateZ = estimatedPos.z, report.isDanger }, enemy.EnemyProfileId);
     }
 
     private bool SoundListenerStarted(PlayerComponent player)

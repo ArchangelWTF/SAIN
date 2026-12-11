@@ -158,6 +158,7 @@ public class SelfActionDecisionClass : BotBase
         bool rankReload = tactical && decisionRatio < .8 && !enemy.Events.OnSearch.Value;
         if (rankReload || CheckReloadRatiosCanReload(enemy, RELOAD_AMMORATIO_MIN_PEACE, RELOAD_AMMORATIO_MAX, _ammoRatio))
         {
+            using var rifleCheck = new RifleReloadCheck(bot);
             if (TryReload(botOwner, reload, enemy, decisionRatio, rankReload, out bool deferred))
             {
                 return true;
@@ -190,6 +191,10 @@ public class SelfActionDecisionClass : BotBase
             enemy.RealDistance,
             enemy.IsVisible && enemy.EnemyLookingAtMe,enemy.Status.VulnerableAction!=SAIN.Models.Enums.EEnemyAction.None,
             Bot.Medical.TimeSinceShot<1.5f) : default;
+        var journal = Bot.DiagnosticJournal;
+        if (rankReload && journal?.Sample(Bot.ProfileId, "W01") == true)
+            journal.Detail(Bot, "W01", "evaluated", new { ammoRatio, options.ReloadBeforeHold, options.PistolFirst,
+                options.PistolBeforeHold, distance = enemy.RealDistance, visible = enemy.IsVisible }, enemy.EnemyProfileId);
         bool mayDraw = rankReload && GlobalSettings.General.TacticalLoadout.TacticalWeaponSwitch;
         bool fallback = mayDraw && !options.PistolFirst && options.PistolFallback(ammoRatio == 0,
             enemy.IsVisible || enemy.TimeSinceLastKnownUpdated < 1.5f, enemy.RealDistance);
@@ -372,7 +377,13 @@ public class SelfActionDecisionClass : BotBase
             frame.CoverTowardEnemy=destination!=null && cover==null && Vector3.Distance(destination.Position,enemy)<Vector3.Distance(Bot.Position,enemy)-1.5f;
         }
         var choice=frame.Choose(aid,stim,surgery);
-        return choice==ESelfActionType.FirstAid && ShouldDelayFirstAid() ? ESelfActionType.None : choice;
+        var result = choice == ESelfActionType.FirstAid && ShouldDelayFirstAid() ? ESelfActionType.None : choice;
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "H01") == true)
+            journal.Detail(Bot, "H01", "evaluated", new { aid, stim, surgery, choice = choice.ToString(), result = result.ToString(),
+                frame.Health, frame.Cover, frame.Quiet, frame.Distance, frame.SinceHit, frame.Meds, frame.Visible,
+                frame.Footsteps, frame.Running, frame.LegsHold, frame.Exposed, frame.CoverTowardEnemy }, Bot.GoalEnemy?.EnemyProfileId);
+        return result;
     }
 
     private float _nextCheckHealTime;

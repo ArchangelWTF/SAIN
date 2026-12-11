@@ -28,6 +28,7 @@ internal static class TacticalReplayActions
         ("D15", "breach observed") => "KickedDoorOpen",
         ("D15", "entry crossed") => "CrossedBreachedDoor",
         ("S01", "crossfire shot") => "FiredFromCrossfireAngle",
+        ("W08", "devices on") => "SwitchedDevicesOn",
         ("W08", "devices dark") => "SwitchedDevicesOff",
         ("W02", "sidearm ready empty") => "DrewPistolEmpty",
         ("W02", "sidearm ready") => "DrewPistol",

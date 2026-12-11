@@ -54,16 +54,19 @@ internal static class SeasonalCover
         }
     }
 
-    private static bool SolidCoverBetween(Vector3 position, Vector3 threat)
+    private static bool SolidCoverBetween(Vector3 position, Vector3 threat) =>
+        NearbySolidBetween(position + Vector3.up, threat + Vector3.up);
+
+    internal static bool NearbySolidBetween(Vector3 origin, Vector3 target)
     {
-        var towardThreat = threat - position;
+        var towardThreat = target - origin;
         float distance = towardThreat.magnitude;
         return distance > 0f
             && Physics.Raycast(
-                position + Vector3.up,
+                origin,
                 towardThreat / distance,
                 Mathf.Min(distance, 3f),
-                LayersMaskController.HighPolyWithTerrainMask,
+                LayersMaskController.HighPolyWithTerrainMask & ~(int)LayersMaskController.Foliage,
                 QueryTriggerInteraction.Ignore
             );
     }

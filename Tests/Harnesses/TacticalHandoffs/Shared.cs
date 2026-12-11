@@ -84,6 +84,11 @@ internal class Reload {
     public void ReloadAmmo(List<object> rounds)=>MagazineRequests++;
 }
 internal class SwitchState {public bool IsChanging,ThrowindNow;}
+internal readonly struct RifleReloadCheck : IDisposable
+{
+    public RifleReloadCheck(BotComponent bot) { }
+    public void Dispose() { }
+}
 internal class WeaponManager {public Reload Reload=new();public SwitchState Selector=new(),Grenades=new();}
 internal class ShootData {public void EndShoot(){}}
 internal class Door {public bool Interacting,Active;}
@@ -91,12 +96,22 @@ internal class Grenades {public object GrenadeDangerPoint;}
 internal class Owner {public Group BotsGroup=new();public Treatment Medecine=new(); public Memory Memory=new();public Door DoorOpener=new();public ShootData ShootData=new();public WeaponManager WeaponManager=new();}
 internal class Info {public string Personality="Normal";}
 internal class Decisions {public ECombatDecision CurrentCombatDecision; public ESelfActionType CurrentSelfDecision; public ESquadDecision CurrentSquadDecision;}
-internal class CoverPoint {public bool BotInThisCover; public Vector3 Position; public Data CoverData=new();}
+internal enum CoverStatus { Far, InCover }
+internal static class SeasonalCover { public static bool FoliageCoverCollider(object collider)=>false; }
+internal class CoverPoint {
+    public object Collider = new(); public bool Spotted;
+    public float GetDistance(Vector3 pos)=>Vector3.Distance(Position,pos);
+    public CoverStatus GetStraightDistanceStatus(float distance)=>distance<=.75f ? CoverStatus.InCover : CoverStatus.Far;
+    public bool BotInThisCover; public Vector3 Position; public Data CoverData=new();}
 internal class Data {public bool IsBad;}
 internal class Cover {public CoverPoint CoverInUse,CoverPoint_MovingTo;}
 internal class Squad {public BotComponent LeaderComponent; public Dictionary<string,BotComponent> Members=[];}
-internal class SelfActions {public bool DoFirstAid()=>false;}
+internal class SelfActions {
+    public Vector3? CheckedThreat; public bool CanTreat;
+    public bool TryStartFirstAid(Vector3? threat){CheckedThreat=threat;return CanTreat;}
+}
 internal class BotComponent {
+    internal DiagnosticJournalStub DiagnosticJournal => null;
     public string ProfileId="bot";public bool IsDead,BotActive=true,SAINLayersActive=true,Local=true,Supported=true;
     public Vector3 Position;
     public Treatment Medical=new();public Memory Memory=new();public Owner BotOwner=new();public Mover Mover=new();public Player Player=new();

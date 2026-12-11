@@ -58,7 +58,12 @@ public partial class GrenadeThrowDecider
         if (now - seenIndoorsAt <= 20 && (indoorAnchor-place.Position).sqrMagnitude <= 2.25f) chance += difficulty.RoomBonus;
         if (enemy.Status.VulnerableAction != default) chance += difficulty.VulnerableBonus;
         if (enemy.TimeSinceLastKnownUpdated > 10) chance -= 20;
-        if (previousRoll < Mathf.Clamp(chance, 10f, 95f)) return true;
+        float threshold = Mathf.Clamp(chance, 10f, 95f);
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "G01") == true)
+            journal.Detail(Bot, "G01", "evaluated", new { chance = threshold, roll = previousRoll, nextRoll,
+                contactAge = enemy.TimeSinceLastKnownUpdated, accepted = previousRoll < threshold }, enemy.EnemyProfileId);
+        if (previousRoll < threshold) return true;
         _nextPossibleAttempt = Mathf.Max(_nextPossibleAttempt, nextRoll);
         return false;
     }

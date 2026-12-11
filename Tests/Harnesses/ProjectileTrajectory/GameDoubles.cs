@@ -98,8 +98,15 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction
         public class Transform {public Transform WeaponData=>this;public Vector3 WeaponRoot;}
         public class Owner {public Owner Memory=>this; public Owner WeaponManager=>this;public bool IsUnderFire; public WeaponGrenades Grenades=new();}
         public class DoorPlan {public EFT.Interactive.Door Result;public bool TryGetProjectileDoor(Vector3 known,out EFT.Interactive.Door door,out Vector3 center,out Vector3 intoRoom){door=Result;center=new(10,0,0);intoRoom=new(1,0,0);return Result!=null;}}
+        public class Journal
+        {
+            public bool Sample(string actor, string feature) => false;
+            public void Detail(TestBot bot, string feature, string stage, object data, string target = null) { }
+        }
         public class TestBot
         {
+            public string ProfileId => "bot";
+            public Journal DiagnosticJournal => null;
             public TestBot Memory=>this;public TestBot Health=>this;public TestBot EnemyController=>this;public TestBot Location=>this;
             public ETagStatus HealthStatus; public List<Enemy> VisibleEnemies=[];public Enemy GoalEnemy=new();public Vector3 Position;
             public Transform Transform=new();public bool IsIndoors,LocalOwner=true;public void ObserveTacticalEnvironment(bool ceiling){}

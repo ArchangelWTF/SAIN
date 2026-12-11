@@ -10,4 +10,5 @@
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/LightDiscipline.cs" Link="LightDiscipline.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/WeaponDeviceController.cs" Link="WeaponDeviceController.cs" />
   </ItemGroup>
+  <ItemGroup><Compile Include="../DiagnosticJournalStub.cs" /></ItemGroup>
 </Project>

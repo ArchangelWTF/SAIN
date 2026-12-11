@@ -61,7 +61,7 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
         public readonly TestEnemy Enemy = new();
         public string Tick(float now) => CheckTacticalSearch(now);
     }
-    public static class TacticalRoleScope { public static bool Supports(TestBot bot) => true; }
+    public static class TacticalRoleScope { public static bool Supports(TestBot bot, object opponent) => true; }
     public static class TacticalIntegration { public static bool Allows(TestBot bot) => true; }
     public static class SAINPlugin {
         public static readonly Preset LoadedPreset = new();
@@ -71,6 +71,7 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
         public class Config { public bool ForgetEmptySearch = true; public float ForgetAfterSilence = 20, AmbushRadius = 45; }
     }
     public class TestEnemy {
+        public object EnemyPlayer = new();
         public TestBot Bot = new();
         public Memory KnownPlaces = new();
         public Threat Status = new();

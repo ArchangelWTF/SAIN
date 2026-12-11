@@ -9,7 +9,7 @@ namespace EFT
 
 namespace EFT.InventoryLogic
 {
-    internal enum EquipmentSlot { ArmBand, TacticalVest }
+    internal enum EquipmentSlot { ArmBand, TacticalVest, FirstPrimaryWeapon, SecondPrimaryWeapon, Holster, Scabbard }
     internal class Item
     {
         internal int StackObjectsCount = 1;
@@ -54,6 +54,8 @@ namespace EFT.InventoryLogic
         internal enum EReloadMode { ExternalMagazine, ExternalMagazineWithInternalReloadSupport, InternalMagazine, OnlyBarrel }
         internal enum EMalfunctionState { None, Misfire }
         internal sealed class Malfunction { internal EMalfunctionState State; }
+        internal sealed class Condition { internal float Durability = 100; }
+        internal Condition Repairable = new();
         internal EReloadMode ReloadMode;
         internal Magazine Magazine;
         internal Malfunction MalfState = new();
@@ -80,8 +82,12 @@ namespace EFT.InventoryLogic
     }
     internal class Equipment
     {
-        private readonly Slot belt = new();
-        internal Slot GetSlot(EquipmentSlot slot) => belt;
+        private readonly Dictionary<EquipmentSlot, Slot> slots = new();
+        internal Slot GetSlot(EquipmentSlot slot)
+        {
+            if (!slots.TryGetValue(slot, out var item)) slots.Add(slot, item = new());
+            return item;
+        }
     }
     internal static class ItemManipulator
     {

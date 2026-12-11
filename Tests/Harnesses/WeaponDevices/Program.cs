@@ -5,7 +5,7 @@ using SAIN.Preset.Shared.GlobalSettings.Categories;
 using SAIN.SAINComponent.Classes.WeaponFunction;
 using UnityEngine;
 
-var bot = new BotComponent();
+var bot = new BotComponent { DiagnosticJournal = new DiagnosticJournalStub() };
 var gun = new Weapon();
 var lamp = gun.Add("lamp", true, 3);
 var laser = gun.Add("laser", false, 1);
@@ -31,10 +31,14 @@ bool Batch(params (string id, bool on, int mode)[] expected) =>
 Check(Tick(0, true) && Batch(("laser", true, 1)), "Only the disagreeing laser receives the initial command");
 Tick(.1f, true);
 Check(hand.Sent.Count == 1 && laser.IsActive && lamp.IsActive, "Confirmed devices remain quiet");
+Check(bot.ReplayReceipts.SequenceEqual(new[] { ("W08", "devices on") }), "One ON receipt and no duplicate on the settled poll");
+Check(bot.DiagnosticJournal.Entries.Any(e => e.Feature == "L02" && e.Stage == "confirmed"),
+    "Debug records the confirmed lamp change after observing the physical devices");
 hand.Ignores = "laser";
 Tick(.3f, false);
 Check(Batch(("lamp", false, 3), ("laser", false, 1)) && !lamp.IsActive && laser.IsActive,
     "Each command carries its own mode even when one accessory ignores the request");
+Check(bot.ReplayReceipts.Count == 1, "A partially rejected switch-off does not announce OFF");
 Tick(.5f, false);
 Check(hand.Sent.Count == 2, "Unconfirmed change is given time to settle");
 Tick(1.2f, false);
@@ -50,6 +54,7 @@ gun.Add("replacement", true, 2);
 controller.InventoryChanged();
 Tick(2.4f, false);
 Check(Batch(("replacement", false, 2)), "Attachment replacement is visible before a periodic scan");
+Check(bot.ReplayReceipts.Skip(1).SequenceEqual(new[] { ("W08", "devices dark") }), "Ordinary switch-off reports once all current devices are off");
 hand.Busy = true;
 Tick(3, true);
 Check(hand.Sent.Count == 5, "Busy hands do not send a command");
@@ -60,6 +65,9 @@ controller.BeforeHolster(bot, new Player.FirearmController(new Weapon()), settin
 Check(hand.Sent.Count == 6, "An unrelated firearm callback cannot switch off the held weapon");
 controller.BeforeHolster(bot, hand, settings);
 Check(Batch(("lamp", false, 3), ("replacement", false, 2)), "Holstering extinguishes both mounts in their selected modes");
+Check(bot.ReplayReceipts.SequenceEqual(new[] {
+    ("W08", "devices on"), ("W08", "devices dark"), ("W08", "devices on"), ("W08", "devices dark")
+}), "Normal changes and holstering emit exactly one receipt per confirmed transition");
 bot.Owned = false;
 Check(!Tick(4, true) && hand.Sent.Count == 7, "No action after a control handoff");
 bot.Owned = true;

@@ -215,6 +215,9 @@ public partial class SAINEnemyController : BotComponentClassBase
 
             LastGoalEnemy = _goalEnemy;
             _goalEnemy = value;
+            if (!TacticalRoleScope.AllowsOpponent(Bot, value?.EnemyPlayer) && LastGoalEnemy?.EnemyPlayer is { } previous
+                && TacticalRoleScope.Supports(Bot, previous) && TacticalIntegration.Allows(Bot))
+                Bot.LeaveTacticalContact();
             Events.EnemyChanged(value, LastGoalEnemy);
         }
     }

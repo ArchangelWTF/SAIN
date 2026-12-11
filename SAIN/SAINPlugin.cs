@@ -109,6 +109,7 @@ public partial class SAINPlugin : BaseUnityPlugin
 
     public void Update()
     {
+        UpdateWebUiShortcut();
         PresetSyncWebSocket.Resync();
 
         ModDetection.ManualUpdate();
@@ -119,6 +120,7 @@ public partial class SAINPlugin : BaseUnityPlugin
     {
         // All plugin instances now exist. A consumer querying us from its Awake must
         // not freeze optional-provider discovery while BepInEx is still loading mods.
+        BindWebUiShortcut();
         NativeStartupComplete = _initialized;
         string provider = Interop.SAINExternal.GetTacticalProvider();
         if (NativeStartupComplete && provider == "native") Interop.GasIntegration.Start();

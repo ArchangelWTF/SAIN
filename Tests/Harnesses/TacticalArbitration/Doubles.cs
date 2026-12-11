@@ -66,7 +66,7 @@ class Frame { public bool Footsteps; }
 partial class Route { public BotState Bot=new(); }
 namespace SAIN.Components {
     class GameWorldComponent { public static GameWorldComponent Instance; public Journal TacticalJournal; }
-    class Journal { public bool Recording; public void Record(object b,string type,string stage,string tactic,float score=0,string target=null,string feature=null,string action=null) {} }
+    class Journal { public bool Recording; public void Record(object b,string type,string stage,string tactic,float score=0,string target=null,string feature=null,string action=null,object data=null) {} }
 }
 
 static class Logger { public static void LogWarning(string message) {} }

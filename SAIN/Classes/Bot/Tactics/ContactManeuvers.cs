@@ -82,6 +82,35 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
     private static TacticPoint P(Vector3 p) => new(p.x,p.y,p.z);
     private static Vector3 V(TacticPoint p) => new((float)p.X,(float)p.Y,(float)p.Z);
 
+    internal void RecordDiagnostics(TacticalRaidJournal journal)
+    {
+        if (bot.GoalEnemy?.EnemyProfileId is not string target) return;
+        if (step.Trace is { } stepTrace && stepTrace.Target == target)
+            journal.Detail(bot, "M01", "snapshot", stepTrace, stepTrace.Target);
+        if (pause.Trace is { } pauseTrace && pauseTrace.Target == target)
+            journal.Detail(bot, "M02", "snapshot", pauseTrace, pauseTrace.Target);
+        if (peek.Trace is { } peekTrace && peekTrace.Target == target)
+            journal.Detail(bot, "M03", "snapshot", peekTrace, peekTrace.Target);
+        if (lean.Trace is { } leanTrace && leanTrace.Target == target)
+            journal.Detail(bot, "M04", "snapshot", leanTrace, leanTrace.Target);
+        if (chase.Trace is { } chaseTrace && chaseTrace.Target == target)
+            journal.Detail(bot, "M05", "snapshot", chaseTrace, chaseTrace.Target);
+        if (prefire.Trace is { } prefireTrace && prefireTrace.Target == target)
+            journal.Detail(bot, "M06", "snapshot", prefireTrace, prefireTrace.Target);
+        if (watch.Trace is { } watchTrace && watchTrace.Target == target)
+            journal.Detail(bot, "M07", "snapshot", watchTrace, watchTrace.Target);
+        if (hold.Trace is { } holdTrace && holdTrace.Target == target)
+            journal.Detail(bot, "M08", "snapshot", holdTrace, holdTrace.Target);
+        if (weave.Trace is { } weaveTrace && weaveTrace.Target == target)
+            journal.Detail(bot, "M11", "snapshot", weaveTrace, weaveTrace.Target);
+        if (jump.Trace is { } jumpTrace && jumpTrace.Target == target)
+            journal.Detail(bot, "M12", "snapshot", jumpTrace, jumpTrace.Target);
+        if (relocation?.Trace is { } relocationTrace && relocationTrace.Target == target)
+            journal.Detail(bot, "M13", "snapshot", relocationTrace, relocationTrace.Target);
+        if (feint?.Trace is { } feintTrace && feintTrace.Target == target)
+            journal.Detail(bot, "M14", "snapshot", feintTrace, feintTrace.Target);
+    }
+
     private void Report(string feature, string stage) => bot.OnTacticalManeuver(feature, stage);
     private bool HandsFree => HandsAvailable(false);
     private bool HandsAvailable(bool ownThrow) =>

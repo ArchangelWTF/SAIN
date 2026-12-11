@@ -33,9 +33,10 @@ public static class SAINEnableClass
         var registered = BotSpawnController.Instance?.GetSAIN(player.ProfileId);
         if (registered == null || ReferenceEquals(registered.BotOwner, botOwner))
             cache?.Remember(player, excluded);
-#if DEBUG
-        Logger.LogDebug($"Bot eligibility [{player.Profile.Nickname},{player.ProfileId}] excluded={excluded}");
-#endif
+        var journal = GameWorldComponent.Instance?.TacticalJournal;
+        if (journal?.Sample(player.ProfileId, "eligibility") == true)
+            journal.RaidDetail("scope", "eligibility", new { actor = player.ProfileId, name = player.Profile?.Nickname,
+                role = settings.Role.ToString(), excluded });
         return excluded;
     }
 

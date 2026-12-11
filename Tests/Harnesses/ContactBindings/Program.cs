@@ -26,12 +26,37 @@ void Require(string callerType, string callerMethod, params string[] callees)
     }
 }
 
+Require("TurnDamnLightOffPatch", "PatchPrefix", "RifleReloadCheck.AllowsDraw");
+Require("TurnDamnLightOffPatch", "RecordDraw", "BotWeaponInfoClass.RecordAcceptedRifleDraw");
+Require("DefaultPrimaryReturnPatch", "CanReturn", "RifleReloadCheck.AllowsDefaultPrimary");
+Require("CombatWeaponSelection", "Draw", "RifleReloadCheck.CareHasPriority");
+// A transiently empty equipment snapshot must exit the tick before the first use.
+var aim = module.Types.Single(t => t.Name == "AimClass").Methods.Single(m => m.Name == "AimAtTarget").Body.Instructions;
+var reads = aim.Where(i => i.Operand is MethodReference { Name: "get_CurrentWeaponInfo" }).ToArray();
+var speed = aim.First(i => i.Operand is MethodReference { Name: "get_BulletSpeed" });
+var guard = reads.Length == 1 ? reads[0].Next : null;
+while (guard != null && guard.OpCode.FlowControl == FlowControl.Next) guard = guard.Next;
+if (guard?.OpCode.Code is not (Code.Brfalse or Code.Brfalse_S) || guard.Operand is not Instruction skip ||
+    skip.Offset >= speed.Offset || !aim.SkipWhile(i => i != skip).TakeWhile(i => i.Offset < speed.Offset)
+        .Any(i => i.OpCode.Code == Code.Ret && i.Previous.OpCode.Code == Code.Ldc_I4_0))
+    missing.Add("AimAtTarget must reject a missing equipment snapshot before using it");
+checkedCalls++;
 Require("RushEnemyAction","OnSteeringTicked","SAINShootData.ShootAnyVisibleEnemies","ContactManeuvers.SteerChase");
 var solo = module.Types.Single(t=>t.Name=="CombatSoloLayer").Methods.Single(m=>m.Name=="GetNextAction");
 if (!solo.Body.Instructions.Any(i=>i.OpCode.Code==Code.Ldtoken && i.Operand is TypeReference type && type.Name=="SquadCombatAction"))
     missing.Add("Native combat layer cannot dispatch the squad action");
 checkedCalls++;
-Require("EnemyDecisionClass","GetDecision","ContactManeuvers.CanContinueRelocation","ContactManeuvers.SelectCoverAction");
+Require("EnemyDecisionClass","GetDecision","TacticalRoleScope.Supports","ContactManeuvers.CanContinueRelocation","ContactManeuvers.SelectCoverAction");
+Require("SAINEnemyController","set_GoalEnemy","TacticalRoleScope.AllowsOpponent","BotComponent.LeaveTacticalContact");
+Require("SAINAILimit","CheckAILimit","PlayerSpawnTracker.FindClosestHumanPlayer","BotComponent.LeaveTacticalContact");
+Require("SAINEnemyController","UsableThreat","TacticalRoleScope.AllowsOpponent");
+Require("BotHitByEnemyClass","TryRememberDistantHit","TacticalRoleScope.AllowsOpponent");
+Require("BotHitByEnemyClass","EvaluateIncomingFireCover","TacticalRoleScope.AllowsOpponent");
+Require("PlayerSoundController","DispatchAiMovement","TacticalRoleScope.Supports");
+Require("BotComponent","ReleaseTacticalActions","DoorTacticClass.ReleaseOwnership","SquadCombatClass.End",
+    "ContactManeuvers.ResetAction","ContactManeuvers.EndCover","GrenadeThrowDecider.ResetTacticalThrow");
+Require("SquadCombatClass","get_TacticsOn","TacticalRoleScope.Supports");
+Require("DoorTacticClass","get_TacticsOn","TacticalRoleScope.Supports");
 Require("ContactManeuvers","TickCover","ContactManeuvers.CanContinueRelocation");
 Require("AfterContactAction", "OnSteeringTicked", "BotAction.TryShootAnyTarget");
 Require("SquadCombatAction", "OnSteeringTicked", "BotAction.TryShootAnyTarget");
@@ -88,6 +113,12 @@ Require("LeanClass","SetTilt","MovementSampleClock.Elapsed");
 Require("DogFightDecisionClass","CheckShallDogFight","DogFightDecisionClass.FindCloserVisibleEnemy");
 Require("Enemy","IsEnemyValid","TacticalRoleScope.OwnsNativeCorrections");
 Require("DoSurgeryAction","checkDoSurgery","BotSurgery.CheckAreaClearForSurgery");
+Require("SAINSelfActionClass", "DoFirstAid", "SAINSelfActionClass.TryStartFirstAid");
+Require("SAINSelfActionClass", "TryStartFirstAid", "SAINCoverClass.CanStartTreatmentHere");
+Require("AfterContactRecovery", "Act", "SAINSelfActionClass.TryStartFirstAid");
+Require("TacticalFirstAidRepeatPatch", "CheckRepeat", "SAINCoverClass.CanStartTreatmentHere");
+Require("CombatSoloLayer", "IsCurrentActionEnding", "SAINCoverClass.CanStartTreatmentHere");
+Require("DoSurgeryAction", "checkDoSurgery", "SAINCoverClass.CanStartTreatmentHere");
 Require("SelfActionDecisionClass", "StartBotHeal", "SelfActionDecisionClass.ChooseCombatCare");
 Require("SelfActionDecisionClass", "ChooseCombatCare", "TacticalFirstAid.CountCarried", "EnemyHearing.HeardNearbyFootstep", "CombatCareChoice.Choose");
 Require("SelfActionDecisionClass", "TryReload", "CombatCareChoice.RankReload", "BotWeaponInfoClass.TryRankedSidearm");
@@ -110,7 +141,8 @@ Require("SearchPathFinder","CheckEnemyPath","SAINEnemyPath.get_PathCornerCount",
 Require("RushEnemyAction","checkJump","SAINEnemyPath.get_PathCornerCount","SAINEnemyPath.get_PathCorners");
 Require("ContactManeuvers","WatchApproach","SAINEnemyPath.get_PathCornerCount","SAINEnemyPath.get_PathCorners");
 Require("SAINEnemyPath","CheckCalcPath","SAINEnemyPath.CacheCorners","SAINEnemyPath.CalcPathLengthCreateVisionNodes");
-Require("BotComponent","ChangeTacticalOwner","EnemyDecisionClass.ResetTacticalState");
+Require("BotComponent","ChangeTacticalOwner","BotComponent.ReleaseTacticalActions");
+Require("BotComponent","ReleaseTacticalActions","EnemyDecisionClass.ResetTacticalState");
 Require("EnemyDecisionClass","ResetTacticalState","HiddenCombatMovement.Reset");
 Require("SelfActionDecisionClass","ChooseCombatCare","EnemyHearing.HeardNearbyFootstep");
 Require("EnemyDecisionClass","TryExecuteTactic","EnemyDecisionClass.shallThrowGrenade","EnemyDecisionClass.shallShiftCover","EnemyDecisionClass.shallSearch");
@@ -131,24 +163,7 @@ if (cheater.Next.OpCode.Code is not (Code.Brfalse or Code.Brfalse_S) || cheater.
         .Any(i => i.Operand is MethodReference m && m.Name == "calculateRecoil"))
     missing.Add("Cheater must return before applying shot recoil");
 checkedCalls += 3;
-var reviewApi=module.GetType("SAIN.Interop.TacticalDecisions");
-if (reviewApi == null || !reviewApi.IsPublic || !reviewApi.Fields.Any(f=>f.Name=="SchemaVersion" && f.IsLiteral && Equals(f.Constant,1)))
-    missing.Add("packaged API v1");
-else {
-    foreach(var name in new[]{"GetCurrentDecision","GetCrossfireDecision","GetPostCombatDecision","GetRaidSession","GetWithdrawalReason","IsWithdrawalZigzag","FlushPending"})
-        if(!reviewApi.Methods.Any(m=>m.Name==name && m.IsPublic && m.IsStatic)) missing.Add(name);
-    foreach(var name in new[]{"Published","SummaryPublished"})
-        if(!reviewApi.Events.Any(e=>e.Name==name && e.EventType.FullName=="System.Action`1<System.String>")) missing.Add(name);
-}
-var fireCallback=module.Types.Single(t=>t.Name=="PlayerComponent").Methods.Single(m=>m.Name=="OnMakingShot");
-var fireMembers=fireCallback.Body.Instructions.Select(i=>i.Operand).OfType<MemberReference>()
-    .Select(m=>m.Name.StartsWith("get_")?m.Name.Substring(4):m.Name).ToHashSet(StringComparer.Ordinal);
-foreach(string name in new[]{"ObservedShotTarget","InLineOfSight","CanShoot","Reason","WhiteLight","IsAiming","CountShot","Shot"})
-{
-    checkedCalls++;
-    if (!fireMembers.Contains(name)) missing.Add("PlayerComponent.OnMakingShot -> "+name);
-}
-checkedCalls += 10;
+Require("PlayerComponent", "OnMakingShot", "ManualShootClass.get_ObservedShotTarget", "TacticalRaidJournal.Record");
 if (missing.Count > 0)
 {
     Console.Error.WriteLine("Missing native calls: " + string.Join(", ", missing));

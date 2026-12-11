@@ -5,4 +5,5 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup><Compile Include="obj/NativeStance.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../DiagnosticJournalStub.cs" /></ItemGroup>
 </Project>

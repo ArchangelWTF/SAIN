@@ -17,7 +17,7 @@ public sealed partial class PlayerSoundController
 
     internal void CaptureAiMovement(EAudioMovementState movement, float volume)
     {
-        if (!SAINPlugin.NativeStartupComplete) return;
+        if (!SAINPlugin.NativeStartupComplete || TacticalRoleScope.HumanOpponentsOnly) return;
         var hearing = SAINPlugin.LoadedPreset?.GlobalSettings?.Hearing;
         var options = hearing?.MovementSounds;
         if (options?.Enabled != true || !(volume > 0) || float.IsInfinity(volume) || !PlayerComponent.IsActive ||
@@ -80,12 +80,12 @@ public sealed partial class PlayerSoundController
     internal void DispatchAiMovement()
     {
         if (movementSounds == null || movementSounds.Count == 0) return;
-        if (PlayerComponent.IsActive && TacticalIntegration.IsAwakeTarget(Player.ProfileId))
+        if (!TacticalRoleScope.HumanOpponentsOnly && PlayerComponent.IsActive && TacticalIntegration.IsAwakeTarget(Player.ProfileId))
         {
             foreach (var other in PlayerComponent.OtherPlayersData.DataHashSet)
             {
                 var bot = other?.OtherPlayerComponent?.BotComponent;
-                if (bot == null || !TacticalRoleScope.Supports(bot)) continue;
+                if (bot == null || !TacticalRoleScope.Supports(bot, Player)) continue;
                 float distance = other.DistanceData.Distance;
                 foreach (var sound in movementSounds)
                 {

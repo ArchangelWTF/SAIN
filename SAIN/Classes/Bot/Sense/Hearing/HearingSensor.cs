@@ -83,7 +83,7 @@ public class HearingSensor : BotComponentClassBase
     private bool ReactToGunshot(AISoundData sound)
     {
         var settings = SAINPlugin.LoadedPreset.GlobalSettings.Hearing;
-        if (!settings.TacticalGunfire || sound.Enemy == null || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
+        if (!settings.TacticalGunfire || sound.Enemy == null || !TacticalRoleScope.Supports(Bot, sound.Enemy.EnemyPlayer) || !TacticalIntegration.Allows(Bot))
             return ShallChaseGunshot(sound.PlayerDistance);
         float now = Time.time;
         var enemy = sound.Enemy;
@@ -92,6 +92,10 @@ public class HearingSensor : BotComponentClassBase
             search.AudioStraightDistanceToIgnore, enemy.Status.TimeLastShotAtMe, enemy.Status.TimeLastShotMe,
             Bot.HasEnemy && Bot.GoalEnemy != null && Bot.GoalEnemy.EnemyProfileId != enemy.EnemyProfileId,
             search.WillChaseDistantGunshots, !Bot.Player.IsSprintEnabled);
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "P03") == true)
+            journal.Detail(Bot, "P03", "evaluated", new { reaction = reaction.ToString(), distance = sound.PlayerDistance,
+                age = now - sound.Sound.TimeCreated, search.WillChaseDistantGunshots }, enemy.EnemyProfileId);
         if (reaction == GunfireResponse.Native)
             return ShallChaseGunshot(sound.PlayerDistance);
         if (reaction == GunfireResponse.Glance)

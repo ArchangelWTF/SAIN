@@ -9,6 +9,7 @@ internal partial class HearingGate
     {
         public AISoundData Sound => this;
         public AISoundData PlayerComponent => this;
+        public AISoundData Player => this;
         public AISoundData Enemy => this;
         public SAINSoundType SoundType;
         public Vector3 Position;
@@ -19,6 +20,8 @@ internal partial class HearingGate
     }
     private sealed class Actor
     {
+        internal DiagnosticJournalStub DiagnosticJournal => null;
+        internal string ProfileId => "observer";
         public Actor Info=>this; public Actor Difficulty=>this; public Actor PlayerComponent=>this;
         public Actor Equipment=>this; public Actor GearInfo=>this; public Actor GoalEnemy=>this;
         public Actor Transform=>this; public Actor VelocityData=>this;
@@ -36,7 +39,7 @@ internal partial class HearingGate
         internal static SAINPlugin LoadedPreset=new();
         internal SAINPlugin GlobalSettings=>this; internal HearingSettings Hearing=new();
     }
-    private static class TacticalRoleScope { public static bool Supports(Actor b)=>false; }
+    private static class TacticalRoleScope { public static bool Supports(Actor b, AISoundData opponent)=>false; }
     private static class TacticalIntegration { public static bool Allows(Actor b)=>false; public static bool IsAwakeTarget(string id)=>true; }
     private static class TacticalPerception
     {

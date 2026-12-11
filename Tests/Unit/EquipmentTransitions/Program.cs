@@ -60,6 +60,7 @@ Require(!watch.IsStale(10,false,false,6) && !watch.IsStale(11,true,false,6), "Ne
 Require(!watch.IsStale(5,true,false,6) && !watch.IsStale(10.9,true,false,6), "Clock reset");
 Require(!watch.IsStale(double.NaN,true,false,6), "Invalid clock");
 int reloadCases = 0;
+RifleReloadCases.Run(Require);
 ReloadGainCases.Run((result,label) => { Require(result,label); reloadCases++; });
 int supplyCases = 0;
 Require(OutdoorWeaponRange.PreferLong(0,80,false,true),"Fresh distant contact");

@@ -95,6 +95,10 @@ internal sealed class WeaponDeviceController
         bool ambush = bot.SAINLayersActive && enemy != null && LightDiscipline.StayDark(settings,
             enemy.Seen || enemy.Heard, enemy.IsVisible, bot.Decision.CurrentCombatDecision == ECombatDecision.Search,
             enemy.TimeSinceLastKnownUpdated, enemy.RealDistance, speed);
+        var journal = bot.DiagnosticJournal;
+        if (journal?.Sample(bot.ProfileId, resting ? "L03" : "L01") == true)
+            journal.Detail(bot, resting ? "L03" : "L01", "evaluated", new { resting, restDue, ambush, speed, desired },
+                enemy?.EnemyProfileId);
         if (ambush || restDue)
         {
             SuspendCommands();
@@ -118,7 +122,11 @@ internal sealed class WeaponDeviceController
         bool dark = native._isInDarkPlace && flash.AllowLightOnForDarkBuildings;
         bool offWithoutEnemy = bot.Info.Profile.IsPlayerScav ? flash.TurnLightOffNoEnemySCAV : flash.TurnLightOffNoEnemyPMC;
         bool blockedByNative = desired ? !native.CanUseBySettings || !dark && owner.Memory.GoalEnemy == null && offWithoutEnemy : dark;
-        if (blockedByNative || !HandsReady(bot, hand))
+        bool readyToApply = !blockedByNative && HandsReady(bot, hand);
+        if (journal?.Sample(bot.ProfileId, "L02") == true)
+            journal.Detail(bot, "L02", "evaluated", new { desired, dark, blockedByNative, readyToApply,
+                weapon = held.Id.ToString(), devices = current.Count }, enemy?.EnemyProfileId);
+        if (!readyToApply)
         {
             SuspendCommands();
             return true;
@@ -135,7 +143,7 @@ internal sealed class WeaponDeviceController
                 commands.Add(new LightsState { Id=light.Item.Id, IsActive=desired, LightMode=light.SelectedMode });
                 e.Clock.Sent(now,settings);
             }
-            if (commands.Count != 0) hand.SetLightsState(commands.ToArray());
+            ApplyCommands(bot, hand, desired);
             return true;
         }
         catch (Exception ex)
@@ -157,11 +165,7 @@ internal sealed class WeaponDeviceController
             foreach (var e in current)
                 if (e.Light.IsActive)
                     commands.Add(new LightsState { Id=e.Light.Item.Id, IsActive=false, LightMode=e.Light.SelectedMode });
-            if (commands.Count != 0)
-            {
-                hand.SetLightsState(commands.ToArray());
-                if (current.TrueForAll(device => !device.Light.IsActive)) bot.ReplayExecution("W08", "devices dark");
-            }
+            ApplyCommands(bot, hand, false);
         }
         catch (Exception ex)
         {
@@ -169,6 +173,16 @@ internal sealed class WeaponDeviceController
             Release();
             Logger.LogWarning($"Weapon device switch-off yielded: {ex.GetBaseException().Message}");
         }
+    }
+
+    private void ApplyCommands(BotComponent bot, Player.FirearmController hand, bool active)
+    {
+        if (commands.Count == 0) return;
+        hand.SetLightsState(commands.ToArray());
+        foreach (var device in current)
+            if (device.Light.IsActive != active) return;
+        bot.DiagnosticJournal?.Detail(bot, "L02", "confirmed", new { active, devices = commands.Count });
+        bot.ReplayExecution("W08", active ? "devices on" : "devices dark");
     }
 
     private void Scan(Weapon held, float now)

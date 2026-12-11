@@ -25,7 +25,7 @@ public partial class EnemyKnownChecker
         var b = Enemy.Bot;
         var cfg = SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalSearch;
         var place = Enemy.KnownPlaces.LastKnownPlace;
-        if (place == null || !cfg.ForgetEmptySearch || !TacticalRoleScope.Supports(b) || !TacticalIntegration.Allows(b))
+        if (place == null || !cfg.ForgetEmptySearch || !TacticalRoleScope.Supports(b, Enemy.EnemyPlayer) || !TacticalIntegration.Allows(b))
         {
             ClearSearchWatch();
             return null;

@@ -94,6 +94,11 @@ internal sealed class CombatWeaponSelection
         var pistol = Slot(EquipmentSlot.Holster);
         int rounds = ReloadMagazineGain.Loaded(held);
         int capacity = Math.Max(1, held.GetCurrentMagazine()?.MaxCount ?? held.Chambers.Length);
+        var journal = bot.DiagnosticJournal;
+        if (journal?.Sample(bot.ProfileId, "W05") == true)
+            journal.Detail(bot, "W05", "evaluated", new { held = held.Id.ToString(), rounds, capacity, main = main?.Id.ToString(),
+                other = other?.Id.ToString(), pistol = pistol?.Id.ToString(), seen, close, distance = enemy?.RealDistance,
+                indoor = bot.Memory.Location.IsIndoors, secondsSinceDraw = now-drewAt }, enemy?.EnemyProfileId);
         if (held == pistol)
         {
             bool far = enemy != null && enemy.RealDistance > 45f;
@@ -181,6 +186,7 @@ internal sealed class CombatWeaponSelection
     private string readyReceipt;
     private bool Draw(BotComponent bot, Weapon target, EquipmentSlot slot, string key, float now)
     {
+        if (RifleReloadCheck.CareHasPriority(bot)) return false;
         feature = key;
         var source = bot.Player.HandsController?.Item as Weapon;
         readyReceipt = key switch
@@ -226,7 +232,9 @@ internal sealed class CombatWeaponSelection
 
     private void Report(BotComponent bot, string phase, Weapon target)
     {
-        GameWorldComponent.Instance?.TacticalJournal.Record(bot,"weapon",phase,target.Id.ToString());
+        GameWorldComponent.Instance?.TacticalJournal.Record(bot,"weapon",phase,target.Id.ToString(), feature:feature,
+            data:bot.DiagnosticJournal == null ? null : new { template = target.TemplateId.ToString(), target.ShortName,
+                loaded = ReloadMagazineGain.Loaded(target), drawSequence, held = bot.Player.HandsController?.Item?.Id.ToString() });
         bot.OnTacticalManeuver(feature, phase + " " + target.Id);
     }
 }

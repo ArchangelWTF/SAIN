@@ -112,7 +112,6 @@ public partial class EnemyDecisionClass
         || e.Status.ShotAtMeRecently || e.Status.ShotMeRecently || e.IsVisible && e.RealDistance < 12
         || Bot.Decision.DogFightDecision.DogFightActive || Bot.Grenade.GrenadeDangerPoint != null;
 
-    private bool CoverAvailable => Bot.Cover.CoverInUse != null || Bot.Cover.CoverPoints is { Count: > 0 };
     private bool LeavingRaid => Bot.Info.ForceExtract || Bot.Memory.Extract.ExfilPosition.HasValue
         && Bot.Memory.Extract.ExtractReason != EExtractReason.None || TacticalIntegration.OrbitWantsExtraction(Bot.ProfileId);
 
@@ -243,7 +242,7 @@ public partial class EnemyDecisionClass
                 }
             }
         }
-        if (withdrawal.Active(now) && CoverAvailable && !danger)
+        if (withdrawal.Active(now) && !danger)
         {
             avoiding = e;
             decision = ECombatDecision.SeekCover;
@@ -266,7 +265,7 @@ public partial class EnemyDecisionClass
             {
                 var roll=UnityEngine.Random.value;
                 choice.Reason = leaving ? "extracting" : hasCargo ? "valuable-cargo" : hurt ? "wounded" : "unaware-scav";
-                choice.Start(now,chance,roll,looking,(leaving || hurt) && Bot.Cover.CoverInUse?.BotInThisCover != true,CoverAvailable);
+                choice.Start(now,chance,roll,looking,leaving || hurt,e.LastKnownPosition.HasValue);
                 if (Logger.DebugEnabled)
                     Logger.LogDebug($"A14 {Bot.ProfileId} vs {e.EnemyProfileId} personality={personality} valuable={hasCargo} chance={chance:F2} roll={roll:F2} action={choice.Action}");
                 Bot.DiagnosticJournal?.Detail(Bot, "A14", "avoidance", new { personality, cargoThreshold = cfg.CargoThreshold(personality),
@@ -276,7 +275,7 @@ public partial class EnemyDecisionClass
                     journal.Record(Bot,"decision",roll<chance ? "roll passed" : "roll declined","avoid conflict",roll,e.EnemyProfileId);
             }
         }
-        if (!choice.Continue(now, danger || BotOwner.ShootData.Shooting, looking, CoverAvailable)) return false;
+        if (!choice.Continue(now, danger || BotOwner.ShootData.Shooting, looking, e.LastKnownPosition.HasValue)) return false;
         avoiding = e;
         decision = choice.Action == AvoidanceAction.LetPass ? ECombatDecision.Freeze : ECombatDecision.SeekCover;
         return true;
@@ -291,13 +290,9 @@ public partial class EnemyDecisionClass
         var action = Bot.Decision.CurrentCombatDecision;
         if (withdrawal.Active(Time.time) && action == ECombatDecision.SeekCover) return !(e.IsVisible && e.EnemyLookingAtMe);
         if (!encounters.TryGetValue(e, out var choice) || !choice.Continue(Time.time, false,
-            e.IsVisible && e.EnemyLookingAtMe, CoverAvailable)) return false;
+            e.IsVisible && e.EnemyLookingAtMe, e.LastKnownPosition.HasValue)) return false;
         return action == (choice.Action == AvoidanceAction.LetPass ? ECombatDecision.Freeze : ECombatDecision.SeekCover);
     }
-
-    internal bool LeaveQuietly(Enemy e) => ReferenceEquals(avoiding, e) && !e.IsVisible
-        && e.TimeSinceSeen >= 1.5f && e.TimeSinceLastKnownUpdated >= 1.5f && WithholdShot(e)
-        && (!withdrawal.Active(Time.time) || Bot.Cover.CoverInUse?.BotInThisCover == true);
 
     private OutcomeFrame OutcomeState(Enemy e)
     {

@@ -35,6 +35,10 @@ internal partial class Recovery
         patient.Act(actor);
         That(actor.BotOwner.WeaponManager.Reload.MagazineRequests==1 && actor.Mover.Orders.SequenceEqual(["walk"]) &&
             actor.Events.SequenceEqual(["requested reload","regrouping"]), "top-up and regroup share one native tick");
+        That(!actor.Events.Contains("reloading"),"a request alone is not a reload");
+        actor.Decision.EnemyDecisions.HandedBack=true;
+        That(!patient.Available(actor),"a deliberate withdrawal skips post-contact observation");
+        actor.Decision.EnemyDecisions.HandedBack=false;
         var old=actor.Mover.LastPath;
         actor.Squad.LeaderComponent.Position=new(32,0,3);
         Time.time=3.25f;

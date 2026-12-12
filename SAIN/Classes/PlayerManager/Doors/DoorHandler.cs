@@ -60,7 +60,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         checkDoors();
         var world = Singleton<EFT.GameWorld>.Instance;
         var settings = SAINPlugin.LoadedPreset?.GlobalSettings?.General;
-        if (settings?.WatchBuildingExits == true && TacticalRooms.Requested && !TacticalRooms.Complete)
+        if (TacticalRooms.Requested && !TacticalRooms.Complete)
             TacticalRooms.Refresh(ResolveController());
         if (settings?.Doors.CarveOpenDoorLeaves == true && !settings.Doors.DisableAllDoors && world != null &&
             !BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.chazut.comet") &&

@@ -14,10 +14,12 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
 
     public void TickEnemy(float currentTime, float forgetEnemyTime, bool botSearching)
     {
-        bool enemyKnown = ShallKnowEnemy(currentTime, forgetEnemyTime, botSearching);
-        if (enemyKnown && Enemy.Bot.Decision.EnemyDecisions.LeaveQuietly(Enemy)) enemyKnown = false;
-        LastSearchRelease = enemyKnown ? CheckTacticalSearch(currentTime) : null;
-        if (!enemyKnown) ClearSearchWatch();
+        bool watching = Enemy.EnemyKnown && ReferenceEquals(Enemy.Bot.GoalEnemy, Enemy) &&
+            Enemy.Bot.Squad?.SquadInfo?.Siege.RetainsContact(Enemy.Bot, Enemy.EnemyProfileId, currentTime) == true;
+        bool enemyKnown = ShallKnowEnemy(currentTime, forgetEnemyTime, botSearching, watching);
+        if (enemyKnown && !watching && Enemy.Bot.Decision.EnemyDecisions.LeaveQuietly(Enemy)) enemyKnown = false;
+        LastSearchRelease = enemyKnown && !watching ? CheckTacticalSearch(currentTime) : null;
+        if (!enemyKnown || watching) ClearSearchWatch();
         bool released = LastSearchRelease != null && Enemy.Events.OnEnemyKnownChanged.Value;
         SetEnemyKnown(enemyKnown && LastSearchRelease == null, currentTime);
         if (released)
@@ -43,7 +45,7 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
         Enemy.Events.OnEnemyKnownChanged.CheckToggle(enemyKnown, currentTime);
     }
 
-    private bool ShallKnowEnemy(float currentTime, float forgetEnemyTime, bool searching)
+    private bool ShallKnowEnemy(float currentTime, float forgetEnemyTime, bool searching, bool watching)
     {
         if (!Enemy.IsEnemyActive(Enemy))
         {
@@ -71,7 +73,7 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
             return false;
         }
 
-        if (timeSinceUpdate <= forgetEnemyTime)
+        if (watching || timeSinceUpdate <= forgetEnemyTime)
         {
             return true;
         }

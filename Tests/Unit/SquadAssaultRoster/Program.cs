@@ -30,4 +30,25 @@ var willingness=new SquadAssaultWillingness(); int rolls=0;
 double Draw()=>++rolls==1 ? .2 : .8;
 Check(willingness.Accept("target",0,.5,0,Draw,squad) && willingness.Accept("target",1,.5,0,Draw,squad) && rolls==1,"Member verdict is stable");
 Check(!willingness.Accept("target",2,.5,0,Draw,new object()) && rolls==2,"A new EFT group draws again");
-Console.WriteLine($"{checks} cached assault, roster, authority and personality checks passed.");
+// Replay the order that interrupted a safe pass on Customs. Keep the opportunity
+// unchanged while varying only the active personal decision and threat.
+var pair=new Squad();
+pair.LeaderComponent=new BotComponent("leader",pair);
+var waiting=new BotComponent("wing",pair);
+var orders=new SquadDecisionClass(waiting);
+var contact=waiting.GoalEnemy;
+contact.EnemyPlayer.IsInPronePose=true;
+bool Push() => orders.GetDecision(out var decision,contact) && decision==ESquadDecision.PushSuppressedEnemy;
+waiting.CurrentCombatDecision=ECombatDecision.Freeze;
+Check(Push(),"an unrelated freeze does not block the order");
+waiting.SafePass=contact;
+Check(!orders.GetDecision(out var order,contact) && order==ESquadDecision.None,"let the same safe contact pass");
+waiting.IsUnderFire=true;
+Check(Push(),"immediate danger releases the personal wait");
+waiting.IsUnderFire=false;
+waiting.SafePass=new();
+Check(Push(),"another contact cannot inherit the wait");
+waiting.SafePass=contact;
+waiting.CurrentCombatDecision=ECombatDecision.Retreat;
+Check(Push(),"a separate withdrawal does not acquire let-pass priority");
+Console.WriteLine($"{checks} squad priority, cached assault, roster, authority and personality checks passed.");

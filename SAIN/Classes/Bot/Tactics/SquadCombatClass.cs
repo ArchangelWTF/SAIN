@@ -412,7 +412,7 @@ public class SquadCombatClass : BotComponentClassBase
     private bool FindOtherEntrance(Vector3 enemyPos, BotComponent mate, out Vector3 hold, out Vector3 doorway)
     {
         hold = doorway = default;
-        var doors = Bot.DoorOpener.AllDoors;
+        var doors = Bot.DoorOpener.NearbyDoors(Bot.Position,MAX_PATH_LENGTH);
         CleanClaims();
         var primary = new NavMeshPath();
         if (!NavMesh.CalculatePath(mate.Position,enemyPos,NavMesh.AllAreas,primary) || primary.status != NavMeshPathStatus.PathComplete)
@@ -421,7 +421,7 @@ public class SquadCombatClass : BotComponentClassBase
         if (corners.Length < 2 || corners.Length > 64) return false;
         bool knownEntry = false;
         // The teammate's approach can start in a different EFT door voxel.
-        foreach (var door in mate.DoorOpener.AllDoors)
+        foreach (var door in mate.DoorOpener.NearbyDoors(mate.Position,MAX_PATH_LENGTH))
             if (DoorOpener.TryDoorway(door.Link,out var frame) && !float.IsInfinity(frame.RouteDistance(corners,MAX_PATH_LENGTH)))
             { knownEntry = true; break; }
         bool CanHoldDoor(out Vector3 position,out Vector3 center)

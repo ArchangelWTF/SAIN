@@ -16,6 +16,7 @@ internal class SeekCoverAction(BotOwner bot) : BotAction(bot, nameof(SeekCoverAc
     {
         if (Bot.DoorTactic?.TickRecovery(ECombatDecision.Retreat) == true) return;
         Enemy enemy = Bot.GoalEnemy;
+        if (Bot.Decision.EnemyDecisions.MoveAway(enemy)) return;
         Bot.Cover.UpdateCover(enemy);
 
         if (Bot.Cover.CoverInUse == null)
@@ -173,6 +174,7 @@ internal class SeekCoverAction(BotOwner bot) : BotAction(bot, nameof(SeekCoverAc
 
     public override void Stop()
     {
+        Bot.Decision.EnemyDecisions.StopWithdrawalRoute();
         Bot.Cover.RememberShift(this);
         Bot.Cover.RememberMedicalCover();
         base.Stop();

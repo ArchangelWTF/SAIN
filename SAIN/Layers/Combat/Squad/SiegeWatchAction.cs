@@ -1,5 +1,6 @@
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
+using SAIN.Preset.Shared.Enums;
 
 namespace SAIN.Layers.Combat.Squad;
 
@@ -12,5 +13,9 @@ internal sealed class SiegeWatchAction(BotOwner owner) : BotAction(owner,nameof(
         if (Bot.Squad.SquadInfo?.Siege.Watch(Bot,out var point)==true) Bot.Steering.LookToPoint(point);
         else base.OnSteeringTicked();
     }
-    public override void Stop() { Bot.Squad.SquadInfo?.Siege.Stopped(Bot); base.Stop(); }
+    public override void Stop()
+    {
+        Bot.Squad.SquadInfo?.Siege.Stopped(Bot, Bot.Decision.CurrentSquadDecision == ESquadDecision.WatchBuildingExit);
+        base.Stop();
+    }
 }

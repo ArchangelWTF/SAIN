@@ -20,6 +20,7 @@ internal sealed class FightWithdrawal
     private float lastLossAt = float.NegativeInfinity;
     internal string Attacker { get; private set; } = "";
 
+    internal void Finish() => Reason = "";
     internal bool Active(float now) => Reason.Length > 0 && now < until;
     internal void Contact(float now, int squad)
     {

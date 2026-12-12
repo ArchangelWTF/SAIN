@@ -9,7 +9,7 @@ public partial class GeneralSettings
     [Description("A nearby squadmate can hold its angle while a bot is busy throwing during an encounter with a player.")]
     public bool CoordinateSquadThrow = true;
     [DataMember, Category("Combat tactics"), Name("Watch building exits")]
-    [Description("A squad can wait outside a building when it last saw an opponent inside and can cover every verified exit.")]
+    [Description("Squads can watch exits after seeing an enemy enter a building, even if an exit is left open. Aggressive leaders wait up to 1 minute, normal leaders 3 and cautious leaders 5. Danger or lost coverage ends the watch early.")]
     public bool WatchBuildingExits = true;
 
     [DataMember, Category("Combat tactics"), Name("Coordinate squad assaults")]

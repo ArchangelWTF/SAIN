@@ -28,4 +28,10 @@ for (int exits = 0; exits <= 3; exits++)
         }
     }
 }
+var gaps = new[,] { {true,false}, {false,true}, {false,false}, {false,false} };
+int rolls = 0;
+var partial = SiegeCoverage.Assign(gaps,i=>{ rolls++; return true; });
+if (rolls != 2 || partial == null || !partial.SequenceEqual(new[]{0,1,-1,-1}) ||
+    SiegeCoverage.Assign(gaps,i=>i==2) != null || SiegeCoverage.Assign(new[,]{{true,false},{true,false}},i=>true) != null)
+    throw new Exception("Each uncovered exit needs approval and at least two real watchers");
 Console.WriteLine($"{cases} exit assignment layouts checked.");

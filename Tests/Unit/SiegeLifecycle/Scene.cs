@@ -12,7 +12,7 @@ namespace UnityEngine
 namespace EFT { public enum EnvironmentType { Outdoor,Indoor } }
 namespace SAIN.Preset.Shared.Enums { public enum ESelfActionType { None,FirstAid } }
 namespace SAIN.Preset.Shared.Models.Preset.Personalities
-{ public enum EPersonality { Normal,Chad,GigaChad,Wreckless } }
+{ public enum EPersonality { Normal,Chad,GigaChad,Wreckless,Rat,Coward,Timmy,SnappingTurtle,Custom1 } }
 namespace SAIN.Layers.Combat.Squad { public class SiegeWatchAction {} }
 namespace SAIN
 {
@@ -49,7 +49,12 @@ namespace SAIN.SAINComponent.Classes.SquadPlay
 namespace SAIN.BotController.Classes
 {
     using SAIN.Components;
-    internal class Squad { internal Dictionary<string,BotComponent> Members=new(); internal BotComponent LeaderComponent; }
+    internal class Squad
+    {
+        internal Dictionary<string,BotComponent> Members=new();
+        internal BotComponent LeaderComponent;
+        internal SAINComponent.Classes.SquadPlay.SquadSiege Siege=new();
+    }
 }
 namespace SAIN.Components
 {
@@ -59,10 +64,32 @@ namespace SAIN.Components
     using SAIN.Preset.Shared.Enums;
     using SAIN.Preset.Shared.Models.Preset.Personalities;
     internal class Place { public float TimeSincePositionUpdated; public Vector3 Position; }
-    internal class Places { public Place LastSeenPlace=new(); public Place LastSquadSeenPlace; }
+    internal class Places
+    {
+        public Place LastSeenPlace=new(), LastSquadSeenPlace;
+        public Place LastKnownPlace=>LastSeenPlace ?? LastSquadSeenPlace;
+        public float TimeLastKnownUpdated=>0;
+        public bool SearchedAllKnownLocations=>false;
+    }
+    internal class Toggle(bool start)
+    {
+        public bool Value=start;
+        public event Action<bool> OnToggle;
+        public void CheckToggle(bool value, float now)
+        {
+            if (value==Value) return;
+            Value=value;
+            OnToggle?.Invoke(value);
+        }
+    }
     internal class Enemy
     {
-        public bool EnemyKnown=true, IsVisible;
+        public bool Active=true, IsVisible;
+        public BotComponent Bot;
+        public Enemy Events=>this;
+        public Toggle OnEnemyKnownChanged=new(true), OnSearch=new(false);
+        public bool EnemyKnown=>OnEnemyKnownChanged.Value;
+        public static bool IsEnemyActive(Enemy enemy)=>enemy.Active;
         public string EnemyProfileId="contact";
         public Vector3 EnemyPosition;
         public Places KnownPlaces=new();
@@ -73,20 +100,31 @@ namespace SAIN.Components
     internal class Memory { public Location Location=new(); public bool IsUnderFire; }
     internal class Owner { public Memory Memory=new(); }
     internal class DoorTactic { public bool Active; }
-    internal class Decision { public ESelfActionType CurrentSelfDecision; }
+    internal class Decision
+    {
+        public ESelfActionType CurrentSelfDecision;
+        public Decision EnemyDecisions=>this;
+        public bool LeaveQuietly(Enemy enemy)=>false;
+    }
     internal class Danger { public Vector3? GrenadeDangerPoint; }
     internal class Contacts { public List<Enemy> KnownEnemies=new(); }
     internal class Info { public EPersonality Personality; }
-    internal class Activation { public object CurrentAction; }
-    internal class Transform { public Vector3 EyePosition; }
-    internal class BotComponent(string id)
+    internal class Activation { public object CurrentAction; public Toggle BotActiveToggle=new(true); }
+    internal class SearchProbe
     {
-        public string Id=id;
-        public bool BotActive=true, IsDead, SAINLayersActive=true, Supported=true, Allowed=true;
-        public SquadData Squad=new(); public Enemy GoalEnemy=new(); public Transform Transform=new();
-        public Vector3 Position; public Player Player=new(); public Memory Memory=new(); public Owner BotOwner=new();
-        public DoorTactic DoorTactic=new(); public Decision Decision=new(); public Danger Grenade=new();
-        public Contacts EnemyController=new(); public Info Info=new(); public Activation BotActivation=new();
+        public SearchProbe Decider=>this;
+        public void ReportTacticalSearch(Enemy enemy,string reason,float duration,float quiet) {}
+    }
+    internal class Transform { public Vector3 EyePosition; }
+    public class BotComponent(string id)
+    {
+        internal SearchProbe Search=new();
+        internal string Id=id;
+        internal bool BotActive=true, IsDead, SAINLayersActive=true, Supported=true, Allowed=true;
+        internal SquadData Squad=new(); internal Enemy GoalEnemy=new(); internal Transform Transform=new();
+        internal Vector3 Position; internal Player Player=new(); internal Memory Memory=new(); internal Owner BotOwner=new();
+        internal DoorTactic DoorTactic=new(); internal Decision Decision=new(); internal Danger Grenade=new();
+        internal Contacts EnemyController=new(); internal Info Info=new(); internal Activation BotActivation=new();
     }
     internal record Entry(string Actor,string Stage,string Target,string Exit);
     internal class Journal
@@ -97,4 +135,22 @@ namespace SAIN.Components
     }
     internal class GameWorldComponent
     { internal static GameWorldComponent Instance=new(); internal DoorHandler Doors=new(); internal Journal TacticalJournal=new(); }
+}
+
+namespace SAIN.SAINComponent.Classes.EnemyClasses
+{
+    public class EnemyData
+    {
+        internal Components.Enemy Enemy;
+    }
+}
+namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses
+{
+    public partial class EnemyKnownChecker
+    {
+        public string LastSearchRelease { get; private set; }
+        internal bool ReleaseSearch;
+        private string CheckTacticalSearch(float now)=>ReleaseSearch ? "visited" : null;
+        private void ClearSearchWatch() {}
+    }
 }

@@ -182,7 +182,7 @@ internal sealed class WeaponDeviceController
     private void ApplyCommands(BotComponent bot, Player.FirearmController hand, bool active)
     {
         if (commands.Count == 0) return;
-        transition.Sent(active,Time.timeAsDouble);
+        transition.Sent(active,Time.time);
         hand.SetLightsState(commands.ToArray());
         foreach (var device in current)
             if (device.Light.IsActive != active) return;

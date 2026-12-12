@@ -517,7 +517,7 @@ public partial class DoorTacticClass : BotComponentClassBase
     private bool FindDoor(Vector3 enemyPos, out DoorGeometry best, out string reason, int? requiredDoor = null)
     {
         best = default;
-        var doors = Bot.DoorOpener.AllDoors;
+        var doors = Bot.DoorOpener.NearbyDoors(Bot.Position,Settings.ApproachDoorDistance);
         if (doors == null || doors.Count == 0)
         {
             reason = "noDoorsInVoxel";
@@ -563,7 +563,7 @@ public partial class DoorTacticClass : BotComponentClassBase
 
             Vector3 toEnemy = enemyPos - center;
             toEnemy.y = 0f;
-            if (toEnemy.magnitude > Settings.ApproachContactDistance)
+            if (Mathf.Abs(center.y - enemyPos.y) > 2f || toEnemy.magnitude > Settings.ApproachContactDistance)
             {
                 continue;
             }

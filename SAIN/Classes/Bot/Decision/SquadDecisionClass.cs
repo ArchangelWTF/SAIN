@@ -49,6 +49,11 @@ public class SquadDecisionClass : BotBase
         Enemy myEnemy = Bot.GoalEnemy;
         if (Squad.SquadInfo.CoordinatedThrow.ShouldHold(Bot)) { Decision=ESquadDecision.CoverSquadThrow; return true; }
 
+        // A safe, ongoing pass takes precedence over a new offensive order on that contact.
+        // Return to the personal decision path so it still handles danger, expiry and release.
+        if (Bot.Decision.CurrentCombatDecision == ECombatDecision.Freeze &&
+            Bot.Decision.EnemyDecisions.WithholdShot(enemy)) return false;
+
         if (Squad.SquadInfo.ObservedAssault.TryDecision(Bot, myEnemy, out Decision)) return true;
         if (Squad.SquadInfo.Siege.TryHold(Bot)) { Decision=ESquadDecision.WatchBuildingExit; return true; }
 

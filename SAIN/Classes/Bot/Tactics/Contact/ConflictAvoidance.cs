@@ -58,3 +58,17 @@ internal sealed class ConflictEncounter
 
     internal void Stop() => Action = AvoidanceAction.None;
 }
+
+internal static class ContactHandoff
+{
+    // A report across the map does not put an isolated squadmate in combat.
+    internal static bool LocalReport(float toSenderSquared, float toContactSquared) =>
+        toSenderSquared <= 75 * 75 || toContactSquared <= 50 * 50;
+
+    internal static bool RemoteReportExpired(float distance, float age, float personalQuiet) =>
+        distance > 75f && age >= 8f && personalQuiet >= 12f;
+
+    internal static bool Safe(bool retreat, float quiet, bool exposed, float startRange, float currentRange) =>
+        !exposed && quiet >= (retreat ? 3f : 1.5f) &&
+        (!retreat || currentRange >= Math.Max(12f, startRange + 8f));
+}

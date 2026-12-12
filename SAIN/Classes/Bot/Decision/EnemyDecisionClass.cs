@@ -64,6 +64,13 @@ public partial class EnemyDecisionClass : BotBase
         bool nativeHandsBusy = weaponManager == null || weaponManager.Selector?.IsChanging == true || weaponManager.Grenades?.ThrowindNow == true
             || Bot.Player.HandsController is IMedsController or IGrenadeController;
         ObserveOutcome(enemy, tacticsAllowed, nativeHandsBusy || !weaponManager.HaveBullets || weaponManager.Reload.Reloading);
+        if (tacticsAllowed && !nativeHandsBusy && !weaponManager.HaveBullets && !weaponManager.Reload.Reloading &&
+            TryDryWithdrawal(enemy))
+        {
+            result = ECombatDecision.SeekCover;
+            RequestTactic(enemy,result,"A14-CLIENT");
+            return true;
+        }
         if (weaponManager == null || !weaponManager.HaveBullets || weaponManager.Reload.Reloading)
         {
             result = ECombatDecision.Retreat;

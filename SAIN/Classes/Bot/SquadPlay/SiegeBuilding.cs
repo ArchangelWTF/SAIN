@@ -218,6 +218,16 @@ internal sealed class SiegeBuilding
         if (normal.sqrMagnitude < .9f)
             return false;
         var bottom = box.transform.TransformPoint(box.center - Vector3.up * box.size.y * .5f);
+        if (CrossesOpening(box, a, b, center, normal, bottom)) return true;
+        // Wide portals often have a pillar or a split navmesh at the midpoint.
+        var side = box.transform.TransformVector(Vector3.right * (box.size.x * .25f));
+        return side.sqrMagnitude > .45f && (CrossesOpening(box,a,b,center,normal,bottom + side) ||
+            CrossesOpening(box,a,b,center,normal,bottom - side));
+    }
+
+    private static bool CrossesOpening(BoxCollider box, SpatialAudioRoom a, SpatialAudioRoom b,
+        Vector3 center, Vector3 normal, Vector3 bottom)
+    {
         float offset = Mathf.Max(
             .75f,
             Mathf.Abs(box.transform.lossyScale.z * box.size.z) * .5f + .25f

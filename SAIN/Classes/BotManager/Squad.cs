@@ -91,6 +91,15 @@ public class Squad
         _maxReportActionRangeSqr = preset.GlobalSettings.Hearing.MaxRangeToReportEnemyActionNoHeadset.Sqr();
     }
 
+    private static bool AcceptReport(BotComponent recipient, BotComponent source, IPlayer opponent, Vector3 contact)
+    {
+        if (recipient == null || source == null || opponent == null) return false;
+        if (!TacticalRoleScope.Supports(recipient, opponent) || !TacticalIntegration.Allows(recipient)) return true;
+        return SAIN.SAINComponent.Classes.Tactics.Contact.ContactHandoff.LocalReport(
+            (recipient.Position - source.Position).sqrMagnitude, (recipient.Position - contact).sqrMagnitude) &&
+            recipient.Decision?.EnemyDecisions?.IgnoreReport(opponent.ProfileId, contact) != true;
+    }
+
     public void ReportEnemyPosition(Enemy reportedEnemy, EnemyPlace place, bool seen, float currentTime)
         => ReportEnemyPosition(reportedEnemy, place, seen, currentTime, false);
 
@@ -127,6 +136,7 @@ public class Squad
                     && reportedEnemy.Player != null
                     && reportedEnemy.EnemyPlayer != null
                     && reportedEnemy.Player.ProfileId != member.ProfileId
+                    && AcceptReport(member, reportedEnemy.Bot, reportedEnemy.EnemyPlayer, place.Position)
                 )
                 {
                     member
@@ -541,7 +551,7 @@ public class Squad
             {
                 continue;
             }
-            if (!isInCommunicationRange(sain, member))
+            if (!isInCommunicationRange(sain, member) || !AcceptReport(member,sain,player,position))
             {
                 continue;
             }

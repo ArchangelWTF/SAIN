@@ -10,6 +10,16 @@ internal static class ConflictAvoidanceTests
             if (!ok) throw new Exception("Conflict avoidance: " + label);
             checks++;
         }
+        Check(!ContactHandoff.LocalReport(268*268,305*305),"Isolated Streets squadmate");
+        Check(ContactHandoff.LocalReport(30*30,305*305) && ContactHandoff.LocalReport(268*268,30*30),"Nearby squad or local danger");
+        Check(ContactHandoff.RemoteReportExpired(170,8,12), "Old report after squad separation");
+        Check(!ContactHandoff.RemoteReportExpired(170,7,30), "Fresh report from a nearby member");
+        Check(!ContactHandoff.RemoteReportExpired(60,40,40), "Nearby contact");
+        Check(!ContactHandoff.RemoteReportExpired(170,10,5), "Recent personal contact");
+        Check(ContactHandoff.Safe(false,1.5f,false,8,8), "Let a contact pass without an extra watch");
+        Check(!ContactHandoff.Safe(true,8,false,8,9), "A nearby cover is not a withdrawal");
+        Check(ContactHandoff.Safe(true,3,false,8,17), "Actual retreat");
+        Check(!ContactHandoff.Safe(true,8,true,8,20) && !ContactHandoff.Safe(true,2,false,8,20),"Recent contact prevents handoff");
         var c = new ConflictAvoidanceConfig();
         Check(c.Enabled && c.ValuableLoot == 250000 && c.ChanceScale == 1, "defaults");
         foreach (var (personality, threshold) in new[]
@@ -55,6 +65,15 @@ internal static class ConflictAvoidanceTests
         Check(!episode.Continue(312,false,false,false), "wait is bounded");
         episode.Start(400,.5,.1,true,true,true);
         Check(!episode.Continue(401,false,true,false), "lost cover restores SAIN");
+        // Customs: the squad wanted to push 2.5 seconds into a four-second pass.
+        var passing = new ConflictEncounter();
+        passing.Start(36,.32,.01,false,false,true);
+        Check(passing.Continue(38.5f,false,false,true) && passing.Action == AvoidanceAction.LetPass,
+            "a quiet pass still owns the contact when the group wants to push");
+        Check(!ContactHandoff.Safe(false,1.49f,false,0,9) && ContactHandoff.Safe(false,1.5f,false,0,9),
+            "allow the final footstep to clear before releasing the contact");
+        Check(!passing.Continue(39,true,false,true) && !passing.Continue(39.1f,false,false,true),
+            "danger interrupts the pass and it cannot resume on the next tick");
         var m = new FightWithdrawal();
         m.Death(10, 1, "first", 1, "killer");
         Check(m.NewCause(10,false,false,false) == WithdrawalCause.AllyLost, "first observed loss in trio");

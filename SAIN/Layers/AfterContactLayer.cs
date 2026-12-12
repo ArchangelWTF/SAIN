@@ -89,7 +89,7 @@ internal sealed class AfterContactRecovery
         if (Time.time<nextSample) return;
         nextSample=Time.time+.25f;
         if (combatSupport!=null && Time.time>nextMateCheck+.3f) EndCombatSupport(bot);
-        if (!TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
+        if (bot.Decision.EnemyDecisions.HandedBack || !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
         {
             lastContact=null;
             lastCombatCover=null;
@@ -182,7 +182,7 @@ internal sealed class AfterContactRecovery
 
     internal bool Available(BotComponent bot)
     {
-        if (!lastContact.HasValue || Time.time-lastFight>=60f || bot.IsDead || !bot.BotActive ||
+        if (bot.Decision.EnemyDecisions.HandedBack || !lastContact.HasValue || Time.time-lastFight>=60f || bot.IsDead || !bot.BotActive ||
             !TacticalIntegration.Allows(bot) || !TacticalRoleScope.Supports(bot) ||
             bot.BotOwner.Memory.IsUnderFire || bot.GoalEnemy?.IsVisible==true || bot.BotOwner.DoorOpener.Interacting ||
             bot.Decision.CurrentCombatDecision!=ECombatDecision.None || bot.Decision.CurrentSquadDecision!=ESquadDecision.None ||

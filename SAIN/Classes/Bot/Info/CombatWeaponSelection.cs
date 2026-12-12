@@ -99,6 +99,16 @@ internal sealed class CombatWeaponSelection
             journal.Detail(bot, "W05", "evaluated", new { held = held.Id.ToString(), rounds, capacity, main = main?.Id.ToString(),
                 other = other?.Id.ToString(), pistol = pistol?.Id.ToString(), seen, close, distance = enemy?.RealDistance,
                 indoor = bot.Memory.Location.IsIndoors, secondsSinceDraw = now-drewAt }, enemy?.EnemyProfileId);
+        // An empty slot must not strand the bot in retreat when a usable primary is available.
+        if (rounds == 0 && held != pistol && (held == main || held == other))
+        {
+            Weapon backup = held == main ? other : main;
+            if (Usable(backup) && ReloadMagazineGain.Loaded(backup) > 0)
+            {
+                Draw(bot,backup,held == main ? otherSlot : mainSlot,"W03",now);
+                return;
+            }
+        }
         if (held == pistol)
         {
             bool far = enemy != null && enemy.RealDistance > 45f;

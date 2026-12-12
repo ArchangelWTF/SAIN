@@ -1,5 +1,6 @@
 using SAIN;
 using SAIN.Components;
+using SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 using SAIN.Layers.Combat.Squad;
 using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
@@ -27,7 +28,20 @@ var rooms=world.Doors.TacticalRooms;
     rooms.Map=new SiegeBuilding();
     rooms.Map.Exits.Add(new("one",new(-4,0,1)) {Visible=p=>p.x<0});
     rooms.Map.Exits.Add(new("two",new(4,0,-1)) {Visible=p=>p.x>0});
-    return (new(),a,b);
+    a.GoalEnemy.Bot=a; b.GoalEnemy.Bot=b;
+    return (group.Siege,a,b);
+}
+{
+    var (action,a,b) = Setup();
+    rooms.Map.Exits.Add(new("third",new(9,0,9)) {Visible=p=>false});
+    int rolls = 0;
+    action.GapRoll = () => { rolls++; return .7; };
+    Check(!action.TryHold(a),"Rejected gap");
+    Time.time = 2;
+    Check(!action.TryHold(b) && rolls == 1,"Polling the same sighting cannot reroll a gap");
+    Time.time = 19;
+    action.GapRoll = () => .1;
+    Check(action.TryHold(a) && action.TryHold(b) && log.Any(e=>e.Stage=="unwatched-exit"),"Two verified watchers on three exits");
 }
 foreach (Action<BotComponent> exclude in new Action<BotComponent>[] {
     b=>b.IsDead=true, b=>b.BotActive=false, b=>b.SAINLayersActive=false, b=>b.Supported=false,
@@ -79,7 +93,7 @@ foreach (string cause in new[]{"covered","disabled","coverage-lost","moved","los
         case "coverage-lost": mapped.Exits[0].Resolved=false; break;
         case "moved": b.Position+=new Vector3(2,0,0); break;
         case "lost-contact": a.GoalEnemy.KnownPlaces.LastSeenPlace=b.GoalEnemy.KnownPlaces.LastSeenPlace=null; break;
-        case "expired": Time.time=61; break;
+        case "expired": Time.time=180; break;
         case "other-room": rooms.Map=new(); break;
         case "interrupted": action.Stopped(b); break;
     }
@@ -88,6 +102,79 @@ foreach (string cause in new[]{"covered","disabled","coverage-lost","moved","los
     string expected=cause switch { "moved"=>"coverage-lost","lost-contact" or "other-room"=>"contact-lost",
                                     "expired"=>"watch-expired","interrupted"=>"watch-interrupted",_=>cause };
     Check(log.Count(e=>e.Stage==expected)==2,"release receipts for "+cause);
+}
+{
+    var (action,a,b)=Setup();
+    Check(action.TryHold(a) && action.Watch(a,out _) && action.Watch(b,out _), "start both watches before layer reset");
+    action.Stopped(a, sameDecision:true);
+    Time.time=.2f;
+    Check(action.Display(a)==null && action.TryHold(b) && action.Watch(a,out _), "allow a native action restart");
+    Time.time=.8f;
+    Check(action.TryHold(a) && action.TryHold(b), "a resumed watcher keeps the other assignment");
+    action.Stopped(b, sameDecision:true);
+    Time.time=1.4f;
+    Check(!action.TryHold(a) && !action.Watch(a,out _), "an abandoned restart must release both members");
+}
+foreach (var (leader, limit) in new (EPersonality,float)[] {
+    (EPersonality.Chad,60), (EPersonality.Wreckless,60), (EPersonality.GigaChad,60),
+    (EPersonality.Normal,180), (EPersonality.Custom1,180),
+    (EPersonality.Rat,300), (EPersonality.Coward,300), (EPersonality.Timmy,300), (EPersonality.SnappingTurtle,300) })
+{
+    var (action,a,b) = Setup();
+    a.Info.Personality=leader;
+    rooms.Map.Exits.Add(new("third",new(9,0,9)) {Visible=p=>false});
+    int rolls = 0;
+    action.GapRoll = () => { rolls++; return .1; };
+    Check(action.TryHold(a) && action.TryHold(b), "admit a single gap");
+    Check(!action.RetainsContact(a,"contact",0),"assignment alone cannot preserve a contact");
+    Check(action.Watch(a,out _) && action.Watch(b,out _), "start both watchers");
+    foreach (float t in new[]{15.1f, 35f, limit-.1f})
+    {
+        Time.time=t;
+        a.GoalEnemy.KnownPlaces.LastSeenPlace.TimeSincePositionUpdated=t;
+        b.GoalEnemy.KnownPlaces.LastSeenPlace.TimeSincePositionUpdated=t;
+        Check(action.RetainsContact(a,"contact",t) && action.RetainsContact(b,"contact",t), "keep the assigned contact during silence");
+        Check(!action.RetainsContact(a,"other",t) && !action.RetainsContact(new BotComponent("c"),"contact",t), "local memory only");
+        Check(action.TryHold(a) && action.TryHold(b) && rolls==1,"continuous watch without new sightings or another roll");
+    }
+    Time.time=limit;
+    Check(!action.RetainsContact(a,"contact",limit) && !action.TryHold(b) && log.Count(e=>e.Stage=="watch-expired")==2, leader+" fixed timeout");
+    Check(!action.Watch(a,out _) && !action.RetainsContact(b,"contact",limit), "expiration releases the whole team");
+}
+{
+    var (action,a,b) = Setup();
+    Check(action.TryHold(a) && action.Watch(a,out _) && action.Watch(b,out _),"watch before danger");
+    Time.time=45;
+    b.BotOwner.Memory.IsUnderFire=true;
+    Check(!action.TryHold(a) && !action.RetainsContact(b,"contact",45),"danger releases both watchers early");
+}
+foreach (string cause in new[]{"expired","target gone","lost coverage","different contact","inactive watch","visited"})
+{
+    var (action,a,b)=Setup();
+    var contact=a.GoalEnemy;
+    var checker=new EnemyKnownChecker(new(){ Enemy=contact });
+    Check(action.TryHold(a) && action.Watch(a,out _) && action.Watch(b,out _),"watch owns the contact");
+    Time.time=90;
+    contact.KnownPlaces.LastSeenPlace.TimeSincePositionUpdated=Time.time;
+    b.GoalEnemy.KnownPlaces.LastSeenPlace.TimeSincePositionUpdated=Time.time;
+    checker.TickEnemy(Time.time,25,false);
+    Check(contact.EnemyKnown && contact.KnownPlaces.TimeLastKnownUpdated==0,"wait beyond normal memory without inventing evidence");
+    switch(cause)
+    {
+        case "expired": Time.time=180; break;
+        case "target gone": contact.Active=false; break;
+        case "lost coverage": b.Position+=new Vector3(3,0,0); action.TryHold(a); break;
+        case "different contact": a.GoalEnemy=new() {EnemyProfileId="other",Bot=a}; break;
+        case "inactive watch": action.Stopped(a); break;
+        case "visited":
+            checker.ReleaseSearch=true;
+            checker.TickEnemy(Time.time,200,false);
+            Check(contact.EnemyKnown && checker.LastSearchRelease==null,"ordinary search cannot evict an active watch");
+            action.Stopped(b);
+            break;
+    }
+    checker.TickEnemy(Time.time,cause=="visited" ? 200 : 25,false);
+    Check(!contact.EnemyKnown, "no retained contact after "+cause);
 }
 Console.WriteLine($"{checks} room watch lifecycle checks passed.");
 {

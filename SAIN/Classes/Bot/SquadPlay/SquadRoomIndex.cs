@@ -12,6 +12,23 @@ internal sealed class SquadRoomIndex
     private readonly LocalDoorLookup doors = new();
     private readonly Dictionary<SpatialAudioRoom, SiegeBuilding> buildings = new();
     private List<NavMeshDoorLink> links;
+    private readonly Dictionary<(int,int),List<NavMeshDoorLink>> byCell = new();
+    private const float CellSize = 12f;
+    private static int Cell(float coordinate) => Mathf.FloorToInt(coordinate / CellSize);
+
+    internal void Nearby(Vector3 point,float radius,BotDoorsController controller,List<NavMeshDoorLink> found)
+    {
+        Requested = true;
+        found.Clear();
+        Refresh(controller);
+        for (int x=Cell(point.x-radius);x<=Cell(point.x+radius);x++)
+            for (int z=Cell(point.z-radius);z<=Cell(point.z+radius);z++)
+                if (byCell.TryGetValue((x,z),out var local))
+                    foreach (var link in local)
+                        if (link != null && link.Door != null && (link.MidClose-point).sqrMagnitude <= radius*radius)
+                            found.Add(link);
+    }
+
     private int cursor, lastSliceFrame = -1;
     private float refreshed = float.NegativeInfinity;
     internal LocalDoorLookup Doors => doors;
@@ -26,6 +43,7 @@ internal sealed class SquadRoomIndex
             links = current;
             cursor = 0;
             doors.Clear();
+            byCell.Clear();
             buildings.Clear();
         }
         if (links != null && cursor < links.Count && lastSliceFrame != Time.frameCount)
@@ -35,7 +53,11 @@ internal sealed class SquadRoomIndex
             while (cursor < end)
             {
                 var link = links[cursor++];
-                if (link != null && link.Door != null) doors.Add(link.Door);
+                if (link == null || link.Door == null) continue;
+                doors.Add(link.Door);
+                var key = (Cell(link.MidClose.x),Cell(link.MidClose.z));
+                if (!byCell.TryGetValue(key,out var cell)) byCell[key] = cell = new();
+                cell.Add(link);
             }
             buildings.Clear();
         }

@@ -70,17 +70,25 @@ internal sealed class SiegeRoomCatalog
 
     internal SpatialAudioRoom? RoomAt(Vector3 point)
     {
-        SpatialAudioRoom? best = null;
+        SpatialAudioRoom? best = null, edge = null;
         foreach (var room in rooms)
         {
-            if (room == null || !room.IsValid || room.IsOutdoor
-                || !SiegeBuilding.Contains(room, point) || !room.gameObject.activeInHierarchy)
+            if (room == null || !room.IsValid || room.IsOutdoor) continue;
+            if (!SiegeBuilding.Contains(room, point))
+            {
+                // Keep the observed X/Z. Accept a torso or waist point in a clipped room volume,
+                // but never guess an adjacent room through a wall.
+                if (best == null && (SiegeBuilding.Contains(room, point + Vector3.up * .45f) ||
+                    SiegeBuilding.Contains(room, point - Vector3.up * .45f)) && room.gameObject.activeInHierarchy &&
+                    (edge == null || room.RoomSize < edge.RoomSize)) edge = room;
                 continue;
+            }
+            if (!room.gameObject.activeInHierarchy) continue;
             // Unity's previous scene query returned rooms in instance ID order.
             if (best == null || room.RoomSize < best.RoomSize
                 || (room.RoomSize == best.RoomSize && room.GetInstanceID() < best.GetInstanceID()))
                 best = room;
         }
-        return best;
+        return best ?? edge;
     }
 }

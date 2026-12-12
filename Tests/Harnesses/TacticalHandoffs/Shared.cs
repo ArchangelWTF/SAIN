@@ -69,7 +69,13 @@ internal class Enemy {
     public Knowledge KnownPlaces=new();public bool InLineOfSight; public Hearing Hearing=new();
 }
 internal class Knowledge {public Vector3? LastKnownPosition;}
-internal class Player {public EnvironmentType Environment; public Hands HandsController=new();}
+internal class Player {public EnvironmentType Environment; public Hands HandsController=new FirearmController();
+    internal class FirearmController : Hands {
+        internal bool Blindfire, Active;
+        internal bool CanStartReload()=>!Active;
+        internal bool IsInReloadOperation()=>Active;
+        internal bool IsHandsProcessing()=>false;
+    }}
 internal class Weapon {}
 internal class Hands {public object Item=new Weapon();}
 internal class MedHands : Hands, IMedsController {}
@@ -96,7 +102,7 @@ internal class Door {public bool Interacting,Active;}
 internal class Grenades {public object GrenadeDangerPoint;}
 internal class Owner {public Group BotsGroup=new();public Treatment Medecine=new(); public Memory Memory=new();public Door DoorOpener=new();public ShootData ShootData=new();public WeaponManager WeaponManager=new();}
 internal class Info {public string Personality="Normal";}
-internal class Decisions {public ECombatDecision CurrentCombatDecision; public ESelfActionType CurrentSelfDecision; public ESquadDecision CurrentSquadDecision;}
+internal class Decisions {public Handoff EnemyDecisions = new(); internal class Handoff { public bool HandedBack; } public ECombatDecision CurrentCombatDecision; public ESelfActionType CurrentSelfDecision; public ESquadDecision CurrentSquadDecision;}
 internal enum CoverStatus { Far, InCover }
 internal static class SeasonalCover { public static bool FoliageCoverCollider(object collider)=>false; }
 internal class CoverPoint {

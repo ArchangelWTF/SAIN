@@ -36,30 +36,32 @@ Check(bot.DiagnosticJournal.Entries.Any(e => e.Feature == "L02" && e.Stage == "c
     "Debug records the confirmed lamp change after observing the physical devices");
 hand.Ignores = "laser";
 Tick(.3f, false);
+Check(hand.Sent.Count == 1, "Rapid inversion does not cause a second click");
+Tick(1.55f, false);
 Check(Batch(("lamp", false, 3), ("laser", false, 1)) && !lamp.IsActive && laser.IsActive,
     "Each command carries its own mode even when one accessory ignores the request");
 Check(bot.ReplayReceipts.Count == 1, "A partially rejected switch-off does not announce OFF");
-Tick(.5f, false);
+Tick(1.75f, false);
 Check(hand.Sent.Count == 2, "Unconfirmed change is given time to settle");
-Tick(1.2f, false);
+Tick(2.5f, false);
 Check(Batch(("laser", false, 1)) && hand.Sent.Count == 3, "Only the unconfirmed accessory is retried");
-Tick(2.1f, false);
+Tick(3.4f, false);
 Check(hand.Sent.Count == 3, "Two unsuccessful commands pause this accessory");
 lamp.IsActive = true;
-Tick(2.3f, false);
+Tick(3.6f, false);
 Check(Batch(("lamp", false, 3)) && hand.Sent.Count == 4, "Paused laser does not block the lamp");
 
 gun.Mods.Remove(laser.Item);
 gun.Add("replacement", true, 2);
 controller.InventoryChanged();
-Tick(2.4f, false);
+Tick(4.2f, false);
 Check(Batch(("replacement", false, 2)), "Attachment replacement is visible before a periodic scan");
 Check(bot.ReplayReceipts.Skip(1).SequenceEqual(new[] { ("W08", "devices dark") }), "Ordinary switch-off reports once all current devices are off");
 hand.Busy = true;
-Tick(3, true);
+Tick(5.8f, true);
 Check(hand.Sent.Count == 5, "Busy hands do not send a command");
 hand.Busy = false;
-Tick(3.1f, true);
+Tick(5.9f, true);
 Check(Batch(("lamp", true, 3), ("replacement", true, 2)), "Both mounts are restored when hands are ready");
 controller.BeforeHolster(bot, new Player.FirearmController(new Weapon()), settings);
 Check(hand.Sent.Count == 6, "An unrelated firearm callback cannot switch off the held weapon");
@@ -69,19 +71,19 @@ Check(bot.ReplayReceipts.SequenceEqual(new[] {
     ("W08", "devices on"), ("W08", "devices dark"), ("W08", "devices on"), ("W08", "devices dark")
 }), "Normal changes and holstering emit exactly one receipt per confirmed transition");
 bot.Owned = false;
-Check(!Tick(4, true) && hand.Sent.Count == 7, "No action after a control handoff");
+Check(!Tick(6, true) && hand.Sent.Count == 7, "No action after a control handoff");
 bot.Owned = true;
 gun.Add("lamp", false, 0);
-Tick(5, true);
+Tick(8, true);
 Check(hand.Sent.Count == 7, "Duplicate IDs are refused without issuing ambiguous commands");
 gun.Mods.RemoveAt(2);
 for (int i = 0; i < 15; i++) gun.Add("extra-" + i, false, 0);
 controller.InventoryChanged();
-Tick(6, true);
+Tick(9, true);
 Check(hand.Sent.Count == 7, "Oversized mount list cannot issue a partial command");
 gun.Mods.RemoveAt(16);
 controller.InventoryChanged();
-Tick(7, true);
+Tick(10, true);
 Check(hand.Sent.Count == 8 && hand.Sent.Last().Length == 16, "Supported mount count recovers without changing weapons");
 var cohort = Enumerable.Range(0,17).Select(i =>
 {

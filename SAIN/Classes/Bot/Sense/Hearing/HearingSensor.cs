@@ -50,7 +50,10 @@ public class HearingSensor : BotComponentClassBase
         base.Dispose();
     }
 
-    public void ReactToBulletFlyBy(AISoundData sound, float FlyByDistance)
+    public void ReactToBulletFlyBy(AISoundData sound, float FlyByDistance) =>
+        ReactToBulletFlyBy(sound, FlyByDistance, Time.time);
+
+    internal void ReactToBulletFlyBy(AISoundData sound, float FlyByDistance, float shotTime)
     {
         bool underFire = FlyByDistance <= SAINPlugin.LoadedPreset.GlobalSettings.Mind.MaxUnderFireDistance;
         if (HearingInput.IsIgnoringSounds(underFire))
@@ -58,7 +61,11 @@ public class HearingSensor : BotComponentClassBase
             return;
         }
 
-        Vector3 EstimatedPosition = HearingDispersion.CalcRandomizedPosition(sound, 1f);
+        // A flyby can precede the audible event. Match the source and emission time,
+        // not an unrelated shot heard earlier in the encounter.
+        float factor = HearingTiming.FlyByFactor(sound.Enemy.Hearing.LastAudibleShotAt, shotTime,
+            GlobalSettings.Hearing.HEAR_DISPERSION_BULLET_FELT_MOD);
+        Vector3 EstimatedPosition = HearingDispersion.CalcRandomizedPosition(sound, factor);
         ReactToBulletFlyBy(sound, FlyByDistance, EstimatedPosition, underFire);
         OnEnemySoundHeard?.Invoke(sound, sound.Enemy);
     }
@@ -68,9 +75,11 @@ public class HearingSensor : BotComponentClassBase
         Vector3 EstimatedPosition;
         if (HearingAnalysis.CheckIfSoundHeard(sound))
         {
-            if (sound.IsGunShot && !ReactToGunshot(sound))
+            if (sound.IsGunShot)
             {
-                return;
+                var hearing = sound.Enemy.Hearing;
+                hearing.LastAudibleShotAt = Mathf.Max(hearing.LastAudibleShotAt, sound.Sound.TimeCreated);
+                if (!ReactToGunshot(sound)) return;
             }
             EstimatedPosition = HearingDispersion.CalcRandomizedPosition(sound, 1f);
             Bot.Squad.SquadInfo?.AddPointToSearch(sound.Enemy, EstimatedPosition, sound, Bot);

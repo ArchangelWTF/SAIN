@@ -15,24 +15,23 @@ public class SAINCoreSettings : SAINSettingsBase<SAINCoreSettings>, ISAINSetting
 
     [DataMember]
     [Category("Vision")]
-    [Name("Base Vision Distance")]
+    [Name("Base vision distance (m)")]
+    [Description("How far this bot can see before difficulty, light and weather affect visibility.")]
     [MinMax(50f, 500f)]
     public float VisibleDistance = 150f;
 
     [DataMember]
     [Category("Vision")]
-    [Name("Gain Sight Coeficient")]
-    [Description(
-        "Default EFT Config. Affects how quickly this bot will notice their enemies. Small changes to this have dramatic affects on bot vision speed."
-    )]
+    [Name("Base spotting speed")]
+    [Description("Higher values let this bot notice an exposed enemy sooner. At 1, only the usual difficulty and visibility modifiers apply.")]
     [MinMax(0.001f, 10f, 10000f)]
     [Advanced]
-    public float GainSightCoef = 0.2f;
+    public float GainSightCoef = 1f;
 
     [DataMember]
     [Category("Aim and Shoot")]
-    [Name("Accuracy Speed")]
-    [Description("Default EFT Config. Affects how quickly this bot will aim at targets.")]
+    [Name("Base aim time multiplier")]
+    [Description("Higher values make this bot take longer to aim. The maximum aim time still applies.")]
     [MinMax(0.01f, 10f, 100f)]
     [Advanced]
     [CopyValue]
@@ -40,7 +39,8 @@ public class SAINCoreSettings : SAINSettingsBase<SAINCoreSettings>, ISAINSetting
 
     [DataMember]
     [Category("Aim and Shoot")]
-    [Description("Default EFT Config. I do not know what this does exactly.")]
+    [Name("Base spread per metre")]
+    [Description("Higher values make shots spread out more with distance. Close-range loadouts have a separate setting.")]
     [MinMax(0.001f, 1f, 1000f)]
     [Advanced]
     [CopyValue]
@@ -48,7 +48,8 @@ public class SAINCoreSettings : SAINSettingsBase<SAINCoreSettings>, ISAINSetting
 
     [DataMember]
     [Category("Aim and Shoot")]
-    [Description("Default EFT Config. I do not know what this does exactly.")]
+    [Name("Close-range spread per metre")]
+    [Description("Used when the game classifies the current weapon as close-range. Higher values increase spread at the same distance.")]
     [MinMax(0.001f, 1f, 1000f)]
     [Advanced]
     [CopyValue]

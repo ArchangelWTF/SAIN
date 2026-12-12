@@ -5,9 +5,9 @@ internal class Lifecycle { public virtual void Init() { } public virtual void Di
 internal partial class Impact : Lifecycle
 {
     private BotHearingClass _impactSource;
-    internal readonly List<object> SoundDataToReactTo=new(), AISoundCachedEvents=new(), AISoundCachedEvents_Conversations=new(),
+    internal readonly List<object> _pendingImpacts=new(), SoundDataToReactTo=new(), AISoundCachedEvents=new(), AISoundCachedEvents_Conversations=new(),
         AISoundCachedEvents_Gunshots=new(), AISoundCachedEvents_Gunshots_Suppressed=new();
-    internal List<object>[] Buffers=>[SoundDataToReactTo,AISoundCachedEvents,AISoundCachedEvents_Conversations,AISoundCachedEvents_Gunshots,AISoundCachedEvents_Gunshots_Suppressed];
+    internal List<object>[] Buffers=>[_pendingImpacts,SoundDataToReactTo,AISoundCachedEvents,AISoundCachedEvents_Conversations,AISoundCachedEvents_Gunshots,AISoundCachedEvents_Gunshots_Suppressed];
     internal int Hits;
     private void BulletImpacted() => Hits++;
     private void OnBulletFlyBy() { }

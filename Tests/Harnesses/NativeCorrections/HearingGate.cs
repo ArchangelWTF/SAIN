@@ -16,6 +16,7 @@ internal partial class HearingGate
         public float Volume, Range, PlayerDistance;
         public bool IsMovementPlayback, IsGunShot, UseGaitRange, InLineOfSight;
         public float TimeCreated => 0;
+        public float ReactionDelay => .2f;
         public string ProfileId => "source";
     }
     private sealed class Actor
@@ -50,6 +51,7 @@ internal partial class HearingGate
     private static class Time { public static float time => 0; }
     private static class Mathf
     {
+        public static float Max(float a,float b)=>Math.Max(a,b);
         public static float Abs(float n)=>Math.Abs(n);
         public static float Clamp(float n,float min,float max)=>Math.Clamp(n,min,max);
     }

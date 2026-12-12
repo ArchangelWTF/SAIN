@@ -76,6 +76,7 @@ public class MindSettings : SAINSettingsBase<MindSettings>, ISAINSettings
     [Category("Personality")]
     [Name("Global Aggression")]
     [Description("Higher = More aggressive bots, less time before seeking enemies. 2x = half the wait time.")]
+    [Hidden]
     public float GlobalAggression = 1f;
 
     [DataMember]

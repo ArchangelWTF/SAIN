@@ -11,26 +11,34 @@ public struct HearingDelaySettings(
     float ActiveEnemyDelay,
     float OtherEnemyDelay,
     float UnknownEnemyDelay,
-    float InRandomizationMin = 0.75f,
-    float InRandomizationMax = 1.25f
+    float InRandomizationMin = 1f,
+    float InRandomizationMax = 1f
 )
 {
-    [DataMember]
+    public HearingDelaySettings() : this(.2f, .2f, .2f, .2f) { }
+
+    [DataMember, Name("Out of combat (s)"), MinMax(0f, 1f, 100f)]
+    [Description("Seconds before a bot without an active enemy reacts to a sound, after the sound reaches it.")]
     public float AtPeace = PeaceDelay;
 
-    [DataMember]
+    [DataMember, Name("Current enemy (s)"), MinMax(0f, 1f, 100f)]
+    [Description("How long the bot waits to react to its current opponent.")]
     public float ActiveEnemy = ActiveEnemyDelay;
 
-    [DataMember]
+    [DataMember, Name("Other known enemy (s)"), MinMax(0f, 1f, 100f)]
+    [Description("Delay for a different opponent the bot already knew about.")]
     public float OtherEnemy_Known = OtherEnemyDelay;
 
-    [DataMember]
+    [DataMember, Name("New enemy (s)"), MinMax(0f, 1f, 100f)]
+    [Description("Delay when another opponent makes a sound before the bot knows about them.")]
     public float OtherEnemy_Unknown = UnknownEnemyDelay;
 
-    [DataMember]
+    [DataMember, Name("Minimum delay multiplier"), MinMax(0f, 3f, 100f)]
+    [Description("Lower end of the random factor applied to the reaction delay. Set both multipliers to 1 for a fixed delay.")]
     public float RandomizationMin = InRandomizationMin;
 
-    [DataMember]
+    [DataMember, Name("Maximum delay multiplier"), MinMax(0f, 3f, 100f)]
+    [Description("Upper end of the random factor. At 1.5 a bot can take up to 50% longer to react.")]
     public float RandomizationMax = InRandomizationMax;
 }
 
@@ -137,11 +145,13 @@ public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
     [Description("The Maximum range a bot can hear someone jumping")]
     [Category("Hearing Distance")]
     [MinMax(0, 100, 1)]
+    [Hidden]
     public float JUMP_SOUND_RANGE = 65;
 
     [DataMember]
     [MinMax(0.1f, 1f, 100f)]
     [Advanced]
+    [Hidden]
     public float JUMP_SOUND_INTERVAL = 0.5f;
 
     [DataMember]
@@ -209,17 +219,15 @@ public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
     [Category("Position Randomization")]
     [Advanced]
     [MinMax(1f, 10f, 100f)]
-    public float HEAR_DISPERSION_BULLET_FELT_MOD = 2f;
+    public float HEAR_DISPERSION_BULLET_FELT_MOD = 1f;
 
     [DataMember]
     [Name("Minimum Hearing Randomization")]
-    [Description(
-        "Higher = More Randomization, less accuracy in position prediction. Minimum Dispersion of a bot's estimated position from a sound they heard. In Meters. "
-    )]
+    [Description("Minimum radius in metres used to estimate a sound source. A nearby last known position still takes priority.")]
     [Category("Position Randomization")]
     [Advanced]
     [MinMax(0.0f, 2f, 1000f)]
-    public float HEAR_DISPERSION_MIN = 0.5f;
+    public float HEAR_DISPERSION_MIN = 0f;
 
     [DataMember]
     [Name("No Randomization Distance")]
@@ -230,6 +238,7 @@ public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
     [Category("Position Randomization")]
     [Advanced]
     [MinMax(0f, 50f, 1000f)]
+    [Hidden]
     public float HEAR_DISPERSION_MIN_DISTANCE_THRESH = 10f;
 
     [DataMember]
@@ -395,6 +404,7 @@ public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
     [Category("Hearing Modifiers")]
     [Advanced]
     [MinMax(0f, 50f, 100f)]
+    [Hidden]
     public float HEAR_MODIFIER_MAX_AFFECT_DIST = 3f;
 
     [DataMember]
@@ -502,6 +512,7 @@ public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
     [Category("Hearing Distance")]
     [Name("Footstep Skid and Turn")]
     [Advanced]
+    [Hidden]
     public float BaseSoundRange_MovementTurnSkid = 30f;
 
     [DataMember]
@@ -594,33 +605,16 @@ public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
     [Name("Max Squad Communication Range - No Headphones")]
     public float MaxRangeToReportEnemyActionNoHeadset = 50f;
 
-    [DataMember]
-    [Name("Base Hearing Delay Settings")]
-    [MinMax(0.0f, 1f, 100f)]
-    [Category("Hearing Delay / Reaction Delay")]
-    public HearingDelaySettings BaseHearingDelaySettings = new(0.5f, 0.1f, 0.25f, 0.66f);
+    [DataMember, Name("Default reaction delays"), Category("Hearing delay")]
+    public HearingDelaySettings BaseHearingDelaySettings = new();
 
-    [DataMember]
-    [Name("Sound Type based Hearing Delay / Reaction Time")]
-    [Description("Optional: If a soundtype is defined here, it will override the Base Hearing Delays defined above.")]
-    [MinMax(0.0f, 1f, 100f)]
-    [Category("Hearing Delay / Reaction Delay")]
-    [Advanced]
-    public Dictionary<SAINSoundType, HearingDelaySettings> HEARINGDELAY_SETTINGS = new()
-    {
-        { SAINSoundType.Shot, new HearingDelaySettings(0.25f, 0.1f, 0.2f, 0.6f) },
-        { SAINSoundType.SuppressedShot, new HearingDelaySettings(0.3f, 0.1f, 0.25f, 0.65f) },
-        { SAINSoundType.BulletImpact, new HearingDelaySettings(0.25f, 0.1f, 0.2f, 0.6f) },
-    };
+    [DataMember, Name("Reaction delays by sound"), Category("Hearing delay"), Advanced]
+    [Description("Each listed sound uses its own delays. Remove an entry to use the default reaction delays again.")]
+    public Dictionary<SAINSoundType, HearingDelaySettings> HEARINGDELAY_SETTINGS = new();
 
-    public HearingDelaySettings GetDelaySettings(SAINSoundType soundType)
-    {
-        if (HEARINGDELAY_SETTINGS.ContainsKey(soundType))
-        {
-            return HEARINGDELAY_SETTINGS[soundType];
-        }
-        return BaseHearingDelaySettings;
-    }
+    public HearingDelaySettings GetDelaySettings(SAINSoundType soundType) =>
+        HEARINGDELAY_SETTINGS != null && HEARINGDELAY_SETTINGS.TryGetValue(soundType, out var settings)
+            ? settings : BaseHearingDelaySettings;
 
     [DataMember]
     [Name("Global Gunshot Audible Range Multiplier")]

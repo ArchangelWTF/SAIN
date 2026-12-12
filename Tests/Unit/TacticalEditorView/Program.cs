@@ -166,6 +166,15 @@ var savedDoors = SAINJsonUtil.Deserialize<DoorSettings>("""{"NoDoorAnimations":f
 var reopenedDoors = SAINJsonUtil.Deserialize<DoorSettings>(SAINJsonUtil.Serialize(savedDoors))!;
 Require(!reopenedDoors.NoDoorAnimations && !reopenedDoors.InvertDoors && reopenedDoors.DisableAllDoors,
     "older custom presets retain the hidden keys and the selected door override on save");
+LegacySettings.Verify(Require);
+var hearingOwner = new SAIN.Preset.Shared.GlobalSettings.Categories.HearingSettings();
+var delayDictionary = SainReflection.Members(hearingOwner).Single(m => m.Member.Name == "HEARINGDELAY_SETTINGS");
+async Task<string> RenderDelays() => await renderer.Dispatcher.InvokeAsync(async () =>
+    (await renderer.RenderComponentAsync<SainDictionaryEditor>(ParameterView.FromDictionary(
+        new Dictionary<string, object?> { [nameof(SainDictionaryEditor.Member)] = delayDictionary }))).ToHtmlString());
+Require((await RenderDelays()).Contains("Add sound override"), "empty delay overrides can be configured");
+hearingOwner.HEARINGDELAY_SETTINGS[SAIN.Preset.Shared.Enums.SAINSoundType.Shot] = new();
+Require((await RenderDelays()).Contains("Shot"), "saved sound override is listed");
 await LibraryTabs.Verify(Require);
 Console.WriteLine($"{checks} rendered tactical editor checks passed across {catalog.Count} published fields.");
 

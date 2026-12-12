@@ -24,7 +24,7 @@ public class PersonalityRushSettings : SAINSettingsBase<PersonalityRushSettings>
 
     [DataMember]
     [Name("Can Bunny Hop during Jump Push")]
-    [Description("Can this bot hit a clip on you?")]
+    [Description("Allows repeated jumps after the first jump during a rush. The first jump uses Jump Push Chance.")]
     public bool CanBunnyHop = false;
 
     [DataMember]

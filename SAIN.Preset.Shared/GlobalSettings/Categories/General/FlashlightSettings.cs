@@ -40,5 +40,6 @@ public class FlashlightSettings : SAINSettingsBase<FlashlightSettings>, ISAINSet
     public bool DebugFlash = false;
 
     [DataMember]
+    [Hidden]
     public bool SillyMode = false;
 }

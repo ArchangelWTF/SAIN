@@ -1,5 +1,20 @@
 @namespace SAINServerMod.Web.Components
 @using System.Collections
+@using SAIN.Preset.Shared.GlobalSettings.Categories
+
+@if (Member.Owner is HearingSettings hearing && Member.Member.Name == nameof(HearingSettings.HEARINGDELAY_SETTINGS))
+{
+    <MudText Typo="Typo.body2" Class="mb-2">@Member.Meta.Description</MudText>
+    <MudMenu Label="Add sound override" Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add" Class="mb-2">
+        @foreach (var sound in Enum.GetValues<SAINSoundType>())
+        {
+            if (sound != SAINSoundType.None && !_keys.Contains(sound))
+            {
+                <MudMenuItem OnClick="@(() => AddDelay(hearing, sound))">@sound</MudMenuItem>
+            }
+        }
+    </MudMenu>
+}
 
 @if (_dict == null || _dict.Count == 0)
 {
@@ -23,7 +38,11 @@ else
         {
             <MudExpansionPanels Elevation="0" Class="sain-panels">
                 <MudExpansionPanel Text="@Label(key)" Class="sain-subpanel">
-                    <SainSettingsEditor Target="_dict[key]" Depth="Depth + 1" OnChanged="OnChanged" />
+                    @if (_valueType == typeof(HearingDelaySettings))
+                    {
+                        <MudButton OnClick="@(() => RemoveDelay(key))" StartIcon="@Icons.Material.Filled.RemoveCircleOutline" Size="Size.Small">Use default delays</MudButton>
+                    }
+                    <SainSettingsEditor @key="key" Target="_dict[key]" WriteBack="EntryWriter(key)" Depth="Depth + 1" OnChanged="OnChanged" />
                 </MudExpansionPanel>
             </MudExpansionPanels>
         }
@@ -68,6 +87,25 @@ else
         {
             _radioSelected = _keys.FirstOrDefault(k => _dict[k] is true)?.ToString() ?? string.Empty;
         }
+    }
+
+    private Action<object?>? EntryWriter(object key) => _valueType.IsValueType ? value => _dict![key] = value : null;
+
+    private Task AddDelay(HearingSettings hearing, SAINSoundType sound)
+    {
+        hearing.HEARINGDELAY_SETTINGS ??= new();
+        if (!hearing.HEARINGDELAY_SETTINGS.TryAdd(sound, hearing.BaseHearingDelaySettings))
+            return Task.CompletedTask;
+        _dict = hearing.HEARINGDELAY_SETTINGS;
+        _keys.Add(sound);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task RemoveDelay(object key)
+    {
+        _dict!.Remove(key);
+        _keys.Remove(key);
+        return OnChanged.InvokeAsync();
     }
 
     private string Label(object key)

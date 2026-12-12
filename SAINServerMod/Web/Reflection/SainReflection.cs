@@ -9,7 +9,9 @@ public static class SainReflection
 {
     private const BindingFlags Flags = BindingFlags.Public | BindingFlags.Instance;
 
-    public static List<SainMember> Members(object owner)
+    public static List<SainMember> Members(object owner) => Members(owner, null);
+
+    public static List<SainMember> Members(object owner, Action<object?>? writeBack)
     {
         var type = owner.GetType();
         var result = new List<SainMember>();
@@ -20,7 +22,7 @@ public static class SainReflection
             {
                 continue;
             }
-            var member = new SainMember(owner, field);
+            var member = new SainMember(owner, field, writeBack);
             if (member.Meta.Hidden || !IsEditable(member))
             {
                 continue;
@@ -34,7 +36,7 @@ public static class SainReflection
             {
                 continue;
             }
-            var member = new SainMember(owner, prop);
+            var member = new SainMember(owner, prop, writeBack);
             if (member.Meta.Hidden || !IsEditable(member))
             {
                 continue;
@@ -50,12 +52,14 @@ public static class SainReflection
         return member.Kind is not (SainFieldKind.String or SainFieldKind.Unsupported);
     }
 
-    public static List<SainCategory> Categories(object owner)
+    public static List<SainCategory> Categories(object owner) => Categories(owner, null);
+
+    public static List<SainCategory> Categories(object owner, Action<object?>? writeBack)
     {
         var order = new List<string>();
         var buckets = new Dictionary<string, List<SainMember>>();
 
-        foreach (var member in Members(owner))
+        foreach (var member in Members(owner, writeBack))
         {
             var category = string.IsNullOrWhiteSpace(member.Meta.Category) ? "General" : member.Meta.Category;
             if (!buckets.TryGetValue(category, out var list))

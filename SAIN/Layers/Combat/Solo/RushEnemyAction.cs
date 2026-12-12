@@ -62,10 +62,14 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
         }
     }
 
+    private bool _jumpedThisRush;
+
     private void TryRushJump()
     {
-        if (Bot.ActiveContactMotion() is { } motion) motion.NativeRushJump();
-        else Bot.Mover.TryJump();
+        if (_jumpedThisRush && !Bot.Info.PersonalitySettings.Rush.CanBunnyHop) return;
+        // A blocked attempt should not consume the first jump.
+        if (Bot.ActiveContactMotion() is { } motion ? motion.NativeRushJump() : Bot.Mover.TryJump())
+            _jumpedThisRush = true;
     }
 
     private void checkJump()
@@ -95,6 +99,8 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
         }
         if (_shallTryJump)
         {
+            var rush = Bot.Info.PersonalitySettings.Rush;
+            if (!rush.CanBunnyHop) _shallBunnyHop = false;
             if (_shallBunnyHop)
             {
                 TryRushJump();
@@ -102,10 +108,7 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
             else if (TryJumpTimer < Time.time && Bot.Player.IsSprintEnabled)
             {
                 TryJumpTimer = Time.time + 3f;
-                if (!_shallBunnyHop && EFTMath.RandomBool(Bot.Info.PersonalitySettings.Rush.BunnyHopChance))
-                {
-                    _shallBunnyHop = true;
-                }
+                _shallBunnyHop = rush.CanBunnyHop && EFTMath.RandomBool(rush.BunnyHopChance);
                 TryRushJump();
             }
         }
@@ -179,6 +182,7 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
             && EFTMath.RandomBool(Bot.Info.PersonalitySettings.Rush.JumpCornerChance);
 
         _shallBunnyHop = false;
+        _jumpedThisRush = false;
     }
 
     private Enemy _enemy;

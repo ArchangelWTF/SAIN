@@ -69,7 +69,7 @@ else
                         @switch (active.Member!.Kind)
                         {
                             case SainFieldKind.Nested:
-                                <SainSettingsEditor Target="active.Member.GetValue()" Depth="1" OnChanged="OnChanged" />
+                                <SainSettingsEditor Target="active.Member.GetValue()" WriteBack="active.Member.WriteBack" Depth="1" OnChanged="OnChanged" />
                                 break;
                             case SainFieldKind.Dictionary:
                                 <SainDictionaryEditor Member="active.Member" OnChanged="OnChanged" />

@@ -468,14 +468,15 @@ public partial class SAINCoverClass : BotComponentClassBase
     public bool TrySetProneConditional(Enemy enemy)
     {
         var myMoveSettings = Bot.Info.FileSettings.Move;
+        var globalMove = GlobalSettingsClass.Instance.Move;
 
         bool shallProne =
-            myMoveSettings.PRONE_TOGGLE && GlobalSettingsClass.Instance.Move.PRONE_TOGGLE && Bot.Mover.Prone.ShallProneHide(enemy);
+            myMoveSettings.PRONE_TOGGLE && globalMove.PRONE_TOGGLE && Bot.Mover.Prone.ShallProneHide(enemy);
         if (
             shallProne
             && (
                 Bot.Decision.CurrentSelfDecision != ESelfActionType.None
-                || (myMoveSettings.PRONE_SUPPRESS_TOGGLE && Bot.Suppression.IsHeavySuppressed)
+                || (globalMove.PRONE_SUPPRESS_TOGGLE && myMoveSettings.PRONE_SUPPRESS_TOGGLE && Bot.Suppression.IsHeavySuppressed)
             )
         )
         {

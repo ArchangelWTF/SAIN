@@ -14,6 +14,7 @@ public class SAINMindSettings : SAINSettingsBase<SAINMindSettings>, ISAINSetting
         "How quickly bots will move to search for enemies after losing sight, and how carefully they will search. Higher number equals higher aggression."
     )]
     [MinMax(0.01f, 3f, 10f)]
+    [Hidden]
     public float Aggression = 1f;
 
     [DataMember]

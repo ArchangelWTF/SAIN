@@ -21,6 +21,7 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
         _ => true,
     };
 
+    internal float LastAudibleShotAt { get; set; } = float.NegativeInfinity;
     public bool Heard { get; private set; }
     public bool EnemyHeardFromPeace { get; set; }
     public float TimeSinceHeard
@@ -67,6 +68,7 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
         if (!known)
         {
             Heard = false;
+            LastAudibleShotAt = float.NegativeInfinity;
             lastFootstepAt = float.NegativeInfinity;
             LastSoundHeard = null;
             LastHeardPosition = null;

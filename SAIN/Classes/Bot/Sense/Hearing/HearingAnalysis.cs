@@ -19,7 +19,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
             var movement = _settings.MovementSounds;
             bool step = sound.SoundType is SAINSoundType.FootStep or SAINSoundType.Sprint;
             if (!movement.Enabled || !(step ? movement.Footsteps : movement.JumpsAndLandings) ||
-                Time.time - sound.Sound.TimeCreated > 1f || !TacticalIntegration.Allows(Bot) ||
+                Time.time - sound.Sound.TimeCreated > 1f + Mathf.Max(0f, sound.ReactionDelay - .2f) || !TacticalIntegration.Allows(Bot) ||
                 !TacticalRoleScope.Supports(Bot, sound.Sound.PlayerComponent.Player) || !TacticalIntegration.IsAwakeTarget(sound.Sound.ProfileId))
                 return false;
             if (sound.Sound.UseGaitRange)

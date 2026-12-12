@@ -13,6 +13,7 @@ internal partial class Recovery
     private BotComponent supporting;
     private string phase, feature;
     private NavMeshPath route;
+    private CoverPoint routeCover;
     private Vector3 routeTarget;
     private bool MedicalWork(BotComponent bot)=>bot.BotOwner.Medecine.Using || needsKit;
     private bool needsKit;
@@ -66,6 +67,28 @@ internal partial class Recovery
         That(wounded.SelfActions.CheckedThreat==recovering.lastContact && !wounded.Events.Contains("requested first aid"),"arrival still checks protection from the last contact");
         wounded.SelfActions.CanTreat=true;Time.time=22;recovering.Act(wounded);
         That(wounded.Events[^1]=="requested first aid" && wounded.Mover.Paths.Count==0,"treatment starts after reaching shelter");
+        var refused=new BotComponent();
+        var delayed=new Recovery {needsKit=true,triedReload=true};
+        delayed.recovery.ObserveCombat(0);delayed.recovery.ObserveCombat(2);delayed.recovery.LeaveCombat();
+        Time.time=3;delayed.Act(refused);
+        Time.time=10;delayed.Act(refused);
+        That(!delayed.Available(refused),"refused care alone must not extend an expired watch");
+        var walker=new BotComponent();
+        var moveAid=new Recovery {needsKit=true,triedReload=true,lastCombatCover=new CoverPoint {Position=new(8,0,0)}};
+        moveAid.recovery.ObserveCombat(0);moveAid.recovery.ObserveCombat(2);moveAid.recovery.LeaveCombat();
+        walker.SelfActions.CanTreat=true;
+        Time.time=6;moveAid.Act(walker);
+        var shelter=walker.Mover.LastPath;
+        walker.Cover.Walking=true;
+        Time.time=6.5f;moveAid.Act(walker);
+        That(walker.Events[^1]=="requested first aid" && walker.SelfActions.CheckedThreat==moveAid.lastContact &&
+             walker.Mover.Paths.ContainsKey(shelter),"first aid request preserves the walk to shelter");
+        walker.BotOwner.Medecine.Using=walker.BotOwner.Medecine.FirstAid.Using=true;
+        Time.time=6.6f;moveAid.Act(walker);
+        That(walker.Events[^1]=="treating" && walker.Mover.Paths.ContainsKey(shelter),"keep walking during treatment");
+        walker.Position=walker.Mover.LastTarget;
+        Time.time=6.7f;moveAid.Act(walker);
+        That(walker.Mover.Paths.Count==0 && moveAid.routeCover==null,"stop at shelter, clear medical route ownership");
         foreach(var name in new[]{"PMC","PmcUsec","PmcBear","Assault"})
         {
             var registry=new Registry();registry.Load();var entries=registry.BrainManager.Layers[name];

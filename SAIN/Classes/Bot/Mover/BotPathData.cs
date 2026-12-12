@@ -691,7 +691,13 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             {
                 case EBotSprintStatus.Running:
                 case EBotSprintStatus.Turning:
-                    Bot.Steering.LookToFloorPoint(corner.Position);
+                    // The movement filter has already checked clearance for this leg.
+                    // Do not immediately turn the body back toward the straight route.
+                    if (CurrentSprintStatus == EBotSprintStatus.Running &&
+                        Bot.PlayerComponent.CharacterController.RetreatLookPoint is Vector3 leg)
+                        Bot.Steering.LookToPoint(leg);
+                    else
+                        Bot.Steering.LookToFloorPoint(corner.Position);
                     Bot.Steering.TickPlayerSteering();
                     return true;
 

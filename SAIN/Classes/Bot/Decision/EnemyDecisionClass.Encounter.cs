@@ -96,7 +96,8 @@ public partial class EnemyDecisionClass
             }
             foreach (var item in cargo)
             {
-                total += (double)book.GetBasePrice(item.TemplateId) * Math.Max(0, item.StackObjectsCount);
+                if (book.StructuredItems[item.TemplateId]?.Data is not { } entry) continue;
+                total += (double)entry.Price * Math.Max(0, item.StackObjectsCount);
                 if (total >= threshold) break;
             }
         }

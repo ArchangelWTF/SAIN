@@ -76,7 +76,8 @@ internal class MedHands : Hands, IMedsController {}
 internal interface IMedsController {}
 internal class Health {public ETagStatus HealthStatus; public bool BadlyInjured,Dying;}
 internal class Memory {public bool IsUnderFire; public Health Health=new();}
-internal class Treatment {public bool Using,ProtectPosture;}
+internal class FirstAidState {public bool Using;}
+internal class Treatment {public bool Using,ProtectPosture; public FirstAidState FirstAid=new();}
 internal class Reload {
     public bool Reloading; public int MagazineRequests;
     public bool CanReload(bool force,out object magazine,out List<object> rounds){magazine=new();rounds=null;return true;}
@@ -104,7 +105,7 @@ internal class CoverPoint {
     public CoverStatus GetStraightDistanceStatus(float distance)=>distance<=.75f ? CoverStatus.InCover : CoverStatus.Far;
     public bool BotInThisCover; public Vector3 Position; public Data CoverData=new();}
 internal class Data {public bool IsBad;}
-internal class Cover {public CoverPoint CoverInUse,CoverPoint_MovingTo;}
+internal class Cover {public CoverPoint CoverInUse,CoverPoint_MovingTo;public bool Walking; public bool WalkingToMedicalCover()=>Walking;}
 internal class Squad {public BotComponent LeaderComponent; public Dictionary<string,BotComponent> Members=[];}
 internal class SelfActions {
     public Vector3? CheckedThreat; public bool CanTreat;

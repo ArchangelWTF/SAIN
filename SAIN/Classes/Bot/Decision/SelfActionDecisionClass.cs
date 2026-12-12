@@ -493,6 +493,15 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.None;
             return false;
         }
+        if (TacticalFirstAid.Scoped(Bot) && timeSinceChange >= 1.5f && !BotOwner.Medecine.Using &&
+            Player.HandsController is not IMedsController && !Bot.Cover.CanStartTreatmentHere(firstAid: true))
+        {
+            // A decision alone does not occupy the hands. Free the combat action to
+            // find cover and let care compete again after the next movement update.
+            _nextCheckHealTime = Time.time + 1f;
+            Decision = ESelfActionType.None;
+            return false;
+        }
         if (timeSinceChange > 6f)
         {
             Bot.Medical.TryCancelHeal();

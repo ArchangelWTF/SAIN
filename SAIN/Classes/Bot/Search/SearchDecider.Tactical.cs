@@ -14,10 +14,16 @@ public partial class SearchDecider
     private readonly TacticalSearchRules tacticalSearch = new();
     private static readonly Func<float> DrawChance = () => UnityEngine.Random.value;
 
+    private readonly SearchEpisode silence = new(), approach = new();
     public event Action<string, string, float, float> TacticalSearchObserved;
     internal void ReportTacticalSearch(Enemy enemy, string phase, float speed, float pose)
     {
-        if (enemy != null) TacticalSearchObserved?.Invoke(enemy.EnemyProfileId, phase, speed, pose);
+        if (enemy == null) return;
+        var id = enemy.EnemyProfileId;
+        if (phase == "silent-search" && !silence.Enter(id, Time.timeAsDouble)) return;
+        if (phase == "quiet-search" && !approach.Enter(id, Time.timeAsDouble)) return;
+        if (phase == "search-check-position-empty") { silence.Finish(id); approach.Finish(id); }
+        TacticalSearchObserved?.Invoke(id, phase, speed, pose);
     }
 
     internal void ResetTacticalSearch() => tacticalSearch.Reset();

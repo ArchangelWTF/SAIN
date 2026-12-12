@@ -21,19 +21,28 @@ public partial class EnemyDecisionClass
     private readonly HiddenCombatMovement hiddenMovement = new();
     private float holdThreatBan, noCoverSince = -1f, noCoverLast = -10f, noCoverBan;
     private bool hiddenFallback, choseVisible;
+    internal bool ReplayVisibleChoice => choseVisible;
     private Enemy rankedHidden, rankedVisible, lastAccepted, coverIntentEnemy;
     private float rescoreHidden, rescoreVisible, lastHitScored = -1f, holdSince = -1f, bannedHoldStamp = -1f;
     private float lastAcceptedAt, coverIntentUntil, lastStockUpdate = -100f;
     private int carriedGrenades;
     private ECombatDecision acceptedHidden;
     // The observer receives execution refusals in the same order the native capabilities were checked.
-    public event Action<string, CombatTactic, double, string> UtilityEvaluated;
+    // Snapshot when subscriptions change. Sampling a ranked choice must not allocate a
+    // fresh invocation list for each rejected option in the same decision.
+    private Action<string, CombatTactic, double, string> utilityReaders;
+    private Delegate[] utilitySnapshot;
+    public event Action<string, CombatTactic, double, string> UtilityEvaluated
+    {
+        add { utilityReaders += value; utilitySnapshot = utilityReaders?.GetInvocationList(); }
+        remove { utilityReaders -= value; utilitySnapshot = utilityReaders?.GetInvocationList(); }
+    }
 
     private void NotifyUtility(string target, CombatTactic choice, double score, string result)
     {
-        var readers = UtilityEvaluated;
+        var readers = utilitySnapshot;
         if (readers == null) return;
-        foreach (Action<string,CombatTactic,double,string> read in readers.GetInvocationList())
+        foreach (Action<string,CombatTactic,double,string> read in readers)
             try { read(target,choice,score,result); }
             catch (Exception ex) { Logger.LogWarning("SAIN utility observer: " + ex.Message); }
     }

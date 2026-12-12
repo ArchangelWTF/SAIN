@@ -51,3 +51,18 @@ internal sealed class TacticalSearchRules
         => personallyHeard && !seen && !visited && float.IsFinite(seconds) && seconds >= 15f &&
            searches && enabledForPersonality && (!searchesAudio || normalDelay > 15f);
 }
+
+// Short movement pauses and a new path to the same contact are one search.
+internal sealed class SearchEpisode
+{
+    private string target;
+    private double last;
+    internal bool Enter(string id, double now)
+    {
+        bool started = target != id || now < last || now - last >= 12;
+        target = id;
+        last = now;
+        return started;
+    }
+    internal void Finish(string id) { if (id == target) target = null; }
+}

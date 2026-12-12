@@ -1,5 +1,7 @@
 using SAIN.Preset.Shared.GlobalSettings.Categories;
 
+using SAIN.SAINComponent.Classes;
+
 var settings = new TacticalCoverTravelSettings();
 int checks = 0;
 void Check(bool expected, float sightAge, float distance, float cover)
@@ -35,4 +37,20 @@ settings.ShortDash = 85;
 settings.VisionAge = 0;
 settings.Update();
 if (settings.CloseDistance != 30 || settings.ShortDash != 12 || settings.VisionAge != .5f) throw new Exception("Settings bounds");
+void Observe(bool expected, float angle, float speed = 1f, float distance = 12f)
+{
+    float radians = angle * MathF.PI / 180;
+    if (expected != CoverTravelObservation.Facing(speed * speed, MathF.Sin(radians), MathF.Cos(radians), 0, distance))
+        throw new Exception($"Travel observation at {angle} degrees, {speed} m/s, {distance} m");
+    checks++;
+}
+// Customs, M3-snakexxx at 18:47 and DUMBOLDORE at 08:22.
+Observe(true, 30);
+Observe(false, 178);
+Observe(false, 102);
+Observe(true, -44);
+Observe(false, 46);
+Observe(false, 0, 0);
+Observe(false, 0, 1, 0);
+Observe(false, float.NaN);
 Console.WriteLine($"{checks + 1} cover travel boundary and settings checks passed.");

@@ -28,5 +28,22 @@ internal sealed class LightDiscipline
         return true;
     }
 
-    internal void Release() => restStart = -1;
+    private float holdUntil = -1;
+
+    // A walking animation crosses HoldSpeed repeatedly. Keep the lights off until movement
+    // is sustained, but release the hold immediately when combat or search takes over.
+    internal bool HoldDark(TacticalDeviceSettings settings, float now, bool known, bool visible, bool searching,
+        float age, float distance, float speed)
+    {
+        if (!float.IsFinite(now) || now < 0 || !float.IsFinite(speed) || speed < 0 ||
+            !StayDark(settings, known, visible, searching, age, distance, 0))
+        {
+            holdUntil = -1;
+            return false;
+        }
+        if (speed < settings.HoldSpeed) holdUntil = now + .6f;
+        return now < holdUntil;
+    }
+
+    internal void Release() => restStart = holdUntil = -1;
 }

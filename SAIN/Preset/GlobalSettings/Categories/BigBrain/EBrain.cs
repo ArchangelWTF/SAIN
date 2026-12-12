@@ -33,6 +33,9 @@ public static class AIBrains
                     }
                 }
 
+                // SPT can assign the Killa brain to an assault player scav. The role was
+                // verified before this lookup and the native boss registrations stay intact.
+                combinedBrains.Add(nameof(EBrain.Killa));
                 _allowedPlayerScavBrains = combinedBrains.AsReadOnly();
             }
 

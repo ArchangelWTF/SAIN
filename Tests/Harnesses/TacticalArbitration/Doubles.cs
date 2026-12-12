@@ -53,7 +53,6 @@ partial class Probe {
     Enemy acceptedEnemy,coverIntentEnemy,lastAccepted,refusedRouteEnemy;
     CombatTactic acceptedTactic; ECombatDecision acceptedDecision,acceptedHidden;
     float coverIntentUntil,refusedRouteStamp; bool hiddenFallback;
-    public Action<string,CombatTactic,double,string> UtilityEvaluated;
     bool TryExecuteTactic(CombatTactic option, Enemy e, object context, bool visible,bool shotAt,out ECombatDecision decision,out string reason) {
         Tried.Add(option);
         reason="refused";

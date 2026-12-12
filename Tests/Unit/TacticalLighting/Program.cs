@@ -27,6 +27,16 @@ settings.StayDark = true;
 Check(Ambush(), "ambush works when normal device management is off");
 
 var discipline = new LightDiscipline();
+bool Hold(float t, float speed, bool seen = false, bool search = false) =>
+    discipline.HoldDark(settings, t, true, seen, search, 1, 25, speed);
+for (int i = 0; i < 340; i++)
+    Check(Hold(i * .1f, (i & 1) == 0 ? 1.07f : 1.34f), "Customs walking cadence must not toggle the lights");
+Check(!Hold(34.5f, 1.34f), "sustained walking releases the hold");
+Check(Hold(35, 0) && !Hold(35.1f, 0, true), "visibility overrides the hold");
+Check(Hold(36, 0) && !Hold(36.1f, 0, search:true), "search overrides the hold");
+Check(Hold(37, 0), "ambush before weapon change");
+discipline.Release();
+Check(!Hold(37.1f, 2), "no inherited hold");
 bool Rest(float time, bool eligible = true, float speed = 0) => discipline.RestDue(settings, time, eligible, speed);
 Check(!Rest(0) && !Rest(2) && Rest(2.1f, speed:.5f), "strict delay, inclusive speed");
 Check(!Rest(3, speed:.51f) && !Rest(4), "movement releases the episode");
@@ -40,6 +50,11 @@ settings.RestLights = false;
 Check(!Rest(32), "independent rest switch");
 
 settings = new TacticalDeviceSettings();
+var switchGuard = new DeviceTransition();
+Check(switchGuard.Allow(false,630), "Initial ambush");
+switchGuard.Sent(false,630);
+Check(!switchGuard.Allow(true,630.044) && !switchGuard.Allow(false,630.2), "No 44 ms inversion or repeated click");
+Check(switchGuard.Allow(true,631.51), "A stable change is accepted");
 var lamp = new DeviceCommandClock();
 var laser = new DeviceCommandClock();
 Check(lamp.ShouldSend(true,false,0,settings), "issue the first command");

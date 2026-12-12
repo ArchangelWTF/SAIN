@@ -106,7 +106,7 @@ public class SAINSelfActionClass : BotComponentClassBase
         {
             return false;
         }
-        if (_firstAidTimer < Time.time && Bot.Decision.SelfActionDecisions.CanUseFirstAid && Bot.Cover.CanStartTreatmentHere(lastContact))
+        if (_firstAidTimer < Time.time && Bot.Decision.SelfActionDecisions.CanUseFirstAid && Bot.Cover.CanStartTreatmentHere(lastContact, firstAid: true))
         {
             _firstAidTimer = Time.time + 5f;
             heal.TryApplyToCurrentPart();

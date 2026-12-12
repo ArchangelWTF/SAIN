@@ -56,6 +56,7 @@ public partial class BotWeaponInfoClass : BotBase
     internal MagazineRecoveryActionState GetMagazineRecovery() => DiscardedMagazine ??= new(Bot);
 
     private readonly ReloadWatchdog _reloadWatchdog = new();
+    private readonly MagazineProgress magazineProgress = new();
     private float nextReloadCheck;
     private readonly CombatWeaponSelection _selection = new();
     internal bool PendingSidearm => _selection.PendingSidearm;
@@ -69,8 +70,24 @@ public partial class BotWeaponInfoClass : BotBase
         var cfg = GlobalSettings.General.TacticalLoadout;
         bool watching = reload?.Reloading == true && cfg?.RecoverStaleReload == true &&
             TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
-        bool nativeReload = watching && Player.HandsController is EFT.Player.FirearmController gun && gun.IsInReloadOperation();
-        if (_reloadWatchdog.IsStale(Time.timeAsDouble, watching, nativeReload, cfg?.StaleReloadSeconds ?? 6f))
+        var gun = Player.HandsController as EFT.Player.FirearmController;
+        bool nativeReload = watching && gun?.IsInReloadOperation() == true;
+        var held = gun?.Item;
+        bool canObserve = watching && held != null && held == BotOwner.WeaponManager.CurrentWeapon &&
+            !BotOwner.Medecine.Using && !gun.Destroyed && !gun.IsInventoryOpen() && !gun.IsInRemoveOperation();
+        var operation = canObserve && nativeReload && held.ReloadMode == Weapon.EReloadMode.ExternalMagazine
+            ? gun.CurrentOperation : null;
+        var mag = operation != null ? held.GetCurrentMagazine() : null;
+        if (magazineProgress.Stalled(Time.timeAsDouble, operation, mag, mag?.Count ?? -1,
+            operation != null ? (int)operation.State : -1))
+        {
+            Bot.DiagnosticJournal?.Detail(Bot,"W10","stalled magazine operation",new { seconds = 24, rounds = mag?.Count });
+            gun.FastForwardCurrentState();
+            return;
+        }
+        bool idle = canObserve && gun.CurrentOperation is EFT.Player.FirearmController.Idling &&
+            !gun.IsHandsProcessing() && !gun.IsInInteractionStrictCheck();
+        if (_reloadWatchdog.IsStale(Time.timeAsDouble, idle, nativeReload, cfg?.StaleReloadSeconds ?? 6f))
         {
             reload.Reloading = false;
             Bot.DiagnosticJournal?.Detail(Bot, "W10", "stale-reload-cleared", new { nativeReload,

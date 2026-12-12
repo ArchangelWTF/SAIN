@@ -1,6 +1,7 @@
 using System;
 using EFT.HealthSystem;
 using SAIN.Interop;
+using SAIN.SAINComponent.Classes.Decision;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes;
 using UnityEngine;
@@ -38,15 +39,19 @@ public partial class BotComponent
         private string treatment, interruption, pendingSurgeryResult;
         private float surgeryReleased;
         private bool injured;
-        private string quietTarget, silentTarget;
         private bool facing, lowered, prone, stayed, flank;
         private string escape, avoidance, avoidanceTarget, pendingJump;
         private float jumpExpiry;
+        private string choiceTarget, refusedTarget, refusal;
+        private CombatTactic? lastChoice, lastRefusal;
+        private float nextChoice, nextRefusal;
+        private bool visibleChoice;
 
         internal ReplayObserver(BotComponent bot)
         {
             this.bot = bot;
             timeline = new TacticalReplayTimeline(Publish);
+            if (bot.Decision?.EnemyDecisions != null) bot.Decision.EnemyDecisions.UtilityEvaluated += Utility;
             prone = bot.Player.MovementContext.IsInPronePose;
             if (bot.DoorTactic != null) bot.DoorTactic.ActionObserved += Door;
             if (bot.Search?.Decider != null) bot.Search.Decider.TacticalSearchObserved += Search;
@@ -58,8 +63,36 @@ public partial class BotComponent
             TacticalReplayFeed.Publish(bot.ProfileId, bot.Player?.Profile?.Nickname, kind, action, detail, Time.realtimeSinceStartup);
         }
 
+        // Keep evidence for the player even without the extended journal. These are
+        // evaluated choices, not proof that the corresponding motion was completed.
+        private void Utility(string target, CombatTactic choice, double score, string result)
+        {
+            if (!TacticalReplayFeed.Observed) return;
+            float now = Time.realtimeSinceStartup;
+            bool visible = bot.Decision.EnemyDecisions.ReplayVisibleChoice;
+            if (result == "accepted")
+            {
+                if (target == choiceTarget && lastChoice == choice && visible == visibleChoice && now < nextChoice) return;
+                lastChoice = choice;
+                choiceTarget = target;
+                visibleChoice = visible;
+                nextChoice = now + 5f;
+            }
+            else
+            {
+                if (now < nextRefusal && target == refusedTarget && (lastRefusal == choice && refusal == result || now < nextRefusal - 4f)) return;
+                lastRefusal = choice;
+                refusedTarget = target;
+                refusal = result;
+                nextRefusal = now + 5f;
+            }
+            string detail = FormattableString.Invariant($"{(visible ? "visible" : "hidden")}|{score:0.##}|{result}");
+            TacticalReplayFeed.Publish(bot.ProfileId, bot.Player?.Profile?.Nickname, "decision", choice.ToString(), detail, now);
+        }
+
         internal void Detach()
         {
+            if (bot.Decision?.EnemyDecisions != null) bot.Decision.EnemyDecisions.UtilityEvaluated -= Utility;
             if (bot.DoorTactic != null) bot.DoorTactic.ActionObserved -= Door;
             if (bot.Search?.Decider != null) bot.Search.Decider.TacticalSearchObserved -= Search;
             timeline.Close();
@@ -96,16 +129,8 @@ public partial class BotComponent
 
         private void Search(string target, string phase, float speed, float pose)
         {
-            if (phase == "quiet-search" && target != quietTarget)
-            {
-                quietTarget = target;
-                timeline.Gesture("StartedQuietApproach");
-            }
-            if (phase == "silent-search" && target != silentTarget)
-            {
-                silentTarget = target;
-                timeline.Gesture("SearchedAfterSilence");
-            }
+            if (phase == "quiet-search") timeline.Gesture("StartedQuietApproach");
+            if (phase == "silent-search") timeline.Gesture("SearchedAfterSilence");
             if (phase == "search-check-position-empty") timeline.Gesture("EndedEmptySearch");
         }
 
@@ -127,7 +152,6 @@ public partial class BotComponent
                     pendingJump = null;
                 }
             }
-            if (bot.Search?.SearchActive != true) quietTarget = silentTarget = null;
             var grenades = bot.Grenade?.GrenadeReactionClass;
             timeline.Activity(TacticalReplayTimeline.Gas, grenades?.GasVariant != null ? "InsideGas" : null);
             timeline.Activity(TacticalReplayTimeline.Flash, bot.Flashed?.IsFlashed == true ? "FlashAffected" : null);

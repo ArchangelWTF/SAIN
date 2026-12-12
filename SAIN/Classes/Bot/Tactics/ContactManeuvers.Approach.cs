@@ -267,16 +267,16 @@ internal sealed partial class ContactManeuvers
         return false;
     }
 
-    internal void FilterRetreat(ref Vector3 direction,Vector3 destination)
+    internal Vector3? FilterRetreat(ref Vector3 direction,Vector3 destination)
     {
         var e=bot.GoalEnemy;
         if (!Environment.RetreatWeave || !Eligible(e) || bot.Decision.CurrentCombatDecision is not
             (ECombatDecision.SeekCover or ECombatDecision.Retreat or ECombatDecision.RunAway) ||
             e.KnownPlaces.LastSeenPlace is not {} seen || !bot.Player.IsSprintEnabled)
-        { if (weave.Active) weave.End("native retreat ended"); return; }
+        { if (weave.Active) weave.End("native retreat ended"); return null; }
         var f=retreat??=new();
         var heading=Flat(direction).normalized;
-        if (heading==Vector3.zero) return;
+        if (heading==Vector3.zero) return null;
         var context = weave.RouteContext(e.EnemyProfileId,P(destination));
         if (context != f.Context) nextRetreatCheck = 0;
         if (Now>=nextRetreatCheck)
@@ -297,22 +297,26 @@ internal sealed partial class ContactManeuvers
         f.Action=bot.Decision.CurrentCombatDecision.ToString(); f.Target=e.EnemyProfileId; f.Source="personal-vision"; f.Context=context;
         f.Position=P(bot.Position); f.Known=P(seen.Position); f.Goal=P(destination); f.Sprinting=true; f.Grounded=Ground;
         f.CanJump=bot.Player.MovementContext.CanJump; f.AtCover=bot.Cover.CoverInUse?.BotInThisCover==true;
-        if (!weave.Tick(f,Weave,Draw)) return;
+        float yaw = Vector3.SignedAngle(heading, Flat(bot.Player.Velocity), Vector3.up);
+        f.ObservedYaw = yaw;
+        if (!weave.Tick(f,Weave,Draw)) return null;
         var t=weave.Trace;
         bool moved=t.Yaw!=0;
         if (moved) direction=Quaternion.Euler(0,(float)t.Yaw,0)*direction;
-        if (t.Pitch!=0)
+        Vector3? lookPoint = null;
+        if (moved || t.Pitch!=0)
         {
-            var lower=Quaternion.AngleAxis((float)t.Pitch,Vector3.Cross(Vector3.up,heading))*heading;
-            bot.Steering.LookToPoint(bot.Transform.EyePosition+lower*5f);
+            // The sprint controller turns towards the gaze. Follow the cleared leg
+            // instead of steering the upper body back down the original path.
+            var leg = moved ? Flat(direction).normalized : heading;
+            var lower=Quaternion.AngleAxis((float)t.Pitch,Vector3.Cross(Vector3.up,leg))*leg;
+            lookPoint=bot.Transform.EyePosition+lower*5f;
         }
         weave.Requested(moved,t.Pitch!=0,Weave);
         if (t.Jump is "switch" or "landing")
             weave.JumpResult(TryJump("M11",t.Jump,bot.Position+heading*3,(float)Weave.JumpMinSpeed),Now);
         if (moved)
         {
-            Report("M11","weave");
-            float yaw = Vector3.SignedAngle(heading, Flat(bot.Player.Velocity), Vector3.up);
             if (Speed > .2f && Mathf.Abs(yaw) is >= 5f and <= 85f && Math.Sign(yaw) == Math.Sign(t.Yaw))
             {
                 int side = Math.Sign(yaw);
@@ -320,6 +324,7 @@ internal sealed partial class ContactManeuvers
                 {
                     confirmedWeaveUntil = Now + 2f;
                     confirmedWeaveTarget = e.EnemyProfileId;
+                    Report("M11","weave");
                     bot.ReplayExecution("M11","direction changed");
                 }
                 lastWeaveSide = side;
@@ -327,5 +332,6 @@ internal sealed partial class ContactManeuvers
                 lastWeaveContext = context;
             }
         }
+        return lookPoint;
     }
 }

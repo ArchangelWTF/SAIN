@@ -24,6 +24,7 @@ internal sealed class WeaponDeviceController
     private static int scanOrdinal;
     private readonly double scanPhase =
         (uint)System.Threading.Interlocked.Increment(ref scanOrdinal) % 17 * (ScanInterval / 17d);
+    private readonly DeviceTransition transition = new();
     private Weapon weapon;
     private float lastTick, nextScan, nextPoll, nextAmbushRequest;
     private bool wanted, unsupported, faulted;
@@ -48,7 +49,7 @@ internal sealed class WeaponDeviceController
             !ReferenceEquals(bot.Player.HandsController, hand) || hand.Item is not Weapon held || !HandsReady(bot, hand))
             return;
         InventoryChanged();
-        TurnOffActive(bot, hand, held, Time.time);
+        TurnOffActive(bot, hand, held, Time.time, settings, true);
         Release();
     }
 
@@ -92,20 +93,19 @@ internal sealed class WeaponDeviceController
         bool resting = !bot.SAINLayersActive && enemy?.IsVisible != true;
         float speed = bot.Player.Velocity.magnitude;
         bool restDue = discipline.RestDue(settings, now, resting, speed);
-        bool ambush = bot.SAINLayersActive && enemy != null && LightDiscipline.StayDark(settings,
-            enemy.Seen || enemy.Heard, enemy.IsVisible, bot.Decision.CurrentCombatDecision == ECombatDecision.Search,
-            enemy.TimeSinceLastKnownUpdated, enemy.RealDistance, speed);
+        bool ambush = discipline.HoldDark(settings, now,
+            bot.SAINLayersActive && enemy != null && (enemy.Seen || enemy.Heard), enemy?.IsVisible == true, bot.Decision.CurrentCombatDecision == ECombatDecision.Search,
+            enemy?.TimeSinceLastKnownUpdated ?? -1f, enemy?.RealDistance ?? -1f, speed);
         var journal = bot.DiagnosticJournal;
         if (journal?.Sample(bot.ProfileId, resting ? "L03" : "L01") == true)
             journal.Detail(bot, resting ? "L03" : "L01", "evaluated", new { resting, restDue, ambush, speed, desired },
                 enemy?.EnemyProfileId);
         if (ambush || restDue)
         {
-            SuspendCommands();
             if (restDue || now >= nextAmbushRequest)
             {
                 if (ambush) nextAmbushRequest = now + .5f;
-                TurnOffActive(bot, hand, held, now);
+                TurnOffActive(bot, hand, held, now, settings);
             }
             return true;
         }
@@ -134,7 +134,7 @@ internal sealed class WeaponDeviceController
         try
         {
             if (now >= nextScan) Scan(held, now);
-            if (unsupported) return true;
+            if (unsupported || !transition.Allow(desired, now)) return true;
             commands.Clear();
             foreach (var e in current)
             {
@@ -155,16 +155,20 @@ internal sealed class WeaponDeviceController
         }
     }
 
-    private void TurnOffActive(BotComponent bot, Player.FirearmController hand, Weapon held, float now)
+    private void TurnOffActive(BotComponent bot, Player.FirearmController hand, Weapon held, float now, TacticalDeviceSettings settings, bool holster = false)
     {
+        if (!holster && (!HandsReady(bot,hand) || !transition.Allow(false,now))) return;
         try
         {
             if (now >= nextScan) Scan(held, now);
             if (unsupported) return;
             commands.Clear();
             foreach (var e in current)
-                if (e.Light.IsActive)
-                    commands.Add(new LightsState { Id=e.Light.Item.Id, IsActive=false, LightMode=e.Light.SelectedMode });
+            {
+                if (holster ? !e.Light.IsActive : !e.Clock.ShouldSend(false,e.Light.IsActive,now,settings)) continue;
+                commands.Add(new LightsState { Id=e.Light.Item.Id, IsActive=false, LightMode=e.Light.SelectedMode });
+                e.Clock.Sent(now,settings);
+            }
             ApplyCommands(bot, hand, false);
         }
         catch (Exception ex)
@@ -178,6 +182,7 @@ internal sealed class WeaponDeviceController
     private void ApplyCommands(BotComponent bot, Player.FirearmController hand, bool active)
     {
         if (commands.Count == 0) return;
+        transition.Sent(active,Time.timeAsDouble);
         hand.SetLightsState(commands.ToArray());
         foreach (var device in current)
             if (device.Light.IsActive != active) return;

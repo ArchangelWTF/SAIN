@@ -52,6 +52,11 @@ foreach (int hz in new[] { 30, 40, 60, 120, 144, 240 })
         RecoilDecay.Advance(ref horizontal, ref vertical, 1.0 / hz, 1f / 60f, .3f, 1f, out _);
     Require(Math.Abs(horizontal-onceH) < .00002f && Math.Abs(vertical-onceV) < .00002f, $"One second at {hz} FPS");
 }
+var stuck = new MagazineProgress();
+object operation = new(), mag = new();
+for (int i = 0; i <= 50; i++)
+    Require(stuck.Stalled(i,operation,mag,i < 10 ? 1 : 2,0) == (i == 34), "Only one request after uninterrupted lack of progress");
+Require(!stuck.Stalled(100,operation,mag,2,0) && !stuck.Stalled(101,null,null,0,0), "No recovery across sleep or an idle operation");
 var watch = new ReloadWatchdog();
 Require(!watch.IsStale(0,true,false,6) && !watch.IsStale(5.99,true,false,6), "Flag before timeout");
 Require(!watch.IsStale(6,true,true,6) && !watch.IsStale(9,true,true,6), "Native reload still active");

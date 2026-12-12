@@ -11,11 +11,12 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 
 public partial class EnemyKnownChecker
 {
-    private TacticalContactWatch unstarted, staleCover;
+    private TacticalContactWatch unstarted, staleCover, distantHold;
     public string LastSearchRelease { get; private set; }
 
     private void ClearSearchWatch()
     {
+        distantHold.Clear();
         unstarted.Clear();
         staleCover.Clear();
     }
@@ -25,6 +26,27 @@ public partial class EnemyKnownChecker
         var b = Enemy.Bot;
         var cfg = SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalSearch;
         var place = Enemy.KnownPlaces.LastKnownPlace;
+        // Ordinary scavs do not use the PMC search tactics. A distant, stale contact
+        // should not pin a stationary scav in an already occupied cover indefinitely.
+        if (b.Info.Profile.WildSpawnType == WildSpawnType.assault && !b.Info.Profile.IsPlayerScav)
+        {
+            if (place == null || Enemy.IsVisible || Enemy.InLineOfSight || !ReferenceEquals(b.GoalEnemy, Enemy) ||
+                !b.SAINLayersActive || b.Decision.CurrentCombatDecision != ECombatDecision.SeekCover ||
+                b.Decision.CurrentSelfDecision != ESelfActionType.None || b.Decision.CurrentSquadDecision != ESquadDecision.None ||
+                b.Mover.Moving || b.Cover.CoverInUse?.BotInThisCover != true || b.BotOwner.Memory.IsUnderFire ||
+                b.Suppression.IsSuppressed || b.Medical.TimeSinceShot < 5f || b.BotOwner.ShootData.Shooting ||
+                Enemy.Status.ShotAtMeRecently || Enemy.Status.ShotMeRecently || Enemy.KnownPlaces.BotDistanceFromLastKnown < 150f)
+            {
+                distantHold.Clear();
+                return null;
+            }
+            float evidence = Enemy.KnownPlaces.TimeLastKnownUpdated;
+            float still = distantHold.Observe(Enemy, now, evidence,
+                new Vector3(b.Position.x, b.Position.y, b.Position.z),
+                new Vector3(place.Position.x, place.Position.y, place.Position.z), 1f, true);
+            return TacticalContactWatch.DistantHold(Enemy.KnownPlaces.BotDistanceFromLastKnown, now - evidence, still)
+                ? "distant-stale-scav-cover" : null;
+        }
         if (place == null || !cfg.ForgetEmptySearch || !TacticalRoleScope.Supports(b, Enemy.EnemyPlayer) || !TacticalIntegration.Allows(b))
         {
             ClearSearchWatch();

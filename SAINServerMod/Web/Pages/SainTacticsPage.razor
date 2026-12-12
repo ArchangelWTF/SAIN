@@ -54,7 +54,9 @@
             <MudDivider Class="my-3" />
             <MudSwitch T="bool" Value="@library.HumanOpponentsOnly" ValueChanged="SetHumanOpponentsOnly"
                        Color="Color.Primary" Label="Use combat tactics against human players only" />
-            <MudText Typo="Typo.body2" Class="spt-muted">When on, bots use regular SAIN combat against other bots at any distance. When off, Limit AI vs AI lets bots use combat tactics against each other only within its Far range of a human player. Turn both filters off to allow tactics at any distance.</MudText>
+            <MudText Typo="Typo.body2" Class="spt-muted">When enabled, bots only use combat tactics against human players. When disabled, they can also use them against other bots.</MudText>
+            <MudText Typo="Typo.body2" Class="spt-muted mt-2"><strong>I recommend leaving this off</strong> to keep those features in bot fights. For example, a PMC who spots a boss guard may act more cautiously because other guards could be nearby.</MudText>
+            <MudText Typo="Typo.body2" Class="spt-muted mt-2"><strong>Turn this on if performance is your priority.</strong> On a mid-spec PC, combat tactics added about 0.5 ms of CPU time per frame on average.</MudText>
         </MudPaper>
 
         @if (draft.Base == TacticalCatalog.Off)

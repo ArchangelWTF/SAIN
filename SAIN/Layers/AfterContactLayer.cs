@@ -76,6 +76,9 @@ internal sealed class AfterContactRecovery
         } : null;
     private float nextMateCheck;
     private NavMeshPath route;
+    private CoverPoint routeCover;
+    internal CoverPoint TreatmentCover(NavMeshPath path) =>
+        route != null && ReferenceEquals(route, path) ? routeCover : null;
     private Vector3 routeTarget;
     private bool triedCover;
     private CoverPoint lastCombatCover;
@@ -227,7 +230,11 @@ internal sealed class AfterContactRecovery
     {
         if (route != null && (bot.BotOwner.Medecine.Using || bot.Player.HandsController is IMedsController))
         {
-            StopRoute(bot);
+            if (routeCover == null || bot.BotOwner.Medecine.FirstAid?.Using != true ||
+                bot.Mover.FindTacticalRoute(route) == null || routeCover.Collider == null ||
+                routeCover.CoverData.IsBad || routeCover.Spotted ||
+                routeCover.GetStraightDistanceStatus(routeCover.GetDistance(bot.Position)) == CoverStatus.InCover)
+                StopRoute(bot);
             Set(bot,"H04","treating");
             return;
         }
@@ -256,7 +263,10 @@ internal sealed class AfterContactRecovery
         var reload=owner.WeaponManager.Reload;
         if (owner.Medecine.Using || bot.Player.HandsController is IMedsController)
         { StopRoute(bot); Set(bot,"H04","treating"); return; }
-        if (!reload.Reloading && !triedReload && NeedsPostCombatReload(owner))
+        bool inOperation = bot.Player.HandsController is Player.FirearmController hands && hands.IsInReloadOperation();
+        if (!inOperation && !reload.Reloading && !triedReload && NeedsPostCombatReload(owner) &&
+            bot.Player.HandsController is Player.FirearmController ready && !ready.Blindfire &&
+            ready.CanStartReload() && !ready.IsHandsProcessing())
         {
             triedReload=true;
             using var rifleCheck = new RifleReloadCheck(bot);
@@ -268,12 +278,23 @@ internal sealed class AfterContactRecovery
                 Set(bot,"H04","requested reload");
             }
         }
+        if (bot.Player.HandsController is Player.FirearmController active && active.IsInReloadOperation())
+        { StopRoute(bot); Set(bot,"H04","reloading"); return; }
         bool needsCare = MedicalWork(bot);
         var cover = bot.Cover.CoverInUse ?? bot.Cover.CoverPoint_MovingTo ?? (needsCare ? lastCombatCover : null);
         bool usable = cover?.Collider != null && !cover.CoverData.IsBad && !cover.Spotted && !SeasonalCover.FoliageCoverCollider(cover.Collider);
         bool reached = usable && cover.GetStraightDistanceStatus(cover.GetDistance(bot.Position)) == CoverStatus.InCover;
-        if ((needsCare || !triedCover && Time.time-lastFight<14f) && usable && !reached && Move(bot,cover.Position))
-        { Set(bot,"H04","moving to cover"); return; }
+        if ((needsCare || !triedCover && Time.time-lastFight<14f) && usable && !reached && Move(bot,cover.Position,cover))
+        {
+            Set(bot,"H04","moving to cover");
+            if (needsCare && !approaching && !reload.Reloading && Time.time>=nextMedicalAttempt &&
+                bot.Cover.WalkingToMedicalCover())
+            {
+                nextMedicalAttempt=Time.time+1f;
+                if (bot.SelfActions.TryStartFirstAid(lastContact)) Set(bot,"H04","requested first aid");
+            }
+            return;
+        }
         if (!triedCover && phase=="moving to cover" && reached)
             recovery.RenewWatch(Time.time,Random.Range(3f,6f));
         triedCover=true;
@@ -286,12 +307,15 @@ internal sealed class AfterContactRecovery
         if (!heard && leader!=null && leader!=bot && !leader.IsDead &&
             AfterContactWindow.Regroup((leader.Position-bot.Position).sqrMagnitude) && Move(bot,leader.Position))
         { Set(bot,"H04","regrouping"); return; }
-        if (reload.Reloading) { StopRoute(bot); Set(bot,"H04","reloading"); return; }
         if (!recovery.Watching(Time.time))
         {
             if (!needsCare && recovery.Inspect && distance>3f && Move(bot,lastContact.Value))
             { Set(bot,"H04","inspecting last contact"); return; }
-            if (!needsCare) { recovery.Finish(); StopRoute(bot); return; }
+            // A refused kit is not treatment. Hand back to patrol when the ordinary watch
+            // expires so the next layer can find another route and retry care.
+            recovery.Finish();
+            StopRoute(bot);
+            return;
         }
         StopRoute(bot);
         Set(bot,"H04","watching last contact");
@@ -303,9 +327,13 @@ internal sealed class AfterContactRecovery
         return AfterContactWindow.Reload(loaded, capacity);
     }
 
-    private bool Move(BotComponent bot,Vector3 target)
+    private bool Move(BotComponent bot,Vector3 target,CoverPoint destinationCover = null)
     {
-        if (route!=null && (target-routeTarget).sqrMagnitude<1f && bot.Mover.FindTacticalRoute(route)!=null) return true;
+        if (route!=null && (target-routeTarget).sqrMagnitude<1f && bot.Mover.FindTacticalRoute(route)!=null)
+        {
+            routeCover=destinationCover;
+            return true;
+        }
         bool sameTarget = (target-routeTarget).sqrMagnitude<1f;
         if (sameTarget && Time.time<retryMove) return false;
         StopRoute(bot);
@@ -313,6 +341,7 @@ internal sealed class AfterContactRecovery
         retryMove=Time.time+1f;
         if (!bot.Mover.CanGoToPoint(target,out var path) || !bot.Mover.WalkToPointByWay(path)) return false;
         route=path;
+        routeCover=destinationCover;
         return true;
     }
 
@@ -331,6 +360,7 @@ internal sealed class AfterContactRecovery
     {
         if (route!=null) bot.Mover.CancelTacticalRoute(route);
         route=null;
+        routeCover=null;
     }
 
     internal void Release(BotComponent bot)

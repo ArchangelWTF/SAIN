@@ -48,3 +48,13 @@ internal sealed class DeviceCommandClock
         nextCommand = now + settings.CommandInterval;
     }
 }
+
+// Keep the spacing across ambush, rest and ordinary light control handoffs.
+internal sealed class DeviceTransition
+{
+    private double last = double.NegativeInfinity;
+    private bool previous;
+    internal bool Allow(bool active, double now) =>
+        now < last || now - last >= (active != previous ? 1.5 : .5);
+    internal void Sent(bool active, double now) { previous = active; last = now; }
+}

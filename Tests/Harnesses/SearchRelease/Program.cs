@@ -39,9 +39,24 @@ Hold(254, 260);
 bot.Mover.ActivePath.Status = EBotMoveStatus.Complete;
 Hold(260, 305);
 Expect(305, "search-stalled-before-first-move");
+bot.Info.Profile.IsPMC = false;
+bot.Info.Profile.WildSpawnType = WildSpawnType.assault;
+bot.Decision.CurrentCombatDecision = ECombatDecision.SeekCover;
+bot.Cover.CoverInUse = new() { BotInThisCover = true };
+enemy.KnownPlaces.BotDistanceFromLastKnown = 214;
+Hold(306, 350);
+enemy.KnownPlaces.TimeLastKnownUpdated = 350;
+Hold(350, 440);
+Expect(440, "distant-stale-scav-cover");
+enemy.InLineOfSight = true;
+Hold(441, 541);
+enemy.InLineOfSight = false;
+enemy.KnownPlaces.BotDistanceFromLastKnown = 37;
+Hold(541, 641);
 Console.WriteLine("Native search release: unreachable cover, deliberate aim, complete path, peek and idle reset passed.");
 
 namespace EFT { }
+public enum WildSpawnType { pmc, assault }
 namespace SAIN.SAINComponent.Classes { }
 namespace UnityEngine.AI { public enum NavMeshPathStatus { PathInvalid, PathComplete } }
 namespace SAIN.Layers.Combat.Solo { public class SearchAction { } }
@@ -75,7 +90,7 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
         public TestBot Bot = new();
         public Memory KnownPlaces = new();
         public Threat Status = new();
-        public bool IsVisible;
+        public bool IsVisible, InLineOfSight;
         public PathInfo Path = new();
     }
     public class Memory { public Place LastKnownPlace = new(); public float TimeLastKnownUpdated, BotDistanceFromLastKnown; }
@@ -102,7 +117,7 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
         public Cover Cover = new();
     }
     public class Info { public Profile Profile = new(); }
-    public class Profile { public bool IsPMC = true; }
+    public class Profile { public bool IsPMC = true, IsPlayerScav; public WildSpawnType WildSpawnType; }
     public class Decision {
         public ECombatDecision CurrentCombatDecision; public ESelfActionType CurrentSelfDecision; public ESquadDecision CurrentSquadDecision;
         public EnemyDecisions EnemyDecisions = new();

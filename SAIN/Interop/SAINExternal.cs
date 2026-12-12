@@ -32,12 +32,11 @@ public static partial class SAINExternal
 
     public static string GetPersonality(BotOwner bot)
     {
+        // A spectator can see the owner between component attachment and Info initialization.
+        if (bot == null) return string.Empty;
         var component = GetBotComponent(bot);
-        if (component == null)
-        {
-            return string.Empty;
-        }
-        return component.Info.Personality.ToString();
+        if (component == null || component.Info is not { } info) return string.Empty;
+        return info.Personality.ToString();
     }
 
     private static BotComponent GetBotComponent(BotOwner bot)

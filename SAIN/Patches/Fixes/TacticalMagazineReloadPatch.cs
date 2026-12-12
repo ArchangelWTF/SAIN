@@ -56,6 +56,7 @@ public sealed class TacticalMagazineReloadPatch : ModulePatch
         ItemAddress address,Callback callback,BotReload reload)
     {
         if (controller is not Player.FirearmController firearm || reload?._owner == null ||
+            firearm.Blindfire || !firearm.CanStartReload() || firearm.IsHandsProcessing() ||
             !SAINEnableClass.GetSAIN(reload._owner.ProfileId,out var bot) || bot?.Info?.WeaponInfo == null ||
             !bot.Info.WeaponInfo.GetMagazineRecovery().BeginEmergency(firearm.Item,magazine))
         {

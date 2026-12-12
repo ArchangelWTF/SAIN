@@ -55,6 +55,15 @@ internal sealed class DevCornerActionInput
         try
         {
             patch.Patch(Select,prefix:new HarmonyMethod(typeof(DevCornerActionInput), nameof(ChooseParent)));
+            if (variant == "weave-course")
+            {
+                // In an open field a failed cover search starts DogFightMove and cancels
+                // the course every frame. Reserve only the marked actor's destination.
+                directedSubject = bot;
+                patch.Patch(AccessTools.Method(bot.Cover.GetType(), "UpdateNativeCover"),
+                    prefix:new HarmonyMethod(typeof(DevCornerActionInput), nameof(KeepCourseDestination)));
+                record("lot2-controlled-input",bot.ProfileId,new {input="straight-retreat-destination",target});
+            }
             if (variant == "prefire-corner")
             {
                 directedSubject = bot;
@@ -122,6 +131,13 @@ internal sealed class DevCornerActionInput
         var trial=active;
         if (trial!=null && ReferenceEquals(__instance,trial.manager) && enemy?.EnemyProfileId==trial.target
             && self==ESelfActionType.None && squad==ESquadDecision.None) solo=trial.parent;
+    }
+
+    private static bool KeepCourseDestination(object __instance, Enemy enemy)
+    {
+        var trial = active;
+        return trial?.directedSubject == null || !ReferenceEquals(__instance, trial.directedSubject.Cover)
+            || enemy?.EnemyProfileId != trial.target;
     }
 
     private static void SelectFirstWeightedStyle(CornerChase __instance, CornerChaseFrame f, ref double styleRoll)

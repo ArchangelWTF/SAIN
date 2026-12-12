@@ -5,12 +5,23 @@ using SAIN.Preset.Shared.Models.Preset.Personalities;
 
 var settings = new TacticalSearchSettings();
 int count = 0, rolls = 0;
+var episode = new SearchEpisode();
+int starts = 0;
+foreach (double t in new[] {654.4,662.8,670.4,680.0,684.2,685.2,686.3,687.4,687.8,688.9,689.9,691.0,692.0,695.2,698.4,722.7,731.0,739.0})
+    if (episode.Enter("target",t)) starts++;
+Check(starts == 2, "Streets search pulses must not restart the same approach");
+Check(episode.Enter("other",740), "A different contact starts a new search");
+episode.Finish("other");
+Check(episode.Enter("other",741), "A completed search can be repeated");
 void Check(bool ok, string description)
 {
     if (!ok) throw new Exception(description);
     count++;
 }
 
+Check(TacticalContactWatch.DistantHold(210, 95, 55), "Customs distant idle scav releases the contact");
+Check(!TacticalContactWatch.DistantHold(20, 200, 200) && !TacticalContactWatch.DistantHold(210, 2, 55) &&
+      !TacticalContactWatch.DistantHold(210, 95, 1), "nearby, fresh or moving contacts are preserved");
 var quiet = new TacticalSearchRules();
 object target = new(), replacement = new();
 bool Approach(object e, float now, float distance, out float speed, out float pose,

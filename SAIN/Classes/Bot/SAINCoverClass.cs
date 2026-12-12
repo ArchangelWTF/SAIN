@@ -138,6 +138,11 @@ public partial class SAINCoverClass : BotComponentClassBase
             reason = "noEnemy";
             return false;
         }
+        if (KeepWalkingForFirstAid())
+        {
+            reason = "walking to cover for first aid";
+            return false;
+        }
         if (Bot.Decision.CurrentSelfDecision != ESelfActionType.None)
         {
             reason = "doing self operation";

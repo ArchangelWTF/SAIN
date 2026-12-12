@@ -197,6 +197,8 @@ public class PlayerMovementController
         return -Mathf.Abs(num) * Mathf.Sign(dir.y);
     }
 
+    internal Vector3? RetreatLookPoint { get; private set; }
+
     public void SetTargetMoveDirection(
         Vector3 direction,
         Vector3 finalMoveDestination,
@@ -205,6 +207,7 @@ public class PlayerMovementController
         float STOP_SPRINT_DIST = 1f
     )
     {
+        RetreatLookPoint = null;
         if (playerComp == null || playerComp.Player == null || playerComp.Player.MovementContext == null ||
             playerComp.Player.CharacterController == null || playerComp.Player.Transform?.Original == null ||
             playerComp.Player.HealthController?.IsAlive != true || !float.IsFinite(direction.sqrMagnitude) ||
@@ -222,7 +225,7 @@ public class PlayerMovementController
         }
         float playerSpeed = player.Speed;
 
-        if (player.IsSprintEnabled) playerComp.BotComponent?.ActiveContactMotion()?.FilterRetreat(ref direction, finalMoveDestination);
+        if (player.IsSprintEnabled) RetreatLookPoint = playerComp.BotComponent?.ActiveContactMotion()?.FilterRetreat(ref direction, finalMoveDestination);
         float destinationDistance = (finalMoveDestination - playerComp.Position).magnitude;
         bool canSprint = player.MovementContext.CanSprint && CheckCanSprintByDistanceRemaining(destinationDistance, STOP_SPRINT_DIST);
         bool shallSprint = canSprint && _wantToSprint;

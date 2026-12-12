@@ -43,6 +43,7 @@ internal sealed class MovementRecoveryTrace
     public string SelfAction { get; set; } = "";
     public bool Healing { get; set; }
     public bool Reloading { get; set; }
+    public bool ReloadOperation { get; set; }
     public bool HandsBusy { get; set; }
     public string State { get; set; } = "idle";
     public string Reason { get; set; } = "recovery-no-movement-intent";

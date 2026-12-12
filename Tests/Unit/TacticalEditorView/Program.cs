@@ -6,8 +6,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using MudBlazor.Services;
+using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 using SAIN.Preset.Shared.Tactics;
+using SAINServerMod.Web.Reflection;
 using SAINServerMod.Services;
+using SAINServerMod.Utils;
 using SAINServerMod.Web.Components;
 using SAINServerMod.Web.Pages;
 
@@ -144,6 +147,25 @@ foreach(var setting in catalog.Values.Where(v=>!v.IsBoolean && v.Min.HasValue &&
         Require(rejected,"invalid value accepted "+setting.Path);
     }
 }
+var legacyDoors = new DoorSettings();
+var doorFields = SainReflection.Members(legacyDoors);
+Require(doorFields.Select(m => m.Member.Name).SequenceEqual(new[] { nameof(DoorSettings.DisableAllDoors) }),
+    "only Disable All Doors is editable in the legacy door section");
+var doorView = await renderer.Dispatcher.InvokeAsync(async () =>
+    (await renderer.RenderComponentAsync<SainSettingsEditor>(ParameterView.FromDictionary(
+        new Dictionary<string, object?> { [nameof(SainSettingsEditor.Target)] = legacyDoors }))).ToHtmlString());
+Require(doorView.Contains("Disable All Doors") && !doorView.Contains("No Door Animations") &&
+    !doorView.Contains("Always Push Open Doors"), "the rendered legacy door section offers only the working switch");
+var disableDoors = doorFields.Single().ToValue();
+Require(disableDoors.Getter() is false && disableDoors.Default() is false, "Disable All Doors starts and resets to off");
+disableDoors.Set(true);
+Require(legacyDoors.DisableAllDoors, "Disable All Doors remains editable");
+foreach (var query in new[] { "No Door Animations", "Always Push Open Doors" })
+    Require(SainSearch.Collect(legacyDoors, query, true, true).Count == 0, "legacy search hides " + query);
+var savedDoors = SAINJsonUtil.Deserialize<DoorSettings>("""{"NoDoorAnimations":false,"InvertDoors":false,"DisableAllDoors":true}""")!;
+var reopenedDoors = SAINJsonUtil.Deserialize<DoorSettings>(SAINJsonUtil.Serialize(savedDoors))!;
+Require(!reopenedDoors.NoDoorAnimations && !reopenedDoors.InvertDoors && reopenedDoors.DisableAllDoors,
+    "older custom presets retain the hidden keys and the selected door override on save");
 await LibraryTabs.Verify(Require);
 Console.WriteLine($"{checks} rendered tactical editor checks passed across {catalog.Count} published fields.");
 

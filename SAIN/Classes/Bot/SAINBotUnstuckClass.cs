@@ -182,6 +182,11 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         recovery ??= new MovementRecoveryPolicy();
         recoveryConfig.Teleport = GlobalSettings.General.AllowTacticalReposition;
         string step = recovery.Observe(f,recoveryConfig);
+        var trace = recovery.Trace;
+        trace.Reloading = BotOwner.WeaponManager.Reload.Reloading;
+        trace.ReloadOperation = Bot.Player.HandsController is Player.FirearmController hand && hand.IsInReloadOperation();
+        trace.Healing = BotOwner.Medecine.Using;
+        trace.HandsBusy = Bot.Player.HandsController?.IsHandsProcessing() == true;
         if (step.Length == 0)
         {
             var journal = Bot.DiagnosticJournal;

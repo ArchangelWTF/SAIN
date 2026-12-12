@@ -16,7 +16,7 @@ internal sealed class DevMovementCourse
 {
     private int episode=-1;
     private float next, nextOrder, nextCue, nextReport;
-    private bool arranged, started;
+    private bool arranged, started, ran;
     private Vector3 end;
     private Action restore;
     private DevA15MovementHold hold;
@@ -26,7 +26,7 @@ internal sealed class DevMovementCourse
         Action<Player> protect,Action<string,string,object> record)
     {
         var subject=actors.Usec; var target=actors.Bear;
-        if (index!=episode) { Release(); episode=index; next=nextCue=nextOrder=nextReport=0; arranged=started=false; }
+        if (index!=episode) { Release(); episode=index; next=nextCue=nextOrder=nextReport=0; arranged=started=ran=false; }
         float now=Time.time;
         if (now<next || subject==null || target==null) return;
         next=now+.10f;
@@ -53,7 +53,7 @@ internal sealed class DevMovementCourse
                 var axis=Quaternion.Euler(0,15*i,0)*Vector3.forward;
                 var a=subject.Position;
                 if (!NavMesh.SamplePosition(a+22f*axis,out var finish,1,NavMesh.AllAreas) ||
-                    !NavMesh.SamplePosition(a+(jump?16f:-6f)*axis,out var opponent,1,NavMesh.AllAreas) ||
+                    !NavMesh.SamplePosition(a+(jump?16f:index%2==0?-12f:-6f)*axis,out var opponent,1,NavMesh.AllAreas) ||
                     Mathf.Abs(finish.position.y-a.y)>1f || NavMesh.Raycast(a,finish.position,out _,NavMesh.AllAreas) ||
                     Physics.Linecast(subject.PlayerBones.Head.position,opponent.position+Vector3.up*1.35f,LayersMaskController.HighPolyWithTerrainMask)) continue;
                 target.Teleport(opponent.position+Vector3.up*.03f);
@@ -73,6 +73,19 @@ internal sealed class DevMovementCourse
                 owns=bot.GoalEnemy==enemy,grounded=subject.MovementContext.IsGrounded,
                 sprint=subject.IsSprintEnabled,speed=subject.Velocity.magnitude,remaining=Vector3.Distance(end,subject.Position)});
         }
+        if (!jump)
+        {
+            var route = bot.Mover.ActivePath;
+            var trace = AccessTools.Property(typeof(BotComponent),"ContactMotion").GetValue(bot) is { } motion &&
+                AccessTools.Field(Motor, "weave").GetValue(motion) is RetreatWeavePolicy policy ? policy.Trace : null;
+            var p = subject.Position;
+            var velocity = subject.Velocity;
+            record("course-motion",subject.ProfileId,new { sprint = subject.IsSprintEnabled,
+                canSprint = subject.MovementContext.CanSprint, moving = route?.Moving, request = route?.WantToSprint,
+                status = route?.CurrentSprintStatus.ToString(), reason = route?.SprintReason,
+                yaw = trace?.Yaw, observed = trace?.ObservedYaw, gate = trace?.Reason, phase = trace?.Context,
+                x = p.x, z = p.z, goalX = end.x, goalZ = end.z, vx=velocity.x, vz=velocity.z });
+        }
         if(!started)
         {
             bot.Steering.LookToPoint(target.Position+Vector3.up);
@@ -90,6 +103,19 @@ internal sealed class DevMovementCourse
                 record("lot2-course-input",subject.ProfileId,new {target=target.ProfileId,variant,accepted});
             }
             nextOrder=now+.55f;
+        }
+        if (!jump && bot.Mover.ActivePath is { Moving: true } course &&
+            (course.Destination-end).sqrMagnitude <= 1f && (end-subject.Position).sqrMagnitude > 4f)
+        {
+            // Supply only a straight retreat. Never inject lateral motion, a weave
+            // decision or a measured heading. Once sprint starts SAIN owns steering.
+            ran |= subject.IsSprintEnabled;
+            course.RequestStartSprint(ESprintUrgency.High,"DEV straight retreat");
+            if (!ran)
+            {
+                bot.Steering.LookToFloorPoint(end);
+                AccessTools.Method(bot.Steering.GetType(), "TickPlayerSteering").Invoke(bot.Steering,null);
+            }
         }
         if(jump && subject.HealthController?.IsAlive==true && bot.Player.Velocity.sqrMagnitude>6.25f &&
             subject.MovementContext.IsGrounded && now>=nextCue)

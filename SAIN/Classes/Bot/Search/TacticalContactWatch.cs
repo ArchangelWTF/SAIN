@@ -30,6 +30,9 @@ internal struct TacticalContactWatch
         return now - started;
     }
 
+    internal static bool DistantHold(float distance, float silence, float stationary) =>
+        distance >= 150f && silence >= 90f && stationary >= 45f;
+
     internal static string ForgetReason(bool visible, bool visited, float silence, float requiredSilence, float unstarted)
     {
         if (visible || silence < requiredSilence) return null;

@@ -16,3 +16,31 @@ internal sealed class ReloadWatchdog
         return !nativeReload && now - _started >= timeout;
     }
 }
+
+// A dropped completion callback can also strand the hands themselves in one
+// external reload. Give EFT one chance to finish that exact operation.
+internal sealed class MagazineProgress
+{
+    private object operation, magazine;
+    private double since, last;
+    private int count, state;
+    private bool attempted;
+
+    internal bool Stalled(double now, object current, object mag, int rounds, int phase)
+    {
+        if (current == null || operation != current || magazine != mag || rounds != count ||
+            phase != state || now < last || now - last > 2)
+        {
+            operation = current;
+            magazine = mag;
+            count = rounds;
+            state = phase;
+            since = now;
+            attempted = false;
+        }
+        last = now;
+        if (current == null || attempted || now - since < 24) return false;
+        attempted = true;
+        return true;
+    }
+}

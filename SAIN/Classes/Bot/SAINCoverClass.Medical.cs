@@ -1,5 +1,7 @@
+using SAIN.Models.Enums;
 using SAIN.Preset.Shared.Enums;
 using UnityEngine;
+using UnityEngine.AI;
 using SAIN.SAINComponent.SubComponents.CoverFinder;
 
 namespace SAIN.SAINComponent.Classes;
@@ -9,11 +11,32 @@ public partial class SAINCoverClass
     private CoverPoint medicalHandoff;
     private bool SurgerySelected => Bot.Decision.CurrentSelfDecision == ESelfActionType.Surgery;
 
-    // A selected cover point is a movement order. Check the bot's current position and pose before opening a kit.
-    internal bool CanStartTreatmentHere(Vector3? lastContact = null)
+    // A pending self action normally requests a sprint. Keep an existing walk available for first aid.
+    private bool KeepWalkingForFirstAid() =>
+        (Bot.Decision.CurrentSelfDecision == ESelfActionType.FirstAid || Bot.BotOwner.Medecine?.FirstAid?.Using == true)
+        && TacticalRoleScope.OwnsNativeCorrections(Bot) && !Bot.Player.IsSprintEnabled
+        && !Bot.BotOwner.Memory.IsUnderFire && Bot.Medical.TimeSinceShot >= .5f;
+
+    internal bool WalkingToMedicalCover()
+    {
+        var path = Bot.Mover.ActivePath;
+        // The broader Moving flag also includes paused routes and door interactions.
+        if (path == null || path.Status != EBotMoveStatus.Moving || path.Crawling || path.PathStatus != NavMeshPathStatus.PathComplete ||
+            Bot.Player.IsSprintEnabled || Bot.BotOwner.DoorOpener.Interacting) return false;
+        var cover = Bot.AfterContact.TreatmentCover(path.NavMeshPath) ?? CoverPoint_MovingTo;
+        if (cover?.Collider == null || cover.CoverData.IsBad || cover.Spotted ||
+            (path.Destination - cover.Position).sqrMagnitude > 1f || SeasonalCover.FoliageCoverCollider(cover.Collider) ||
+            cover.GetStraightDistanceStatus(cover.GetDistance(Bot.Position)) == CoverStatus.InCover) return false;
+        // A queued path, a stationary turn and vertical motion alone do not count as a walk.
+        var velocity = Bot.Player.Velocity;
+        return velocity.x * velocity.x + velocity.z * velocity.z >= .04f;
+    }
+
+    internal bool CanStartTreatmentHere(Vector3? lastContact = null, bool firstAid = false)
     {
         if (!TacticalRoleScope.OwnsNativeCorrections(Bot)) return true;
         if (Bot.BotOwner.Memory.IsUnderFire || Bot.Medical.TimeSinceShot < 0.5f) return false;
+        if (firstAid && WalkingToMedicalCover()) return true;
 
         var atFeet = MedicalCoverAtFeet();
         if (CoverPoint_MovingTo != null && atFeet == null) return false;

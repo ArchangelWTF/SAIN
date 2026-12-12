@@ -326,6 +326,20 @@ public partial class DoorOpener
         var entry = _entry;
         if (entry == null) return;
         _entry = null;
+        if (reason == "entry-approach-timeout")
+        {
+            // Distinguish slow progress, a stopped route and vertical separation
+            // without turning an expired reservation into a successful crossing.
+            Bot.DiagnosticJournal?.Detail(Bot, "C01", "entry-distance-at-timeout", new
+            {
+                door = entry.Data.Door?.Id,
+                startDistance = Vector3.Distance(entry.Start, entry.Approach),
+                remaining = Vector3.Distance(Bot.Position, entry.Approach),
+                vertical = Bot.Position.y - entry.Approach.y,
+                route = entry.OwnedMove?.Status.ToString(),
+                moving = entry.OwnedMove?.Moving == true
+            });
+        }
         Bot.Mover.CancelTacticalRoute(entry.OwnedPath);
         if (!entry.Prepared && entry.Board?.Release(entry.Lease) == true)
             RecordTransit(entry.Data.Door?.Id, "entry-reservation-released", Time.time);

@@ -29,16 +29,24 @@ namespace UnityEngine {
     }
 }
 namespace UnityEngine.AI {
-    internal enum NavMeshPathStatus {PathComplete}
-    internal class NavMeshPath {public NavMeshPathStatus status;public Vector3[] corners; public bool Moving;public Vector3 Destination=>corners[^1];}
+    internal enum NavMeshPathStatus {PathComplete,PathPartial}
+    internal abstract class PathData { public NavMeshPath NavMeshPath => (NavMeshPath)this; }
+    internal class NavMeshPath : PathData {
+        public NavMeshPathStatus status;
+        public NavMeshPathStatus PathStatus=>status;
+        public Vector3[] corners;
+        public bool Moving,Crawling;
+        public SAIN.Models.Enums.EBotMoveStatus Status => Moving ? SAIN.Models.Enums.EBotMoveStatus.Moving : SAIN.Models.Enums.EBotMoveStatus.Paused;
+        public Vector3 Destination=>corners[^1];
+    }
 }
 namespace EFT.Ballistics {
     internal class DamageInfo {public Shooter Player;public Vector3 Direction;}
     internal class Shooter {public Shooter iPlayer=>this;public string ProfileId;}
 }
 namespace SAIN.Layers.Combat.Solo.Cover {internal class SeekCoverAction {}}
-namespace SAIN.Preset.Shared.Enums {internal enum CoverStatus {InCover,Far} internal enum ESelfActionType{None,Surgery} internal enum ECombatDecision {SeekCover,ShiftCover}}
-namespace SAIN.Models.Enums {internal enum ESprintUrgency {High}}
+namespace SAIN.Preset.Shared.Enums {internal enum CoverStatus {InCover,Far} internal enum ESelfActionType{None,Surgery,FirstAid} internal enum ECombatDecision {SeekCover,ShiftCover}}
+namespace SAIN.Models.Enums {internal enum ESprintUrgency {High} internal enum EBotMoveStatus {Moving,Paused}}
 namespace SAIN.SAINComponent.Classes.EnemyClasses {internal class Enemy {public Vector3? LastKnownPosition;public bool IsVisible;public float TimeSinceLastKnownUpdated;}}
 namespace SAIN.SAINComponent.SubComponents.CoverFinder {
     internal partial class CoverPoint {
@@ -64,6 +72,13 @@ namespace SAIN.Components {
         public object CurrentAction;public Enemy GoalEnemy=new();public ECombatDecision CurrentCombatDecision; public ESelfActionType CurrentSelfDecision;
         public bool BotActive=true,IsDead,GameEnding,Allowed=true,Supported=true;
         public BotComponent BotOwner=>this;public BotComponent Medical=>this;public BotComponent Memory=>this;
+        public BotComponent Player=>this; public BotComponent DoorOpener=>this;
+        public BotComponent Medecine=>this; public BotComponent FirstAid=>this; public BotComponent AfterContact=>this;
+        public bool IsSprintEnabled,Interacting,Using;
+        public Vector3 Velocity;
+        public NavMeshPath RecoveryPath;
+        public CoverPoint RecoveryCover;
+        public CoverPoint TreatmentCover(NavMeshPath path)=>RecoveryPath==path?RecoveryCover:null;
         public float TimeSinceShot=10;public bool IsUnderFire;
         public Vector3 EyePosition=>Position+Vector3.up*1.6f;
         public IEnumerable<Enemy> KnownEnemies=>Enemies.Values;
@@ -86,6 +101,7 @@ namespace SAIN.SAINComponent.Classes {
     internal class SAINPlugin {public static SAINPlugin LoadedPreset=new();public SAINPlugin GlobalSettings=>this;public SAINPlugin General=>this;public bool LeaveSpottedCover=true;}
     public partial class SAINCoverClass {
         internal SAINCoverClass(BotComponent bot)=>Bot=bot;
+        internal bool PreferWalk()=>KeepWalkingForFirstAid();
         internal readonly BotComponent Bot;internal CoverPoint CoverInUse,CoverPoint_MovingTo;
         internal List<CoverPoint> CoverPoints=new();
         internal void Hit(EFT.Ballistics.DamageInfo hit)=>ObserveEscapeHit(Bot,CoverInUse,hit);

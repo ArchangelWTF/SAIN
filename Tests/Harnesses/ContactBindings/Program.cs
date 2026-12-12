@@ -30,6 +30,13 @@ Require("TurnDamnLightOffPatch", "PatchPrefix", "RifleReloadCheck.AllowsDraw");
 Require("TurnDamnLightOffPatch", "RecordDraw", "BotWeaponInfoClass.RecordAcceptedRifleDraw");
 Require("DefaultPrimaryReturnPatch", "CanReturn", "RifleReloadCheck.AllowsDefaultPrimary");
 Require("CombatWeaponSelection", "Draw", "RifleReloadCheck.CareHasPriority");
+// The observer may read the owner before the first full bot update.
+var personality = module.Types.Single(t => t.Name == "SAINExternal").Methods.Single(m => m.Name == "GetPersonality").Body.Instructions;
+var infoRead = personality.Single(i => i.Operand is MethodReference { Name: "get_Info" });
+var personalityRead = personality.Single(i => i.Operand is MethodReference { Name: "get_Personality" });
+var between = personality.Where(i => i.Offset > infoRead.Offset && i.Offset < personalityRead.Offset).ToArray();
+if (!between.Any(i => i.OpCode.FlowControl == FlowControl.Cond_Branch) || !between.Any(i => i.OpCode.Code == Code.Ret))
+    missing.Add("GetPersonality must return early while Info is unavailable");
 // A transiently empty equipment snapshot must exit the tick before the first use.
 var aim = module.Types.Single(t => t.Name == "AimClass").Methods.Single(m => m.Name == "AimAtTarget").Body.Instructions;
 var reads = aim.Where(i => i.Operand is MethodReference { Name: "get_CurrentWeaponInfo" }).ToArray();
@@ -87,6 +94,7 @@ Require("ContactManeuvers", "TickRelocationSearch", "DoorTransitBudget.TryBegin"
     "OutdoorRelocation.Select", "PathData.CalcPath");
 Require("ContactManeuvers", "CoverFrame", "OutdoorRelocation.ClassifyRoute");
 Require("PlayerMovementController", "SetTargetMoveDirection", "ContactManeuvers.FilterRetreat");
+Require("BotPathDataManual", "CheckSprintSteering", "PlayerMovementController.get_RetreatLookPoint");
 Require("ContactManeuvers", "FilterRetreat", "RetreatWeavePolicy.RouteContext", "RetreatWeavePolicy.Tick");
 Require("ContactManeuvers", "TickCover", "ContactManeuvers.TickRelocationSearch", "SAINCoverClass.HoldRelocationPoint",
     "SAINMoverClass.WalkToPointByWay", "SAINMoverClass.CancelTacticalRoute");

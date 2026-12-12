@@ -12,8 +12,21 @@ public partial class SAINCoverClass
     private IBotPathData facingPath;
     private Vector3 facingPosition;
     private Enemy facingEnemy;
-    public bool FacingContactWhileWalking => facingPath != null && facingPath == Bot.Mover.ActivePath &&
+    private bool WantsContactFacing => facingPath != null && facingPath == Bot.Mover.ActivePath &&
         facingPath.SprintReason == FacingReason && !Player.IsSprintEnabled;
+
+    public bool FacingContactWhileWalking
+    {
+        get
+        {
+            if (!WantsContactFacing || !facingPath.Moving || !ReferenceEquals(facingEnemy, Bot.GoalEnemy)) return false;
+            var velocity = Player.Velocity;
+            var look = Bot.LookDirection;
+            var contact = facingPosition - Bot.Position;
+            return CoverTravelObservation.Facing(velocity.x * velocity.x + velocity.z * velocity.z,
+                look.x, look.z, contact.x, contact.z);
+        }
+    }
 
     private bool TravelInScope() => SAINPlugin.LoadedPreset.GlobalSettings.General.CoverTravel.Enabled &&
         Bot.SAINLayersActive && Bot.BotActive && !Bot.IsDead && !Bot.GameEnding &&
@@ -68,17 +81,17 @@ public partial class SAINCoverClass
         if (Player.IsSprintEnabled || !Bot.Mover.Moving || Player.Velocity.sqrMagnitude < .25f || !TravelInScope()) return false;
         var cover = CoverInUse ?? CoverPoint_MovingTo;
         if (cover != null && (cover.BotInThisCover || (cover.Position-Bot.Position).sqrMagnitude < 9)) return false;
+        if (ReferenceEquals(enemy,facingEnemy) && WantsContactFacing && !Bot.ManualShoot.Shooting &&
+            Bot.ManualShoot.Reason == EShootReason.None && Bot.Aim.AimStatus == AimStatus.NoTarget)
+        {
+            Bot.Steering.LookToPoint(facingPosition + Vector3.up * 1.3f);
+            return true;
+        }
         if (busy)
         {
             if (cover == null) return false;
             Bot.Aim.LoseAimTarget();
             Bot.Steering.LookToMovingDirection();
-            return true;
-        }
-        if (ReferenceEquals(enemy,facingEnemy) && FacingContactWhileWalking && !Bot.ManualShoot.Shooting &&
-            Bot.ManualShoot.Reason == EShootReason.None && Bot.Aim.AimStatus == AimStatus.NoTarget)
-        {
-            Bot.Steering.LookToPoint(facingPosition + Vector3.up * 1.3f);
             return true;
         }
         float fire = BotOwner.Memory.UnderFireTime;

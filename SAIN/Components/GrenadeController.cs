@@ -150,12 +150,8 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
         }
 
         Player player = GameWorld.GetAlivePlayerByProfileID(grenade.ProfileId);
-        if (player == null)
-        {
-            Logger.LogError($"Player Null from ID {grenade.ProfileId}");
-            return;
-        }
-        if (!player.HealthController.IsAlive)
+        // Delayed world events can outlive their owner, for example after Partisan dies.
+        if (player?.HealthController?.IsAlive != true)
         {
             return;
         }

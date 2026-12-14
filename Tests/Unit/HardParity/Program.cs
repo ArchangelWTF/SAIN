@@ -10,6 +10,29 @@ void Check(bool ok, string detail)
     passed++;
 }
 
+Check(TreatmentStartWatch.Blocker(false,true,false,true,true) == "shelter","An assigned cover point alone does not start first aid");
+Check(TreatmentStartWatch.Blocker(false,true,true,false,false) == null,"Safe walking first aid does not require arrival");
+Check(TreatmentStartWatch.Blocker(true,true,true,false,true) == "shelter","Surgery cannot start on approach");
+Check(TreatmentStartWatch.Blocker(true,true,true,true,false) == "unsafe area","Unsafe surgery never owns the action");
+Check(TreatmentStartWatch.Blocker(true,true,true,true,true) == null,"Safe surgery can start at the destination");
+Check(TreatmentStartWatch.Blocker(false,false,true,true,true) == "hands","Busy hands cannot accept a treatment request");
+var requests = new TreatmentStartWatch();
+requests.Begin(671, false);
+Check(!requests.TimedOut(672.9f,false,false),"Brief first aid preparation is allowed");
+Check(requests.TimedOut(673,false,false) && !requests.Ready(675,false),"A refused kit cannot bounce back on the next decision");
+Check(requests.Ready(673,true) && requests.Ready(676,false),"Independent retries recover");
+requests.Begin(795,true);
+Check(!requests.TimedOut(798.9f,true,false),"Allow the native kit to start");
+Check(requests.TimedOut(799,true,false) && !requests.Ready(805,true),"Unstarted surgery cannot hold the bot for a minute");
+Check(requests.Ready(799,false) && requests.Ready(807,true),"First aid remains available after a surgical refusal");
+requests.Begin(1207,true);
+Check(!requests.TimedOut(1208,true,true) && !requests.TimedOut(1223,true,false),"Do not interrupt a real operation");
+requests.Begin(271,false);
+Check(!requests.TimedOut(272,false,true) && !requests.TimedOut(279,false,true),"A long first aid animation owns the hands");
+Check(requests.Started && !requests.TimedOut(280,false,false),"Completion releases the decision without a failed attempt");
+requests.Begin(281,false);
+Check(!requests.Started,"A fresh request must reach the hands again");
+
 var window = new AfterContactWindow();
 window.ObserveCombat(10);
 window.ObserveCombat(11.49f);

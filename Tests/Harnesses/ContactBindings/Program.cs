@@ -28,6 +28,8 @@ void Require(string callerType, string callerMethod, params string[] callees)
 
 Require("TurnDamnLightOffPatch", "PatchPrefix", "RifleReloadCheck.AllowsDraw");
 Require("TurnDamnLightOffPatch", "RecordDraw", "BotWeaponInfoClass.RecordAcceptedRifleDraw");
+Require("MedicalIdleSelectionPatch", "AllowIdle", "RifleReloadCheck.AllowIdleUpdate");
+Require("MedicalReturnPatch", "Restore", "RifleReloadCheck.TryMedicalReturn");
 Require("DefaultPrimaryReturnPatch", "CanReturn", "RifleReloadCheck.AllowsDefaultPrimary");
 Require("CombatWeaponSelection", "Draw", "RifleReloadCheck.CareHasPriority");
 // The observer may read the owner before the first full bot update.

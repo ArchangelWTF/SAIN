@@ -16,6 +16,11 @@ internal partial class SurgeryProbe
     internal class Actor
     {
         public Actor FirstAid=>this;
+        public Actor Stimulators=>this;
+        public Actor WeaponManager=>this;
+        public Actor Selector=>this;
+        public bool Using, IsWeaponReady=true;
+        public object HandsController;
         public Actor Memory=>this;
         public Actor Player=>this;
         public Actor Medical=>this;
@@ -30,6 +35,8 @@ internal partial class SurgeryProbe
     private Actor Bot=new();
     private Actor BotOwner=>Bot;
     private object operationItem;
+    private SAIN.SAINComponent.Classes.SurgeryHandsWatch handsWatch;
+    private bool SurgeryStarted;
     private Limb? operationPart;
     private bool Tactical=true,interrupted;
     private float nextSafetyCheck;
@@ -37,6 +44,14 @@ internal partial class SurgeryProbe
     internal static void Verify(Action<bool,string> check)
     {
         var probe=new SurgeryProbe();var actor=probe.Bot;var kit=actor.SurgicalKit;
+        kit.Using=true;kit._bodyPartToHeal=Limb.Arm;kit.CurUsingMeds=new object();
+        actor.HandsController=new EFT.IMedsController();
+        UnityEngine.Time.time+=1;probe.ManualUpdate();
+        actor.HandsController=new EFT.Player.FirearmController();
+        for(int i=0;i<3;i++){UnityEngine.Time.time+=1;probe.ManualUpdate();}
+        check(kit.Using,"short hand transitions are allowed");
+        UnityEngine.Time.time+=1;probe.ManualUpdate();
+        check(!kit.Using && kit.Cancels==0,"a stale operation is released without another switch");
         foreach(bool callbackEndsUse in new[]{false,true})
         {
             kit.Using=true;kit._bodyPartToHeal=Limb.Leg;var original=kit.CurUsingMeds=new object();
@@ -52,4 +67,5 @@ internal partial class SurgeryProbe
         }
     }
 }
+namespace EFT {internal class IMedsController {} internal class Player {public class FirearmController {}}}
 namespace UnityEngine {internal static class Time { public static float time; } }

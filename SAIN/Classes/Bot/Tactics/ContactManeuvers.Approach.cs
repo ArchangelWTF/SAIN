@@ -14,11 +14,9 @@ internal sealed partial class ContactManeuvers
 {
     private Vector3? lastReplayPeek;
     private float confirmedWeaveUntil;
-    private string confirmedWeaveTarget;
-    internal bool WithdrawalWeaving => confirmedWeaveUntil > Now && confirmedWeaveTarget == bot.GoalEnemy?.EnemyProfileId;
-    private int lastWeaveSide;
-    private float lastWeaveTime;
-    private string lastWeaveContext;
+    private string confirmedWeaveTarget, confirmedWeaveContext;
+    internal bool WithdrawalWeaving => confirmedWeaveUntil > Now && confirmedWeaveTarget == bot.GoalEnemy?.EnemyProfileId &&
+        bot.Player.IsSprintEnabled && weave.Active && weave.Fresh(Now) && weave.Trace.Context == confirmedWeaveContext;
     private CornerPrefireFrame prefireFrame;
     private AngleWatchFrame watchFrame;
     private HoldAngleFrame holdFrame;
@@ -277,6 +275,7 @@ internal sealed partial class ContactManeuvers
         var f=retreat??=new();
         var heading=Flat(direction).normalized;
         if (heading==Vector3.zero) return null;
+        if (weave.Active && !weave.Fresh(Now)) weave.End("movement sample expired");
         var context = weave.RouteContext(e.EnemyProfileId,P(destination));
         if (context != f.Context) nextRetreatCheck = 0;
         if (Now>=nextRetreatCheck)
@@ -315,22 +314,14 @@ internal sealed partial class ContactManeuvers
         weave.Requested(moved,t.Pitch!=0,Weave);
         if (t.Jump is "switch" or "landing")
             weave.JumpResult(TryJump("M11",t.Jump,bot.Position+heading*3,(float)Weave.JumpMinSpeed),Now);
-        if (moved)
+        if (weave.ObserveMovement(P(heading)))
         {
-            if (Speed > .2f && Mathf.Abs(yaw) is >= 5f and <= 85f && Math.Sign(yaw) == Math.Sign(t.Yaw))
-            {
-                int side = Math.Sign(yaw);
-                if (context == lastWeaveContext && Now - lastWeaveTime <= 2f && side != lastWeaveSide)
-                {
-                    confirmedWeaveUntil = Now + 2f;
-                    confirmedWeaveTarget = e.EnemyProfileId;
-                    Report("M11","weave");
-                    bot.ReplayExecution("M11","direction changed");
-                }
-                lastWeaveSide = side;
-                lastWeaveTime = Now;
-                lastWeaveContext = context;
-            }
+            confirmedWeaveUntil = Now + 2f;
+            confirmedWeaveTarget = e.EnemyProfileId;
+            confirmedWeaveContext = context;
+            bot.DiagnosticJournal?.Detail(bot, "M11", "observed turn", t, t.Target);
+            Report("M11","weave");
+            bot.ReplayExecution("M11","direction changed");
         }
         return lookPoint;
     }

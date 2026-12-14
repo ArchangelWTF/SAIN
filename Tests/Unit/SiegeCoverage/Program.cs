@@ -1,5 +1,21 @@
 using SAIN.SAINComponent.Classes.SquadPlay;
 
+if (!SiegePortalShape.RaisedWindow(1.2f, .04f) || SiegePortalShape.RaisedWindow(.5f, .04f)
+    || SiegePortalShape.RaisedWindow(-1f, 0) || SiegePortalShape.RaisedWindow(1.2f, .5f))
+    throw new Exception("Only raised windows above a nearby mesh can be ignored");
+if (SiegePortalShape.AlongZ(2f, .2f) || SiegePortalShape.AlongZ(-2f, .2f)
+    || !SiegePortalShape.AlongZ(.2f, -2f) || SiegePortalShape.AlongZ(1f, 1f))
+    throw new Exception("Acoustic portal orientation, including mirrored transforms");
+
+if (!SiegePortalShape.NearRoomEdge(.04f, .12f, false) ||
+    SiegePortalShape.NearRoomEdge(.04f, .12f, true) ||
+    SiegePortalShape.NearRoomEdge(.12f, .12f, false) ||
+    SiegePortalShape.NearRoomEdge(.04f, 2.8f, false) ||
+    !SiegePortalShape.SameThreshold(.14f, -.08f) ||
+    SiegePortalShape.SameThreshold(.54f, -.32f) ||
+    SiegePortalShape.SameThreshold(2.4f, 2.3f))
+    throw new Exception("Room boundary, wall, recessed entrance or floor mismatch");
+
 int cases = 0;
 for (int exits = 0; exits <= 3; exits++)
 {

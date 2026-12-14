@@ -46,7 +46,13 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.Reload;
             return true;
         }
-        return StartBotHeal(ref Decision);
+        if (StartBotHeal(ref Decision))
+        {
+            seekTreatmentUntil = 0f;
+            return true;
+        }
+        // Keep the movement decision separate from the hands decision.
+        return SeekingTreatmentCover && !enemy.IsVisible && !BotOwner.Memory.IsUnderFire;
     }
 
     private readonly SelfActionVariation variation = new();
@@ -345,9 +351,26 @@ public class SelfActionDecisionClass : BotBase
         return variation.HoldTreatment(Time.time, chance, urgent, rollChoice);
     }
 
+    private readonly TreatmentStartWatch treatment = new();
+    private float seekTreatmentUntil, nextTreatmentRoute;
+    internal void AwaitNextSurgery()
+    {
+        if (CurrentSelfAction == ESelfActionType.Surgery) treatment.Begin(Time.time, true);
+    }
+
+    internal void DeferTreatmentRoute()
+    {
+        seekTreatmentUntil = 0f;
+        nextTreatmentRoute = Time.time + 4f;
+    }
+    internal bool SeekingTreatmentCover => Time.time < seekTreatmentUntil;
+
     private ESelfActionType ChooseCombatCare()
     {
         bool aid=CanUseFirstAid, stim=GetCanUseStims(), surgery=Bot.Medical.Surgery.CheckCanStartUsingKit();
+        float now = Time.time;
+        aid &= !Bot.SelfActions.FirstAidCooldown && treatment.Ready(now, false);
+        surgery &= treatment.Ready(now, true);
         if (!aid && !stim && !surgery) return ESelfActionType.None;
         var cover=Bot.Cover.MedicalCoverAtFeet();
         var frame=new CombatCareChoice {
@@ -378,9 +401,25 @@ public class SelfActionDecisionClass : BotBase
         }
         var choice=frame.Choose(aid,stim,surgery);
         var result = choice == ESelfActionType.FirstAid && ShouldDelayFirstAid() ? ESelfActionType.None : choice;
+        string waiting = null;
+        if (result is ESelfActionType.FirstAid or ESelfActionType.Surgery)
+        {
+            bool operating = result == ESelfActionType.Surgery;
+            bool handsFree = !BotOwner.Medecine.Using && Player.HandsController is { } hands &&
+                hands is not IMedsController && !hands.IsInInteractionStrictCheck();
+            bool safe = handsFree && Bot.Cover.CanStartTreatmentHere(firstAid: !operating);
+            bool areaClear = !operating || safe && cover != null && Bot.Medical.Surgery.CheckAreaClearForSurgery();
+            waiting = TreatmentStartWatch.Blocker(operating, handsFree, safe, cover != null, areaClear);
+            if (waiting == "shelter" && now >= nextTreatmentRoute && !frame.Visible &&
+                !BotOwner.Memory.IsUnderFire && Bot.Medical.TimeSinceShot >= .5f)
+                seekTreatmentUntil = now + .65f;
+
+            if (waiting != null) result = ESelfActionType.None;
+            else treatment.Begin(now, operating);
+        }
         var journal = Bot.DiagnosticJournal;
         if (journal?.Sample(Bot.ProfileId, "H01") == true)
-            journal.Detail(Bot, "H01", "evaluated", new { aid, stim, surgery, choice = choice.ToString(), result = result.ToString(),
+            journal.Detail(Bot, "H01", "evaluated", new { aid, stim, surgery, waiting, choice = choice.ToString(), result = result.ToString(),
                 frame.Health, frame.Cover, frame.Quiet, frame.Distance, frame.SinceHit, frame.Meds, frame.Visible,
                 frame.Footsteps, frame.Running, frame.LegsHold, frame.Exposed, frame.CoverTowardEnemy }, Bot.GoalEnemy?.EnemyProfileId);
         return result;
@@ -472,8 +511,14 @@ public class SelfActionDecisionClass : BotBase
             return false;
         }
         var medical = Bot.Medical;
-        medical.Surgery.CheckAreaClearForSurgery();
-        if (medical.Surgery.AreaClearForSurgery && (medical.Surgery.Tactical && BotOwner.Medecine.SurgicalKit.Using || !checkDecisionTooLong()))
+        bool treating = BotOwner.Medecine.SurgicalKit.Using || Player.HandsController is IMedsController;
+        if (medical.Surgery.Tactical && treatment.TimedOut(Time.time, true, treating))
+        {
+            Bot.Cover.ClearMedicalCover();
+            Decision = ESelfActionType.None;
+            return false;
+        }
+        if (medical.Surgery.CheckAreaClearForSurgery() && (medical.Surgery.Tactical && BotOwner.Medecine.SurgicalKit.Using || !checkDecisionTooLong()))
         {
             Decision = ESelfActionType.Surgery;
             return true;
@@ -493,16 +538,15 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.None;
             return false;
         }
-        if (TacticalFirstAid.Scoped(Bot) && timeSinceChange >= 1.5f && !BotOwner.Medecine.Using &&
-            Player.HandsController is not IMedsController && !Bot.Cover.CanStartTreatmentHere(firstAid: true))
+        bool treating = BotOwner.Medecine.Using || Player.HandsController is IMedsController;
+        if (TacticalFirstAid.Scoped(Bot) &&
+            (treatment.TimedOut(Time.time, false, treating) || treatment.Started && !treating))
         {
-            // A decision alone does not occupy the hands. Free the combat action to
-            // find cover and let care compete again after the next movement update.
-            _nextCheckHealTime = Time.time + 1f;
+            _nextCheckHealTime = Time.time + .5f;
             Decision = ESelfActionType.None;
             return false;
         }
-        if (timeSinceChange > 6f)
+        if (timeSinceChange > 6f && (!treating || !TacticalFirstAid.Scoped(Bot)))
         {
             Bot.Medical.TryCancelHeal();
             Decision = ESelfActionType.None;
@@ -547,12 +591,11 @@ public class SelfActionDecisionClass : BotBase
         return stims?.HaveSmt == true && Time.time - stims.LastEndUseTime > 3f && stims?.CanUseNow() == true;
     }
 
-    public bool CanUseFirstAid
-    {
-        get { return _firstAid.Ready(Bot); }
-    }
+    public bool CanUseFirstAid => _firstAid.Ready(Bot, Time.time);
+
     private readonly TacticalFirstAid _firstAid = new();
-    internal bool HasFractureTreatment() => TacticalFirstAid.Scoped(Bot) && _firstAid.TryFracture(Bot, select: false);
+    internal TacticalFirstAid AidReceipt => _firstAid;
+    internal bool HasFractureTreatment() => TacticalFirstAid.Scoped(Bot) && _firstAid.TryFracture(Bot, false, Time.time);
 
     private bool startUseStims()
     {

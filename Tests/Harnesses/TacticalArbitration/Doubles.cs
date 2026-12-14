@@ -30,6 +30,7 @@ class Rank(params (CombatTactic tactic,double score)[] entries) {
     public double Score(CombatTactic t) => entries.Single(x=>x.tactic==t).score;
 }
 class Enemy {
+    public Places KnownPlaces=new();
     public string EnemyProfileId="subject";
     public bool IsVisible;
     public float RealDistance=20, TimeSinceLastKnownUpdated;
@@ -38,6 +39,7 @@ class Enemy {
     public PathData Path=new();
 }
 class PathData { public NavMeshPathStatus PathToEnemyStatus; public Vector3[] PathCorners=new Vector3[64]; public int PathCornerCount; }
+class Places { public float TimeLastKnownUpdated; }
 class Place { public float _timeLastUpdated=1; }
 class Settings { public float VisibleCoverMemory=3; }
 class BotState { public Player Player=new(); public Decision Decision=new(); public Vector3 Position=Vector3.Zero; }
@@ -52,7 +54,8 @@ partial class Probe {
     object known; Settings settings=new(); Place place=new();
     Enemy acceptedEnemy,coverIntentEnemy,lastAccepted,refusedRouteEnemy;
     CombatTactic acceptedTactic; ECombatDecision acceptedDecision,acceptedHidden;
-    float coverIntentUntil,refusedRouteStamp; bool hiddenFallback;
+    public float RefusalStamp => refusedRouteStamp;
+    float coverIntentUntil,refusedRouteStamp,refusedRouteAt; bool hiddenFallback;
     bool TryExecuteTactic(CombatTactic option, Enemy e, object context, bool visible,bool shotAt,out ECombatDecision decision,out string reason) {
         Tried.Add(option);
         reason="refused";

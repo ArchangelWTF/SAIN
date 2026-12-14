@@ -138,7 +138,7 @@ public partial class SAINCoverClass : BotComponentClassBase
             reason = "noEnemy";
             return false;
         }
-        if (KeepWalkingForFirstAid())
+        if (KeepWalkingForFirstAid() || Bot.Decision.SelfActionDecisions.SeekingTreatmentCover && !BotOwner.Memory.IsUnderFire)
         {
             reason = "walking to cover for first aid";
             return false;
@@ -203,6 +203,7 @@ public partial class SAINCoverClass : BotComponentClassBase
         if (CoverInUse != null && !CanKeepCover(CoverInUse)) CoverInUse = null;
         if (CoverPoint_MovingTo != null && !CanKeepCover(CoverPoint_MovingTo)) CoverPoint_MovingTo = null;
         _shallSprint = CheckStartRun(enemy, out string reason);
+        if (Bot.Decision.SelfActionDecisions.SeekingTreatmentCover && TryRelocateForCare(enemy)) return;
 
         if (CoverInUse != null)
         {
@@ -245,6 +246,11 @@ public partial class SAINCoverClass : BotComponentClassBase
                 SetCoverSeekingState(ECoverSeekingState.MoveTo);
                 return;
             }
+            // A rejected route is not a destination. Do not retain it across
+            // subsequent updates and prevent the search for another point.
+            if (Bot.Mover.ActivePath != null || BotOwner.DoorOpener.Interacting || BotOwner.Medecine.Using)
+                return;
+            CoverPoint_MovingTo = null;
         }
 
         if (CoverPoint_MovingTo == null)
@@ -252,6 +258,12 @@ public partial class SAINCoverClass : BotComponentClassBase
             CoverPoint_MovingTo = FindCoverPoint();
             if (CoverPoint_MovingTo == null)
             {
+                if (Bot.Decision.SelfActionDecisions.SeekingTreatmentCover)
+                {
+                    Bot.Decision.SelfActionDecisions.DeferTreatmentRoute();
+                    SetCoverSeekingState(ECoverSeekingState.NoCover);
+                    return;
+                }
                 const bool AGGRESSIVE_NO_COVER = true;
                 if (!(ExposureActive && CurrentEscape(Bot) is { Repeated: true } escape && TryEscapeExposedCover(Bot, escape)))
                     Bot.Mover.DogFight.DogFightMove(AGGRESSIVE_NO_COVER, enemy);
@@ -282,11 +294,42 @@ public partial class SAINCoverClass : BotComponentClassBase
         return 0.05f;
     }
 
+    private float nextCareRouteCheck;
+
+    private bool TryRelocateForCare(Enemy enemy)
+    {
+        if (Time.time < nextCareRouteCheck || CoverInUse == null || CoverPoint_MovingTo != null ||
+            enemy?.LastKnownPosition is not Vector3 known || enemy.IsVisible || BotOwner.Memory.IsUnderFire ||
+            BotOwner.Medecine.Using || Bot.Medical.TimeSinceShot < .5f || BotOwner.DoorOpener.Interacting) return false;
+        nextCareRouteCheck = Time.time + 2f;
+        if (MedicalCoverAtFeet() != null && CanStartTreatmentHere()) return false;
+        // A valid fighting position can leave the torso exposed during treatment.
+        // Leave it only after finding a reachable, sheltered alternative.
+        GetGoodCover(CoverPoints, _coverPoints, Bot.Transform.NavData.Position);
+        _coverPoints.Sort((x, y) => x.PathData.PathLength.CompareTo(y.PathData.PathLength));
+        var threat = known + Vector3.up * 1.5f;
+        foreach (var point in _coverPoints)
+        {
+            if (point == CoverInUse || !CanKeepCover(point) || point.Spotted ||
+                SeasonalCover.FoliageCoverCollider(point.Collider) ||
+                (point.Position - Bot.Position).sqrMagnitude < 2.25f ||
+                !SeasonalCover.NearbySolidBetween(point.Position + Vector3.up, threat) ||
+                !SeasonalCover.NearbySolidBetween(point.Position + Vector3.up * 1.5f, threat)) continue;
+            if (!Bot.Mover.GoToCoverPoint(point, false, ESprintUrgency.High)) continue;
+            CoverInUse = null;
+            CoverPoint_MovingTo = point;
+            SetCoverSeekingState(ECoverSeekingState.MoveTo);
+            return true;
+        }
+        Bot.Decision.SelfActionDecisions.DeferTreatmentRoute();
+        return false;
+    }
+
     private float _timeLastUpdate;
 
     private void SetCoverSeekingState(ECoverSeekingState behavior)
     {
-        if (CoverSeekingState == behavior)
+        if (CoverSeekingState == behavior && behavior != ECoverSeekingState.None)
         {
             return;
         }
@@ -304,7 +347,7 @@ public partial class SAINCoverClass : BotComponentClassBase
                 CoverInUse = null;
                 CoverPoint_MovingTo = null;
                 _shallSprint = false;
-                return;
+                break;
 
             default:
                 break;

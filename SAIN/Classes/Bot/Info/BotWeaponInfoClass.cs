@@ -59,6 +59,7 @@ public partial class BotWeaponInfoClass : BotBase
     private readonly MagazineProgress magazineProgress = new();
     private float nextReloadCheck;
     private readonly CombatWeaponSelection _selection = new();
+    internal bool OwnsReturn(Weapon held) => _selection.OwnsReturn(held);
     internal bool PendingSidearm => _selection.PendingSidearm;
     internal bool TryRankedSidearm() => _selection.TryRankedSidearm(Bot);
 

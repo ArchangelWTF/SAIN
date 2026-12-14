@@ -2,6 +2,44 @@ using System;
 
 namespace SAIN.SAINComponent.Classes.Tactics.Contact;
 
+internal struct RetreatMotion
+{
+    private ContactPoint previous, axis;
+    private double last, distance;
+    private int requested, confirmed;
+
+    internal bool Record(double now, ContactPoint position, ContactPoint forward, int side, out double lateral)
+    {
+        bool switched = false;
+        double dt = now - last;
+        var step = position - previous;
+        if (requested == 0 || dt < 0 || dt > .25 || forward.Dot(axis) < .866 ||
+            step.Dot(step) > (12 * dt + .1) * (12 * dt + .1))
+        {
+            distance = 0;
+            confirmed = 0;
+        }
+        else if (dt > 0)
+        {
+            double across = axis.Z * step.X - axis.X * step.Z;
+            if (step.Dot(axis) > 0)
+                distance = Math.Max(0, distance + across * requested);
+            if (distance >= .2)
+            {
+                switched = confirmed != 0 && confirmed != requested;
+                confirmed = requested;
+            }
+        }
+        lateral = distance * requested;
+        if (side != requested) distance = 0;
+        last = now;
+        axis = forward;
+        previous = position;
+        requested = side;
+        return switched;
+    }
+}
+
 public sealed class RetreatWeaveConfig
 {
     public bool Enabled { get; set; } = true;
@@ -77,6 +115,9 @@ public sealed class RetreatWeaveTrace
         Source = "",
         Jump = "",
         JumpOutcome = "none";
+    // X/Y/Z remain the destination for existing replay readers.
+    public double SampleTime, BotX, BotY, BotZ, LateralMeters;
+    public int ObservedSwitches;
     public double ValidFor,
         Yaw,
         Pitch,
@@ -108,6 +149,29 @@ public sealed class RetreatWeaveTrace
 public sealed class RetreatWeavePolicy
 {
     private ContactPoint routeAnchor;
+    private RetreatMotion motion;
+
+    public bool Fresh(double now) => Trace != null && Trace.State != "ended" &&
+        now >= last && now - last <= (Trace.ValidFor > 0 ? Trace.ValidFor : .25);
+
+    // Check the previous steering request against the next measured position.
+    // Turning the camera or rotating the desired heading is not a displacement.
+    internal bool ObserveMovement(ContactPoint forward)
+    {
+        if (Trace == null || !Active || !Trace.MoveRequested || Trace.Yaw == 0)
+        {
+            motion = default;
+            return false;
+        }
+        bool changed = motion.Record(last, new(Trace.BotX, Trace.BotY, Trace.BotZ), forward,
+            Math.Sign(Trace.Yaw), out double lateral);
+        Trace.LateralMeters = lateral;
+        if (changed) observedSwitches++;
+        Trace.ObservedSwitches = observedSwitches;
+        return changed;
+    }
+
+    private int observedSwitches;
     private string routeTarget = "", routeKey = "";
     private int routeNumber;
 
@@ -205,7 +269,7 @@ public sealed class RetreatWeavePolicy
             context = f.Context;
             target = f.Target;
             landingSpent = stuck = false;
-            switches = requests = accepted = takeoffs = landings = 0;
+            observedSwitches = switches = requests = accepted = takeoffs = landings = 0;
             awaitingTakeoff = airborne = false;
             outcome = "none";
             straightUntil = pendingUntil = 0;
@@ -323,9 +387,15 @@ public sealed class RetreatWeavePolicy
             jump = "";
             pendingUntil = 0;
         }
+        if (!Active) motion = default;
         last = f.Now;
         Trace = new()
         {
+            SampleTime = Safe(f.Now),
+            BotX = Safe(f.Position.X),
+            BotY = Safe(f.Position.Y),
+            BotZ = Safe(f.Position.Z),
+            ObservedSwitches = observedSwitches,
             State = Active ? "ready" : "native",
             Reason = reason,
             Action = f.Action,
@@ -425,6 +495,7 @@ public sealed class RetreatWeavePolicy
     public void End(string reason)
     {
         Active = false;
+        motion = default;
         pendingUntil = 0;
         if (Trace != null)
         {

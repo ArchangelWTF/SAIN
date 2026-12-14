@@ -9,25 +9,65 @@ internal sealed class DeviceCommandClock
     private double requestedAt, retryAt, nextCommand;
     private int failures, pauses;
 
-    internal void Suspend() => pending = false;
+    private double lastConfirmed = double.NegativeInfinity;
+    private int repeatedOverrides;
+    private double matchingSince = double.NaN;
+    internal bool Yielding { get; private set; }
+
+    internal void Confirmed(double now)
+    {
+        pending = false;
+        // Another controller can immediately undo a successful command.
+        // Yield on repeated conflicts, even if every request was accepted.
+        // A successful probe after the pause does not prove that the other
+        // controller relinquished the device. Wait for a sustained match.
+        repeatedOverrides = target && repeatedOverrides >= 1 ? 2 :
+            now >= lastConfirmed && now - lastConfirmed <= 8 ? repeatedOverrides + 1 : 0;
+        matchingSince = now;
+        lastConfirmed = now;
+    }
+
+    internal void Suspend()
+    {
+        pending = false;
+        matchingSince = double.NaN;
+    }
 
     internal bool ShouldSend(bool desired, bool observed, double now, TacticalDeviceSettings settings)
     {
-        if (!initialized || target != desired)
+        if (!initialized || target != desired || now < lastConfirmed)
         {
             initialized = true;
             target = desired;
+            Yielding = false;
+            matchingSince = double.NaN;
+            lastConfirmed = double.NegativeInfinity;
+            repeatedOverrides = 0;
             pending = false;
             failures = pauses = 0;
             retryAt = 0;
         }
         if (desired == observed)
         {
+            if (pending) Confirmed(now);
+            if (double.IsNaN(matchingSince)) matchingSince = now;
+            if (now - matchingSince >= 8)
+            {
+                repeatedOverrides = 0;
+                Yielding = false;
+            }
             pending = false;
             failures = pauses = 0;
             retryAt = 0;
             return false;
         }
+        matchingSince = double.NaN;
+        if (desired && repeatedOverrides >= 2)
+        {
+            Yielding = true;
+            return false;
+        }
+        if (repeatedOverrides >= 1 && now >= lastConfirmed && now - lastConfirmed < 12) return false;
         if (pending)
         {
             if (now - requestedAt < settings.ConfirmationTimeout) return false;
@@ -53,8 +93,31 @@ internal sealed class DeviceCommandClock
 internal sealed class DeviceTransition
 {
     private double last = double.NegativeInfinity;
+    private double lastOn = double.NegativeInfinity, darkUntil = double.NegativeInfinity;
     private bool previous;
-    internal bool Allow(bool active, double now) =>
-        now < last || now - last >= (active != previous ? 1.5 : .5);
-    internal void Sent(bool active, double now) { previous = active; last = now; }
+
+    internal bool Allow(bool active, double now)
+    {
+        if (now < last) Reset();
+        // Prefer darkness when two controllers alternate. Same-state retries and
+        // new mounts still use their own confirmation and failure clocks.
+        if (active && now < darkUntil) return false;
+        return now - last >= (active != previous ? 1.5 : .5);
+    }
+
+    internal void Sent(bool active, double now)
+    {
+        if (now < last) Reset();
+        if (active && !previous && now - lastOn <= 8)
+            darkUntil = now + 12;
+        if (active) lastOn = now;
+        previous = active;
+        last = now;
+    }
+
+    internal void Reset()
+    {
+        previous = false;
+        last = lastOn = darkUntil = double.NegativeInfinity;
+    }
 }

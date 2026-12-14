@@ -4,6 +4,7 @@ using System.Reflection;
 using Audio.SpatialSystem;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.AI;
 
 namespace SAIN.SAINComponent.Classes.SquadPlay;
 
@@ -89,6 +90,41 @@ internal sealed class SiegeRoomCatalog
                 || (room.RoomSize == best.RoomSize && room.GetInstanceID() < best.GetInstanceID()))
                 best = room;
         }
-        return best ?? edge;
+        if (best != null || edge != null) return best ?? edge;
+
+        // A position on the mesh boundary can fall just outside a clipped
+        // volume. Only bridge a narrow, unobstructed gap on this floor.
+        var feet = point - Vector3.up;
+        SpatialAudioRoom? candidate = null;
+        foreach (var room in rooms)
+        {
+            if (room == null || !room.IsValid || !room.gameObject.activeInHierarchy ||
+                room.Bounds.SqrDistance(point) > .3f * .3f) continue;
+            if (room.IsOutdoor)
+            {
+                if (SiegeBuilding.Contains(room, point)) return null;
+                continue;
+            }
+            if (room.Colliders == null) continue;
+            foreach (var box in room.Colliders)
+            {
+                if (box == null || !box.enabled) continue;
+                var closest = box.ClosestPoint(point);
+                var delta = closest - point;
+                if (!SiegePortalShape.NearRoomEdge(delta.x * delta.x + delta.z * delta.z, delta.y, false)) continue;
+                var inside = closest + (box.transform.TransformPoint(box.center) - closest).normalized * .06f;
+                if (!NavMesh.SamplePosition(inside - Vector3.up, out var hit, .16f, NavMesh.AllAreas)) continue;
+                var torso = hit.position + Vector3.up;
+                delta = torso - point;
+                if (!SiegeBuilding.Contains(room, torso) ||
+                    !SiegePortalShape.NearRoomEdge(delta.x * delta.x + delta.z * delta.z, delta.y,
+                        NavMesh.Raycast(feet, hit.position, out _, NavMesh.AllAreas) ||
+                        Physics.Linecast(point, torso, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore))) continue;
+                if (candidate != null && candidate != room) return null;
+                candidate = room;
+                break;
+            }
+        }
+        return candidate;
     }
 }

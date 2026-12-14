@@ -20,6 +20,9 @@ public class SAINSelfActionClass : BotComponentClassBase
     public override void ManualUpdate()
     {
         base.ManualUpdate();
+        var receipt = Bot.Decision?.SelfActionDecisions?.AidReceipt;
+        if (receipt?.Pending == true && BotOwner.Medecine?.Using == false && Player.HandsController is not IMedsController)
+            receipt.Finish(Bot, Time.time);
         if (!Bot.SAINLayersActive)
         {
             return;
@@ -76,8 +79,8 @@ public class SAINSelfActionClass : BotComponentClassBase
                 didAction = DoFirstAid();
                 break;
             case ESelfActionType.Surgery:
-                didAction = true; // surgery calls are handled by the brain layer action
-                break;
+                // The brain owns surgery. Polling its decision must not postpone first aid.
+                return;
             case ESelfActionType.Stims:
                 didAction = DoStims();
                 break;
@@ -97,6 +100,8 @@ public class SAINSelfActionClass : BotComponentClassBase
         get { return BotOwner.Medecine?.Using == true; }
     }
 
+    internal bool FirstAidCooldown => Time.time <= _firstAidTimer || Time.time < _nextHealTime;
+
     public bool DoFirstAid() => TryStartFirstAid(null);
 
     internal bool TryStartFirstAid(Vector3? lastContact)
@@ -109,8 +114,11 @@ public class SAINSelfActionClass : BotComponentClassBase
         if (_firstAidTimer < Time.time && Bot.Decision.SelfActionDecisions.CanUseFirstAid && Bot.Cover.CanStartTreatmentHere(lastContact, firstAid: true))
         {
             _firstAidTimer = Time.time + 5f;
+            bool scoped = TacticalFirstAid.Scoped(Bot);
+            if (scoped && heal._bodyPartToHeal is EBodyPart part && heal.CurUsingMeds is EFT.InventoryLogic.Meds med)
+                Bot.Decision.SelfActionDecisions.AidReceipt.Begin(Bot, med, part);
             heal.TryApplyToCurrentPart();
-            return true;
+            return !scoped || heal.Using || Player.HandsController is IMedsController;
         }
         return false;
     }

@@ -97,6 +97,34 @@ internal static class RifleReloadCases
         player.HandsController = held;
         bot.SAINLayersActive = false;
         check(RifleReloadCheck.AllowsDefaultPrimary(selector), "ORBIT regains ordinary slot control on handoff");
+        player.HandsController = new MedicalHands();
+        bot.BotOwner.Medecine.Using = true;
+        for (int i = 0; i < 82; i++)
+            check(!RifleReloadCheck.AllowIdleUpdate(selector), "Idle updates leave ORBIT first aid and surgery alone");
+        selector.EquipmentSlot = FirstPrimaryWeapon;
+        check(RifleReloadCheck.TryMedicalReturn(selector) && selector.Drawn == SecondPrimaryWeapon,
+            "Medical completion restores the usable slot directly");
+        selector.Refuse = true;
+        check(!RifleReloadCheck.TryMedicalReturn(selector), "A refused return preserves native completion");
+        selector.Refuse = false;
+        selector.EquipmentSlot = SecondPrimaryWeapon;
+        check(!RifleReloadCheck.TryMedicalReturn(selector), "No intervention when the previous slot is usable");
+        bot.BotOwner.Medecine.Using = false;
+        player.HandsController = held;
+        check(!RifleReloadCheck.AllowIdleUpdate(selector), "The first idle tick cannot undo medical restoration before W03");
+        check(RifleReloadCheck.AllowsDefaultPrimary(selector), "An explicit ORBIT request can still select the other slot");
+        svds.Magazine.Count = 1;
+        check(RifleReloadCheck.AllowIdleUpdate(selector), "Idle selection resumes when the main slot is usable");
+        svds.Magazine.Count = 0;
+        bot.Info.Returned = rsass;
+        for (int tick = 0; tick < 60; tick++)
+            check(!RifleReloadCheck.AllowsDefaultPrimary(selector), "A W03 return survives idle ticks across handoff");
+        check(RifleReloadCheck.AllowsDraw(selector, FirstPrimaryWeapon), "Explicit inventory draws remain available");
+        svds.Magazine.Count = 1;
+        check(RifleReloadCheck.AllowsDefaultPrimary(selector), "Recovered main slot ends the handoff guard");
+        svds.Magazine.Count = 0;
+        bot.Info.Returned = svds;
+        check(RifleReloadCheck.AllowsDefaultPrimary(selector), "Return ownership does not transfer to a different item");
         bot.SAINLayersActive = true;
         svds.Magazine.Count = 1;
         check(RifleReloadCheck.AllowsDefaultPrimary(selector), "Default return resumes as soon as the primary can fire");
@@ -138,6 +166,8 @@ namespace SAIN.Components
     internal sealed class TestInfo
     {
         internal TestInfo WeaponInfo => this;
+        internal Weapon Returned;
+        internal bool OwnsReturn(Weapon held) => held == Returned;
         internal void ReportRetainedRifle(Weapon held, Weapon other, string reason) { }
     }
     internal sealed class TestOwner
@@ -154,6 +184,9 @@ namespace SAIN.Components
 internal sealed class BotWeaponSelector
 {
     internal TestOwner _owner;
+    internal bool Refuse;
+    internal EquipmentSlot Drawn;
+    internal bool TryChangeToSlot(EquipmentSlot slot, bool direct) { Drawn = slot; return !Refuse; }
     internal bool IsWeaponReady = true;
     internal EquipmentSlot _mainWeapon = FirstPrimaryWeapon, EquipmentSlot = FirstPrimaryWeapon;
 }

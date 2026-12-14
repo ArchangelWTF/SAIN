@@ -82,6 +82,46 @@ internal static class RetreatWeaveTests
                 && c.Distance == 80,
             "zzap jumping defaults"
         );
+        var measured = new RetreatWeavePolicy();
+        var run = new RetreatWeaveConfig { Jumps = false, HeadDown = false };
+        bool Advance(int tick, double x, string context = "track")
+        {
+            var f = F(10 + tick * .1);
+            f.Position = new(x,0,tick * .4);
+            f.Context = context;
+            bool valid = measured.Tick(f,run,Zero);
+            measured.Requested(valid,false,run);
+            return measured.ObserveMovement(new(0,0,1));
+        }
+        for (int i=0; i<=10; ++i) Check(!Advance(i,0), "steering changes alone are not zigzags");
+        Check(measured.Trace!.Switches >= 2 && measured.Trace.ObservedSwitches == 0, "straight movement with requested turns");
+        for (int i=11; i<=15; ++i) Check(!Advance(i,-.18*(i-10)), "a single measured leg is insufficient");
+        Check(!Advance(16,-.72) && Advance(17,-.54), "two measured opposite legs");
+        Check(!Advance(18,-.36) && measured.Trace!.ObservedSwitches == 1, "one receipt per crossing");
+        Check(measured.Trace!.BotX == -.36 && measured.Trace.X == 40, "position and goal remain distinct");
+        Check(measured.Fresh(11.9) && !measured.Fresh(12.1) && !measured.Fresh(10), "sample expires even without another callback");
+        Check(!Advance(19,-.18,"another") && measured.Trace!.ObservedSwitches == 0, "do not mix routes");
+        measured.End("test");
+        Check(!measured.Fresh(11.9), "an ended action cannot be published again");
+        var motion = new RetreatMotion();
+        var axis = new ContactPoint(0,0,1);
+        motion.Record(10,new(0,0,0),axis,1,out _);
+        motion.Record(10.1,new(.4,0,.4),axis,-1,out _);
+        Check(!motion.Record(10.2,new(-10,0,.8),axis,-1,out _), "teleport cannot confirm a turn");
+        Check(!motion.Record(10.3,new(-10.4,0,1.2),axis,-1,out _), "a discontinuity resets both sides");
+        Check(!motion.Record(11,new(-10,0,2),axis,1,out _), "do not combine stale samples");
+        // Streets replay, 01:04-01:08. Lateral offset from the line joining the
+        // endpoints, resampled at 8 Hz with reconstructed steering requests.
+        double[] offsets = [0,.25,.51,.97,1.01,1.11,1.28,1.30,1.23,1.08,.92,.52,.38,.38,.51,
+            .73,.96,1.12,1.13,.89,.63,.42,.26,.24,.43,.71,.99,1.33,1.28,1.08,.82,.50,0];
+        motion = default;
+        int turns = 0;
+        for (int i=0; i<offsets.Length; ++i)
+        {
+            int request = i < 7 || i is >= 13 and < 18 || i is >= 23 and < 27 ? 1 : -1;
+            if (motion.Record(i*.125,new(offsets[i],0,i*.45),axis,request,out _)) turns++;
+        }
+        Check(turns == 5, "five physical reversals in the resampled Streets track");
         var switched = new RetreatWeavePolicy();
         var original=F();
         original.Context=switched.RouteContext(original.Target,original.Goal);

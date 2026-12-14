@@ -2,6 +2,17 @@ using SAIN.Preset.Shared.GlobalSettings.Categories;
 
 using SAIN.SAINComponent.Classes;
 
+var window = new FacingWindow();
+window.Observe(1f,true);
+if (window.Ready(1.25f)) throw new Exception("A single sample is insufficient");
+window.Observe(1.1f,false);
+window.Observe(1.2f,true);
+window.Observe(1.3f,true);
+if (window.Ready(1.3f)) throw new Exception("Turning through the contact cone");
+window.Observe(1.45f,true);
+if (!window.Ready(1.45f) || window.Ready(2f)) throw new Exception("Sustained or stale facing");
+window.Observe(1.46f,false);
+if (window.Ready(1.46f)) throw new Exception("Turning away must clear the indication immediately");
 var settings = new TacticalCoverTravelSettings();
 int checks = 0;
 void Check(bool expected, float sightAge, float distance, float cover)

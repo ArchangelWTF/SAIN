@@ -19,7 +19,8 @@ internal sealed class DevRetreatWeaveMeasure
         if (motor == null || Weave?.GetValue(motor) is not RetreatWeavePolicy policy) return;
         var trace = policy.Trace;
         var path = bot.Mover.ActivePath;
-        if (!policy.Active || trace == null || trace.Yaw == 0 || path?.Moving != true) return;
+        if (!policy.Active || !policy.Fresh(UnityEngine.Time.time) || trace == null || trace.Yaw == 0 ||
+            !trace.MoveRequested || !bot.Player.IsSprintEnabled || path?.Moving != true) return;
         int side = Math.Sign(trace.Yaw);
         if (side == lastSide && time - capturedAt < .4f) return;
         lastSide = side;
@@ -27,7 +28,7 @@ internal sealed class DevRetreatWeaveMeasure
         var dest = path.Destination;
         var pos = bot.Position;
         record("lot2-weave",bot.ProfileId,new {target=bot.GoalEnemy?.EnemyProfileId,context=trace.Context,
-            yaw=trace.Yaw,sprinting=bot.Player.IsSprintEnabled,goal=new[]{dest.x,dest.y,dest.z},
+            observed=trace.ObservedSwitches,lateral=trace.LateralMeters,yaw=trace.Yaw,sprinting=bot.Player.IsSprintEnabled,goal=new[]{dest.x,dest.y,dest.z},
             position=new[]{pos.x,pos.y,pos.z}});
     }
 }

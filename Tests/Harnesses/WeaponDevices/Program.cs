@@ -28,6 +28,32 @@ bool Tick(float now, bool on)
 bool Batch(params (string id, bool on, int mode)[] expected) =>
     hand.Sent.Last().Select(c => (c.Id, c.IsActive, c.LightMode)).SequenceEqual(expected);
 
+var repeated = new DeviceCommandClock();
+int attempts = 0;
+foreach (double instant in new[] { 1097.26, 1098.12, 1110.20, 1113.22, 1125.30, 1128.29 })
+{
+    if (!repeated.ShouldSend(true, false, instant, settings)) continue;
+    attempts++;
+    repeated.Sent(instant, settings);
+    repeated.Confirmed(instant);
+    repeated.ShouldSend(true, true, instant + .1, settings);
+}
+Check(attempts == 3 && repeated.Yielding, "Umov: stop after one failed recovery probe");
+Check(!repeated.ShouldSend(true, false, 1200, settings), "Time alone cannot restart the conflict");
+repeated.ShouldSend(true, true, 1201, settings);
+repeated.ShouldSend(true, true, 1210, settings);
+Check(repeated.ShouldSend(true, false, 1211, settings), "Resume after sustained agreement");
+var conflict = new DeviceCommandClock();
+foreach (var instant in new[] { 0d, 5d })
+{
+    Check(conflict.ShouldSend(true, false, instant, settings), "Allow initial command and a single correction");
+    conflict.Sent(instant, settings);
+    conflict.Confirmed(instant);
+    Check(!conflict.ShouldSend(true, true, instant + .1, settings), "No sound while states match");
+}
+Check(!conflict.ShouldSend(true, false, 10, settings), "Yield on repeated external reversals");
+Check(conflict.ShouldSend(true, false, 17, settings), "Retry after a bounded pause");
+Check(conflict.ShouldSend(false, true, 17.1, settings), "A new intention clears the conflict");
 Check(Tick(0, true) && Batch(("laser", true, 1)), "Only the disagreeing laser receives the initial command");
 Tick(.1f, true);
 Check(hand.Sent.Count == 1 && laser.IsActive && lamp.IsActive, "Confirmed devices remain quiet");
@@ -85,6 +111,30 @@ gun.Mods.RemoveAt(16);
 controller.InventoryChanged();
 Tick(10, true);
 Check(hand.Sent.Count == 8 && hand.Sent.Last().Length == 16, "Supported mount count recovers without changing weapons");
+// An ambush and normal control both used to reverse each other every 1.5 seconds.
+var oscillating = new WeaponDeviceController();
+var testGun = new Weapon();
+var initial = testGun.Add("first", false, 1);
+testGun.Add("second", false, 2);
+var testHand = new Player.FirearmController(testGun);
+bot.Player.HandsController = testHand;
+bot.BotOwner.WeaponManager.CurrentWeapon = testGun;
+void Switch(float when, bool on)
+{
+    Time.time = when;
+    oscillating.Update(bot, on, settings);
+}
+Switch(650.18f,true);
+Switch(653.51f,false);
+Switch(655.07f,true);
+initial.IsActive = false;
+Switch(658.91f,true);
+Switch(662.06f,false);
+Switch(663.61f,true);
+Switch(664.16f,true);
+Check(testHand.Sent.Count == 4 && !initial.IsActive, "Repeated commands yield to the dark state");
+Switch(667.2f,true);
+Check(testHand.Sent.Count == 5 && initial.IsActive, "Stable control resumes after the pause");
 var cohort = Enumerable.Range(0,17).Select(i =>
 {
     var b = new BotComponent(); var w = new Weapon();

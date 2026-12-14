@@ -19,6 +19,9 @@ internal sealed class CombatWeaponSelection
     private float pistolBlockedUntil;
     private string feature;
     private string lastDrawFeature;
+    internal bool OwnsReturn(Weapon held) =>
+        expected != null ? feature == "W03" && expected == held : lastDrawFeature == "W03" && lastDraw == held;
+
     internal bool PendingSidearm => expected != null && feature == "W02";
     private float sampleAt, retryAt, drewAt, lastPressure = -100f, requestedAt;
 
@@ -78,6 +81,7 @@ internal sealed class CombatWeaponSelection
         }
         if (held == null || selector?.IsWeaponReady != true || manager.Reload?.Reloading != false ||
             firearm.IsInReloadOperation() || bot.BotOwner.Medecine.Using || manager.Grenades.ThrowindNow) return;
+        if (held != lastDraw && lastDrawFeature == "W03") lastDraw = null;
         var enemy = bot.GoalEnemy;
         bool seen = enemy?.IsVisible == true || enemy?.Seen == true && enemy.TimeSinceSeen < 1.5f;
         bool close = seen && enemy.RealDistance <= 30f;

@@ -15,7 +15,10 @@ public partial class SAINCoverClass
     private bool WantsContactFacing => facingPath != null && facingPath == Bot.Mover.ActivePath &&
         facingPath.SprintReason == FacingReason && !Player.IsSprintEnabled;
 
-    public bool FacingContactWhileWalking
+    private FacingWindow travelFacing;
+    public bool FacingContactWhileWalking => travelFacing.Ready(Time.time) && PhysicallyFacingContact;
+
+    private bool PhysicallyFacingContact
     {
         get
         {
@@ -58,14 +61,18 @@ public partial class SAINCoverClass
         }
         if (path.SprintReason != FacingReason)
             path.RequestEndSprint(ESprintUrgency.High,FacingReason);
+        if (!ReferenceEquals(facingPath, path) || !ReferenceEquals(facingEnemy, enemy))
+            travelFacing = default;
         facingPath = path;
         facingEnemy = enemy;
         facingPosition = sight.Position;
+        travelFacing.Observe(Time.time, PhysicallyFacingContact);
     }
 
     private void ReleaseTravelFacing(Enemy enemy)
     {
         var prior = facingPath;
+        travelFacing = default;
         facingPath = null;
         facingEnemy = null;
         if (prior == null || !ReferenceEquals(prior,Bot.Mover.ActivePath) || prior.SprintReason != FacingReason ||

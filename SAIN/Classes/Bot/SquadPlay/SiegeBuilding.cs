@@ -24,12 +24,16 @@ internal sealed class SiegeExit
         Opening = opening;
     }
 
+    internal static bool AlongZ(BoxCollider box) => SiegePortalShape.AlongZ(
+        box.size.x * box.transform.lossyScale.x, box.size.z * box.transform.lossyScale.z);
+
     internal bool TryOpeningFrame(out Doorway frame)
     {
         frame = default;
         if (Opening == null || !Opening.enabled || !Opening.gameObject.activeInHierarchy) return false;
         var bottom = Opening.center - Vector3.up * (Opening.size.y * .5f);
-        var half = Vector3.right * (Opening.size.x * .5f);
+        var half = AlongZ(Opening) ? Vector3.forward * (Opening.size.z * .5f)
+            : Vector3.right * (Opening.size.x * .5f);
         var left = Opening.transform.TransformPoint(bottom-half);
         var right = Opening.transform.TransformPoint(bottom+half);
         return Doorway.TryCreate(new(left.x,left.y,left.z),new(right.x,right.y,right.z),(left.y+right.y)*.5f,out frame);
@@ -158,6 +162,17 @@ internal sealed class SiegeBuilding
                     }
                     else if (!WalkableOpening(box, room, next, center))
                     {
+                        // A high acoustic window is not a walkable exit. A low window
+                        // or an unknown floor still requires a verified crossing.
+                        if (portal.portalType == BaseSpatialAudioPortal.PortalType.Window)
+                        {
+                            var sill = box.transform.TransformPoint(box.center - Vector3.up * box.size.y * .5f);
+                            if (NavMesh.SamplePosition(sill, out var floor, 2f, NavMesh.AllAreas)
+                                && SiegePortalShape.RaisedWindow(sill.y - floor.position.y,
+                                    Vector3.ProjectOnPlane(sill - floor.position, Vector3.up).sqrMagnitude))
+                                continue;
+                        }
+                        unresolvedDoorId = $"portal={portal.ID} type={portal.portalType} center={center}";
                         reason = "unverified-exterior-portal";
                         return null;
                     }
@@ -214,24 +229,34 @@ internal sealed class SiegeBuilding
         Vector3 center
     )
     {
-        var normal = Vector3.ProjectOnPlane(box.transform.forward, Vector3.up).normalized;
+        bool alongZ = SiegeExit.AlongZ(box);
+        var normal = Vector3.ProjectOnPlane(alongZ ? box.transform.right : box.transform.forward, Vector3.up).normalized;
         if (normal.sqrMagnitude < .9f)
             return false;
         var bottom = box.transform.TransformPoint(box.center - Vector3.up * box.size.y * .5f);
         if (CrossesOpening(box, a, b, center, normal, bottom)) return true;
+        // A recessed threshold can leave both samples in the doorway itself.
+        // Look beyond the recess, still requiring a direct mesh crossing and
+        // positive membership of the two opposite rooms.
+        if (CrossesOpening(box, a, b, center, normal, bottom, .65f)) return true;
         // Wide portals often have a pillar or a split navmesh at the midpoint.
-        var side = box.transform.TransformVector(Vector3.right * (box.size.x * .25f));
-        return side.sqrMagnitude > .45f && (CrossesOpening(box,a,b,center,normal,bottom + side) ||
-            CrossesOpening(box,a,b,center,normal,bottom - side));
+        var side = box.transform.TransformVector(alongZ ? Vector3.forward * (box.size.z * .25f)
+            : Vector3.right * (box.size.x * .25f));
+        return side.sqrMagnitude > .09f && (CrossesOpening(box,a,b,center,normal,bottom + side) ||
+            CrossesOpening(box,a,b,center,normal,bottom - side) ||
+            CrossesOpening(box,a,b,center,normal,bottom + side,.65f) ||
+            CrossesOpening(box,a,b,center,normal,bottom - side,.65f));
     }
 
     private static bool CrossesOpening(BoxCollider box, SpatialAudioRoom a, SpatialAudioRoom b,
-        Vector3 center, Vector3 normal, Vector3 bottom)
+        Vector3 center, Vector3 normal, Vector3 bottom, float extra = 0f)
     {
         float offset = Mathf.Max(
             .75f,
-            Mathf.Abs(box.transform.lossyScale.z * box.size.z) * .5f + .25f
+            Mathf.Min(Mathf.Abs(box.transform.lossyScale.z * box.size.z),
+                Mathf.Abs(box.transform.lossyScale.x * box.size.x)) * .5f + .25f
         );
+        offset += extra;
         if (
             !NavMesh.SamplePosition(bottom + normal * offset, out var front, .65f, NavMesh.AllAreas)
             || !NavMesh.SamplePosition(
@@ -240,6 +265,7 @@ internal sealed class SiegeBuilding
                 .65f,
                 NavMesh.AllAreas
             )
+            || extra > 0 && !SiegePortalShape.SameThreshold(front.position.y - bottom.y, back.position.y - bottom.y)
             || Vector3.Dot(front.position - center, normal) <= 0
             || Vector3.Dot(back.position - center, normal) >= 0
             || NavMesh.Raycast(front.position, back.position, out _, NavMesh.AllAreas)
@@ -247,6 +273,8 @@ internal sealed class SiegeBuilding
             return false;
         var f = front.position + Vector3.up;
         var r = back.position + Vector3.up;
+        if (extra > 0 && Physics.Linecast(f, r, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore))
+            return false;
         return (Contains(a, f) && Contains(b, r)) || (Contains(a, r) && Contains(b, f));
     }
 }

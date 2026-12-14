@@ -13,6 +13,10 @@ Check(p.holdSince==1 && p.bannedHoldStamp==3,"Declined choice cannot renew 40 se
 p.Bot.Decision.CurrentCombatDecision=ECombatDecision.None;
 p.Clock(false,false,42,3);
 Check(p.holdSince<0,"Leaving the hold resets the clock");
+var failed=new Probe();
+a.KnownPlaces.TimeLastKnownUpdated=1535.4f;
+Check(!failed.Select(new Rank((CombatTactic.Search,30),(CombatTactic.Flank,29)),a,1580,false,false,out _) &&
+    failed.RefusalStamp==a.KnownPlaces.TimeLastKnownUpdated,"Refusals use the same evidence clock as the contact watcher");
 var order=new Rank((CombatTactic.Push,20.001),(CombatTactic.Cover,20.0009));
 var seen=new List<(CombatTactic,double,string)>();
 p.UtilityEvaluated+=(id,t,score,outcome)=>throw new Exception("injected failing observer");

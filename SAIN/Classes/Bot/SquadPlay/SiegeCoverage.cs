@@ -3,6 +3,22 @@ using System;
 
 namespace SAIN.SAINComponent.Classes.SquadPlay;
 
+internal static class SiegePortalShape
+{
+    internal static bool RaisedWindow(float height, float horizontalSquared)
+        => height > .9f && horizontalSquared <= .5f * .5f;
+
+    internal static bool NearRoomEdge(float horizontalSquared, float height, bool obstructed)
+        => !obstructed && horizontalSquared <= .3f * .3f && Math.Abs(height) <= .25f;
+
+    internal static bool SameThreshold(float front, float back)
+        => Math.Abs(front - back) <= .55f && Math.Abs(front) <= .65f && Math.Abs(back) <= .65f;
+
+    // Audio volumes may be authored with their long edge along local Z.
+    // The approach and the doorway frame must use the same physical width.
+    internal static bool AlongZ(float x, float z) => Math.Abs(z) > Math.Abs(x);
+}
+
 internal static class SiegeCoverage
 {
     // Rows are distinct map exits. Columns are available SAIN squad members.

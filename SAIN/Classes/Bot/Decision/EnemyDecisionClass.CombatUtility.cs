@@ -189,7 +189,8 @@ public partial class EnemyDecisionClass
         if (searchRefused && flankRefused)
         {
             refusedRouteEnemy = enemy;
-            refusedRouteStamp = place._timeLastUpdated;
+            refusedRouteAt = now;
+            refusedRouteStamp = enemy.KnownPlaces.TimeLastKnownUpdated;
         }
         if (!visible && !shotAt && (ReferenceEquals(lastAccepted, enemy) || lastAccepted != null && !enemy.IsVisible && enemy.RealDistance > 15f) && now - lastAcceptedAt < 2f
             && acceptedHidden != ECombatDecision.ThrowGrenade && Bot.Decision.CurrentCombatDecision == acceptedHidden)

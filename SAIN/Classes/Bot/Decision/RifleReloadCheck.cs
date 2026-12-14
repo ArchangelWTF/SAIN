@@ -26,9 +26,9 @@ internal readonly struct RifleReloadCheck : IDisposable
         bot.BotOwner.Medecine.Using || bot.BotOwner.GetPlayer.HandsController is IMedsController ||
         bot.Decision.CurrentSelfDecision is ESelfActionType.FirstAid or ESelfActionType.Surgery or ESelfActionType.Stims;
 
-    private static BotComponent ActiveBot(BotWeaponSelector selector) =>
+    private static BotComponent ActiveBot(BotWeaponSelector selector, bool requireLayer = true) =>
         selector._owner != null && SAINPlugin.LoadedPreset?.GlobalSettings.General.TacticalLoadout.TacticalWeaponSwitch == true &&
-        SAINEnableClass.GetSAIN(selector._owner.ProfileId, out var bot) && bot.SAINLayersActive &&
+        SAINEnableClass.GetSAIN(selector._owner.ProfileId, out var bot) && (!requireLayer || bot.SAINLayersActive) &&
         TacticalRoleScope.OwnsNativeCorrections(bot) ? bot : null;
 
     internal static bool AllowsDraw(BotWeaponSelector selector, EquipmentSlot slot, bool changeToMain = false)
@@ -73,23 +73,58 @@ internal readonly struct RifleReloadCheck : IDisposable
         return held != target && CanFire(target);
     }
 
+    // Idle selection runs even when a different layer owns the hands. The native
+    // completion and cancellation callbacks still need to restore an item.
+    internal static bool AllowIdleUpdate(BotWeaponSelector selector)
+    {
+        if (selector._owner?.Medecine?.Using == true)
+            return ActiveBot(selector, requireLayer: false) == null;
+        // A medical callback can restore the second slot before W03 makes a selection.
+        // Do not let the next idle tick undo the handoff. Explicit requests still win.
+        return selector.EquipmentSlot != EquipmentSlot.SecondPrimaryWeapon ||
+            AllowsDefaultPrimary(selector, idle: true);
+    }
+
+    internal static bool TryMedicalReturn(BotWeaponSelector selector)
+    {
+        var owner = selector._owner;
+        if (owner == null || (owner.Medecine?.Using != true && owner.GetPlayer?.HandsController is not IMedsController)
+            || !selector.IsWeaponReady ||
+            ActiveBot(selector, requireLayer: false) == null) return false;
+
+        var equipment = owner.GetPlayer?.Inventory?.Equipment;
+        var previous = selector.EquipmentSlot == EquipmentSlot.SecondPrimaryWeapon
+            ? EquipmentSlot.SecondPrimaryWeapon : selector._mainWeapon;
+        if (previous is not (EquipmentSlot.FirstPrimaryWeapon or EquipmentSlot.SecondPrimaryWeapon) ||
+            equipment?.GetSlot(previous)?.ContainedItem is not Weapon last || CanFire(last)) return false;
+        var other = previous == EquipmentSlot.FirstPrimaryWeapon
+            ? EquipmentSlot.SecondPrimaryWeapon : EquipmentSlot.FirstPrimaryWeapon;
+        if (equipment.GetSlot(other)?.ContainedItem is not Weapon usable || !CanFire(usable)) return false;
+        // Submit through the selector so EFT still owns the callback and slot state.
+        // On refusal let the original method run, including its native fallback.
+        return selector.TryChangeToSlot(other, true);
+    }
+
     // The native selector also tries to go back to main every update after it loses sight.
     // A loaded backup can finish the encounter until the main gun is usable again.
-    internal static bool AllowsDefaultPrimary(BotWeaponSelector selector)
+    internal static bool AllowsDefaultPrimary(BotWeaponSelector selector, bool idle = false)
     {
         var owner = selector._owner;
         if (selector._mainWeapon is not (EquipmentSlot.FirstPrimaryWeapon or EquipmentSlot.SecondPrimaryWeapon) ||
             selector.EquipmentSlot is not (EquipmentSlot.FirstPrimaryWeapon or EquipmentSlot.SecondPrimaryWeapon or EquipmentSlot.Holster) ||
             selector.EquipmentSlot == selector._mainWeapon ||
             !selector.IsWeaponReady || owner?.GetPlayer?.HandsController is not Player.FirearmController gun ||
-            ActiveBot(selector) is not { } bot)
+            ActiveBot(selector, requireLayer: false) is not { } bot)
             return true;
         var equipment = owner.GetPlayer.Inventory?.Equipment;
         if (equipment?.GetSlot(selector.EquipmentSlot)?.ContainedItem is not Weapon secondary ||
             gun.Item != secondary || equipment.GetSlot(selector._mainWeapon)?.ContainedItem is not Weapon main) return true;
-        if (CareHasPriority(bot) || gun.IsInInteraction() || gun.IsInReloadOperation()) return false;
+        // W03 also runs during a layer handoff. Do not let the next native idle
+        // tick undo its switch to a usable primary. Leave explicit draws alone.
+        if (!idle && !bot.SAINLayersActive && !bot.Info.WeaponInfo.OwnsReturn(secondary)) return true;
+        if (bot.SAINLayersActive && (CareHasPriority(bot) || gun.IsInInteraction() || gun.IsInReloadOperation())) return false;
         if (CanFire(main) || !CanFire(secondary)) return true;
-        bot.Info.WeaponInfo.ReportRetainedRifle(secondary, main, "default return to unusable primary");
+        if (!idle) bot.Info.WeaponInfo.ReportRetainedRifle(secondary, main, "default return to unusable primary");
         return false;
     }
 

@@ -11,12 +11,18 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 
 public partial class EnemyKnownChecker
 {
-    private TacticalContactWatch unstarted, staleCover, distantHold;
+    private CoverCircuit circuit;
+    private TacticalContactWatch unstarted, staleCover, distantHold, passiveHold, refusedHold;
     public string LastSearchRelease { get; private set; }
+
+    private float? releasedScavEvidence, releasedPmcEvidence;
 
     private void ClearSearchWatch()
     {
         distantHold.Clear();
+        passiveHold.Clear();
+        refusedHold.Clear();
+        circuit = default;
         unstarted.Clear();
         staleCover.Clear();
     }
@@ -26,26 +32,33 @@ public partial class EnemyKnownChecker
         var b = Enemy.Bot;
         var cfg = SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalSearch;
         var place = Enemy.KnownPlaces.LastKnownPlace;
-        // Ordinary scavs do not use the PMC search tactics. A distant, stale contact
-        // should not pin a stationary scav in an already occupied cover indefinitely.
+        // A cached moving flag can survive an abandoned route. Observe the actual
+        // displacement while the same, unrefreshed contact owns the decision.
         if (b.Info.Profile.WildSpawnType == WildSpawnType.assault && !b.Info.Profile.IsPlayerScav)
         {
-            if (place == null || Enemy.IsVisible || Enemy.InLineOfSight || !ReferenceEquals(b.GoalEnemy, Enemy) ||
-                !b.SAINLayersActive || b.Decision.CurrentCombatDecision != ECombatDecision.SeekCover ||
+            float evidence = Enemy.KnownPlaces.TimeLastKnownUpdated;
+            bool danger = place == null || Enemy.IsVisible || Enemy.InLineOfSight ||
+                b.BotOwner.Memory.IsUnderFire || b.Suppression.IsSuppressed || b.Medical.TimeSinceShot < 5f ||
+                b.BotOwner.ShootData.Shooting || Enemy.Status.ShotAtMeRecently || Enemy.Status.ShotMeRecently;
+            if (!danger && releasedScavEvidence == evidence) return "scav-contact-exhausted";
+            releasedScavEvidence = null;
+            bool searching = b.Decision.CurrentCombatDecision == ECombatDecision.Search;
+            if (danger || !ReferenceEquals(b.GoalEnemy, Enemy) || !b.SAINLayersActive ||
+                !searching && b.Decision.CurrentCombatDecision != ECombatDecision.SeekCover ||
                 b.Decision.CurrentSelfDecision != ESelfActionType.None || b.Decision.CurrentSquadDecision != ESquadDecision.None ||
-                b.Mover.Moving || b.Cover.CoverInUse?.BotInThisCover != true || b.BotOwner.Memory.IsUnderFire ||
-                b.Suppression.IsSuppressed || b.Medical.TimeSinceShot < 5f || b.BotOwner.ShootData.Shooting ||
-                Enemy.Status.ShotAtMeRecently || Enemy.Status.ShotMeRecently || Enemy.KnownPlaces.BotDistanceFromLastKnown < 150f)
+                b.Aim.AimStatus != AimStatus.NoTarget || b.ManualShoot.Reason != EShootReason.None ||
+                b.DoorTactic?.Active == true || searching && b.Search.CurrentState == ESearchMove.Wait)
             {
                 distantHold.Clear();
                 return null;
             }
-            float evidence = Enemy.KnownPlaces.TimeLastKnownUpdated;
+            float range = Enemy.KnownPlaces.BotDistanceFromLastKnown;
             float still = distantHold.Observe(Enemy, now, evidence,
                 new Vector3(b.Position.x, b.Position.y, b.Position.z),
                 new Vector3(place.Position.x, place.Position.y, place.Position.z), 1f, true);
-            return TacticalContactWatch.DistantHold(Enemy.KnownPlaces.BotDistanceFromLastKnown, now - evidence, still)
-                ? "distant-stale-scav-cover" : null;
+            string release = TacticalContactWatch.ScavRelease(searching, Enemy.Seen, range, now - evidence, still);
+            if (release != null) releasedScavEvidence = evidence;
+            return release;
         }
         if (place == null || !cfg.ForgetEmptySearch || !TacticalRoleScope.Supports(b, Enemy.EnemyPlayer) || !TacticalIntegration.Allows(b))
         {
@@ -56,12 +69,22 @@ public partial class EnemyKnownChecker
         float silence = now - stamp;
         bool visited = place.HasArrivedPersonal || place.HasArrivedSquad;
         string reason = TacticalContactWatch.ForgetReason(Enemy.IsVisible, visited, silence, cfg.ForgetAfterSilence, 0f);
+        bool freeze = b.Decision.CurrentCombatDecision == ECombatDecision.Freeze;
+        bool owned = b.Decision.EnemyDecisions.TacticalDecisionOwnsMovement;
+        bool Threatened() => Enemy.IsVisible || Enemy.InLineOfSight || Enemy.Status.ShotAtMeRecently ||
+            Enemy.Status.ShotMeRecently || b.BotOwner.Memory.IsUnderFire || b.Suppression.IsSuppressed ||
+            b.BotOwner.ShootData.Shooting || b.Medical.TimeSinceShot < 5f;
+        if (releasedPmcEvidence.HasValue)
+        {
+            if (releasedPmcEvidence == stamp && !Threatened()) return "pmc-contact-exhausted";
+            releasedPmcEvidence = null;
+        }
         if (reason != null || Enemy.IsVisible || !ReferenceEquals(b.GoalEnemy, Enemy) || !b.Info.Profile.IsPMC ||
             !b.SAINLayersActive || b.Decision.CurrentSelfDecision != ESelfActionType.None ||
             b.Decision.CurrentSquadDecision != ESquadDecision.None || b.Aim.AimStatus != AimStatus.NoTarget ||
             b.Suppression.IsSuppressed || b.ManualShoot.Reason != EShootReason.None ||
             b.BotOwner.ShootData.Shooting || b.BotOwner.Memory.IsUnderFire || b.Medical.TimeSinceShot < 5f ||
-            b.DoorTactic?.Active == true || b.Decision.EnemyDecisions.TacticalDecisionOwnsMovement)
+            b.DoorTactic?.Active == true || owned && !freeze)
         {
             ClearSearchWatch();
             return reason;
@@ -76,6 +99,51 @@ public partial class EnemyKnownChecker
         var position = new Vector3(b.Position.x, b.Position.y, b.Position.z);
         var point = new Vector3(place.Position.x, place.Position.y, place.Position.z);
         bool reachable = Enemy.Path.PathToEnemyStatus == NavMeshPathStatus.PathComplete;
+        // A brief hold can interrupt a failed search without refreshing the contact.
+        // Count that time, but only release during the unowned native cover fallback.
+        bool fallback = !owned && b.Decision.CurrentCombatDecision == ECombatDecision.SeekCover &&
+            b.Decision.EnemyDecisions.IsNativeFallbackFor(Enemy, now);
+        bool refused = b.Decision.EnemyDecisions.AllSearchRoutesRefused(Enemy, stamp);
+        float rangeToContact = Enemy.KnownPlaces.BotDistanceFromLastKnown;
+        // Streets: Bili_Ling covered 410 m while circling within 38 m. A
+        // complete route to an old position is not evidence of progress.
+        if (!fallback || visited || Threatened() || !float.IsFinite(rangeToContact) ||
+            rangeToContact <= System.Math.Max(45f, cfg.AmbushRadius) || b.Search.SearchActive ||
+            b.Search.CurrentState == ESearchMove.Wait)
+            circuit = default;
+        else if (circuit.Repeating(now, stamp, position, point))
+        {
+            releasedPmcEvidence = stamp;
+            ClearSearchWatch();
+            return "pmc-stale-cover-circuit";
+        }
+        bool quietContact = !visited && !Threatened() && float.IsFinite(rangeToContact) &&
+            rangeToContact >= 15f && !b.Search.SearchActive && b.Search.CurrentState != ESearchMove.Wait;
+        // An old path can still report Moving while every new search and flank fails.
+        // Require continuous refusal and measure displacement independently of the mover.
+        float denied = refusedHold.Observe(Enemy, now, stamp, position, point, 1.5f,
+            quietContact && fallback && refused && b.Decision.EnemyDecisions.RecentRouteRefusal(now));
+        if (denied >= 30f && silence >= System.Math.Max(30f, cfg.ForgetAfterSilence))
+        {
+            releasedPmcEvidence = stamp;
+            ClearSearchWatch();
+            return "pmc-refused-cover-idle";
+        }
+        bool passive = (freeze || fallback) && quietContact && (refused || !reachable) &&
+            b.Mover.ActivePath?.Status is null or EBotMoveStatus.None or EBotMoveStatus.Complete;
+        float stationary = passiveHold.Observe(Enemy, now, stamp, position, point, 1.5f, passive);
+        if (fallback && stationary >= 60f && silence >= 90f)
+        {
+            releasedPmcEvidence = stamp;
+            ClearSearchWatch();
+            return "pmc-stale-cover-no-progress";
+        }
+        if (freeze)
+        {
+            unstarted.Clear();
+            staleCover.Clear();
+            return null;
+        }
         bool idle = !visited && reachable && b.Decision.CurrentCombatDecision == ECombatDecision.Search &&
             b.Search.SearchActive && b.Search.CurrentState == ESearchMove.None &&
             ReferenceEquals(b.Search.SearchTarget, Enemy) && ReferenceEquals(b.Search.PathFinder.TargetPlace, place) &&
@@ -91,10 +159,9 @@ public partial class EnemyKnownChecker
         bool cover = b.Decision.CurrentCombatDecision == ECombatDecision.SeekCover && !b.Mover.Moving && b.Mover.ActivePath == null &&
             b.Search.PathFinder.TargetPlace == null && (!reachable || knownDistance > ambushRadius && !inCover)
             && !(inCover && knownDistance <= ambushRadius);
-        bool refused = b.Decision.EnemyDecisions.AllSearchRoutesRefused(Enemy, stamp);
         float wait = reachable ? 90f : 45f;
         duration = staleCover.Observe(Enemy, now, stamp, position, point, .5f,
-            cover && b.Decision.EnemyDecisions.IsNativeFallbackFor(Enemy, now) && (!reachable || refused));
+            cover && fallback && (!reachable || refused));
         if (duration >= wait && silence >= wait)
         {
             ClearSearchWatch();

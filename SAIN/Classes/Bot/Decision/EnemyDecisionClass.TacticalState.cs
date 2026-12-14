@@ -7,7 +7,8 @@ namespace SAIN.SAINComponent.Classes.Decision;
 public partial class EnemyDecisionClass
 {
     private Enemy nativeFallbackEnemy, refusedRouteEnemy;
-    private float nativeFallbackAt = -100f, refusedRouteStamp;
+    private float nativeFallbackAt = -100f, refusedRouteStamp, refusedRouteAt = -100f;
+    internal bool RecentRouteRefusal(float now) => now >= refusedRouteAt && now - refusedRouteAt <= 2f;
     private Enemy tacticalEnemy;
     private ECombatDecision tacticalChoice;
     internal bool TacticalDecisionOwnsMovement => tacticalEnemy != null && ReferenceEquals(tacticalEnemy, Bot.GoalEnemy)

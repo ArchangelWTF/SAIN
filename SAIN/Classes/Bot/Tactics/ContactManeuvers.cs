@@ -101,7 +101,8 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             journal.Detail(bot, "M07", "snapshot", watchTrace, watchTrace.Target);
         if (hold.Trace is { } holdTrace && holdTrace.Target == target)
             journal.Detail(bot, "M08", "snapshot", holdTrace, holdTrace.Target);
-        if (weave.Trace is { } weaveTrace && weaveTrace.Target == target)
+        if (weave.Fresh(Now) && weave.Trace is { } weaveTrace && weaveTrace.Target == target &&
+            (!weave.Active || bot.Player.IsSprintEnabled && weaveTrace.Action == bot.Decision.CurrentCombatDecision.ToString()))
             journal.Detail(bot, "M11", "snapshot", weaveTrace, weaveTrace.Target);
         if (jump.Trace is { } jumpTrace && jumpTrace.Target == target)
             journal.Detail(bot, "M12", "snapshot", jumpTrace, jumpTrace.Target);
@@ -445,7 +446,8 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
     internal void ResetAction()
     {
         confirmedWeaveUntil = 0f;
-        confirmedWeaveTarget = lastWeaveContext = null;
+        confirmedWeaveTarget = null;
+        weave.End("action-ended");
         if (step.Active) step.End("action-ended",Now);
         if (peek.Active) peek.End("action-ended",Now);
         if (pause.Pausing || pause.Waiting) pause.End("action-ended");

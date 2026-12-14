@@ -66,6 +66,7 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
         if (_usesNativeKit)
         {
             if (!BotOwner.Medecine.SurgicalKit.HaveWork) Bot.Decision.ResetDecisions(true);
+            else Bot.Decision.SelfActionDecisions.AwaitNextSurgery();
             return;
         }
         if (BotOwner.Medecine.SurgicalKit.HaveWork)

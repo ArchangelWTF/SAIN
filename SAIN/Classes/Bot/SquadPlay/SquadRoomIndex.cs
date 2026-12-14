@@ -74,7 +74,11 @@ internal sealed class SquadRoomIndex
         reason = "room-not-found"; unresolved = null;
         Refresh(controller);
         var room = rooms.RoomAt(point);
-        if (room == null) return null;
+        if (room == null)
+        {
+            unresolved = $"point={point} indexComplete={Complete}";
+            return null;
+        }
         if (buildings.TryGetValue(room,out var cached))
         {
             foreach (var exit in cached.Exits)

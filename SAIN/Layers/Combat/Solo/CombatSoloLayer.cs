@@ -16,7 +16,7 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
         _lastSelfDecision = _currentSelfDecision;
         _lastDecision = _currentDecision;
 
-        if (_doSurgeryAction)
+        if (_doSurgeryAction && _lastSelfDecision == ESelfActionType.Surgery)
         {
             _doSurgeryAction = false;
             return new Action(typeof(DoSurgeryAction), $"Surgery");
@@ -96,9 +96,13 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
             return true;
         }
 
-        // this is dumb im sorry
-        if (!_doSurgeryAction && _currentSelfDecision == ESelfActionType.Surgery &&
-            Bot.Cover.CoverInUse != null && Time.time >= _nextSurgeryCoverCheck)
+        // The treatment action waits a second before touching the kit. Do not
+        // recreate it on every quarter-second cover check during that wait.
+        if (_currentSelfDecision != ESelfActionType.Surgery) _doSurgeryAction = false;
+        if (!_doSurgeryAction && Bot.CurrentAction is not DoSurgeryAction &&
+            _currentSelfDecision == ESelfActionType.Surgery &&
+            Time.time >= _nextSurgeryCoverCheck &&
+            (Bot.Medical.Surgery.Tactical ? Bot.Cover.MedicalCoverAtFeet() : Bot.Cover.CoverInUse) != null)
         {
             _nextSurgeryCoverCheck = Time.time + 0.25f;
             if (Bot.Cover.CanStartTreatmentHere())

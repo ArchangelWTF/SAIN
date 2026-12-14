@@ -13,3 +13,19 @@ internal static class CoverTravelObservation
         return dot > 0f && lengths > 1e-10f && float.IsFinite(lengths) && dot * dot >= .5f * lengths;
     }
 }
+
+// A single frame during a turn is not a sustained facing maneuver.
+internal struct FacingWindow
+{
+    private float start, last;
+    private bool facing;
+
+    internal void Observe(float now, bool aligned)
+    {
+        if (!facing || now < last || now - last > .35f) start = now;
+        last = now;
+        facing = aligned;
+    }
+
+    internal bool Ready(float now) => facing && last - start >= .2f && now >= last && now - last <= .35f;
+}

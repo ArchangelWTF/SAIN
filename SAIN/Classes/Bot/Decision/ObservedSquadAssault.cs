@@ -23,6 +23,7 @@ internal sealed class ObservedSquadAssault
     }
     private readonly Dictionary<string, Participant> participants = new(StringComparer.Ordinal);
     private string target, observer;
+    internal string Reason { get; private set; }
     private float expires, nextEvaluation;
 
     private bool CurrentMember(BotComponent bot, out Participant role)
@@ -89,6 +90,12 @@ internal sealed class ObservedSquadAssault
         if (attackers < 2) { participants.Clear(); return false; }
         target = id;
         observer = witness.ProfileId;
+        var clues = witness.GoalEnemy.Events.GetObservedOpponent();
+        var injury = clues.Injury;
+        Reason = injury.Value == "possibly-injured" && injury.Confidence > 0 && now - injury.ObservedAt is >= 0 and <= 12
+            ? "hurt" : witness.GoalEnemy.Events.PersonalOpportunity.IsOpen(now) ? "opportunity"
+            : alone ? "alone" : "vulnerable";
+        actor.DiagnosticJournal?.Detail(actor, "S06", "formed", new { eligible, attackers, score, reason = Reason }, id);
         expires = now + 10f;
         return true;
     }

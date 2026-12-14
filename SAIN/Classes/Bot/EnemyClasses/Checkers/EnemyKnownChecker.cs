@@ -7,6 +7,8 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
 {
     private readonly Enemy Enemy = enemyData.Enemy;
 
+    private bool searchWatchUsed;
+
     public void Init(BotComponent bot)
     {
         bot.BotActivation.BotActiveToggle.OnToggle += BotStateChanged;
@@ -18,8 +20,12 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
             Enemy.Bot.Squad?.SquadInfo?.Siege.RetainsContact(Enemy.Bot, Enemy.EnemyProfileId, currentTime) == true;
         bool enemyKnown = ShallKnowEnemy(currentTime, forgetEnemyTime, botSearching, watching);
         if (enemyKnown && !watching && Enemy.Bot.Decision.EnemyDecisions.LeaveQuietly(Enemy)) enemyKnown = false;
-        LastSearchRelease = enemyKnown && !watching ? CheckTacticalSearch(currentTime) : null;
-        if (!enemyKnown || watching) ClearSearchWatch();
+        // An unknown contact cannot start a search. Reset the monitors once on
+        // transition instead of clearing seven structs every frame for every pair.
+        bool monitor = enemyKnown && !watching;
+        LastSearchRelease = monitor ? CheckTacticalSearch(currentTime) : null;
+        if (!monitor && searchWatchUsed) ClearSearchWatch();
+        searchWatchUsed = monitor;
         bool released = LastSearchRelease != null && Enemy.Events.OnEnemyKnownChanged.Value;
         SetEnemyKnown(enemyKnown && LastSearchRelease == null, currentTime);
         if (released)
@@ -36,6 +42,7 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
         if (!botActive)
         {
             ClearSearchWatch();
+            searchWatchUsed = false;
             SetEnemyKnown(false, Time.time);
         }
     }
@@ -47,16 +54,9 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
 
     private bool ShallKnowEnemy(float currentTime, float forgetEnemyTime, bool searching, bool watching)
     {
-        if (!Enemy.IsEnemyActive(Enemy))
-        {
-            return false;
-        }
-
         var places = Enemy.KnownPlaces;
-        if (places.LastKnownPlace == null)
+        if (places.LastKnownPlace == null || !Enemy.IsEnemyActive(Enemy))
         {
-            //if (Enemy.EnemyKnown)
-            //    Logger.LogDebug("enemy null lastknown");
             return false;
         }
 

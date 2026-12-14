@@ -149,6 +149,7 @@ public partial class SAINShootData : BotComponentClassBase
 
     private bool AimAndShootAtEnemy(Enemy Enemy, BotComponent bot)
     {
+        if (Enemy?.IsScavMarksman == true && Enemy.UnsuitedForPost()) return false;
         if (Enemy?.IsVisible == true && Enemy.CanShoot)
             bot.AimDownSightsController.GivePriorityToFire();
         if (Enemy == null)
@@ -184,12 +185,12 @@ public partial class SAINShootData : BotComponentClassBase
         }
 
         Vector3? target = GetAimTarget(Enemy);
-        OpeningAimPoint(Enemy, ref target);
+        bool preparedOpening = OpeningAimPoint(Enemy, ref target);
         if (target != null && Enemy != null)
         {
             bot.BotLight.HandleLightForEnemy(Enemy);
 
-            if (bot.Aim.AimAtTarget(target.Value, Enemy, out bool AimComplete, bot.BotOwner.AimingManager.CurrentAiming, bot))
+            if (bot.Aim.AimAtContact(target.Value, Enemy, out bool AimComplete, bot.BotOwner.AimingManager.CurrentAiming, bot, preparedOpening))
             {
                 ShootWhenAimComplete(Enemy, bot, AimComplete);
                 return true;

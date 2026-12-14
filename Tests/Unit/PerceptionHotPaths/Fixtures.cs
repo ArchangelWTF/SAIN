@@ -27,9 +27,11 @@ namespace UnityEngine
         public Vector3 ClosestPoint(Vector3 p) => p;
     }
     public record struct Bounds(Vector3 size);
-    public record struct RaycastHit(Collider collider)
+    public readonly record struct RaycastHit(Collider Hit, int Id = 0)
     {
-        public readonly int colliderInstanceID => collider == null ? 0 : 1;
+        public static int Lookups;
+        public Collider collider { get { Lookups++; return Hit; } }
+        public int colliderInstanceID => Id == 0 && Hit != null ? 1 : Id;
     }
     public struct LayerMask { }
     public struct Quaternion { public static Quaternion identity => default; }

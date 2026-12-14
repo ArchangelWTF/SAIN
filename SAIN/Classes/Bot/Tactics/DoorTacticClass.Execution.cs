@@ -1264,6 +1264,9 @@ public partial class DoorTacticClass
         && BotOwner.WeaponManager?.HaveBullets == true;
     private bool HasReadyWeapon => ArmedFirearmInHands && !BotOwner.WeaponManager.Selector.IsChanging;
     private bool _fakeDrawPending => _fakeItemAnimation?.Pending(Time.time) == true;
+    internal bool OwnsIdleSelection =>
+        _fakeItemAnimation != null && (_fakeDrawPending || LiveSession != null && BlocksItemUse);
+
     internal bool BlocksItemUse
     {
         get

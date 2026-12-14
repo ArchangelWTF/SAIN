@@ -16,6 +16,7 @@ var assault=new ObservedSquadAssault();
 Time.time=5;
 bool Assigned(BotComponent b) => assault.TryDecision(b,b.GoalEnemy,out _);
 Check(Assigned(one) && Assigned(two) && Assigned(three), "Initial roles");
+Check(assault.Reason=="hurt", "Recent injury survives formation for live and replay consumers");
 Check(three.Chance==.5 && rear.Chance==0 && assault.TryDecision(rear,rear.GoalEnemy,out var hold) && hold==ESquadDecision.HoldPositions,"Missing versus explicit zero");
 two.GoalEnemy.PathToEnemyStatus=NavMeshPathStatus.PathPartial;
 Check(!Assigned(two) && !assault.HasRole(two,two.GoalEnemy) && Assigned(three),"One cached route lost while two attackers remain");

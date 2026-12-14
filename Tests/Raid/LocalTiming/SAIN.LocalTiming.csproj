@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <GameRef Include="$(SptRoot)/BepInEx/core/0Harmony.dll;$(SptRoot)/BepInEx/core/BepInEx.dll" />
+    <GameRef Include="$(SptRoot)/EscapeFromTarkov_Data/Managed/UnityEngine*.dll"/>
+    <Reference Include="@(GameRef)"><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

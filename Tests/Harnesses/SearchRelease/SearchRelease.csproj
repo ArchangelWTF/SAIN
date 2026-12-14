@@ -6,6 +6,7 @@
     <NoWarn>$(NoWarn);0649</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/MarksmanRules.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Checkers/EnemyKnownChecker.Search.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Search/TacticalContactWatch.cs" />
   </ItemGroup>

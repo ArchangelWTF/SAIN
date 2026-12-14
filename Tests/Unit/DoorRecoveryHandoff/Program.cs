@@ -90,4 +90,15 @@ foreach (string cause in new[] { "danger", "medical", "contact", "layer", "timeo
     Check(!actor.Bot.Mover.Moving, $"{cause}: release the outstanding recovery route");
     Check(door.Observations.SequenceEqual(["emergencyRetreat.move"]), $"{cause}: no false arrival");
 }
-Console.WriteLine($"{checks} D13 native arbitration and recovery checks passed");
+{
+    var (actor, _) = Begin(false);
+    actor.EnemyDecisions.Offer = () => ECombatDecision.MoveToEngage;
+    actor.SquadDecisions.Selected = ESquadDecision.GroupSearch;
+    Next(actor);
+    Check(actor.Manager.CurrentSquadDecision == ESquadDecision.GroupSearch, "Ordinary squad search remains active");
+    actor.EnemyDecisions.PostBlocked = true;
+    Next(actor);
+    Check(actor.Manager.CurrentSquadDecision == ESquadDecision.None &&
+        actor.Manager.CurrentCombatDecision == ECombatDecision.MoveToEngage, "Blocked group search yields to personal detour");
+}
+Console.WriteLine($"{checks} native arbitration and recovery checks passed");

@@ -7,6 +7,14 @@ namespace SAIN.SAINComponent.Classes.Decision;
 // zzap A04/A05 as used by COMET. A weighted pick and a mistake cannot both reorder a decision.
 internal sealed class CombatChoiceVariation
 {
+    internal readonly struct Draw(double roll, double first, double second, double third, int pick)
+    {
+        internal readonly double Roll = roll, First = first, Second = second, Third = third;
+        internal readonly int Pick = pick;
+    }
+    internal Draw? VarietyDraw { get; private set; }
+    internal Draw? MistakeDraw { get; private set; }
+
     private struct Verdict
     {
         internal CombatTactic Best;
@@ -23,6 +31,7 @@ internal sealed class CombatChoiceVariation
     internal void Apply(CombatRanking ranking, string actor, string target, EPersonality personality,
         GeneralSettings settings, bool visible, double now)
     {
+        VarietyDraw = MistakeDraw = null;
         if (ranking.Count < 2) return;
         double intensity = settings.HiddenChoiceIntensity;
         if (!visible && settings.UseDecisionVariety && intensity > 0 && intensity <= 3)
@@ -48,9 +57,12 @@ internal sealed class CombatChoiceVariation
         {
             mistakeDice ??= new Random((int)(Hash(actor + "|mistake") & 0x7fffffff));
             verdict = new Verdict { Best = ranking[0], Until = now + 5 };
-            if (mistakeDice.NextDouble() < probability)
-                verdict.Alternative = ranking.Count > 2 && ranking.Score(ranking[2]) > 0 && mistakeDice.NextDouble() < .3
-                    ? ranking[2] : ranking[1];
+            double roll = mistakeDice.NextDouble();
+            bool third = ranking.Count > 2 && ranking.Score(ranking[2]) > 0;
+            int pick = roll >= probability ? 0 : third && mistakeDice.NextDouble() < .3 ? 2 : 1;
+            if (pick > 0) verdict.Alternative = ranking[pick];
+            double p = Math.Min(1d, probability);
+            MistakeDraw = new(roll, 1d - p, third ? .7 * p : p, third ? .3 * p : 0d, pick);
         }
         for (int i = 1; i < ranking.Count; i++)
         {
@@ -80,8 +92,12 @@ internal sealed class CombatChoiceVariation
         varietySeed ^= varietySeed << 13;
         varietySeed ^= varietySeed >> 17;
         varietySeed ^= varietySeed << 5;
-        double roll = varietySeed / 4294967296d * (1 + second + third);
-        return roll < 1 ? 0 : roll < 1 + second ? 1 : 2;
+        double total = 1 + second + third;
+        double unit = varietySeed / 4294967296d;
+        double roll = unit * total;
+        int choice = roll < 1 ? 0 : roll < 1 + second ? 1 : 2;
+        VarietyDraw = new(unit, 1 / total, second / total, third / total, choice);
+        return choice;
     }
 
     private static double PersonalityScale(EPersonality p) => p switch

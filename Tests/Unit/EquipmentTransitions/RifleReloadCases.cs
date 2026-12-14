@@ -14,6 +14,12 @@ internal static class RifleReloadCases
         var bot = new BotComponent();
         var selector = bot.BotOwner.WeaponManager.Selector;
         var player = bot.BotOwner.GetPlayer;
+        bot.DoorTactic.OwnsIdleSelection = true;
+        SAINPlugin.LoadedPreset.TacticalWeaponSwitch = false;
+        check(!RifleReloadCheck.AllowIdleUpdate(selector), "Cd3ux: keep the idle selector out of the empty-hands phase");
+        bot.DoorTactic.OwnsIdleSelection = false;
+        check(RifleReloadCheck.AllowIdleUpdate(selector), "Selector resumes after door ownership ends");
+        SAINPlugin.LoadedPreset.TacticalWeaponSwitch = true;
         var held = new Player.FirearmController();
         player.HandsController = held;
         var svds = new Weapon { Magazine = new() { Count = 5 } };
@@ -158,6 +164,8 @@ namespace SAIN.Components
     {
         internal readonly TestOwner BotOwner = new();
         internal readonly TestDecision Decision = new();
+        internal readonly DoorState DoorTactic = new();
+        internal sealed class DoorState { internal bool OwnsIdleSelection; }
         internal readonly TestInfo Info = new();
         internal bool SAINLayersActive = true;
         internal BotComponent() => SAINEnableClass.Bots[BotOwner.ProfileId] = this;

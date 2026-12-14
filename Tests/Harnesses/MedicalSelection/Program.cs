@@ -15,6 +15,9 @@ watch.Lost(14,false,true);
 for (int i=20; i<23; i++)
     if (watch.Lost(i,false,true)) throw new Exception("Hands transition or missing observations triggered early release");
 if (!watch.Lost(23,false,true)) throw new Exception("Abandoned surgery stayed active");
+if (TacticalFirstAid.Describe(2) != "LightBleeding" ||
+    TacticalFirstAid.Describe(5) != "Fracture, HeavyBleeding" || TacticalFirstAid.Describe(0) != "None")
+    throw new Exception("AbsenseG: report individual wound flags instead of interpreting them as counts");
 var care = new TacticalFirstAid();
 var bot = new BotComponent();
 var player = bot.Player;
@@ -44,7 +47,11 @@ first.Native = first.IsBleeding = true;
 first._bodyPartToHeal = leg;
 var empty = new Meds(EDamageEffectType.LightBleeding,1,0); var full = new Meds(EDamageEffectType.LightBleeding,1,1);
 inv.Items.Clear(); inv.Items.AddRange([empty,full]); first.CurUsingMeds=empty;
-if (!care.Ready(bot,0) || first.CurUsingMeds!=full) throw new Exception("Bleeding destroyed leg missed usable kit");
+if (care.Ready(bot,0) || TacticalFirstAid.Useful(bot,full,leg))
+    throw new Exception("An HP kit cannot restore a destroyed leg");
+if (TacticalFirstAid.BleedingOnLivePart(bot)) throw new Exception("Destroyed leg blocked surgery");
+full.MedKitComponent.HpResourceRate = 0;
+if (!care.Ready(bot,0) || first.CurUsingMeds!=full) throw new Exception("A dedicated bandage must still stop bleeding");
 full.MedKitComponent.HpResource = 0;
 if (care.Ready(bot,0) || TacticalFirstAid.Useful(bot,full,leg)) throw new Exception("Spent kit reused");
 health.Clear(); health.Destroyed = null; first.IsBleeding = false;
@@ -77,7 +84,7 @@ if (care.Ready(bot,0)) throw new Exception("Out of scope");
 Console.WriteLine("R62/R110: native health and item boundaries, spent/replaced supplies, post-combat probe, fracture resolution and new limb passed.");
 
 namespace EFT {
-    enum EBodyPart { Common,Head,Chest,LeftArm,LeftLeg }
+    enum EBodyPart { Common,Head,Chest,LeftArm,LeftLeg,RightArm,RightLeg,Stomach }
     enum EDamageEffectType { Fracture,LightBleeding,HeavyBleeding }
 }
 namespace EFT.HealthSystem {

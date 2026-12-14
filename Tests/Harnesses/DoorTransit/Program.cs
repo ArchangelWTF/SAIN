@@ -56,6 +56,18 @@ foreach (int fps in new[] { 30, 40, 60, 120, 144, 240 })
     Expect(!shared.TryBegin(30.001d, 1), "faster render frames do not reset the CPU allowance");
 }
 
+var orphan = new DoorOpener();
+orphan.BotOwner.Interacting = true;
+orphan.ReconcileNativeInteraction(0);
+orphan.Animating = true;
+orphan.ReconcileNativeInteraction(4);
+orphan.Animating = false;
+orphan.ReconcileNativeInteraction(6);
+orphan.ReconcileNativeInteraction(8.99f);
+Expect(orphan.BotOwner.Updates == 0, "Door animation resets the orphan timer");
+orphan.ReconcileNativeInteraction(9);
+orphan.ReconcileNativeInteraction(13);
+Expect(orphan.BotOwner.Updates == 1, "Only a persistent orphan requests native interaction expiry");
 var runtime = new DoorOpener();
 var path = new BotPathDataManual { PathCorners = [new(new(0,0,2))] };
 path.Bot = runtime.Bot;

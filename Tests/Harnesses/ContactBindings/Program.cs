@@ -40,7 +40,9 @@ var between = personality.Where(i => i.Offset > infoRead.Offset && i.Offset < pe
 if (!between.Any(i => i.OpCode.FlowControl == FlowControl.Cond_Branch) || !between.Any(i => i.OpCode.Code == Code.Ret))
     missing.Add("GetPersonality must return early while Info is unavailable");
 // A transiently empty equipment snapshot must exit the tick before the first use.
-var aim = module.Types.Single(t => t.Name == "AimClass").Methods.Single(m => m.Name == "AimAtTarget").Body.Instructions;
+Require("AimClass","AimAtTarget","AimClass.AimAtContact");
+Require("AimClass","AimAtContact","MarksmanRules.OpeningError","BotAimingData.set_EndTargetPoint");
+var aim = module.Types.Single(t => t.Name == "AimClass").Methods.Single(m => m.Name == "AimAtContact").Body.Instructions;
 var reads = aim.Where(i => i.Operand is MethodReference { Name: "get_CurrentWeaponInfo" }).ToArray();
 var speed = aim.First(i => i.Operand is MethodReference { Name: "get_BulletSpeed" });
 var guard = reads.Length == 1 ? reads[0].Next : null;

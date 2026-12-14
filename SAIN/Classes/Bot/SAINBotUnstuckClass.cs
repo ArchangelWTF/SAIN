@@ -150,6 +150,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         if (now >= nextRecoverySample)
         {
             nextRecoverySample = now + .5f;
+            if (Bot.SAINLayersActive) Bot.DoorOpener?.ReconcileNativeInteraction(now);
             SampleRecovery(now);
         }
         base.ManualUpdate();

@@ -28,9 +28,15 @@ bool Tick(float now, bool on)
 bool Batch(params (string id, bool on, int mode)[] expected) =>
     hand.Sent.Last().Select(c => (c.Id, c.IsActive, c.LightMode)).SequenceEqual(expected);
 
+var transient = new DeviceCommandClock();
+Check(transient.ShouldSend(true, false, 153.909, settings), "Driftbottle initial request");
+transient.Sent(153.909,settings);
+transient.Confirmed(153.909);
+Check(!transient.ShouldSend(true, false, 154.426, settings), "No duplicate ON after 517 ms");
+Check(transient.ShouldSend(false, true, 155.945, settings), "Allow the legitimate OFF");
 var repeated = new DeviceCommandClock();
 int attempts = 0;
-foreach (double instant in new[] { 1097.26, 1098.12, 1110.20, 1113.22, 1125.30, 1128.29 })
+foreach (double instant in new[] { 1097.26, 1098.12, 1098.30, 1110.20, 1113.22, 1125.30, 1128.29 })
 {
     if (!repeated.ShouldSend(true, false, instant, settings)) continue;
     attempts++;
@@ -43,6 +49,18 @@ Check(!repeated.ShouldSend(true, false, 1200, settings), "Time alone cannot rest
 repeated.ShouldSend(true, true, 1201, settings);
 repeated.ShouldSend(true, true, 1210, settings);
 Check(repeated.ShouldSend(true, false, 1211, settings), "Resume after sustained agreement");
+var reversed = new DeviceCommandClock();
+foreach (double instant in new[] { 1d, 2d, 15d })
+{
+    Check(reversed.ShouldSend(true, false, instant, settings), "Allow the bounded recovery sequence");
+    reversed.Sent(instant, settings);
+    reversed.Confirmed(instant);
+}
+Check(!reversed.ShouldSend(true, false, 16, settings), "External reversal is detected");
+reversed.ShouldSend(false, false, 17, settings);
+reversed.ShouldSend(false, false, 29, settings);
+Check(!reversed.ShouldSend(true, false, 30, settings), "kuaileyang: ambush handoff cannot restart the reversal loop");
+Check(reversed.ShouldSend(true, false, 107, settings), "New intention can recover after the conflict timeout");
 var conflict = new DeviceCommandClock();
 foreach (var instant in new[] { 0d, 5d })
 {

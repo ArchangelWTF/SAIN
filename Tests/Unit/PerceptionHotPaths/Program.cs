@@ -6,6 +6,8 @@ using UnityEngine;
 using SAIN.Components;
 using Unity.Jobs;
 
+SAIN.Components.PlayerComponentSpace.PartsFixture.Verify();
+
 // Compare the three independent public updates with the batched path, including
 // a moving limb, all hit combinations and the quarter-second visibility boundary.
 var body=new BodyPartCollider();
@@ -49,6 +51,31 @@ for(int i=0;i<32;i++)
             throw new Exception($"Raycast result diverged for mask {i&7} at {sample}");
     }
 }
+
+// Include colliders destroyed after scheduling, and repeated hits on a shared obstruction.
+var resolved = new EnemyPartDataClass.BatchColliders();
+RaycastHit.Lookups = 0;
+for (var index = 0; index < 100; index++)
+    grouped.ApplyRaycastHits(default, default, new(wall, 1), new(wall, 1), default, 5, resolved);
+if (RaycastHit.Lookups != 1) throw new Exception("Repeated obstruction was resolved more than once");
+if (!resolved.IsClear(256, new(null, 256)) || resolved.IsClear(1, new(wall, 1))) throw new Exception("Collider slot collision");
+resolved.Clear();
+if (!resolved.IsClear(1, new(null, 1))) throw new Exception("Stale collider across batches");
+var hitsForPart = new RaycastHit[] { default, new(wall, 1), new(new Collider(), 2), new(null, 3) };
+foreach (var s in hitsForPart)
+foreach (var v in hitsForPart)
+foreach (var h in hitsForPart)
+{
+    var part = new EnemyPartDataClass(EBodyPart.Head, new(), [body]);
+    RaycastHit.Lookups = 0;
+    part.ApplyRaycastHits(default, default, s, v, h, 5);
+    part.Update(5);
+    int expected = new[] { s, v, h }.Select(hit => hit.colliderInstanceID).Where(id => id != 0).Distinct().Count();
+    if (RaycastHit.Lookups != expected || part.LineOfSight != (s.Hit == null) ||
+        part.CanBeSeen != (s.Hit == null && v.Hit == null) || part.CanShoot != (h.Hit == null))
+        throw new Exception("Repeated or destroyed collider mismatch");
+}
+Console.WriteLine("Passed 64 collider triplets, one Unity lookup per distinct nonzero collider ID.");
 
 var cover=new SainBotCoverData();
 var options=new SainBotCoverData.BotColliderQueryParams {minColliderSize=new(.25f,.5f,.25f),maxColliderSize=new(30,30,30)};

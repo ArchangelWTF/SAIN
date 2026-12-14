@@ -51,7 +51,8 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses
         public string EnemyProfileId="target"; public float TimeSinceLastKnownUpdated,PathLength=20;
         public Enemy Path=>this; public UnityEngine.AI.NavMeshPathStatus PathToEnemyStatus;
         public Enemy Events=>this; public Enemy PersonalOpportunity=>this;
-        public bool IsInterrupted(float now)=>false; public bool IsOpen(float now)=>true; public int GetObservedOpponent()=>1;
+        public bool IsInterrupted(float now)=>false; public bool IsOpen(float now)=>true; public Enemy GetObservedOpponent()=>this;
+        public (string Value,float Confidence,float ObservedAt) Injury = ("possibly-injured",1,3);
     }
 }
 namespace SAIN.BotController.Classes
@@ -77,6 +78,8 @@ namespace SAIN.Components
 {
     public class BotComponent(string id,Squad squad)
     {
+        public BotComponent DiagnosticJournal => this;
+        public void Detail(BotComponent bot,string id,string stage,object info,string target) { }
         public ECombatDecision CurrentCombatDecision;
         public BotComponent Transform=>this;
         public BotComponent PlayerComponent=>this;
@@ -114,7 +117,7 @@ namespace SAIN.SAINComponent.Classes.Decision
     }
     static class TacticalRoleScope { public static bool OwnsNativeCorrections(BotComponent bot)=>true; public static bool Supports(BotComponent bot)=>true; }
     static class TacticalIntegration { public static bool Allows(BotComponent bot)=>true; }
-    static class SquadAssaultEvidence { public static float Score(int memory,float now,bool opening)=>1; }
+    static class SquadAssaultEvidence { public static float Score(SAIN.SAINComponent.Classes.EnemyClasses.Enemy memory,float now,bool opening)=>1; }
     static class SAINPlugin { internal static Settings LoadedPreset=new(); }
     class Settings
     {

@@ -32,6 +32,10 @@ internal partial class SurgeryProbe
         public bool IsBodyPartDestroyed(Limb part)=>true;
         public void OnTacticalManeuver(string feature,string result) {}
     }
+    private static class TacticalFirstAid
+    {
+        public static bool BleedingOnLivePart(Actor actor) => actor.IsBleeding;
+    }
     private Actor Bot=new();
     private Actor BotOwner=>Bot;
     private object operationItem;

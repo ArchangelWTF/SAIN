@@ -12,15 +12,17 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 public partial class EnemyKnownChecker
 {
     private CoverCircuit circuit;
-    private TacticalContactWatch unstarted, staleCover, distantHold, passiveHold, refusedHold;
+    private TacticalContactWatch emptyRetreat, unstarted, staleCover, distantHold, passiveHold, refusedHold;
     public string LastSearchRelease { get; private set; }
 
     private float? releasedScavEvidence, releasedPmcEvidence;
+    private float unsuitableSince = -1f;
 
     private void ClearSearchWatch()
     {
         distantHold.Clear();
         passiveHold.Clear();
+        emptyRetreat.Clear();
         refusedHold.Clear();
         circuit = default;
         unstarted.Clear();
@@ -32,6 +34,18 @@ public partial class EnemyKnownChecker
         var b = Enemy.Bot;
         var cfg = SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalSearch;
         var place = Enemy.KnownPlaces.LastKnownPlace;
+        if (Enemy.IsScavMarksman)
+        {
+            // Give W05 a chance to change slots before handing back an unproductive contact.
+            var postManager = b.BotOwner.WeaponManager;
+            bool postDanger = b.BotOwner.Memory.IsUnderFire || b.Suppression.IsSuppressed ||
+                Enemy.Status.ShotAtMeRecently || Enemy.Status.ShotMeRecently;
+            if (!postDanger && b.Decision.EnemyDecisions.PostUnreachable(Enemy))
+                return "marksman-post-unreachable";
+            if (MarksmanRules.Defer(ref unsuitableSince, now, Enemy.UnsuitedForPost(), postDanger,
+                postManager?.Selector?.IsChanging == true || postManager?.Reload?.Reloading == true))
+                return "marksman-out-of-range";
+        }
         // A cached moving flag can survive an abandoned route. Observe the actual
         // displacement while the same, unrefreshed contact owns the decision.
         if (b.Info.Profile.WildSpawnType == WildSpawnType.assault && !b.Info.Profile.IsPlayerScav)
@@ -79,6 +93,42 @@ public partial class EnemyKnownChecker
             if (releasedPmcEvidence == stamp && !Threatened()) return "pmc-contact-exhausted";
             releasedPmcEvidence = null;
         }
+        // A bot with no usable selection can have no move order to recover.
+        // Look at physical progress even when an abandoned path still says Moving.
+        bool dry = b.Decision.CurrentCombatDecision == ECombatDecision.Retreat &&
+            b.BotOwner.WeaponManager is { HaveBullets: false } manager && !manager.Reload.Reloading &&
+            manager.Selector?.IsChanging != true;
+        bool distantCover = b.Decision.CurrentCombatDecision == ECombatDecision.SeekCover &&
+            silence >= System.Math.Max(60f, cfg.ForgetAfterSilence) && Enemy.KnownPlaces.BotDistanceFromLastKnown >= 120f;
+        if ((dry || distantCover) && b.Info.Profile.IsPMC && b.SAINLayersActive && ReferenceEquals(b.GoalEnemy, Enemy) &&
+            b.Decision.CurrentSelfDecision == ESelfActionType.None && b.Decision.CurrentSquadDecision == ESquadDecision.None &&
+            b.DoorTactic?.Active != true && !b.Search.SearchActive && b.ManualShoot.Reason == EShootReason.None &&
+            !Threatened() && !b.BotOwner.Medecine.Using && !b.BotOwner.WeaponManager.Reload.Reloading &&
+            Enemy.KnownPlaces.BotDistanceFromLastKnown is >= 15f and < float.MaxValue)
+        {
+            // An unobserved, remote contact must not hold up surgery through
+            // several minutes of changing covers (AbsenseG on Streets).
+            float stationaryFor = emptyRetreat.Observe(Enemy, now, stamp,
+                new Vector3(b.Position.x, b.Position.y, b.Position.z),
+                new Vector3(place.Position.x, place.Position.y, place.Position.z), 1.5f, dry);
+            if ((distantCover && !owned || dry && stationaryFor >= 12f && silence >= 12f) &&
+                !OtherThreat())
+            {
+                releasedPmcEvidence = stamp;
+                ClearSearchWatch();
+                return dry ? "pmc-empty-retreat-stalled" : "pmc-remote-cover-expired";
+            }
+        }
+        else emptyRetreat.Clear();
+
+        bool OtherThreat()
+        {
+            foreach (var other in b.EnemyController.KnownEnemies)
+                if (other?.Status != null && (other.Status.ShotAtMeRecently || other.Status.ShotMeRecently || other.IsVisible))
+                    return true;
+            return false;
+        }
+
         if (reason != null || Enemy.IsVisible || !ReferenceEquals(b.GoalEnemy, Enemy) || !b.Info.Profile.IsPMC ||
             !b.SAINLayersActive || b.Decision.CurrentSelfDecision != ESelfActionType.None ||
             b.Decision.CurrentSquadDecision != ESquadDecision.None || b.Aim.AimStatus != AimStatus.NoTarget ||
@@ -122,8 +172,8 @@ public partial class EnemyKnownChecker
         // An old path can still report Moving while every new search and flank fails.
         // Require continuous refusal and measure displacement independently of the mover.
         float denied = refusedHold.Observe(Enemy, now, stamp, position, point, 1.5f,
-            quietContact && fallback && refused && b.Decision.EnemyDecisions.RecentRouteRefusal(now));
-        if (denied >= 30f && silence >= System.Math.Max(30f, cfg.ForgetAfterSilence))
+            quietContact && (fallback || freeze) && refused && b.Decision.EnemyDecisions.RecentRouteRefusal(now));
+        if (fallback && denied >= 15f && silence >= System.Math.Max(15f, cfg.ForgetAfterSilence))
         {
             releasedPmcEvidence = stamp;
             ClearSearchWatch();

@@ -36,6 +36,11 @@ internal sealed class TacticalFirstAid
             (health.FindActiveEffect<IHeavyBleeding>(part) != null ? 4 : 0);
     }
 
+    [Flags]
+    internal enum Wounds { None = 0, Fracture = 1, LightBleeding = 2, HeavyBleeding = 4 }
+
+    internal static string Describe(int mask) => ((Wounds)mask).ToString();
+
     internal void Begin(BotComponent bot, Meds med, EBodyPart part)
     {
         attempted = med;
@@ -57,6 +62,9 @@ internal sealed class TacticalFirstAid
         bot.DiagnosticJournal?.Detail(bot, "H01", "first-aid-result", new
         {
             part = limb.ToString(), hpBefore, hp, effectsBefore, effects,
+            woundsBefore = Describe(effectsBefore), woundsAfter = Describe(effects),
+            cleared = Describe(effectsBefore & ~effects), added = Describe(effects & ~effectsBefore),
+            depletedWithoutChange = remaining < resourceBefore && hp == hpBefore && effects == effectsBefore,
             spent = resourceBefore - remaining, useful
         });
         if (useful) attempted = null;
@@ -80,6 +88,9 @@ internal sealed class TacticalFirstAid
         if (!native) return TryFracture(bot, true, now);
         if (first._bodyPartToHeal is not EBodyPart part || first.CurUsingMeds is not Meds selected)
             return native;
+        var controller = bot.Player.HealthController;
+        if (controller.IsBodyPartDestroyed(part) || controller.GetBodyPartHealth(part, false).Current <= 0f)
+            return Alternative(bot, now);
         if (!first.IsBleeding)
             return !Blocked(bot, selected, part, now) && Useful(bot, selected, part) || TryFracture(bot, true, now);
         var health = bot.Player.HealthController;
@@ -116,6 +127,52 @@ internal sealed class TacticalFirstAid
         finally { items.Clear(); }
     }
 
+    // A native bleeding priority can keep choosing the same destroyed part.
+    // Preserve dedicated bleed control and select another live injury if possible.
+    private bool Alternative(BotComponent bot, float now)
+    {
+        var first = bot.BotOwner.Medecine.FirstAid;
+        var health = bot.Player.HealthController;
+        try
+        {
+            var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? Secure : Carried;
+            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allowed, items);
+            int best = 0;
+            foreach (var part in Parts)
+            {
+                bool heavy = health.FindActiveEffect<IHeavyBleeding>(part) != null;
+                bool light = health.FindActiveEffect<ILightBleeding>(part) != null;
+                foreach (var med in items)
+                {
+                    if (med is Stimulator || Blocked(bot, med, part, now) || !Useful(bot, med, part)
+                        || !health.CanApplyItem(med, part)) continue;
+                    bool handlesHeavy = heavy && med.HealthEffectsComponent?.DamageEffects.ContainsKey(EDamageEffectType.HeavyBleeding) == true;
+                    bool handlesLight = light && med.HealthEffectsComponent?.DamageEffects.ContainsKey(EDamageEffectType.LightBleeding) == true;
+                    int priority = handlesHeavy ? 3 : handlesLight ? 2 : 1;
+                    if (priority <= best) continue;
+                    first.CurUsingMeds = med;
+                    first._bodyPartToHeal = part;
+                    best = priority;
+                    if (best == 3) return true;
+                }
+            }
+            return best > 0;
+        }
+        finally { items.Clear(); }
+    }
+
+    private static readonly EBodyPart[] Parts = { EBodyPart.Head, EBodyPart.Chest, EBodyPart.Stomach,
+        EBodyPart.LeftArm, EBodyPart.RightArm, EBodyPart.LeftLeg, EBodyPart.RightLeg };
+
+    internal static bool BleedingOnLivePart(BotComponent bot)
+    {
+        var health = bot.Player.HealthController;
+        foreach (var part in Parts)
+            if (!health.IsBodyPartDestroyed(part) && health.GetBodyPartHealth(part, false).Current > 0f
+                && (Effects(bot, part) & 6) != 0) return true;
+        return false;
+    }
+
     internal bool TryFracture(BotComponent bot, bool select, float now)
     {
         var first = bot.BotOwner.Medecine.FirstAid;
@@ -131,7 +188,7 @@ internal sealed class TacticalFirstAid
             foreach (var injury in health.FindActiveEffects<IFracture>())
             {
                 var part = injury.BodyPart;
-                if (health.IsBodyPartDestroyed(part)) continue;
+                if (health.IsBodyPartDestroyed(part) || health.GetBodyPartHealth(part, false).Current <= 0f) continue;
                 var hp = health.GetBodyPartHealth(part, false);
                 double missing = Math.Max(0, hp.Maximum - hp.Current);
                 foreach (var med in items)
@@ -160,6 +217,7 @@ internal sealed class TacticalFirstAid
         bool Treats(EDamageEffectType type) => med.HealthEffectsComponent?.DamageEffects.TryGetValue(type,out var spec) == true &&
             (med.MedKitComponent == null || med.MedKitComponent.HpResource >= spec.Cost);
         var hp = health.GetBodyPartHealth(part,false);
+        if ((hp.Current <= 0f || health.IsBodyPartDestroyed(part)) && med.MedKitComponent?.HpResourceRate > 0f) return false;
         var fraction = hp.Normalized;
         return med.MedKitComponent?.HpResource > 0 && med.MedKitComponent.HpResourceRate > 0 && !health.IsBodyPartDestroyed(part) && fraction < 1f &&
             (fraction < bot.BotOwner.Settings.FileSettings.Mind.PART_PERCENT_TO_HEAL ||

@@ -12,6 +12,7 @@ internal sealed class DeviceCommandClock
     private double lastConfirmed = double.NegativeInfinity;
     private int repeatedOverrides;
     private double matchingSince = double.NaN;
+    private double overriddenUntil = double.NegativeInfinity;
     internal bool Yielding { get; private set; }
 
     internal void Confirmed(double now)
@@ -35,6 +36,9 @@ internal sealed class DeviceCommandClock
 
     internal bool ShouldSend(bool desired, bool observed, double now, TacticalDeviceSettings settings)
     {
+        // A short ambush can request OFF while another owner has already
+        // switched this device off. Keep the conflict across that handoff.
+        if (now < lastConfirmed) overriddenUntil = double.NegativeInfinity;
         if (!initialized || target != desired || now < lastConfirmed)
         {
             initialized = true;
@@ -54,6 +58,7 @@ internal sealed class DeviceCommandClock
             if (now - matchingSince >= 8)
             {
                 repeatedOverrides = 0;
+                if (desired) overriddenUntil = double.NegativeInfinity;
                 Yielding = false;
             }
             pending = false;
@@ -62,8 +67,12 @@ internal sealed class DeviceCommandClock
             return false;
         }
         matchingSince = double.NaN;
-        if (desired && repeatedOverrides >= 2)
+        // A confirmed ON can be undone by another controller between two
+        // samples. Do not click again immediately. OFF and new devices stay independent.
+        if (desired && now >= lastConfirmed && now - lastConfirmed < 1d) return false;
+        if (desired && (repeatedOverrides >= 2 || now < overriddenUntil))
         {
+            if (!Yielding && repeatedOverrides >= 2) overriddenUntil = now + 90;
             Yielding = true;
             return false;
         }

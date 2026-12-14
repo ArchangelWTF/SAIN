@@ -5,8 +5,8 @@ namespace SAIN.SAINComponent.Classes.SquadPlay;
 
 internal static class SiegePortalShape
 {
-    internal static bool RaisedWindow(float height, float horizontalSquared)
-        => height > .9f && horizontalSquared <= .5f * .5f;
+    internal static bool WindowsOnly<T>(T[]? links, Predicate<T> isWindow) =>
+        links is { Length: > 0 } && Array.TrueForAll(links, isWindow);
 
     internal static bool NearRoomEdge(float horizontalSquared, float height, bool obstructed)
         => !obstructed && horizontalSquared <= .3f * .3f && Math.Abs(height) <= .25f;

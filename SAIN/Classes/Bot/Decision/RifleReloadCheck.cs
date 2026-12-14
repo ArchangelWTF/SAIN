@@ -77,6 +77,10 @@ internal readonly struct RifleReloadCheck : IDisposable
     // completion and cancellation callbacks still need to restore an item.
     internal static bool AllowIdleUpdate(BotWeaponSelector selector)
     {
+        // A door feint can temporarily have no item in hands. Only suspend the
+        // periodic selector, so explicit restoration and cancellation still run.
+        if (selector._owner is { } owner && SAINEnableClass.GetSAIN(owner.ProfileId, out var actor) &&
+            actor?.DoorTactic?.OwnsIdleSelection == true) return false;
         if (selector._owner?.Medecine?.Using == true)
             return ActiveBot(selector, requireLayer: false) == null;
         // A medical callback can restore the second slot before W03 makes a selection.

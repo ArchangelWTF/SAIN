@@ -30,6 +30,8 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
         if (quiet && Bot.Mover.Running)
             Bot.Mover.ActivePath?.RequestEndSprint(ESprintUrgency.None, "quiet approach");
 
+        if (Bot.Decision.EnemyDecisions.MoveForPost(enemy)) return;
+
         if (enemy.IsVisible && Shoot.ShootAnyVisibleEnemies(enemy))
         {
             if (Bot.Mover.Moving)
@@ -60,6 +62,12 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
             return;
         }
         Bot.Mover.WalkToPoint(destination, true);
+    }
+
+    public override void Stop()
+    {
+        Bot.Decision.EnemyDecisions.StopPostRoute();
+        base.Stop();
     }
 
     public override void OnSteeringTicked()

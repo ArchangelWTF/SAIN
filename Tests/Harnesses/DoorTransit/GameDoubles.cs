@@ -55,12 +55,13 @@ namespace UnityEngine
 }
 namespace EFT
 {
+    public enum EBotMoverState { Idle, NearDoor }
     public enum EInteractionType { Open, Close, Breach }
     public enum EPlayerState { None, BreachDoor }
 }
 namespace EFT.Interactive
 {
-    public enum EDoorState { Locked, Shut, Open, Interacting }
+    public enum EDoorState { Locked, Shut, Open, Interacting, Breaching }
     public class Door
     {
         public string Id;
@@ -124,6 +125,10 @@ namespace SAIN.SAINComponent.Classes.Mover
     {
         public Owner VoxelesPersonalData => this;
         public Owner DoorOpener => this;
+        public Owner Mover => this;
+        public EFT.EBotMoverState CurrentState;
+        public int Updates;
+        public void UpdateDoorInteractionStatus() { Updates++; Interacting = false; }
         public NavGraphVoxelSimple CurVoxel = new();
         public bool Interacting;
         public Owner AIData => this;
@@ -170,6 +175,9 @@ namespace SAIN.SAINComponent.Classes.Mover
         private bool TrySelectTacticalEntry(DoorDataStruct data, EFT.EInteractionType type, IBotPathData path) => false;
         public DoorOpener() : this(new SAIN.Components.BotComponent()) { }
         public List<DoorDataStruct> Candidates => _interactionDoors;
+        public bool ProtectEntryPath;
+        public bool Animating;
+        private bool InNativeDoorAnimation() => Animating;
         public void SetOwnInteraction(bool value) => Interacting = value;
         public bool SelectionSuppressed(IBotPathData path) => SuppressDoorSelection(path);
         public void Succeeded(DoorDataStruct data) => RememberTransitInteraction(data, Time.time);

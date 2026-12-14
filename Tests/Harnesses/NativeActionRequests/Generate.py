@@ -23,7 +23,7 @@ search = finder[finder.index("    public void LookForCover()"):finder.index("   
 output.write_text("partial class Probe {"+request+jump+"} partial class Dispatch {"+bind+"} partial class GrenadeController {"+subscribe+"} partial class Recipient {"+receive+"} partial class Scan {"+search+"}", encoding="utf-8")
 
 api = (src.parents[1] / "Interop/SAINExternal.Actions.cs").read_text(encoding="utf-8-sig")
-capabilities = api[api.index("    public static int GetPatrolHandoffCapabilities"):api.index("    /// <summary>Executed squad role")]
+capabilities = api[api.index("    public static int GetPatrolHandoffCapabilities"):api.index("    public static string GetActiveAssaultReason")]
 Path("obj/Handoff.cs").write_text("namespace Handoff; partial class Api {" + capabilities + "}", encoding="utf-8")
 
 mag = (src / "Info/MagazineRecoveryActionState.cs").read_text(encoding="utf-8-sig")

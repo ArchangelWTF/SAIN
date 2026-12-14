@@ -46,13 +46,13 @@ bot.Mover.ActivePath.Status = EBotMoveStatus.Moving;
 enemy.KnownPlaces.BotDistanceFromLastKnown = 32f;
 bot.Decision.EnemyDecisions.Refused = bot.Decision.EnemyDecisions.Recent = true;
 enemy.KnownPlaces.TimeLastKnownUpdated = 305;
-Hold(306, 332);
+Hold(306, 317);
 bot.Position.x = 3;
-Hold(332, 359);
-enemy.KnownPlaces.TimeLastKnownUpdated = 359;
-Hold(359, 389);
-Expect(389, "pmc-refused-cover-idle");
-Expect(390, "pmc-contact-exhausted");
+Hold(317, 330);
+enemy.KnownPlaces.TimeLastKnownUpdated = 330;
+Hold(330, 350);
+Expect(350, "pmc-refused-cover-idle");
+Expect(351, "pmc-contact-exhausted");
 bot.Mover.ActivePath.Status = EBotMoveStatus.Complete;
 bot.Decision.EnemyDecisions.Recent = false;
 // Streets: TheKingOfReport stays in cover inside his ambush radius after every route failed.
@@ -216,10 +216,10 @@ bot.Info.Profile.WildSpawnType = WildSpawnType.assault;
 bot.Decision.CurrentCombatDecision = ECombatDecision.SeekCover;
 bot.Cover.CoverInUse = new() { BotInThisCover = true };
 enemy.KnownPlaces.BotDistanceFromLastKnown = 214;
-Hold(306, 350);
-enemy.KnownPlaces.TimeLastKnownUpdated = 350;
-Hold(350, 440);
-Expect(440, "distant-stale-scav-cover");
+Hold(306, 325);
+enemy.KnownPlaces.TimeLastKnownUpdated = 325;
+Hold(325, 365);
+Expect(365, "distant-stale-scav-cover");
 enemy.InLineOfSight = true;
 Hold(441, 541);
 enemy.InLineOfSight = false;
@@ -253,6 +253,58 @@ enemy.KnownPlaces.BotDistanceFromLastKnown = 32;
 enemy.KnownPlaces.TimeLastKnownUpdated = 839;
 Hold(839,879);
 Expect(879,"scav-cover-no-progress");
+fixture = new EnemyKnownChecker();
+enemy = fixture.Enemy;
+bot = enemy.Bot;
+bot.GoalEnemy = enemy;
+bot.Decision.CurrentCombatDecision = ECombatDecision.Retreat;
+enemy.KnownPlaces.BotDistanceFromLastKnown = 36;
+bot.BotOwner.WeaponManager.HaveBullets = false;
+bot.BotOwner.WeaponManager.Reloading = true;
+Hold(0, 30);
+bot.BotOwner.WeaponManager.Reloading = false;
+Hold(30, 41);
+bot.Position.x = 2;
+Hold(41, 52);
+bot.BotOwner.Memory.IsUnderFire = true;
+Hold(52, 70);
+bot.BotOwner.Memory.IsUnderFire = false;
+Hold(70, 82);
+Expect(82, "pmc-empty-retreat-stalled");
+enemy.KnownPlaces.TimeLastKnownUpdated = 83;
+bot.Decision.CurrentCombatDecision = ECombatDecision.SeekCover;
+bot.BotOwner.WeaponManager.HaveBullets = true;
+enemy.KnownPlaces.BotDistanceFromLastKnown = 230;
+bot.Mover.ActivePath = new() {Status = EBotMoveStatus.Moving};
+Hold(83, 143);
+bot.BotOwner.Medecine.Using = true;
+Hold(143, 148);
+bot.BotOwner.Medecine.Using = false;
+Expect(148, "pmc-remote-cover-expired");
+fixture = new EnemyKnownChecker();
+enemy = fixture.Enemy;
+bot = enemy.Bot;
+bot.GoalEnemy = enemy;
+enemy.IsScavMarksman = enemy.BadRange = enemy.IsVisible = true;
+Hold(0, 5);
+Expect(5, "marksman-out-of-range");
+bot.BotOwner.Memory.IsUnderFire = true;
+Hold(6, 12);
+bot.BotOwner.Memory.IsUnderFire = false;
+bot.BotOwner.WeaponManager.IsChanging = true;
+Hold(12, 19);
+bot.BotOwner.WeaponManager.IsChanging = false;
+Hold(19, 24);
+Expect(24, "marksman-out-of-range");
+enemy.BadRange = false;
+Hold(25, 30);
+enemy.IsVisible = false;
+bot.Decision.EnemyDecisions.NoRoute = true;
+Expect(30, "marksman-post-unreachable");
+enemy.Status.ShotAtMeRecently = true;
+Expect(31, null);
+enemy.Status.ShotAtMeRecently = enemy.IsScavMarksman = false;
+Expect(32, null);
 Console.WriteLine("Native search release: unreachable cover, deliberate aim, complete path, intentional wait and idle reset passed.");
 
 namespace EFT { }
@@ -261,7 +313,7 @@ namespace SAIN.SAINComponent.Classes { }
 namespace UnityEngine.AI { public enum NavMeshPathStatus { PathInvalid, PathComplete } }
 namespace SAIN.Layers.Combat.Solo { public class SearchAction { } }
 namespace SAIN.Preset.Shared.Enums {
-    public enum ECombatDecision { Search, SeekCover, Freeze }
+    public enum ECombatDecision { Search, SeekCover, Freeze, Retreat }
     public enum ESelfActionType { None }
     public enum ESquadDecision { None }
 }
@@ -286,6 +338,8 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
         public class Config { public bool ForgetEmptySearch = true; public float ForgetAfterSilence = 20, AmbushRadius = 45; }
     }
     public class TestEnemy {
+        public bool IsScavMarksman, BadRange;
+        public bool UnsuitedForPost() => BadRange;
         public object EnemyPlayer = new();
         public TestBot Bot = new();
         public Memory KnownPlaces = new();
@@ -323,6 +377,8 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
         public EnemyDecisions EnemyDecisions = new();
     }
     public class EnemyDecisions {
+        public bool NoRoute;
+        public bool PostUnreachable(TestEnemy e) => NoRoute;
         public bool TacticalDecisionOwnsMovement, Refused, Recent;
         public bool RecentRouteRefusal(float now) => Recent;
         public bool IsNativeFallbackFor(TestEnemy e, float now) => true;
@@ -331,7 +387,8 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
     public class Aim { public AimStatus AimStatus; }
     public class Suppression { public bool IsSuppressed; }
     public class Manual { public EShootReason Reason; }
-    public class Owner { public Shots ShootData = new(); public Fire Memory = new(); }
+    public class Gear { public bool HaveBullets = true, Reloading, IsChanging, Using; public Gear Selector => this; public Gear Reload => this; }
+    public class Owner { public Gear WeaponManager = new(), Medecine = new(); public Shots ShootData = new(); public Fire Memory = new(); }
     public class Shots { public bool Shooting; }
     public class Fire { public bool IsUnderFire; }
     public class Medical { public float TimeSinceShot = 60; }

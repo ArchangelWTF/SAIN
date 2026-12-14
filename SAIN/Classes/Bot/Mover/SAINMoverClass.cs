@@ -115,6 +115,13 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         {
             return false;
         }
+        if (Bot.EnemyController?.GoalEnemy is { IsScavMarksman: true } post &&
+            Bot.ActiveLayer is ESAINLayer.Combat or ESAINLayer.Squad &&
+            Bot.Decision.EnemyDecisions.RefusePostApproach(post, stackalloc Vector3[] { _activePath.GetCurrentCorner().Position }))
+        {
+            _activePath.Stop(false, "route below known post");
+            return false;
+        }
         if (_activePath.PathRecalcRequested && !_activePath.CancelRequested)
         {
             _activePath.PathRecalcRequested = false;
@@ -212,8 +219,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
         if (Bot.Mover.CanGoToPoint(point, out NavMeshPath path, mustHaveCompletePath))
         {
-            TriggerNewMove(path.corners, point, true, urgency, path, reachDist);
-            return true;
+            return TriggerNewMove(path.corners, point, true, urgency, path, reachDist);
         }
         return false;
     }
@@ -274,8 +280,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
             _activePath.SetDestinationReachDistance(reachDist);
             return true;
         }
-        TriggerNewMove(path.corners, lastCorner, true, urgency, path, reachDist);
-        return true;
+        return TriggerNewMove(pathCorners, lastCorner, true, urgency, path, reachDist);
     }
 
     private const float BASE_DESTINATION_REACH_DIST = 0.5f;
@@ -309,8 +314,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         }
         if (Bot.Mover.CanGoToPoint(point, out NavMeshPath path, mustHaveCompletePath))
         {
-            TriggerNewMove(path.corners, point, false, ESprintUrgency.None, path, reachDist);
-            return true;
+            return TriggerNewMove(path.corners, point, false, ESprintUrgency.None, path, reachDist);
         }
         return false;
     }
@@ -364,8 +368,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
             return true;
         }
 
-        TriggerNewMove(pathCorners, lastCorner, false, ESprintUrgency.None, path, reachDist);
-        return true;
+        return TriggerNewMove(pathCorners, lastCorner, false, ESprintUrgency.None, path, reachDist);
     }
 
     private bool TryUpdatePath(Vector3 point)
@@ -373,17 +376,23 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         return _preparedPath1.TryUpdatePath(point) || _preparedPath2.TryUpdatePath(point);
     }
 
-    private void TriggerNewMove(Vector3[] pathCorners, Vector3 point, bool shallSprint, ESprintUrgency urgency, NavMeshPath path, float reachDist)
+    private bool TriggerNewMove(Vector3[] pathCorners, Vector3 point, bool shallSprint, ESprintUrgency urgency, NavMeshPath path, float reachDist)
     {
+        if (pathCorners.Length < 2) return false;
+        if (Bot.EnemyController?.GoalEnemy is { IsScavMarksman: true } post &&
+            Bot.ActiveLayer is ESAINLayer.Combat or ESAINLayer.Squad &&
+            Bot.Decision.EnemyDecisions.RefusePostApproach(post, pathCorners.AsSpan(1))) return false;
+
         var previous = _activePath;
         var next = ReferenceEquals(previous, _preparedPath1) ? _preparedPath2 : _preparedPath1;
         previous?.Cancel();
         next.Initialize(Bot.NavMeshPosition, point, shallSprint, urgency, pathCorners, path);
         next.SetDestinationReachDistance(reachDist);
         next.PathStatus = path.status;
-        if (previous != null) return;
+        if (previous != null) return true;
         _activePath = next;
         next.Start();
+        return true;
     }
 
     private bool TriggerRecalcPath()

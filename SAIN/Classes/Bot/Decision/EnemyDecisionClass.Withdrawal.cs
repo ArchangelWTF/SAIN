@@ -17,8 +17,28 @@ public partial class EnemyDecisionClass
     private string passed;
 
     internal bool HandedBack => Time.time - releasedAt < 2f && Bot.GoalEnemy == null;
-    internal bool IgnoreReport(string id, Vector3 contact) => passed == id && Time.time - releasedAt < 12f &&
-        !BotOwner.Memory.IsUnderFire && (contact - Bot.Position).sqrMagnitude > 100f;
+    private System.Collections.Generic.Dictionary<string, RemoteReport> reports;
+
+    internal bool IgnoreReport(string id, Vector3 contact)
+    {
+        if (id == null) return false;
+        float now = Time.time;
+        float rangeSquared = (contact - Bot.Position).sqrMagnitude;
+        bool danger = BotOwner.Memory.IsUnderFire || Bot.Suppression.IsSuppressed;
+        if (Bot.Info.Profile.IsPMC)
+        {
+            if (rangeSquared > 75 * 75 && !danger)
+            {
+                reports ??= new();
+                reports.TryGetValue(id, out var report);
+                bool repeat = report.Duplicate(now, rangeSquared, contact.x, contact.y, contact.z, false);
+                reports[id] = report;
+                if (repeat) return true;
+            }
+            else reports?.Remove(id);
+        }
+        return passed == id && now - releasedAt < 12f && !danger && rangeSquared > 100f;
+    }
 
     private bool TryDryWithdrawal(Enemy enemy)
     {

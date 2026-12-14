@@ -98,6 +98,9 @@ internal sealed class SiegeBuilding
         return false;
     }
 
+    private static bool IsWindow(BaseSpatialAudioPortal? portal) =>
+        portal != null && portal.portalType == BaseSpatialAudioPortal.PortalType.Window;
+
     internal static SiegeBuilding? Read(SpatialAudioRoom start, LocalDoorLookup lookup,
         bool indexComplete, out string reason, out string? unresolvedDoorId)
     {
@@ -116,6 +119,10 @@ internal sealed class SiegeBuilding
                 return null;
             foreach (var connection in room.roomConnections)
             {
+                // Windows are acoustic links. They neither connect siege rooms nor
+                // require a watcher, even when a window has no reciprocal volume.
+                if (SiegePortalShape.WindowsOnly(connection?.connectingPortals, IsWindow))
+                    continue;
                 var next = connection?.connectedRoom;
                 if (
                     next == null
@@ -126,6 +133,7 @@ internal sealed class SiegeBuilding
                     return null;
                 foreach (var portal in connection.connectingPortals)
                 {
+                    if (IsWindow(portal)) continue;
                     if (
                         portal == null
                         || !(
@@ -162,16 +170,6 @@ internal sealed class SiegeBuilding
                     }
                     else if (!WalkableOpening(box, room, next, center))
                     {
-                        // A high acoustic window is not a walkable exit. A low window
-                        // or an unknown floor still requires a verified crossing.
-                        if (portal.portalType == BaseSpatialAudioPortal.PortalType.Window)
-                        {
-                            var sill = box.transform.TransformPoint(box.center - Vector3.up * box.size.y * .5f);
-                            if (NavMesh.SamplePosition(sill, out var floor, 2f, NavMesh.AllAreas)
-                                && SiegePortalShape.RaisedWindow(sill.y - floor.position.y,
-                                    Vector3.ProjectOnPlane(sill - floor.position, Vector3.up).sqrMagnitude))
-                                continue;
-                        }
                         unresolvedDoorId = $"portal={portal.ID} type={portal.portalType} center={center}";
                         reason = "unverified-exterior-portal";
                         return null;

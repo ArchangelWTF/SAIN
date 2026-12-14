@@ -160,7 +160,7 @@ public class GameWorldComponent : MonoBehaviour
 
     public void WorldTick(float deltaTime)
     {
-        TacticalJournal.UpdateLocation(GameWorld?.LocationId);
+        TacticalJournal.UpdateLocation(GameWorld?.LocationId, TacticalJournal.LocalProfile ?? GameWorld?.MainPlayer?.ProfileId);
         cpuCapture.Tick(SAINPlugin.LoadedPreset?.GlobalSettings.General.CaptureTacticalCpu == true, TacticalJournal.Raid);
         float currentTime = Time.time;
         ManualUpdate(currentTime, deltaTime);
@@ -326,7 +326,7 @@ public class GameWorldComponent : MonoBehaviour
             return;
         }
 
-        TacticalJournal.UpdateLocation(gameWorld.LocationId);
+        TacticalJournal.UpdateLocation(gameWorld.LocationId, gameWorld.MainPlayer?.ProfileId);
         SAINBotController = sainBotController;
         PlayerTracker = new PlayerSpawnTracker(this);
         Doors = new DoorHandler(this);

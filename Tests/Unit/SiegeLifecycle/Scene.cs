@@ -151,6 +151,7 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses
         public string LastSearchRelease { get; private set; }
         internal bool ReleaseSearch;
         private string CheckTacticalSearch(float now)=>ReleaseSearch ? "visited" : null;
-        private void ClearSearchWatch() {}
+        public int WatchResets;
+        private void ClearSearchWatch() => WatchResets++;
     }
 }

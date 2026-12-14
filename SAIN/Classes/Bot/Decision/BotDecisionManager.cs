@@ -250,7 +250,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             Bot.Medical.HitByEnemy.RecordIncomingFireDecision(CurrentCombatDecision, enemy);
             return;
         }
-        if (hasSquadDecision)
+        if (hasSquadDecision && !BaseClass.EnemyDecisions.NeedsPostDetour(enemy, squadDecision))
         {
             SetDecisions(ECombatDecision.None, squadDecision, ESelfActionType.None, enemy);
             return;

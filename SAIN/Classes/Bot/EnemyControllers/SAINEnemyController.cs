@@ -281,7 +281,11 @@ public partial class SAINEnemyController : BotComponentClassBase
                 return SelectMeleeEnemy();
             }
 
-            return SelectVisibleEnemy(CHANGE_ENEMY_DIST_RATIO_SHOOTER, CHANGE_ENEMY_DIST_RATIO_NON_SHOOTER);
+            var visible = SelectVisibleEnemy(CHANGE_ENEMY_DIST_RATIO_SHOOTER, CHANGE_ENEMY_DIST_RATIO_NON_SHOOTER);
+            if (visible == null || !visible.DeferredPost) return visible;
+            // A deferred post may still be visible while another contact is known.
+            foreach (var other in VisibleEnemies)
+                if (other != null && !other.DeferredPost) return other;
         }
 
         if (Bot.Medical.TimeSinceShot < 2f)

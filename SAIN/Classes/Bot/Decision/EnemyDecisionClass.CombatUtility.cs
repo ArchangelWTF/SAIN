@@ -47,6 +47,37 @@ public partial class EnemyDecisionClass
             catch (Exception ex) { Logger.LogWarning("SAIN utility observer: " + ex.Message); }
     }
 
+    private int choiceDrawSequence;
+
+    private void Vary(CombatRanking ranking, Enemy enemy, bool visible, float now)
+    {
+        if (ranking.Count < 2) return;
+        var first = ranking[0];
+        var second = ranking[1];
+        var third = ranking.Count > 2 ? ranking[2] : default;
+        (choiceVariation ??= new()).Apply(ranking, Bot.ProfileId, enemy.EnemyProfileId, Bot.Info.Personality,
+            GlobalSettings.General, visible, now);
+        var journal = SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
+        if (journal?.Recording != true) return;
+        if (choiceVariation.VarietyDraw is { } weighted) RecordDraw("A04", weighted);
+        if (choiceVariation.MistakeDraw is { } mistake) RecordDraw("A05", mistake);
+
+        void RecordDraw(string feature, CombatChoiceVariation.Draw draw)
+        {
+            // The roll precedes retention and execution. Record each fresh roll exactly once.
+            var pick = draw.Pick == 0 ? first : draw.Pick == 1 ? second : third;
+            var options = new[] {
+                new { decision = first.ToString(), probability = draw.First },
+                new { decision = second.ToString(), probability = draw.Second },
+                new { decision = third.ToString(), probability = draw.Third }
+            };
+            if (draw.Third == 0) Array.Resize(ref options, 2);
+            journal.Record(Bot, "draw", "rolled", pick.ToString(), target: enemy.EnemyProfileId, feature: feature,
+                data: new { opportunity = ++choiceDrawSequence, visible, roll = draw.Roll, selected = pick.ToString(), original = first.ToString(),
+                    promoted = draw.Pick > 0 && ranking[0] == pick, options });
+        }
+    }
+
     private bool TryCombatUtility(Enemy enemy, EnemyList known, bool nativeHandsBusy, out ECombatDecision result)
     {
         result = ECombatDecision.None;
@@ -96,7 +127,7 @@ public partial class EnemyDecisionClass
                 CombatUtilityScores.Visible(ranking, c, aggression);
                 ranking.ApplySettings(settings, true);
                 AdjustOutcomes(ranking, enemy, c, shotAt || hit);
-                (choiceVariation ??= new()).Apply(ranking, Bot.ProfileId, enemy.EnemyProfileId, Bot.Info.Personality, settings, true, now);
+                Vary(ranking, enemy, true, now);
                 rankedVisible = enemy;
                 rescoreVisible = now + UnityEngine.Random.Range(2f, 3f);
                 lastHitScored = Bot.Medical.TimeLastShot;
@@ -117,7 +148,7 @@ public partial class EnemyDecisionClass
                 if (ranking.Count > 0)
                 {
                     double maximum = ranking.Score(ranking[0]);
-                    (choiceVariation ??= new()).Apply(ranking, Bot.ProfileId, enemy.EnemyProfileId, Bot.Info.Personality, settings, false, now);
+                    Vary(ranking, enemy, false, now);
                     if (same) ranking.Retain(prior, shotAt ? 15 : 8, maximum);
                 }
                 bool holding = ranking.Count > 0 && ranking[0] == CombatTactic.Hold;
@@ -229,7 +260,7 @@ public partial class EnemyDecisionClass
                 else
                 {
                     if (Time.time < hiddenMovement.MoveBanUntil || enemy.KnownPlaces.BotDistanceFromLastKnown < 2.5f && enemy.TimeSinceLastKnownUpdated > 3) break;
-                    if (!shallRushEnemy(enemy, out _) &&
+                    if (!shallRushEnemy(enemy, out var cause) &&
                         (Bot.Info.Personality == EPersonality.Coward || enemy.Path.PathToEnemyStatus != NavMeshPathStatus.PathComplete
                         || enemy.Path.PathLength > 40 || SAINBotSuppressClass.CalcAmmoRatio(BotOwner, out _) < .35f)) break;
                     if (Bot.Info.Personality != EPersonality.Wreckless && Bot.DoorTactic.EnemyBehindDoor(enemy)
@@ -239,6 +270,7 @@ public partial class EnemyDecisionClass
                         result = ECombatDecision.DoorTactic;
                         return true;
                     }
+                    SetPushContext(enemy, cause);
                 }
                 result = ECombatDecision.RushEnemy;
                 return true;

@@ -45,7 +45,9 @@ public partial class EnemyDecisionClass : BotBase
 
     public bool GetDecision(out ECombatDecision result, Enemy enemy, EnemyList knownEnemies)
     {
+        ReplayPush = null;
         selectedLossDestination = null;
+        selectedPost = false;
         LossWatchPoint = null;
         if (enemy == null)
         {
@@ -121,6 +123,13 @@ public partial class EnemyDecisionClass : BotBase
         {
             result=ECombatDecision.Freeze;
             RequestTactic(enemy,result,"S04");
+            return true;
+        }
+        if (enemy.IsScavMarksman && tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && ShouldRepositionForPost(enemy))
+        {
+            selectedPost = true;
+            result = ECombatDecision.MoveToEngage;
+            RequestTactic(enemy, result, "X-OPEN");
             return true;
         }
         if (tacticsAllowed && !nativeHandsBusy && KeepLastSeenAngle(enemy, knownEnemies, out result))
@@ -212,6 +221,7 @@ public partial class EnemyDecisionClass : BotBase
             {
                 if (tacticsAllowed && Bot.DoorTactic.Active)
                     Bot.DoorTactic.End("rushInstead");
+                SetPushContext(enemy, reason);
                 result = ECombatDecision.RushEnemy;
                 return true;
             }
@@ -387,6 +397,24 @@ public partial class EnemyDecisionClass : BotBase
     private bool shallThrowGrenade(Enemy enemy, out string reason)
     {
         return Bot.Grenade.GrenadeThrowDecider.GetDecision(enemy, out reason);
+    }
+
+    internal string ReplayPush { get; private set; }
+    private void SetPushContext(Enemy enemy, string reason)
+    {
+        ReplayPush = reason switch
+        {
+            "enemyHurtBad" or "enemyHurtAndProne" => "SAIN:Action:Pushing:Target looks badly hurt",
+            "heardOpportunity" => "SAIN:Action:Pushing:Heard an opening",
+            "enemyVulnerable" => enemy.Status.VulnerableAction switch
+            {
+                EEnemyAction.Healing or EEnemyAction.UsingSurgery => "SAIN:Action:Pushing:Target is healing",
+                EEnemyAction.Reloading => "SAIN:Action:Pushing:Target is reloading",
+                EEnemyAction.Looting => "SAIN:Action:Pushing:Target is looting",
+                _ => "SAIN:Action:Pushing:Target looks vulnerable"
+            },
+            _ => null
+        };
     }
 
     private bool shallRushEnemy(Enemy enemy, out string reason)

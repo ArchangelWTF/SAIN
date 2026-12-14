@@ -1,3 +1,4 @@
+using SAIN.SAINComponent.Classes;
 using SAIN.SAINComponent.Classes.WeaponFunction;
 using SAIN.SAINComponent.Classes.Info;
 using SAIN.Preset.Shared.Enums;
@@ -83,3 +84,34 @@ Console.WriteLine("11 outdoor weapon range decisions passed.");
 IndoorSupplyCases.Run((result,label) => { Require(result,label); supplyCases++; });
 Console.WriteLine($"{supplyCases} indoor rifle supply checks passed.");
 Console.WriteLine($"Recoil timing, reload watchdog, {reloadCases} magazine gain and {OpeningShotTests.Run()} opening shot checks passed.");
+
+for (int sample = 1; sample <= 1000; sample++)
+{
+    float offset = sample / 100f;
+    Require(Math.Abs(MarksmanRules.OpeningError(offset, true) - offset / 10f) < .00001f, "Prepared opening reduces aim error");
+    Require(MarksmanRules.OpeningError(offset, false) == offset, "Normal aiming unchanged after the opening");
+}
+for (int flags = 0; flags < 16; flags++)
+    Require(MarksmanRules.Unseen((flags&1)!=0, (flags&2)!=0, (flags&4)!=0, (flags&8)!=0) == (flags==0), "Reciprocal awareness");
+Require(!MarksmanRules.PreferHead(0, false) && MarksmanRules.PreferHead(.849f, true) &&
+    !MarksmanRules.PreferHead(.85f, true), "Exposed part and per-attempt preference");
+Require(MarksmanRules.OutOfRange(true, true, "shotgun", 191) && !MarksmanRules.OutOfRange(false, true, "shotgun", 191)
+    && !MarksmanRules.OutOfRange(true, false, "shotgun", 191) && !MarksmanRules.OutOfRange(true, true, "shotgun", 79)
+    && !MarksmanRules.OutOfRange(true, true, "assaultRifle", 191), "Streets post and ordinary contacts");
+Require(MarksmanRules.BetterSlot("assaultRifle", true, 1) && !MarksmanRules.BetterSlot("assaultRifle", false, 1)
+    && !MarksmanRules.BetterSlot("assaultRifle", true, 0) && !MarksmanRules.BetterSlot("shotgun", true, 5), "W05 alternate");
+float deferStart = -1;
+Require(!MarksmanRules.Defer(ref deferStart, 7, true, false, false) &&
+    !MarksmanRules.Defer(ref deferStart, 10, true, false, true) &&
+    !MarksmanRules.Defer(ref deferStart, 13, true, false, false) &&
+    MarksmanRules.Defer(ref deferStart, 18, true, false, false) &&
+    !MarksmanRules.Defer(ref deferStart, 19, true, true, false) &&
+    !MarksmanRules.Defer(ref deferStart, 20, false, false, false) && deferStart < 0, "Busy and danger interrupt post handoff");
+Console.WriteLine("Marksman awareness, aim preference, equipment and handoff passed.");
+
+Require(MarksmanRules.BelowPost(5, 9) && !MarksmanRules.BelowPost(3, 9) &&
+    !MarksmanRules.BelowPost(10, 400), "Post requires elevation and horizontal proximity");
+Require(!MarksmanRules.ClearsBase(-12, 0, 12, 0, 10) && MarksmanRules.ClearsBase(-12, 10, 12, 10, 10)
+    && MarksmanRules.ClearsBase(0, 0, -14, 0, 0) && !MarksmanRules.ClearsBase(1, 2, 1, 2, 3),
+    "NavMesh shortcuts, tangent path, leaving the base and duplicate corners");
+Console.WriteLine("Elevated contact and route clearance passed.");

@@ -67,6 +67,20 @@ journal.Observed-=broken;
 journal.Observed-=entries.Add;
 Require(!journal.Recording,"Unsubscribing should disable a journal without a writer.");
 VerbosityCases.Verify(first);
+var draws = new List<string>();
+foreach (var id in new[] { "A04", "A05", "A05" })
+{
+    int n = draws.Count + 1;
+    var info = new { opportunity = n, roll = 0.1, selected = "Hold", options = new[] { new { decision = "Hold", probability = 1d } } };
+    var sample = new TacticalRaidJournal.Entry(journal.Raid, n, n, "one", "target", "draw", "rolled", "Hold", 0, id, data: info);
+    draws.Add(Newtonsoft.Json.JsonConvert.SerializeObject(sample));
+    using var serialized = JsonDocument.Parse(draws.Last());
+    var payload = serialized.RootElement.GetProperty("mixing");
+    if (id == "A05") payload = payload.GetProperty("mistake");
+    Require(payload.GetProperty("opportunity").GetInt32() == n && ReferenceEquals(sample.Data, info)
+        && !serialized.RootElement.TryGetProperty("Data", out _), "One draw payload for disk and native observers");
+}
+if (args is ["--draws", var drawFile]) File.WriteAllLines(drawFile, draws);
 var dir=Directory.CreateTempSubdirectory("sain-journal-");
 try
 {
@@ -74,7 +88,7 @@ try
     SAIN.SAINPlugin.LoadedPreset.GlobalSettings.General.WriteTacticalJournal=true;
     journal.UpdateLocation(null);
     journal.Record(first,"combat","shot",target:"manual-target",action:"Suppress");
-    journal.UpdateLocation("factory4_day");
+    journal.UpdateLocation("factory4_day", "my-profile");
     journal.UpdateLocation("factory4_day");
     journal.Dispose();
     var file=Directory.GetFiles(dir.FullName,"*.jsonl",SearchOption.AllDirectories).Single();
@@ -83,6 +97,7 @@ try
     using var start = JsonDocument.Parse(lines[0]);
     using var location = JsonDocument.Parse(lines[3]);
     using var end = JsonDocument.Parse(lines[5]);
+    Require(end.RootElement.GetProperty("playerProfileId").GetString() == "my-profile", "Attach late local identity to the raid footer");
     Require(start.RootElement.GetProperty("stage").GetString() == "raid-start" &&
         location.RootElement.GetProperty("map").GetString() == "factory4_day" &&
         end.RootElement.GetProperty("stage").GetString() == "diagnostics-end", "Ordered lifecycle");

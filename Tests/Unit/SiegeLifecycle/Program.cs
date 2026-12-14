@@ -191,3 +191,18 @@ Console.WriteLine($"{checks} room watch lifecycle checks passed.");
     Check(action.TryHold(a),"a fresh sighting after release allows a new watch");
     Console.WriteLine("3 interrupted-watch observation checks passed.");
 }
+
+{
+    var (_, observer, _) = Setup();
+    var contact = observer.GoalEnemy;
+    var checker = new EnemyKnownChecker(new() { Enemy = contact });
+    for (int pass = 1; pass <= 2; pass++)
+    {
+        contact.Active = true;
+        checker.TickEnemy(1, 25, false);
+        Check(contact.EnemyKnown, "acquire ordinary contact");
+        contact.Active = false;
+        for (int frame = 0; frame < 250; frame++) checker.TickEnemy(2, 25, false);
+        Check(!contact.EnemyKnown && checker.WatchResets == pass, "reset once per contact loss");
+    }
+}

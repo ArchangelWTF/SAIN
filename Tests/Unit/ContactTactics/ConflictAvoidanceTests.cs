@@ -10,6 +10,16 @@ internal static class ConflictAvoidanceTests
             if (!ok) throw new Exception("Conflict avoidance: " + label);
             checks++;
         }
+        var remote = new RemoteReport();
+        Check(!remote.Duplicate(0, 192*192, 10, 28, 1, false), "First report is useful");
+        for (int t = 1; t < 180; t++)
+            Check(remote.Duplicate(t, 192*192, 11, 28, 2, false), "Repeated rooftop ping must not renew NANA-166's contact");
+        Check(!remote.Duplicate(181, 190*190, 11, 24, 1, false), "A different floor is new evidence");
+        Check(!remote.Duplicate(182, 190*190, 31, 24, 1, false), "A changed location is new evidence");
+        Check(!remote.Duplicate(183, 70*70, 31, 24, 1, false), "Nearby reports always get through");
+        Check(!remote.Duplicate(184, 190*190, 31, 24, 1, false), "Separated again");
+        Check(!remote.Duplicate(240, 190*190, 31, 24, 1, false), "A quiet interval starts a new episode");
+        Check(!remote.Duplicate(241, 190*190, 31, 24, 1, true), "Direct danger overrides deduplication");
         Check(!ContactHandoff.LocalReport(268*268,305*305),"Isolated Streets squadmate");
         Check(ContactHandoff.LocalReport(30*30,305*305) && ContactHandoff.LocalReport(268*268,30*30),"Nearby squad or local danger");
         Check(ContactHandoff.RemoteReportExpired(170,8,12), "Old report after squad separation");

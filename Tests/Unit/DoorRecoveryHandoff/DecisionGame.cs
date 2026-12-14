@@ -142,6 +142,8 @@ namespace SAIN.SAINComponent.Classes.Decision
             result = Offer();
             return result != ECombatDecision.None;
         }
+        public bool PostBlocked;
+        public bool NeedsPostDetour(Enemy enemy, ESquadDecision order) => PostBlocked;
         public void ObserveNativeDecision(Enemy enemy, ECombatDecision solo, ESquadDecision squad, ESelfActionType self) { }
     }
     public class SelfActions
@@ -155,10 +157,11 @@ namespace SAIN.SAINComponent.Classes.Decision
     }
     public class SquadChoices
     {
+        public ESquadDecision Selected;
         public bool GetDecision(out ESquadDecision result, Enemy enemy)
         {
-            result = ESquadDecision.None;
-            return false;
+            result = Selected;
+            return result != ESquadDecision.None;
         }
     }
 }

@@ -57,7 +57,7 @@ internal struct TacticalContactWatch
     }
 
     internal static bool DistantHold(float distance, float silence, float stationary) =>
-        distance >= 150f && silence >= 90f && stationary >= 45f;
+        distance >= 150f && silence >= 40f && stationary >= 25f;
 
     internal static string ScavRelease(bool searching, bool seen, float range, float silence, float stationary)
     {

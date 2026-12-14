@@ -37,7 +37,9 @@ internal static class ChoiceVariationCases
         settings.AllowTacticalMistakes = true;
         settings.TacticalMistakeChances[EPersonality.Normal] = 1;
         var chosen = Choose(true, 200)[0];
+        Check(variation.MistakeDraw is { Pick: > 0, First: 0 } && variation.VarietyDraw == null, "A05 captures the actual roll");
         Check(chosen != CombatTactic.Push && chosen == Choose(true, 204.99)[0], "five-second verdict");
+        Check(variation.MistakeDraw == null, "a cached verdict is not a new random opportunity");
         Check(Choose(true, 205, 24.9, 23)[0] == CombatTactic.Push, "cost above 35");
         Check(Choose(false, 205, 0, 0)[0] == CombatTactic.Push, "no positive fallback");
         foreach (bool visible in new[] {true,false})

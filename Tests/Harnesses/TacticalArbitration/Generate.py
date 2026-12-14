@@ -31,7 +31,7 @@ code="""
 using System.Numerics;
 partial class Probe {
     """+observers+"""
-    """+between(utility,"private Action<string, CombatTactic, double, string> utilityReaders","    private bool TryCombatUtility")+"""
+    """+between(utility,"private Action<string, CombatTactic, double, string> utilityReaders","    private void Vary")+"""
     public void Clock(bool same,bool holding,float now,float stamp) {
         """+freeze+clock+"""
     }

@@ -19,6 +19,15 @@ public static partial class SAINExternal
              | (settings.RecoverAfterContact ? 4 : 0);
     }
 
+    public static string GetActiveAssaultReason(string profileId)
+    {
+        if (!SAINPlugin.NativeStartupComplete || string.IsNullOrEmpty(profileId) ||
+            BotManagerComponent.Instance?.BotSpawnController == null || !SAINEnableClass.GetSAIN(profileId, out var bot) ||
+            bot == null || !bot.BotActive || !bot.SAINLayersActive) return null;
+        var assault = bot.Squad?.SquadInfo?.ObservedAssault;
+        return assault?.Display(bot) != null ? assault.Reason : null;
+    }
+
     /// <summary>Executed squad role for the map. Destination is in Unity world coordinates.</summary>
     public static string GetActiveSquadRole(string profileId, out string contact, out string mate, out Vector3? destination)
     {
@@ -92,6 +101,8 @@ public static partial class SAINExternal
         if (bot.Squad?.SquadInfo?.Siege.Display(bot) is { } siege) return siege;
         if (bot.Squad?.SquadInfo?.CoordinatedThrow.Display(bot) is { } squadThrow) return squadThrow;
         if (bot.SquadCombat?.DisplayAction() is { } positioning) return positioning;
+        if (bot.BotActivation.CurrentAction is SAIN.Layers.Combat.Solo.RushEnemyAction &&
+            bot.Decision.EnemyDecisions?.ReplayPush is { } push) return push;
         if (bot.RecentTactic.Read(Time.time) is { } recent) return recent;
         if (bot.Suppression?.SuppressingTarget == true && bot.ManualShoot?.Shooting == true)
             return "SAIN:Action:Suppression:Firing";

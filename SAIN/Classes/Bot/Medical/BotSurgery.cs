@@ -93,7 +93,9 @@ public class BotSurgery : BotBase
     {
         var med = BotOwner?.Medecine;
         var kit = med?.SurgicalKit;
-        return med?.FirstAid?.IsBleeding == false && kit != null && ((Tactical && kit.Using) || kit.ShallStartUse());
+        if (kit == null || med?.FirstAid == null) return false;
+        if (med.FirstAid.IsBleeding && (!Tactical || TacticalFirstAid.BleedingOnLivePart(Bot))) return false;
+        return Tactical && kit.Using || kit.ShallStartUse();
     }
 
     private static (float chance, float quiet, float dist) Relaxed(EPersonality p) => p switch

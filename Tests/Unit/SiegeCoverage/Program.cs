@@ -1,8 +1,12 @@
 using SAIN.SAINComponent.Classes.SquadPlay;
 
-if (!SiegePortalShape.RaisedWindow(1.2f, .04f) || SiegePortalShape.RaisedWindow(.5f, .04f)
-    || SiegePortalShape.RaisedWindow(-1f, 0) || SiegePortalShape.RaisedWindow(1.2f, .5f))
-    throw new Exception("Only raised windows above a nearby mesh can be ignored");
+static bool Window(string? type) => type == "Window";
+if (!SiegePortalShape.WindowsOnly(new[] { "Window" }, Window)
+    || !SiegePortalShape.WindowsOnly(new[] { "Window", "Window" }, Window)
+    || SiegePortalShape.WindowsOnly(new[] { "Window", "Opening" }, Window)
+    || SiegePortalShape.WindowsOnly(new string?[] { null, "Window" }, Window)
+    || SiegePortalShape.WindowsOnly(Array.Empty<string>(), Window))
+    throw new Exception("Streets 196: skip window-only links and keep validating all other exits");
 if (SiegePortalShape.AlongZ(2f, .2f) || SiegePortalShape.AlongZ(-2f, .2f)
     || !SiegePortalShape.AlongZ(.2f, -2f) || SiegePortalShape.AlongZ(1f, 1f))
     throw new Exception("Acoustic portal orientation, including mirrored transforms");

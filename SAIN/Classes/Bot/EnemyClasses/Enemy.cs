@@ -130,6 +130,15 @@ public class Enemy : BotBase, ISPlayer
     public event Action OnEnemyDisposed;
 
     public string EnemyName { get; }
+    internal bool IsScavMarksman { get; }
+
+    internal bool UnsuitedForPost() =>
+        IsScavMarksman && Seen &&
+        Bot.Player.HandsController?.Item is EFT.InventoryLogic.Weapon item &&
+        MarksmanRules.OutOfRange(IsScavMarksman, Bot.Info.Profile.IsPMC, item.WeapClass,
+            IsVisible ? RealDistance : KnownPlaces.BotDistanceFromLastKnown) &&
+        TacticalRoleScope.Supports(Bot, EnemyPlayer) && TacticalIntegration.Allows(Bot);
+
     public string EnemyProfileId { get; }
     public PlayerComponent EnemyPlayerComponent { get; }
     public Player EnemyPlayer { get; private set; }
@@ -328,6 +337,7 @@ public class Enemy : BotBase, ISPlayer
     {
         EnemyPlayerComponent = enemyComponent;
         EnemyPlayer = enemyComponent.Player;
+        IsScavMarksman = EnemyPlayer.IsAI && EnemyPlayer.Profile?.Info?.Settings?.Role == WildSpawnType.marksman;
         EnemyTransform = enemyComponent.Transform;
         EnemyName = $"{enemyComponent.Name} ({enemyComponent.Player.Profile.Nickname})";
         EnemyInfo = enemyInfo;
@@ -657,6 +667,7 @@ public class Enemy : BotBase, ISPlayer
     }
 
     private EnemyKnownChecker KnownChecker { get; }
+    internal bool DeferredPost => IsScavMarksman && KnownChecker.LastSearchRelease == "marksman-out-of-range";
 
     private bool _visPathPointIsCorner;
     public float NextCheckFlashLightTime;

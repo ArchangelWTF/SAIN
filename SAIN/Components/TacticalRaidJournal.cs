@@ -20,6 +20,13 @@ public sealed class TacticalRaidJournal : IDisposable
 
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
         public object Data { get; } = data;
+
+        // Keep the native payload for in-process observers. On disk, use the
+        // existing draw contract so deployed Observatory readers need no upgrade.
+        private bool IsChoiceDraw => Kind == "draw" && Feature is "A04" or "A05";
+        public bool ShouldSerializeData() => !IsChoiceDraw;
+        [JsonProperty("mixing", NullValueHandling = NullValueHandling.Ignore)]
+        private object ChoiceDraw => !IsChoiceDraw ? null : Feature == "A05" ? new { mistake = Data } : Data;
         public string Raid { get; } = raid;
         public int Sequence { get; } = sequence;
         public float Time { get; } = time;
@@ -80,9 +87,12 @@ public sealed class TacticalRaidJournal : IDisposable
         return true;
     }
 
-    internal void UpdateLocation(string location)
+    internal string LocalProfile { get; private set; }
+
+    internal void UpdateLocation(string location, string playerProfileId = null)
     {
         if (closed) return;
+        if (LocalProfile == null && !string.IsNullOrWhiteSpace(playerProfileId)) LocalProfile = playerProfileId;
         bool known = !string.IsNullOrWhiteSpace(location) && !string.Equals(location, "unknown", StringComparison.OrdinalIgnoreCase);
         bool changed = known && !string.Equals(location, map, StringComparison.Ordinal);
         if (changed) map = location;
@@ -116,7 +126,7 @@ public sealed class TacticalRaidJournal : IDisposable
     private void WriteBoundary(string stage, int number)
     {
         output.WriteLine(JsonConvert.SerializeObject(new { schema = 1, producer = "SAIN", session = Raid,
-            sequence = number, stage, map, utc = stage == "raid-start" ? startedUtc : DateTime.UtcNow,
+            sequence = number, stage, map, playerProfileId = LocalProfile, utc = stage == "raid-start" ? startedUtc : DateTime.UtcNow,
             realtime = Time.realtimeSinceStartup }));
         output.Flush();
     }

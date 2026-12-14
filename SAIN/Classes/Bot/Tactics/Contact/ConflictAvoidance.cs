@@ -59,6 +59,29 @@ internal sealed class ConflictEncounter
     internal void Stop() => Action = AvoidanceAction.None;
 }
 
+// Do not perpetually renew a distant contact with copies of the same squad ping.
+// A changed location, approaching the contact or a new encounter earns a new report.
+internal struct RemoteReport
+{
+    private bool active;
+    private float last, x, y, z;
+
+    internal bool Duplicate(float now, float rangeSquared, float px, float py, float pz, bool threatened)
+    {
+        if (rangeSquared <= 75 * 75 || threatened)
+        {
+            this = default;
+            return false;
+        }
+        float dx = px - x, dy = py - y, dz = pz - z;
+        bool repeat = active && now >= last && now - last < 45f &&
+            dx * dx + dz * dz < 15 * 15 && Math.Abs(dy) < 3f;
+        last = now;
+        if (!repeat) { active = true; x = px; y = py; z = pz; }
+        return repeat;
+    }
+}
+
 internal static class ContactHandoff
 {
     // A report across the map does not put an isolated squadmate in combat.

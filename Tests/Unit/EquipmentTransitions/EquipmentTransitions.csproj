@@ -8,6 +8,7 @@
     <Compile Include="../../../SAIN/Classes/Bot/Info/OutdoorWeaponRange.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Info/MagazineRecovery.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/OpeningShot.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/MarksmanRules.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/ReloadMagazineGain.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/RifleReloadCheck.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/IndoorRifleSupply.cs" />

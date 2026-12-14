@@ -19,6 +19,8 @@ void Check(bool ok, string description)
     count++;
 }
 
+Check(TacticalContactWatch.DistantHold(210, 40, 25) && !TacticalContactWatch.DistantHold(210, 39, 25)
+    && !TacticalContactWatch.DistantHold(210, 40, 24), "release only a stale and stationary distant contact");
 Check(TacticalContactWatch.DistantHold(210, 95, 55), "Customs distant idle scav releases the contact");
 Check(!TacticalContactWatch.DistantHold(20, 200, 200) && !TacticalContactWatch.DistantHold(210, 2, 55) &&
       !TacticalContactWatch.DistantHold(210, 95, 1), "nearby, fresh or moving contacts are preserved");

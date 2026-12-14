@@ -52,7 +52,10 @@ public class AimClass : BotComponentClassBase, IBotClass
         base.ManualUpdate();
     }
 
-    public bool AimAtTarget(Vector3 shootPoint, Enemy enemy, out bool AimComplete, IBotAiming currentAiming, BotComponent bot)
+    public bool AimAtTarget(Vector3 shootPoint, Enemy enemy, out bool AimComplete, IBotAiming currentAiming, BotComponent bot) =>
+        AimAtContact(shootPoint, enemy, out AimComplete, currentAiming, bot, false);
+
+    internal bool AimAtContact(Vector3 shootPoint, Enemy enemy, out bool AimComplete, IBotAiming currentAiming, BotComponent bot, bool preparedOpening)
     {
         BotOwner botOwner = bot.BotOwner;
         BotWeaponManager weaponManager = botOwner.WeaponManager;
@@ -88,7 +91,13 @@ public class AimClass : BotComponentClassBase, IBotClass
         smoother.Update(aimPoint, enemy.EnemyPlayer.Velocity, Time.deltaTime);
 
         // Input the final aim point to EFT's bot aim system.
-        currentAiming.SetTarget(smoother.Position);
+        currentAiming.SetTarget(preparedOpening ? aimPoint : smoother.Position);
+        if (preparedOpening && currentAiming is BotAimingData aim)
+        {
+            // Derive this frame's correction from SAIN's original sample, never
+            // from a previously scaled endpoint. Keep native timing and safety checks.
+            aim.EndTargetPoint = aim.RealTargetPoint + aim._offsetStandart * MarksmanRules.OpeningError(aim._timeCoef, true);
+        }
 
         if (
             !bot.FriendlyFire.UpdateFriendlyFireStatus(

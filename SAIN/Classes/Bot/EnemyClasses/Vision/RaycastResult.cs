@@ -14,15 +14,15 @@ public class RaycastResult
     public void Update(Vector3 castPoint, BodyPartCollider bodyPartCollider, RaycastHit raycastHit, float time)
     {
         Vector3? localPoint = null;
-        Update(castPoint, bodyPartCollider, raycastHit, time, ref localPoint);
+        Update(castPoint, bodyPartCollider, raycastHit, time, ref localPoint, raycastHit.colliderInstanceID == 0 || raycastHit.collider == null);
     }
 
-    internal void Update(Vector3 castPoint, BodyPartCollider bodyPartCollider, RaycastHit raycastHit, float time, ref Vector3? localPoint)
+    internal void Update(Vector3 castPoint, BodyPartCollider bodyPartCollider, RaycastHit raycastHit, float time, ref Vector3? localPoint, bool clear)
     {
         TimeLastChecked = time;
         LastRaycastHit = raycastHit;
 
-        if (raycastHit.colliderInstanceID == 0 || raycastHit.collider == null)
+        if (clear)
         {
             LastSuccessBodyPart = bodyPartCollider;
             localPoint ??= bodyPartCollider.transform.InverseTransformPoint(castPoint);

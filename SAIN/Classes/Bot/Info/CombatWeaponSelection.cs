@@ -136,6 +136,17 @@ internal sealed class CombatWeaponSelection
             Draw(bot,pistol,EquipmentSlot.Holster,"W02",now);
             return;
         }
+        if (seen && now - lastPressure >= 1f && MarksmanRules.OutOfRange(enemy.IsScavMarksman,
+            bot.Info.Profile.IsPMC, held.WeapClass, enemy.RealDistance))
+        {
+            var alternative = held == main ? other : main;
+            if (alternative != null && MarksmanRules.BetterSlot(alternative.WeapClass, Usable(alternative), ReloadMagazineGain.Loaded(alternative)))
+                Draw(bot, alternative, held == main ? otherSlot : mainSlot, "W05", now);
+            return;
+        }
+        // Do not immediately undo a range change just because the observer is indoors.
+        if (seen && MarksmanRules.OutOfRange(enemy.IsScavMarksman, bot.Info.Profile.IsPMC,
+            (held == main ? other : main)?.WeapClass, enemy.RealDistance)) return;
         if (!Usable(main) || !Usable(other)) return;
         bool indoors = bot.Player.AIData.EnvironmentId != 0 || bot.Player.Environment == EnvironmentType.Indoor;
         if (indoors && main.BoltAction != other.BoltAction)

@@ -129,9 +129,12 @@ Require("DogFightDecisionClass","CheckShallDogFight","DogFightDecisionClass.Find
 Require("Enemy","IsEnemyValid","TacticalRoleScope.OwnsNativeCorrections");
 Require("DoSurgeryAction","checkDoSurgery","BotSurgery.CheckAreaClearForSurgery");
 Require("SAINSelfActionClass", "DoFirstAid", "SAINSelfActionClass.TryStartFirstAid");
-Require("SAINSelfActionClass", "TryStartFirstAid", "SAINCoverClass.CanStartTreatmentHere");
+Require("EnemyDecisionClass", "ResetTacticalState", "CombatChoiceVariation.EndContact");
+Require("SAINSelfActionClass", "TryStartFirstAid", "SAINCoverClass.CanStartTreatmentHere", "TacticalFirstAid.ImmediateThreat");
+Require("SAINSelfActionClass", "ManualUpdate", "TacticalFirstAid.TryInterrupt", "TacticalFirstAid.Finish");
+Require("SelfActionDecisionClass", "checkContinueFirstAid", "TacticalFirstAid.get_Interrupted");
 Require("AfterContactRecovery", "Act", "SAINSelfActionClass.TryStartFirstAid");
-Require("TacticalFirstAidRepeatPatch", "CheckRepeat", "SAINCoverClass.CanStartTreatmentHere");
+Require("TacticalFirstAidRepeatPatch", "CheckRepeat", "SAINCoverClass.CanStartTreatmentHere", "TacticalFirstAid.ImmediateThreat");
 Require("CombatSoloLayer", "IsCurrentActionEnding", "SAINCoverClass.CanStartTreatmentHere");
 Require("DoSurgeryAction", "checkDoSurgery", "SAINCoverClass.CanStartTreatmentHere");
 Require("SelfActionDecisionClass", "StartBotHeal", "SelfActionDecisionClass.ChooseCombatCare");

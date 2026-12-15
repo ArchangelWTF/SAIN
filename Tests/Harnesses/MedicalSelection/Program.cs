@@ -2,6 +2,7 @@ using EFT;
 using EFT.HealthSystem;
 using EFT.InventoryLogic;
 using SAIN.Components;
+using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.Classes;
 
 var watch = new SurgeryHandsWatch();
@@ -81,6 +82,67 @@ health.Clear();
 if (!care.Finish(bot,31)) throw new Exception("Fracture removal without an HP increase is useful");
 bot.Allowed=false;
 if (care.Ready(bot,0)) throw new Exception("Out of scope");
+var threat = bot.EnemyController.GoalEnemy = new() { RealDistance = 6.51f, IsVisible = true, CanShoot = true };
+var hands = new Player.MedsController { Item = splint };
+player.HandsController = hands;
+first.Using = true;
+if (care.TryInterrupt(bot, 40)) throw new Exception("Interrupted another owner's treatment");
+care.Begin(bot, splint, arm);
+void Protected(float time)
+{
+    if (care.TryInterrupt(bot, time) || care.Interrupted || hands.CurrentOperation.Cancels != 0)
+        throw new Exception($"First aid interrupted unexpectedly at {time}");
+}
+Protected(41);
+bot.Allowed = true;
+threat.IsVisible = false;
+Protected(42);
+threat.IsVisible = true;
+threat.CanShoot = false;
+Protected(43);
+threat.CanShoot = true;
+threat.RealDistance = 10.01f;
+Protected(44);
+threat.RealDistance = 6.51f;
+// A fleeting view between checks must not leave a cancellation queued behind cover.
+Protected(44.05f);
+threat.IsVisible = false;
+Protected(44.2f);
+threat.IsVisible = true;
+threat.Valid = false;
+Protected(45);
+threat.Valid = true;
+threat.Eligible = false;
+Protected(46);
+threat.Eligible = true;
+hands.Item = spare;
+Protected(47);
+hands.Item = splint;
+hands.CurrentOperation._finished = true;
+Protected(48);
+hands.CurrentOperation._finished = false;
+bot.BotOwner.Medecine.SurgicalKit.Using = true;
+Protected(49);
+bot.BotOwner.Medecine.SurgicalKit.Using = false;
+bot.BotOwner.Medecine.Stimulators.Using = true;
+Protected(50);
+bot.BotOwner.Medecine.Stimulators.Using = false;
+SAIN.SAINPlugin.LoadedPreset.GlobalSettings.General.UseTacticalFirstAid = false;
+Protected(51);
+SAIN.SAINPlugin.LoadedPreset.GlobalSettings.General.UseTacticalFirstAid = true;
+if (!care.TryInterrupt(bot,52) || !care.Interrupted || !care.Pending || hands.CurrentOperation.Cancels != 1)
+    throw new Exception("Factory zcc-08: confirmed close contact did not interrupt first aid");
+// The request can precede the native callback by several updates.
+if (care.TryInterrupt(bot,53) || hands.CurrentOperation.Cancels != 1) throw new Exception("Cancellation loop");
+if (care.Finish(bot,54) || care.Blocked(bot,splint,arm,55) || care.Interrupted || care.Pending)
+    throw new Exception("Interrupted first aid counted as a failed kit");
+bot.EnemyController.GoalEnemy = null;
+bot.EnemyController.VisibleEnemies.Add(threat);
+care.Begin(bot, splint, arm);
+threat.RealDistance = 10f;
+if (!care.TryInterrupt(bot,56) || hands.CurrentOperation.Cancels != 2)
+    throw new Exception("A new close threat during post-contact treatment was ignored");
+Console.WriteLine("Factory first aid: close contacts, protection, scope, ownership and recovery passed.");
 Console.WriteLine("R62/R110: native health and item boundaries, spent/replaced supplies, post-combat probe, fracture resolution and new limb passed.");
 
 namespace EFT {
@@ -115,8 +177,14 @@ namespace EFT.InventoryLogic {
     class Stimulator():Meds(EDamageEffectType.Fracture,0,0) {}
 }
 namespace SAIN.Components {
-    class BotComponent { public Journal DiagnosticJournal => null; public class Journal { public void Detail(object bot,string key,string stage,object info) {} } public Player Player=new(); public BotOwner BotOwner=new(); public bool Allowed=true; }
-    class Player { public Health HealthController=new(); public Inventory InventoryController=new(); }
+    class BotComponent { public Journal DiagnosticJournal => null; public class Journal { public void Detail(object bot,string key,string stage,object info,string target=null) {} } public Player Player=new(); public BotOwner BotOwner=new(); public bool Allowed=true; public Enemies EnemyController=new(); }
+    class Enemies { public Enemy GoalEnemy; public List<Enemy> VisibleEnemies = []; }
+    class Player {
+        public Health HealthController=new(); public Inventory InventoryController=new();
+        public object HandsController;
+        public class MedsController { public Meds Item; public Operation CurrentOperation=new(); }
+        public class Operation { public bool _finished; public int Cancels; public void Remove() => Cancels++; }
+    }
     class Inventory { public List<Meds> Items=[]; public void GetAcceptableItemsNonAlloc<T>(EquipmentSlot[] slots,List<Meds> dest)=>dest.AddRange(Items); }
     class BotOwner { public Medecine Medecine=new(); public Settings Settings=new(); public Weapons WeaponManager=new(); }
     class Weapons { public WeaponState Grenades=new(), Reload=new(); }
@@ -124,10 +192,15 @@ namespace SAIN.Components {
     class Settings { public Files FileSettings=new(); }
     class Files { public Mind Mind=new(); }
     class Mind { public float PART_PERCENT_TO_HEAL=.9f; public bool MEDS_ONLY_SAFE_CONTAINER; }
-    class Medecine { public FirstAid FirstAid=new(); public bool Using; }
-    class FirstAid { public bool Native,IsBleeding; public EBodyPart? _bodyPartToHeal; public Meds CurUsingMeds; public bool ShallStartUse()=>Native; public bool CanUseByTime()=>true; }
-    static class TacticalRoleScope { public static bool Supports(BotComponent b)=>b.Allowed; }
+    class Medecine { public FirstAid FirstAid=new(), SurgicalKit=new(), Stimulators=new(); public bool Using; }
+    class FirstAid { public bool Using;
+        public bool Native,IsBleeding; public EBodyPart? _bodyPartToHeal; public Meds CurUsingMeds; public bool ShallStartUse()=>Native; public bool CanUseByTime()=>true; }
+    static class TacticalRoleScope { public static bool Supports(BotComponent b)=>b.Allowed; public static bool AllowsOpponent(BotComponent b,bool eligible)=>eligible; }
     static class TacticalIntegration { public static bool Allows(BotComponent b)=>b.Allowed; }
+}
+namespace SAIN.SAINComponent.Classes.EnemyClasses {
+    class Enemy { public bool IsVisible, CanShoot, Valid=true, Eligible=true; public float RealDistance;
+        public bool CheckValid()=>Valid; public string EnemyProfileId=>"contact"; public bool EnemyPlayer=>Eligible; }
 }
 namespace SAIN {
     static class SAINPlugin { public static Preset LoadedPreset=new(); }

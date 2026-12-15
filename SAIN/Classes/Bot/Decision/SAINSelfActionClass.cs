@@ -21,8 +21,13 @@ public class SAINSelfActionClass : BotComponentClassBase
     {
         base.ManualUpdate();
         var receipt = Bot.Decision?.SelfActionDecisions?.AidReceipt;
-        if (receipt?.Pending == true && BotOwner.Medecine?.Using == false && Player.HandsController is not IMedsController)
-            receipt.Finish(Bot, Time.time);
+        if (receipt?.Pending == true)
+        {
+            if (BotOwner.Medecine?.Using == false && Player.HandsController is not IMedsController)
+                receipt.Finish(Bot, Time.time);
+            else if (receipt.TryInterrupt(Bot, Time.time))
+                _firstAidTimer = Mathf.Max(_firstAidTimer, Time.time + 3f);
+        }
         if (!Bot.SAINLayersActive)
         {
             return;
@@ -113,8 +118,9 @@ public class SAINSelfActionClass : BotComponentClassBase
         }
         if (_firstAidTimer < Time.time && Bot.Decision.SelfActionDecisions.CanUseFirstAid && Bot.Cover.CanStartTreatmentHere(lastContact, firstAid: true))
         {
-            _firstAidTimer = Time.time + 5f;
             bool scoped = TacticalFirstAid.Scoped(Bot);
+            if (scoped && TacticalFirstAid.ImmediateThreat(Bot) != null) return false;
+            _firstAidTimer = Time.time + 5f;
             if (scoped && heal._bodyPartToHeal is EBodyPart part && heal.CurUsingMeds is EFT.InventoryLogic.Meds med)
                 Bot.Decision.SelfActionDecisions.AidReceipt.Begin(Bot, med, part);
             heal.TryApplyToCurrentPart();

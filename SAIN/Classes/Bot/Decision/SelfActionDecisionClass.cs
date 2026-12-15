@@ -539,7 +539,7 @@ public class SelfActionDecisionClass : BotBase
             return false;
         }
         bool treating = BotOwner.Medecine.Using || Player.HandsController is IMedsController;
-        if (TacticalFirstAid.Scoped(Bot) &&
+        if (_firstAid.Interrupted || TacticalFirstAid.Scoped(Bot) &&
             (treatment.TimedOut(Time.time, false, treating) || treatment.Started && !treating))
         {
             _nextCheckHealTime = Time.time + .5f;

@@ -28,6 +28,15 @@ internal sealed class CombatChoiceVariation
     private int encounter;
     private uint varietySeed;
 
+    internal void EndContact()
+    {
+        // Keep the bot's encounter count and mistake stream across combat handoffs.
+        contact = null;
+        varietySeed = 0;
+        hiddenVerdict = visibleVerdict = default;
+        VarietyDraw = MistakeDraw = null;
+    }
+
     internal void Apply(CombatRanking ranking, string actor, string target, EPersonality personality,
         GeneralSettings settings, bool visible, double now)
     {
@@ -36,7 +45,7 @@ internal sealed class CombatChoiceVariation
         double intensity = settings.HiddenChoiceIntensity;
         if (!visible && settings.UseDecisionVariety && intensity > 0 && intensity <= 3)
         {
-            if (contact != target || encounter == 0)
+            if (contact != target || varietySeed == 0)
             {
                 contact = target;
                 varietySeed = Hash(actor + "|hidden|" + target + "|" + (++encounter));

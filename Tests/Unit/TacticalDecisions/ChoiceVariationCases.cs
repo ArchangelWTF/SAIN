@@ -14,7 +14,7 @@ internal static class ChoiceVariationCases
             if (!value) throw new Exception(message);
             checks++;
         }
-        CombatRanking Choose(bool visible, double t, double second = 59, double third = 58)
+        CombatRanking Choose(bool visible, double t, double second = 59, double third = 58, string target = "contact")
         {
             var ranking = new CombatRanking();
             ranking.Add(CombatTactic.Push, 60);
@@ -22,7 +22,7 @@ internal static class ChoiceVariationCases
             ranking.Add(CombatTactic.Flank, third);
             ranking.Add(CombatTactic.Search, 1);
             ranking.Sort();
-            variation.Apply(ranking, "DEV", "contact", EPersonality.Normal, settings, visible, t);
+            variation.Apply(ranking, "DEV", target, EPersonality.Normal, settings, visible, t);
             return ranking;
         }
         var outcomes = new HashSet<CombatTactic>();
@@ -59,6 +59,45 @@ internal static class ChoiceVariationCases
         var retained = Choose(false, 210);
         retained.Retain(CombatTactic.Search, 8, 60);
         Check(retained[0] != CombatTactic.Search, "retention compares to highest score");
+
+        // Factory: a handoff inside the verdict window must forget decisions without replaying rolls.
+        double[] Mistakes(bool handoff)
+        {
+            variation = new CombatChoiceVariation();
+            var rolls = new List<double>();
+            for (int i = 0; i < 10; i++)
+            {
+                if (handoff && i % 2 == 0)
+                {
+                    variation.EndContact();
+                    Check(variation.MistakeDraw == null, "stale mistake draw after release");
+                }
+                Choose(i % 2 == 0, handoff ? i * .1 : i * 6, target: i < 4 ? "first" : "second");
+                rolls.Add(variation.MistakeDraw.Value.Roll);
+            }
+            return rolls.ToArray();
+        }
+        Check(Mistakes(true).SequenceEqual(Mistakes(false)), "A05 continues the same bot stream across releases");
+
+        settings.AllowTacticalMistakes = false;
+        settings.UseDecisionVariety = true;
+        double[] HiddenEncounters()
+        {
+            variation = new CombatChoiceVariation();
+            var rolls = new List<double>();
+            foreach (string target in new[] { "first", "first", "second", "first" })
+            {
+                Choose(false, 0, target: target);
+                rolls.Add(variation.VarietyDraw.Value.Roll);
+                variation.EndContact();
+                variation.EndContact();
+                Check(variation.VarietyDraw == null, "stale hidden choice after release");
+            }
+            return rolls.ToArray();
+        }
+        var encounters = HiddenEncounters();
+        Check(encounters.Distinct().Count() == encounters.Length, "A04 does not replay a reacquired target");
+        Check(encounters.SequenceEqual(HiddenEncounters()), "a new bot does not inherit another bot's history");
         Console.WriteLine($"{checks} choice variation checks passed.");
     }
 }

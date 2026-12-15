@@ -4,6 +4,7 @@ using EFT;
 using EFT.HealthSystem;
 using EFT.InventoryLogic;
 using SAIN.Components;
+using SAIN.SAINComponent.Classes.EnemyClasses;
 
 namespace SAIN.SAINComponent.Classes;
 
@@ -26,7 +27,45 @@ internal sealed class TacticalFirstAid
     private double hpBefore, resourceBefore;
     private int effectsBefore;
     private float retryAfter;
+    private float nextThreatCheck;
     internal bool Pending { get; private set; }
+    internal bool Interrupted { get; private set; }
+
+    // A close contact can appear before the bot changes its goal, including during recovery.
+    internal static Enemy ImmediateThreat(BotComponent bot)
+    {
+        var enemies = bot.EnemyController;
+        if (enemies == null) return null;
+        var goal = enemies.GoalEnemy;
+        if (Immediate(goal)) return goal;
+        foreach (var other in enemies.VisibleEnemies)
+            if (other != goal && Immediate(other)) return other;
+        return null;
+
+        bool Immediate(Enemy enemy) => enemy is { IsVisible: true, CanShoot: true, RealDistance: > 0f and <= 10f }
+            && enemy.CheckValid() && TacticalRoleScope.AllowsOpponent(bot, enemy.EnemyPlayer);
+    }
+
+    internal bool TryInterrupt(BotComponent bot, float now)
+    {
+        if (!Pending || Interrupted || now < nextThreatCheck) return false;
+        nextThreatCheck = now + .1f;
+        var med = bot.BotOwner.Medecine;
+        if (med?.FirstAid?.Using != true || med.SurgicalKit?.Using == true || med.Stimulators?.Using == true ||
+            bot.Player.HandsController is not Player.MedsController hands || !ReferenceEquals(hands.Item, attempted) ||
+            hands.CurrentOperation is not { _finished: false } || !Scoped(bot) || ImmediateThreat(bot) is not { } threat)
+            return false;
+
+        // Cancel the live operation so EFT clears the queue and runs its normal completion callback.
+        // FirstAid.CancelCurrent() alone can return the hands while Medecine.Using stays set.
+        Interrupted = true;
+        hands.CurrentOperation.Remove();
+        bot.DiagnosticJournal?.Detail(bot, "H01", "first-aid-interrupted", new
+        {
+            distance = threat.RealDistance, part = limb.ToString()
+        }, threat.EnemyProfileId);
+        return true;
+    }
 
     private static int Effects(BotComponent bot, EBodyPart part)
     {
@@ -48,6 +87,8 @@ internal sealed class TacticalFirstAid
         hpBefore = bot.Player.HealthController.GetBodyPartHealth(part, false).Current;
         effectsBefore = Effects(bot, part);
         resourceBefore = med.MedKitComponent?.HpResource ?? med.StackObjectsCount;
+        nextThreatCheck = 0f;
+        Interrupted = false;
         Pending = true;
     }
 
@@ -58,16 +99,18 @@ internal sealed class TacticalFirstAid
         int effects = Effects(bot, limb);
         double remaining = attempted.MedKitComponent?.HpResource ?? attempted.StackObjectsCount;
         bool useful = hp > hpBefore || (effectsBefore & ~effects) != 0;
-        retryAfter = useful ? 0f : now + 12f;
+        bool interrupted = Interrupted;
+        Interrupted = false;
+        retryAfter = useful || interrupted ? 0f : now + 12f;
         bot.DiagnosticJournal?.Detail(bot, "H01", "first-aid-result", new
         {
             part = limb.ToString(), hpBefore, hp, effectsBefore, effects,
             woundsBefore = Describe(effectsBefore), woundsAfter = Describe(effects),
             cleared = Describe(effectsBefore & ~effects), added = Describe(effects & ~effectsBefore),
             depletedWithoutChange = remaining < resourceBefore && hp == hpBefore && effects == effectsBefore,
-            spent = resourceBefore - remaining, useful
+            spent = resourceBefore - remaining, useful, interrupted
         });
-        if (useful) attempted = null;
+        if (useful || interrupted) attempted = null;
         return useful;
     }
 

@@ -30,7 +30,7 @@ public partial class EnemyDecisionClass
         nativeFallbackEnemy = refusedRouteEnemy = tacticalEnemy = null;
         rankedHidden = rankedVisible = lastAccepted = coverIntentEnemy = null;
         hiddenRanking.Clear();
-        choiceVariation = null;
+        choiceVariation?.EndContact();
         visibleRanking.Clear();
         holdSince = bannedHoldStamp = -1f;
         ClearTacticalObservation();

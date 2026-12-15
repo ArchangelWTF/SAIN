@@ -23,7 +23,8 @@ public sealed class TacticalFirstAidRepeatPatch : ModulePatch
             !SAINEnableClass.GetSAIN(player.ProfileId,out var bot) || !TacticalFirstAid.Scoped(bot) ||
             bot.BotOwner.Medecine.FirstAid.Using != true) return;
         // EFT is about to start another treatment. Let the current animation finish if protection was lost.
-        if (!bot.Cover.CanStartTreatmentHere(bot.AfterContact.TreatmentContact, firstAid: true))
+        if (TacticalFirstAid.ImmediateThreat(bot) != null ||
+            !bot.Cover.CanStartTreatmentHere(bot.AfterContact.TreatmentContact, firstAid: true))
         {
             __result = false;
             return;

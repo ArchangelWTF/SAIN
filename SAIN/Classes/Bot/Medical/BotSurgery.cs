@@ -44,6 +44,7 @@ public class BotSurgery : BotBase
     private object operationItem;
     private float nextSafetyCheck;
     private SurgeryHandsWatch handsWatch;
+    private CancelledSurgeryReturn cancelledReturn;
 
     public override void ManualUpdate()
     {
@@ -51,6 +52,23 @@ public class BotSurgery : BotBase
         if (UnityEngine.Time.time < nextSafetyCheck) return;
         nextSafetyCheck = UnityEngine.Time.time + .2f;
         var kit = BotOwner.Medecine?.SurgicalKit;
+        // CancelCurrent clears the public Using flag immediately. The native operation
+        // can still be applying the kit, or can finish without returning the hands.
+        if (kit?._lastIsCanceled == true && Bot.Player.HandsController is EFT.Player.MedsController meds
+            && meds.CurrentOperation is { } operation && Tactical)
+        {
+            bool finished = operation._finished || (kit._bodyPartToHeal.HasValue
+                && !Bot.Player.HealthController.IsBodyPartDestroyed(kit._bodyPartToHeal.Value));
+            bool idle = finished && !BotOwner.Medecine.Using
+                && Bot.Player.HealthController.FindActiveEffect<EFT.HealthSystem.IMedEffect>() == null;
+            if (cancelledReturn.ShouldRetry(UnityEngine.Time.time, operation, meds.Item,
+                kit.CurUsingMeds ?? operationItem, idle))
+            {
+                bool accepted = BotOwner.WeaponManager?.Selector?.TakePrevWeapon() == true;
+                Bot.OnTacticalManeuver("H02", accepted ? "retried return after cancelled surgery" : "return after cancelled surgery refused");
+            }
+        }
+        else cancelledReturn = default;
         if (kit?.Using != true || !Tactical)
         {
             interrupted = false;

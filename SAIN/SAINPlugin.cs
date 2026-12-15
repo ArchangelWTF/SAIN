@@ -2,6 +2,12 @@ global using EFTMath = MyExtensions;
 using BepInEx;
 using System;
 using SAIN.Components.BotController;
+using SAIN.Components;
+using SAIN.SAINComponent.Classes.Decision;
+using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.Info;
+using SAIN.SAINComponent.Classes.Tactics;
+using SAIN.SAINComponent.Classes.WeaponFunction;
 using SAIN.Editor;
 using SAIN.Helpers;
 using SAIN.Plugin;
@@ -126,6 +132,21 @@ public partial class SAINPlugin : BaseUnityPlugin
         if (NativeStartupComplete && provider == "native") Interop.GasIntegration.Start();
         Logger.LogInfo($"[SAIN] Tactical provider: {provider}, module {typeof(SAINPlugin).Module.ModuleVersionId}");
         ReportStartup(provider, null);
+        if (NativeStartupComplete)
+        {
+            StartCoroutine(ClientWarmup.Prepare(
+            [
+                typeof(BotComponent), typeof(SAINBotInfoClass), typeof(BotWeaponInfoClass), typeof(BotLightController),
+                typeof(Enemy), typeof(SAINEnemyController), typeof(EnemyVisionClass), typeof(BotDecisionManager),
+                typeof(Patches.Vision.VisionSpeedPatch), typeof(Patches.GameWorld.ActivateBotComponentPatch),
+                typeof(VisionRaycastJob), typeof(Patches.Shoot.RateOfFire.BotShootPatch), typeof(Layers.BotAction),
+                typeof(SAINComponent.Classes.Mover.SAINMoverClass), typeof(ContactManeuvers),
+                typeof(SelfActionDecisionClass), typeof(SquadDecisionClass), typeof(Layers.AfterContactRecovery),
+                typeof(Components.Extract.ExtractPositionFinder), typeof(Components.CoverFinder.CoverFinderComponent),
+                typeof(EnemyDecisionClass), typeof(CombatRanking), typeof(CombatUtilityScores),
+                typeof(SquadCombatClass), typeof(DoorTacticClass)
+            ], ex => Logger.LogWarning("SAIN will compile remaining methods on first use. " + ex.Message)));
+        }
     }
 
     public void OnDestroy()

@@ -21,25 +21,8 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         Vector3 targetDirectionNormal,
         out CoverPoint coverPoint,
         out string reason
-    )
-    {
-        if (!CheckColliderForCover(targetPosition, targetDirectionNormal, out reason, collider, out NavMeshHit navMeshHit))
-        {
-            coverPoint = null;
-            return false;
-        }
-        PathData pathData = _scratchPathData;
-        if (!CheckPath(navMeshHit.position, pathData, Bot.Mover.PathOrigin(botPosition), targetPosition, true))
-        {
-            reason = "badPath";
-            coverPoint = null;
-            return false;
-        }
-        reason = string.Empty;
-        coverPoint = new CoverPoint(Bot, collider, pathData, navMeshHit.position);
-        _scratchPathData = new PathData();
-        return true;
-    }
+    ) => TryCandidate(new SainBotColliderData(collider), targetPosition, botPosition,
+        targetDirectionNormal, false, out coverPoint, out reason);
 
     public bool RecheckCoverPoint(
         CoverPoint coverPoint,
@@ -47,18 +30,30 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         Vector3 targetDirectionNormal,
         Vector3 botPosition,
         out string reason
-    )
+    ) => TryCandidate(new SainBotColliderData(coverPoint.Collider) { CoverPoint = coverPoint },
+        targetPosition, botPosition, targetDirectionNormal, false, out _, out reason);
+
+    internal bool TryCandidate(in SainBotColliderData data, Vector3 targetPosition, Vector3 botPosition,
+        Vector3 targetDirectionNormal, bool buffered, out CoverPoint point, out string reason)
     {
-        if (!CheckColliderForCover(targetPosition, targetDirectionNormal, out reason, coverPoint.Collider, out NavMeshHit navMeshHit))
+        point = null;
+        if (!CheckColliderForCover(targetPosition, targetDirectionNormal, out reason, in data, buffered, out NavMeshHit navMeshHit))
         {
             return false;
         }
-        if (!CheckPath(navMeshHit.position, coverPoint.PathData, Bot.Mover.PathOrigin(botPosition), targetPosition, true))
+        var path = data.CoverPoint == null ? _scratchPathData : data.CoverPoint.PathData;
+        if (!CheckPath(navMeshHit.position, path, Bot.Mover.PathOrigin(botPosition), targetPosition, true))
         {
             reason = "badPath";
             return false;
         }
-        coverPoint.Position = navMeshHit.position;
+        point = data.CoverPoint;
+        if (point != null) point.Position = navMeshHit.position;
+        else
+        {
+            point = new CoverPoint(Bot, data.Collider, path, navMeshHit.position);
+            _scratchPathData = new PathData();
+        }
         reason = string.Empty;
         return true;
     }
@@ -111,24 +106,28 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         Vector3 targetPosition,
         Vector3 targetDirectionNormal,
         out string reason,
-        Collider collider,
+        in SainBotColliderData data,
+        bool buffered,
         out NavMeshHit navMeshHit
     )
     {
-        if (TacticalRoleScope.OwnsNativeCorrections(Bot) && GameWorldComponent.Instance?.Doors?.IsDoorCover(collider) == true)
+        var collider = data.CoverPoint == null ? data.Collider : data.CoverPoint.Collider;
+        if ((buffered || TacticalRoleScope.OwnsNativeCorrections(Bot)) && GameWorldComponent.Instance?.Doors?.IsDoorCover(collider) == true)
         {
             navMeshHit = default;
             reason = "door-leaf-or-frame";
             return false;
         }
-        bool seasonal = SeasonalCover.Active(Bot);
+        bool seasonal = buffered ? SeasonalCover.FilterEnabled : SeasonalCover.Active(Bot);
         if (seasonal && SeasonalCover.FoliageCoverCollider(collider))
         {
             navMeshHit = default;
             reason = "seasonal-foliage";
             return false;
         }
-        if (!FindNavMesh(collider.bounds.size, out reason, collider.transform.position, targetPosition, out navMeshHit))
+        var size = collider.bounds.size;
+        var position = ReferenceEquals(collider, data.Collider) ? data.CurrentPosition : collider.transform.position;
+        if (!FindNavMesh(size, out reason, position, targetPosition, out navMeshHit))
         {
             return false;
         }
@@ -147,7 +146,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             reason = "coverBehindTarget";
             return false;
         }
-        if (!CheckLineOfSightToTarget(navMeshHit.position, targetPosition, collider, 5))
+        if (!CheckLineOfSightToTarget(navMeshHit.position, targetPosition, collider, size.y, 5))
         {
             reason = "pointVisibleToTarget";
             return false;
@@ -314,12 +313,11 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
     }
 
     /// <returns> false if the collider does not block LoS to the target Position</returns>
-    private static bool CheckLineOfSightToTarget(Vector3 position, Vector3 targetPosition, Collider collider, int maxIterations = 5)
+    private static bool CheckLineOfSightToTarget(Vector3 position, Vector3 targetPosition, Collider collider, float colliderHeight, int maxIterations = 5)
     {
         const float RANDOM_SPHERE_RADIUS = 0.25f;
         const float RAY_MAX_DISTANCE = 3f;
 
-        float colliderHeight = collider.bounds.size.y;
         float heightOffset = colliderHeight - RANDOM_SPHERE_RADIUS;
 
         Vector3 offset = Vector3.up * heightOffset;

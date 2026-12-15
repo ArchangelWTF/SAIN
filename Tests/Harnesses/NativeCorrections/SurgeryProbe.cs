@@ -19,7 +19,10 @@ internal partial class SurgeryProbe
         public Actor Stimulators=>this;
         public Actor WeaponManager=>this;
         public Actor Selector=>this;
-        public bool Using, IsWeaponReady=true;
+        public bool Using, IsWeaponReady=true, Repaired, EffectActive;
+        public int Returns;
+        public bool TakePrevWeapon() { Returns++; return true; }
+        public object FindActiveEffect<T>() => EffectActive ? this : null;
         public object HandsController;
         public Actor Memory=>this;
         public Actor Player=>this;
@@ -29,7 +32,7 @@ internal partial class SurgeryProbe
         public bool IsUnderFire,IsBleeding;
         public float TimeSinceShot=20;
         public Kit SurgicalKit=new();
-        public bool IsBodyPartDestroyed(Limb part)=>true;
+        public bool IsBodyPartDestroyed(Limb part)=>!Repaired;
         public void OnTacticalManeuver(string feature,string result) {}
     }
     private static class TacticalFirstAid
@@ -40,6 +43,7 @@ internal partial class SurgeryProbe
     private Actor BotOwner=>Bot;
     private object operationItem;
     private SAIN.SAINComponent.Classes.SurgeryHandsWatch handsWatch;
+    private SAIN.SAINComponent.Classes.CancelledSurgeryReturn cancelledReturn;
     private bool SurgeryStarted;
     private Limb? operationPart;
     private bool Tactical=true,interrupted;
@@ -69,7 +73,67 @@ internal partial class SurgeryProbe
             kit.Using=false;UnityEngine.Time.time+=1;probe.ManualUpdate();
             check(probe.operationItem==null && !probe.operationPart.HasValue,"release after native treatment ends");
         }
+        void Tick(int seconds)
+        {
+            for (int i=0;i<seconds;i++) { UnityEngine.Time.time+=1; probe.ManualUpdate(); }
+        }
+        // The native cancellation reports Using=false while the surgical effect can
+        // still run. Only the original kit may be recovered after it finishes.
+        var hands = new EFT.Player.MedsController { Item = kit.CurUsingMeds };
+        kit._lastIsCanceled = true;
+        actor.HandsController = hands;
+        Tick(22);
+        check(actor.Returns == 0, "a cancelled but still active surgery cannot be interrupted twice");
+        actor.Repaired = actor.EffectActive = true;
+        Tick(5);
+        check(actor.Returns == 0, "the native effect takes precedence even after HP changes");
+        actor.EffectActive = false;
+        Tick(3);
+        check(actor.Returns == 0, "allow the native return to finish");
+        Tick(1);
+        check(actor.Returns == 1, "a cancelled kit still in hand after repair gets a return request");
+        Tick(120);
+        check(actor.Returns == 2, "accepted but ineffective returns have a bounded retry");
+        actor.HandsController = new EFT.Player.FirearmController();
+        Tick(1);
+        actor.HandsController = new EFT.Player.MedsController { Item = new object() };
+        Tick(10);
+        check(actor.Returns == 2, "unrelated treatment is left alone");
+        actor.HandsController = hands;
+        Tick(2);
+        actor.HandsController = new EFT.Player.FirearmController();
+        Tick(10);
+        check(actor.Returns == 2, "successful native return ends recovery");
+        actor.HandsController = hands;
+        Tick(1);
+        hands.Item = new object();
+        Tick(10);
+        check(actor.Returns == 2, "a different item in the same controller cannot inherit a retry");
+        hands.Item = kit.CurUsingMeds;
+        actor.Repaired = false;
+        hands._finished = true;
+        Tick(1);
+        kit.CurUsingMeds = null;
+        UnityEngine.Time.time += 30f;
+        Tick(3);
+        check(actor.Returns == 2, "unobserved time cannot count toward an idle return");
+        Tick(1);
+        check(actor.Returns == 3, "a finished native operation survives a kit refresh");
     }
 }
-namespace EFT {internal class IMedsController {} internal class Player {public class FirearmController {}}}
+namespace EFT
+{
+    internal class IMedsController {}
+    internal class Player
+    {
+        public class FirearmController {}
+        public class MedsController : IMedsController
+        {
+            public object Item;
+            public MedsController CurrentOperation => this;
+            public bool _finished = false;
+        }
+    }
+}
+namespace EFT.HealthSystem { internal interface IMedEffect {} }
 namespace UnityEngine {internal static class Time { public static float time; } }

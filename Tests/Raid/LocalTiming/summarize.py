@@ -19,7 +19,54 @@ def report(label, rows):
           f">16.67 ms {sum(t>16.67 for t in times)}")
 
 
-def compare(folder, orbit):
+def loop_samples(path, deltas):
+    """Match the rendered interval to the same Unity frame, not the gap between Update callbacks."""
+    if not path:
+        return {}
+    with path.open(encoding="utf-8-sig") as source:
+        records = {int(r["frame"]): r for r in csv.DictReader(source) if int(r["frame"]) in deltas}
+    differences = [abs(float(r["main_thread_ms"]) - deltas[f]) for f, r in records.items()
+                   if float(r["main_thread_ms"]) > 0]
+    if not differences or statistics.median(differences) > 2:
+        raise ValueError("Check that the Telemetry capture covers the same rendered frames")
+    return records
+
+
+def report_hitches(folder, samples, deltas, other, telemetry):
+    details = folder / "sain-hitches.csv"
+    if not details.exists() and not telemetry:
+        return
+    largest = {}
+    if details.exists():
+        with details.open(encoding="utf-8-sig") as source:
+            for row in csv.DictReader(source):
+                frame, cost = int(row["frame"]), float(row["selfMs"])
+                if frame in samples and (frame not in largest or cost > largest[frame][0]):
+                    largest[frame] = (cost, row["method"])
+    stages = loop_samples(telemetry, {f: v for f, v in deltas.items() if f in samples})
+    print("Longest rendered frames and largest measured SAIN spikes (overlapping times, do not add)")
+    by_duration = sorted((f for f in samples if deltas.get(f, 0) >= 100), key=deltas.get, reverse=True)
+    by_cost = sorted((f for f in samples if samples[f][1] >= 10), key=lambda f: -samples[f][1])
+    for frame in dict.fromkeys(by_duration[:8] + by_cost[:8]):
+        elapsed = f"{deltas[frame]:.2f}" if frame in deltas else "unknown"
+        parts = [f"F{frame} frame {elapsed}", f"SAIN {samples[frame][1]:.2f}"]
+        if frame in largest:
+            ms, name = largest[frame]
+            parts.append(f"{name} self {ms:.2f}")
+        if frame in other:
+            parts.append(f"ORBIT Update {other[frame][1]:.2f}")
+        if frame in stages:
+            row = stages[frame]
+            measured = [(float(v), k) for k, v in row.items()
+                        if k.startswith("stage_") and k.endswith("_ms") and v and float(v) > 0]
+            if measured:
+                ms, stage = max(measured)
+                parts.append(f"{stage[6:-3]} {ms:.2f}")
+            parts.append(f"GC count {row['gc_gen0_delta']}")
+        print(" | ".join(parts))
+
+
+def compare(folder, orbit, telemetry=None):
     with (folder / "sain-frames.csv").open() as stream:
         rows = list(csv.DictReader(stream))
         deltas = {int(r["frame"]): float(r["frameMs"]) for r in rows if r.get("frameMs")}
@@ -64,11 +111,14 @@ def compare(folder, orbit):
     print("Cumulative SAIN self time, complete capture including loading")
     for name, value in totals.most_common(12):
         print(f"{value:10.2f} ms {calls[name]:10,d} calls  {name}")
+    gameplay = {f: pair for f, pair in samples.items() if launch is None or launch <= pair[0] <= end}
+    report_hitches(folder, gameplay, deltas, other, telemetry)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--orbit", type=Path)
+    parser.add_argument("--telemetry", type=Path, help="frames.csv from a simultaneous ODT capture")
     args = parser.parse_args()
-    compare(args.folder, args.orbit)
+    compare(args.folder, args.orbit, args.telemetry)

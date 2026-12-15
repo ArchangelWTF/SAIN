@@ -162,7 +162,10 @@ public class CoverFinderComponent : BotComponentBase
                 int validCount = validCollders.Count;
                 for (int i = 0; i < validCount; i++)
                 {
-                    if (mode == ScanOwnership.Buffered && !CanFinish(target))
+                    bool buffered = mode == ScanOwnership.Buffered;
+                    enemy = buffered ? Bot.GoalEnemy : Bot.EnemyController.GoalEnemy;
+                    var lastKnown = enemy?.LastKnownPosition;
+                    if (buffered && (lastKnown == null || enemy.EnemyProfileId != target || ScanMode() != mode))
                     {
                         results.Clear();
                         break;
@@ -177,52 +180,36 @@ public class CoverFinderComponent : BotComponentBase
                         continue;
                     }
                     _totalChecked++;
-                    enemy = Bot.EnemyController.GoalEnemy;
-                    if (enemy == null || enemy.LastKnownPosition == null)
+                    if (lastKnown == null)
                     {
 #if DEBUG
                         Logger.LogDebug("enemy null");
 #endif
                         break;
                     }
-                    Vector3 targetPosition = enemy.LastKnownPosition.Value;
-                    Vector3 botPosition = Bot.NavMeshPosition;
-                    Vector3 targetDirNormal = (targetPosition - botPosition).normalized;
-                    if (colliderData.CoverPoint != null)
+                    var point = colliderData.CoverPoint;
+                    if (point != null && !point.ShallUpdate(enemy.EnemyProfileId))
                     {
-                        if (
-                            colliderData.CoverPoint.ShallUpdate(enemy.EnemyProfileId)
-                            && !CoverAnalyzer.RecheckCoverPoint(
-                                colliderData.CoverPoint,
-                                targetPosition,
-                                targetDirNormal,
-                                botPosition,
-                                out _
-                            )
-                        )
-                        {
-                            colliderData.CoverPoint.CoverData.IsBad = true;
-                        }
-                        else
-                        {
-                            colliderData.CoverPoint.CoverData.IsBad = false;
-                            candidates.Add(colliderData.CoverPoint);
-                        }
+                        point.CoverData.IsBad = false;
+                        candidates.Add(point);
                     }
-                    else if (
-                        CoverAnalyzer.CheckCreateNewCoverPoint(
-                            collider,
-                            targetPosition,
-                            botPosition,
-                            targetDirNormal,
-                            out CoverPoint newPoint,
-                            out _
-                        )
-                    )
+                    else
                     {
-                        candidates.Add(newPoint);
-                        colliderData.CoverPoint = newPoint;
-                        CoverData.ValidCollidersList[i] = colliderData;
+                        // Only the buffered branch just checked the live target, role and authority.
+                        // Never carry those checks over a yield, even for the same target.
+                        var botPosition = Bot.NavMeshPosition;
+                        bool valid = CoverAnalyzer.TryCandidate(in colliderData, lastKnown.Value, botPosition,
+                            (lastKnown.Value - botPosition).normalized, buffered, out var result, out _);
+                        if (point != null) point.CoverData.IsBad = !valid;
+                        if (valid)
+                        {
+                            candidates.Add(result);
+                            if (point == null)
+                            {
+                                colliderData.CoverPoint = result;
+                                validCollders[i] = colliderData;
+                            }
+                        }
                     }
                     if (candidates.Count >= max)
                     {

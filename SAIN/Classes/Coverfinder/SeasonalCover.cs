@@ -23,10 +23,12 @@ internal static class SeasonalCover
         SeasonalPositionCheck
     > seasonalCoverPositions = new();
 
-    internal static bool Active(BotComponent bot) =>
+    internal static bool FilterEnabled =>
         SeasonsController.Controller?.Season is ESeason.Autumn or ESeason.AutumnLate or ESeason.Winter &&
-        bot.GoalEnemy != null && SAINPlugin.LoadedPreset.GlobalSettings.General.FilterSeasonalFoliage &&
-        TacticalRoleScope.Supports(bot) && TacticalIntegration.Allows(bot);
+        SAINPlugin.LoadedPreset.GlobalSettings.General.FilterSeasonalFoliage;
+
+    internal static bool Active(BotComponent bot) =>
+        FilterEnabled && bot.GoalEnemy != null && TacticalRoleScope.Supports(bot) && TacticalIntegration.Allows(bot);
 
     internal static bool FoliageCoverCollider(Collider? collider) =>
         collider != null

@@ -16,3 +16,13 @@ Run "python summarize.py <capture folder> --orbit <matching ORBIT performance JS
 the first two minutes of gameplay from the whole raid. Without that optional file the summary
 covers the entire capture, including loading. The ORBIT trace contains slow frames only.
 Per-method totals cover the complete capture and include frequent low-cost calls.
+
+For frames lasting at least 100 ms or using at least 10 ms of measured SAIN time,
+`sain-hitches.csv` lists the methods costing at least 0.1 ms of self time on that frame.
+Join it to `sain-frames.csv` by frame number. The file omits smaller costs, so use the frame
+total for comparisons. An empty elapsed time means the following rendered frame was unavailable.
+Use a concurrent player loop capture to investigate time outside the measured callbacks.
+Pass its `frames.csv` with `--telemetry` to print the longest timed Unity stage and the
+collection count beside the main-thread costs. Supply files from the same game session.
+Update-to-update intervals can straddle two rendered frames. Stage timings include callbacks,
+and a collection count does not measure the duration of a pause.

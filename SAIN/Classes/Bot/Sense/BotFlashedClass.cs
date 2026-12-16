@@ -36,18 +36,40 @@ public class BotFlashedClass : BotComponentClassBase
         get { return _blindFireTime < Time.time; }
     }
 
-    public void ApplyFlash(float baseTime, Vector3 position)
+    // A continuous exposure can extend the current blindness without repeating the original
+    // search point, remembered target, blind-fire delay or initial modifier application.
+    public bool RefreshFlash(float baseTime)
+    {
+        if (!IsFlashed || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)) return false;
+        float end = Time.time + GetDuration(baseTime);
+        if (!float.IsFinite(end) || end <= _flashEndTime) return false;
+        _flashEndTime = end;
+        return true;
+    }
+
+    private float GetDuration(float baseTime)
+    {
+        var settings = Settings;
+        float duration = baseTime * settings.DurationMultiplier * Bot.Info.FileSettings.Look.FlashDurationMulti;
+        if (BotOwner.NightVision.UsingNow) duration *= settings.NightVisionMultiplier;
+        return Mathf.Min(duration, settings.MaxDuration);
+    }
+
+    public void ApplyFlash(float baseTime, Vector3 position) => StartFlash(baseTime, position, true);
+
+    // Gas already owns its continuously scaled visual and hearing modifiers.
+    internal void ApplyGasFlash(float baseTime, Vector3 position)
+    {
+        if (IsFlashed) RefreshFlash(baseTime);
+        else StartFlash(baseTime, position, false);
+    }
+
+    private void StartFlash(float baseTime, Vector3 position, bool applyModifiers)
     {
         var settings = Settings;
 
-        float duration = baseTime * settings.DurationMultiplier * Bot.Info.FileSettings.Look.FlashDurationMulti;
-        if (BotOwner.NightVision.UsingNow)
-        {
-            duration *= settings.NightVisionMultiplier;
-        }
-        duration = Mathf.Min(duration, settings.MaxDuration);
-
-        if (duration <= 0f)
+        float duration = GetDuration(baseTime);
+        if (!float.IsFinite(duration) || duration <= 0f)
         {
             return;
         }
@@ -59,7 +81,7 @@ public class BotFlashedClass : BotComponentClassBase
 
         _flashEndTime = Time.time + duration;
         _blindFireTime = Time.time + settings.BlindFireDelay;
-        ApplyModifiers(duration, settings.RecoveryPoint);
+        if (applyModifiers) ApplyModifiers(duration, settings.RecoveryPoint);
     }
 
     private void ApplyModifiers(float duration, float recoveryPoint)
@@ -102,7 +124,7 @@ public class BotFlashedClass : BotComponentClassBase
 
     public override void ManualUpdate()
     {
-        if (_firstStage != null && !IsFlashed)
+        if ((_firstStage != null || LastSeenEnemyPoint.HasValue) && !IsFlashed)
         {
             Dismiss();
             LastSeenEnemyPoint = null;

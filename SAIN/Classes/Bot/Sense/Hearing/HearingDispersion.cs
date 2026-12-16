@@ -52,7 +52,7 @@ public class HearingDispersion(HearingSensor hearingSensor) : BotSubClass<Hearin
         float finalDispersion = baseDispersion * dispersionMod * lastKnownDistCoef;
 
         HearingSettings hearingSettings = GlobalSettingsClass.Instance.Hearing;
-        finalDispersion = Mathf.Clamp(finalDispersion, 0f, hearingSettings.HEAR_DISPERSION_MAX_DISPERSION);
+        finalDispersion = Mathf.Clamp(finalDispersion, hearingSettings.HEAR_DISPERSION_MIN, hearingSettings.HEAR_DISPERSION_MAX_DISPERSION);
         //Vector3 randomBox = getRandomizedDirection(finalDispersion, 1f, 0.1f, 1f);
         if (GetRandomReachablePointAroundPlayer(Sound.HeardPlayerComponent, finalDispersion, 0f, out Vector3 result, 4f, 20))
         {

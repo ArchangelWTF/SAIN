@@ -38,13 +38,16 @@ public interface IBotPathFinder
     public void PathSteeringTicked(BotPathCorner corner, int index, int totalCorners);
 }
 
-public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IBotPathData
+public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IBotPathData
 {
     public IBotPathFinder PathFinder { get; } = pathFinder;
 
     public void TickPath(float deltaTime, float CurrentTime)
     {
-        Vector3 botPosition = BotPosition();
+        bool entryEndpoint = OnLastCorner && Bot.DoorOpener.OwnsEntryRoute(NavMeshPath);
+        // The door action observes the character's feet. A projected NavMesh
+        // point can reach the last corner while the body is still outside it.
+        Vector3 botPosition = entryEndpoint ? Bot.Position : BotPosition();
         BotPathCorner currentCorner = GetCurrentCorner();
 
         if (!CanProceedWithPath(botPosition))
@@ -55,6 +58,18 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
 
         CurrentCornerMoveData = CalculateMoveData(botPosition, currentCorner);
 
+        if (Bot.DoorOpener.HoldForNativeBreach(CurrentTime))
+        {
+            SetSprint(false);
+            Status = EBotMoveStatus.DoorInteraction;
+            PathFinder.PathSteeringTicked(currentCorner, CurrentIndex, PathCorners.Count);
+            return;
+        }
+        if (Bot.DoorOpener.UpdateTransit(this, CurrentTime))
+        {
+            Stop(false, "door remained blocked");
+            return;
+        }
         if (InteractWithDoor())
         {
             //Logger.LogDebug($"[{Bot.name}] door interaction");
@@ -86,7 +101,9 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
         bool slowAtCorners =
             Bot.GoalEnemy != null && Bot.GoalEnemy.Events.OnSearch.Value && Bot.Info.PersonalitySettings.Search.SlowAtCorners;
         Vector3 startSlowDestination = slowAtCorners ? currentCorner.Position : Destination;
-        float startSlowDist = slowAtCorners ? 2f : 0.85f;
+        // Maintain walking speed up to the requested stop radius on this short
+        // owned approach or crossing. Normal paths keep their gradual terminal slowdown.
+        float startSlowDist = entryEndpoint ? DestinationReachDistance : slowAtCorners ? 2f : 0.85f;
         float stopSprintDist = slowAtCorners ? 2f : 1.1f;
 
         Bot.PlayerComponent.CharacterController.SetTargetMoveDirection(
@@ -110,7 +127,7 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
             Bot.Suppression.ResetSuppressing();
         }
 
-        if (CheckCornerComplete())
+        if (CheckCornerComplete(entryEndpoint))
         {
             CompleteCorner(CurrentIndex);
             CurrentIndex++;
@@ -129,17 +146,18 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
         Bot.BotOwner.Mover.Pause = false;
     }
 
-    private bool CheckCornerComplete()
+    private bool CheckCornerComplete(bool entryEndpoint)
     {
         float currentDist = CurrentCornerMoveData.Magnitude;
-        if (currentDist <= CornerReachDist())
+        float reach = entryEndpoint ? Mathf.Min(CornerReachDist(), DestinationReachDistance) : CornerReachDist();
+        if (currentDist <= reach)
         {
             return true;
         }
         if (currentDist < 1f && CurrentIndex + 1 < PathCorners.Count)
         {
             BotPathCorner nextCorner = PathCorners[CurrentIndex + 1];
-            if (!NavMesh.Raycast(Bot.NavMeshPosition, nextCorner.Position, out _, NavMesh.AllAreas))
+            if (!NavMesh.Raycast(Bot.Mover.PathOrigin(Bot.NavMeshPosition), nextCorner.Position, out _, NavMesh.AllAreas))
             {
                 return true;
             }
@@ -161,26 +179,6 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
         }
         return true;
     }
-
-    public void UpdateSprint(ESprintUrgency urgency)
-    {
-        SprintUrgency = urgency;
-    }
-
-    public void RequestStartSprint(ESprintUrgency urgency, string reason)
-    {
-        WantToSprint = true;
-        SprintUrgency = urgency;
-        SprintReason = reason;
-    }
-
-    public void RequestEndSprint(ESprintUrgency urgency, string reason)
-    {
-        WantToSprint = false;
-        SprintReason = reason;
-    }
-
-    public string SprintReason { get; private set; }
 
     public bool Crawling { get; private set; }
 
@@ -206,11 +204,6 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
         }
     }
 
-    public bool Running
-    {
-        get { return Moving && WantToSprint; }
-    }
-
     public int CurrentIndex { get; private set; }
     public CornerMoveData CurrentCornerMoveData { get; private set; }
 
@@ -223,8 +216,6 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
     public List<Vector3> PathPoints { get; } = [];
 
     public EBotSprintStatus CurrentSprintStatus { get; private set; }
-    public ESprintUrgency SprintUrgency { get; private set; }
-    public bool WantToSprint { get; private set; }
 
     public bool PathRecalcRequested { get; set; }
 
@@ -278,6 +269,7 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
         Destination = destination;
         PathLength = PathCorners.CalcPathLength();
         Status = EBotMoveStatus.ReadyToMove;
+        GameWorldComponent.Instance?.Doors?.OpenLeaves?.Stamp(this, Time.time);
     }
 
     private float _lastCheckStuckTime;
@@ -316,7 +308,9 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
             // If the place being requested to move to is very close to where we are already moving to, we dont need to change anything.
             if ((Destination - possibleDestination).sqrMagnitude < MIN_DIST_CHANGE_DESTINATION)
             {
-                return true;
+                var carver = GameWorldComponent.Instance?.Doors?.OpenLeaves;
+                return carver?.HasCuts != true || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)
+                    || !carver.CrossesNewCut(this, Bot.Position, Time.time);
             }
         }
         return false;
@@ -385,7 +379,7 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
     /// <summary>
     /// Cancel the move immedietly.
     /// </summary>
-    private void Stop(bool success, string reason)
+    internal void Stop(bool success, string reason)
     {
         Status = EBotMoveStatus.Complete;
         PathFinder.PathComplete(new OperationResult(success, reason), this);
@@ -483,7 +477,8 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
 
     private bool CheckStuck(bool canTryVault, BotPathCorner activeCorner)
     {
-        if (Time.time - _lastCheckStuckTime < 0.5f)
+        var movement = GlobalSettingsClass.Instance.Move;
+        if (Time.time - _lastCheckStuckTime < movement.BotSprintNotMovingCheckFreq)
         {
             return false;
         }
@@ -524,8 +519,7 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
                     return true;
                 }
                 float timeSinceNoMove = Time.time - _timeNotMoving;
-                if (timeSinceNoMove > 2)
-                //if (timeSinceNoMove > GlobalSettingsClass.Instance.Move.BOT_NOMOVE_RECALC_TIME)
+                if (timeSinceNoMove > movement.BOT_NOMOVE_RECALC_TIME)
                 {
                     //Logger.LogDebug($"[{Bot.name}]:[{Id}]: recalc from no move: " +
                     //    $"{currentMoveData.CornerDirectionFromBot}:" +
@@ -535,11 +529,11 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
                     PathRecalcRequested = true;
                     return true;
                 }
-                else if (timeSinceNoMove > GlobalSettingsClass.Instance.Move.BOT_NOMOVE_TRYJUMP_TIME)
+                else if (timeSinceNoMove > movement.BOT_NOMOVE_TRYJUMP_TIME)
                 {
                     Bot.Mover.TryJump();
                 }
-                else if (canTryVault && timeSinceNoMove > GlobalSettingsClass.Instance.Move.BOT_NOMOVE_TRYVAULT_TIME)
+                else if (canTryVault && timeSinceNoMove > movement.BOT_NOMOVE_TRYVAULT_TIME)
                 {
                     Bot.Mover.TryVault();
                 }
@@ -635,11 +629,6 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
     /// </summary>
     private const float START_SPRINT_CORNER_MIN_DIST = 0.25f;
 
-    /// <summary>
-    /// Angle from the direction a bot is looking to the direction of the corner, if the angle is greater than this, the bot is "turning" and stops sprinting.
-    /// </summary>
-    private const float SPRINT_CORNER_DIR_ANGLE_MAX = 45f;
-
     private EBotSprintStatus GetSprintStatus(Vector3 botPosition)
     {
         if (WantToSprint)
@@ -671,7 +660,7 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
             Vector3 cornerDir = CurrentCornerMoveData.CornerDirectionFromBotNormal;
             cornerDir.y = 0;
 
-            if (Vector3.Angle(lookDir.normalized, cornerDir.normalized) > SPRINT_CORNER_DIR_ANGLE_MAX)
+            if (Vector3.Angle(lookDir.normalized, cornerDir.normalized) > GlobalSettingsClass.Instance.Move.BotSprintCurrentCornerAngleMax)
             {
                 return EBotSprintStatus.Turning;
             }
@@ -697,7 +686,13 @@ public class BotPathDataManual(BotComponent bot, IBotPathFinder pathFinder) : IB
             {
                 case EBotSprintStatus.Running:
                 case EBotSprintStatus.Turning:
-                    Bot.Steering.LookToFloorPoint(corner.Position);
+                    // The movement filter has already checked clearance for this leg.
+                    // Do not immediately turn the body back toward the straight route.
+                    if (CurrentSprintStatus == EBotSprintStatus.Running &&
+                        Bot.PlayerComponent.CharacterController.RetreatLookPoint is Vector3 leg)
+                        Bot.Steering.LookToPoint(leg);
+                    else
+                        Bot.Steering.LookToFloorPoint(corner.Position);
                     Bot.Steering.TickPlayerSteering();
                     return true;
 

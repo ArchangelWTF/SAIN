@@ -16,11 +16,11 @@ public class SAINGrenadeSettings : SAINSettingsBase<SAINGrenadeSettings>, ISAINS
 
     [DataMember]
     [NameAndDescription(
-        "Since Since Enemy Seen before Throw",
-        "How long it has been since a bot's enemy has been visible before a bot can consider throwing a grenade."
+        "Delay after losing sight (s)",
+        "How long this bot waits after losing sight before considering a grenade. Visible targets use the separate permission above."
     )]
     [MinMax(0.0f, 30f, 100f)]
-    public float TimeSinceSeenBeforeThrow = 4f;
+    public float TimeSinceSeenBeforeThrow = 3f;
 
     [DataMember]
     [NameAndDescription("Time Before Next Throw - Min", "How much time to wait before a bot is allowed to throw another grenade.")]

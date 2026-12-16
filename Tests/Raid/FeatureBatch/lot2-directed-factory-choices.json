@@ -1,0 +1,12 @@
+[
+  {
+    "case":"sain-lot35-factory", "map":"factory4_day", "seconds":730, "firstEpisode":0,
+    "cards":[
+      {"card":4,"variant":"repeated-opening","seconds":60},
+      {"card":1,"variant":"fire-pause-pair","seconds":48},
+      {"card":4,"variant":"peek-step-pair","seconds":48},
+      {"card":1,"variant":"maneuver-corner","seconds":48},
+      {"card":4,"variant":"repeated-opening","seconds":50}
+    ]
+  }
+]

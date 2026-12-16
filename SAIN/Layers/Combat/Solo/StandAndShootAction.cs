@@ -2,6 +2,8 @@
 using EFT;
 using SAIN.Helpers;
 using SAIN.Models.PlayerData;
+using SAIN.SAINComponent.Classes;
+using SAIN.SAINComponent.Classes.Mover;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
 using UnityEngine.AI;
@@ -13,6 +15,7 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
     public override void Update(CustomLayer.ActionData data)
     {
         Enemy enemy = Bot.GoalEnemy;
+        if (Bot.ActiveContactMotion()?.CloseFight(Bot.GoalEnemy,"StandAndShoot") == true) return;
         //if (!shallMoveShoot)
         //{
         Bot.Mover.Pose.SetPoseToCover(enemy);
@@ -41,12 +44,14 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
         }
         if (FindSwingMovePosition(Bot.Transform.NavData, enemy, out Vector3 movePosition))
         {
+            if (TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot) && !DoorPanelClearance.IsClear(movePosition))
+                return false;
             return Bot.Mover.WalkToPoint(movePosition, false);
         }
         return false;
     }
 
-    private static bool FindSwingMovePosition(PlayerNavData navData, Enemy enemy, out Vector3 movePosition)
+    private bool FindSwingMovePosition(PlayerNavData navData, Enemy enemy, out Vector3 movePosition)
     {
         movePosition = Vector3.zero;
         if (enemy != null && navData.IsOnNavMesh && enemy.RealDistance < 50)
@@ -65,7 +70,7 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
             if (NavMesh.SamplePosition(navData.Position + rotated, out var hit, 3f, -1))
             {
                 movePosition = hit.position;
-                if (NavMesh.Raycast(navData.Position, movePosition, out var rayHit, -1))
+                if (NavMesh.Raycast(Bot.Mover.PathOrigin(navData.Position), movePosition, out var rayHit, -1))
                 {
                     movePosition = rayHit.position;
                 }

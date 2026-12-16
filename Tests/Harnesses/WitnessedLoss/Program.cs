@@ -1,0 +1,25 @@
+using SAIN.SAINComponent.Classes.Tactics.Contact;
+int checks=0;void Check(bool ok,string msg){if(!ok)throw new Exception(msg);checks++;}
+var team=new Squad();var survivor=new Actor("alive",team);survivor.Player.IsAlive=true;
+team.Members.Add("alive",survivor);var decision=survivor.EnemyDecisions=new(survivor);
+var victim=new Player("first");var attacker=new Player("killer");var enemy=survivor.GoalEnemy;
+survivor.Enemies.Add("killer",enemy);enemy.IsVisible=true;Time.time=2;
+Physics.Wall=true;team.Notify(victim,attacker);Check(survivor.Observations==0,"Occluded casualty ignored");
+Physics.Wall=false;team.Notify(victim,attacker);team.Notify(victim,attacker);
+Check(survivor.Observations==1&&decision.withdrawal.NewCause(2,false,false,false)==WithdrawalCause.LastAlly,"Removed duo partner, witnessed once");
+var chance=FightWithdrawal.Chance(new ConflictAvoidanceConfig(),"Normal",WithdrawalCause.LastAlly,false,false,false);
+Check(chance==0&&!decision.withdrawal.Active(2),"Individual refusal");enemy.IsVisible=false;
+Check(decision.React(new Enemy("other"))==ECombatDecision.None,"Unrelated target unaffected");
+Check(decision.React(enemy)==ECombatDecision.MoveToEngage,"Identified attacker, S05 after declined withdrawal");
+survivor.CurrentSelfDecision=ESelfActionType.Medical;Check(decision.React(enemy)==ECombatDecision.None,"Medical wins");
+survivor.CurrentSelfDecision=ESelfActionType.None;decision.Danger=true;Check(decision.React(enemy)==ECombatDecision.None,"Danger wins");
+decision.Danger=false;survivor.Position=new(5);Check(decision.React(enemy)==ECombatDecision.Freeze,"Arrived at the known sector");
+Time.time=6;var second=new Player("second");team.Notify(second,attacker);team.Notify(victim,attacker);
+Check(survivor.Observations==2,"Interleaved duplicate after removal");
+Check(decision.withdrawal.NewCause(6,false,false,false)==WithdrawalCause.SquadWiped,"Separate casualty counted");
+Check(decision.React(enemy)==ECombatDecision.Freeze,"Unidentified attacker: watch, no push");
+enemy.EnemyKnown=false;Check(decision.React(enemy)==ECombatDecision.None,"Contact lost");
+Time.time=9;enemy.EnemyKnown=true;enemy.IsVisible=true;survivor.CanRushEnemyReloadHeal=false;
+team.Notify(new Player("third"),attacker);enemy.IsVisible=false;
+Check(decision.React(enemy)==ECombatDecision.Freeze,"Personality can refuse to press even an identified attacker");
+Console.WriteLine($"{checks} witnessed loss, withdrawal and squad trade checks passed.");

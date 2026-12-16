@@ -1,4 +1,4 @@
-﻿using System.Text;
+using System.Text;
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using SAIN.Components;
@@ -17,7 +17,7 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
     {
         BotComponent bot = Bot;
         var sainSurgery = bot.Medical.Surgery;
-        if (sainSurgery.AreaClearForSurgery)
+        if (_usesNativeKit ? sainSurgery.CheckAreaClearForSurgery() : sainSurgery.AreaClearForSurgery)
         {
             bot.Mover.ActivePath?.Cancel(0.1f);
             bot.Mover.SetTargetMoveSpeed(0f);
@@ -25,10 +25,15 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
             var eftSurgery = bot.BotOwner.Medecine.SurgicalKit;
             if (_startSurgeryTime < Time.time && !eftSurgery.Using && eftSurgery.ShallStartUse())
             {
+                if (!bot.Cover.CanStartTreatmentHere())
+                {
+                    bot.Decision.ResetDecisions(true);
+                    return;
+                }
                 sainSurgery.SurgeryStarted = true;
                 eftSurgery.ApplyToCurrentPart(new System.Action(onSurgeryDone));
             }
-            else if (_actionStartedTime + 30f < Time.time)
+            else if (!_usesNativeKit && _actionStartedTime + 30f < Time.time)
             {
                 bot.Player?.ActiveHealthController?.RestoreFullHealth();
                 bot.Decision.ResetDecisions(true);
@@ -39,6 +44,7 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
             //Bot.Mover.SetTargetMoveSpeed(1);
             bot.Mover.SetTargetPose(1);
 
+            bot.Cover.ClearMedicalCover();
             bot.Medical.Surgery.SurgeryStarted = false;
             bot.Medical.TryCancelHeal();
             bot.Mover.DogFight.DogFightMove(false, bot.GoalEnemy);
@@ -57,6 +63,12 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
         _actionStartedTime = Time.time;
         _startSurgeryTime = Time.time + 1f;
 
+        if (_usesNativeKit)
+        {
+            if (!BotOwner.Medecine.SurgicalKit.HaveWork) Bot.Decision.ResetDecisions(true);
+            else Bot.Decision.SelfActionDecisions.AwaitNextSurgery();
+            return;
+        }
         if (BotOwner.Medecine.SurgicalKit.HaveWork)
         {
             if (Bot.GoalEnemy == null || Bot.GoalEnemy.TimeSinceSeen > 90f)
@@ -72,19 +84,24 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
     public override void Start()
     {
         base.Start();
+        _usesNativeKit = Bot.Medical.Surgery.Tactical;
         Bot.Mover.PauseMovement(3f);
         _startSurgeryTime = Time.time + 1f;
         _actionStartedTime = Time.time;
     }
 
+    private bool _usesNativeKit;
     private float _startSurgeryTime;
     private float _actionStartedTime;
 
     public override void Stop()
     {
         base.Stop();
+        Bot.Cover.ClearMedicalCover();
         Bot.Medical.Surgery.SurgeryStarted = false;
         Bot.Mover?.ActivePath?.UnPause();
+        // A stopped action may have been interrupted. Only EFT's item callback heals the operated limb.
+        if (_usesNativeKit) return;
         foreach (EBodyPart part in SurgeryParts)
         {
             Bot.Player.ActiveHealthController?.RestoreBodyPart(part, 1f);

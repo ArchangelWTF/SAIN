@@ -17,12 +17,12 @@ public class SAINWeatherClass : BotManagerBase
     public float RainSoundModifierOutdoor { get; private set; } = 1f;
     public float RainSoundModifierIndoor { get; private set; } = 1f;
 
-    public static SAINWeatherClass Instance { get; private set; }
+    public static SAINWeatherClass Instance => ActiveRaidOwner<SAINWeatherClass>.Current;
 
     public SAINWeatherClass(BotManagerComponent botController)
         : base(botController)
     {
-        Instance = this;
+        ActiveRaidOwner<SAINWeatherClass>.Set(this);
     }
 
     public void Update(float currentTime, float deltaTime)

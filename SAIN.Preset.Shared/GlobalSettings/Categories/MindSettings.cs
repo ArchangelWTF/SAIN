@@ -14,6 +14,19 @@ public class MindSettings : SAINSettingsBase<MindSettings>, ISAINSettings
     public override void Update() { }
 
     [DataMember]
+    [Name("Tactical contact lifetime")]
+    [Description("Maximum age in seconds of known enemy information when a tactical response replaces an ordinary squad order.")]
+    [Category("Perception")]
+    [MinMax(3f, 120f, 1f)]
+    public float TacticalContactLifetime = 60f;
+
+    [DataMember]
+    [Name("Custom Role Injury Reports")]
+    [Description("When a bot with a registered custom brain is hit by an enemy, it remembers the attacker's position and reacts as under fire.")]
+    [Category("Perception")]
+    public bool CustomRoleInjuryReports = true;
+
+    [DataMember]
     [Name("Enemy Suppression Toggle")]
     [Category("Enemy Suppression")]
     public bool TARGET_SUPPRESS_TOGGLE = true;
@@ -63,6 +76,7 @@ public class MindSettings : SAINSettingsBase<MindSettings>, ISAINSettings
     [Category("Personality")]
     [Name("Global Aggression")]
     [Description("Higher = More aggressive bots, less time before seeking enemies. 2x = half the wait time.")]
+    [Hidden]
     public float GlobalAggression = 1f;
 
     [DataMember]

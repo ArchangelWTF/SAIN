@@ -130,6 +130,15 @@ public class Enemy : BotBase, ISPlayer
     public event Action OnEnemyDisposed;
 
     public string EnemyName { get; }
+    internal bool IsScavMarksman { get; }
+
+    internal bool UnsuitedForPost() =>
+        IsScavMarksman && Seen &&
+        Bot.Player.HandsController?.Item is EFT.InventoryLogic.Weapon item &&
+        MarksmanRules.OutOfRange(IsScavMarksman, Bot.Info.Profile.IsPMC, item.WeapClass,
+            IsVisible ? RealDistance : KnownPlaces.BotDistanceFromLastKnown) &&
+        TacticalRoleScope.Supports(Bot, EnemyPlayer) && TacticalIntegration.Allows(Bot);
+
     public string EnemyProfileId { get; }
     public PlayerComponent EnemyPlayerComponent { get; }
     public Player EnemyPlayer { get; private set; }
@@ -186,7 +195,7 @@ public class Enemy : BotBase, ISPlayer
     {
         get
         {
-            if (!GlobalSettingsClass.Instance.Mind.TARGET_SUPPRESS_TOGGLE)
+            if (!TacticalPresetPermissions.Suppress)
             {
                 return null;
             }
@@ -294,7 +303,10 @@ public class Enemy : BotBase, ISPlayer
             return false;
         }
 
-        if (!enemy.PlayerComponent.IsActive)
+        bool active = enemy.PlayerComponent.IsActive;
+        bool targetActive = enemy.EnemyPlayerComponent?.IsActive == true;
+        if (targetActive != active && TacticalRoleScope.OwnsNativeCorrections(enemy.Bot)) active = targetActive;
+        if (!active)
         {
             return false;
         }
@@ -325,6 +337,7 @@ public class Enemy : BotBase, ISPlayer
     {
         EnemyPlayerComponent = enemyComponent;
         EnemyPlayer = enemyComponent.Player;
+        IsScavMarksman = EnemyPlayer.IsAI && EnemyPlayer.Profile?.Info?.Settings?.Role == WildSpawnType.marksman;
         EnemyTransform = enemyComponent.Transform;
         EnemyName = $"{enemyComponent.Name} ({enemyComponent.Player.Profile.Nickname})";
         EnemyInfo = enemyInfo;
@@ -549,7 +562,7 @@ public class Enemy : BotBase, ISPlayer
         }
         // Checks specific to bots
         BotOwner enemyBotOwner = enemyPlayerComp.BotOwner;
-        if (enemyPlayerComp.IsAI && enemyBotOwner == null)
+        if (enemyPlayerComp.IsAI)
         {
             if (enemyBotOwner == null)
             {
@@ -558,7 +571,8 @@ public class Enemy : BotBase, ISPlayer
 #endif
                 return false;
             }
-            if (enemyBotOwner.ProfileId == botProfileId)
+            if (enemyBotOwner.ProfileId == botProfileId && SAINEnableClass.GetSAIN(botProfileId, out var owner)
+                && TacticalRoleScope.OwnsNativeCorrections(owner))
             {
 #if DEBUG
                 Logger.LogWarning("Enemy has same profile id as Bot?");
@@ -653,6 +667,7 @@ public class Enemy : BotBase, ISPlayer
     }
 
     private EnemyKnownChecker KnownChecker { get; }
+    internal bool DeferredPost => IsScavMarksman && KnownChecker.LastSearchRelease == "marksman-out-of-range";
 
     private bool _visPathPointIsCorner;
     public float NextCheckFlashLightTime;

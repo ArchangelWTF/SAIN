@@ -79,9 +79,10 @@ public abstract class BotAction(BotOwner botOwner, string name) : CustomLogic(bo
     {
         BotOwner.PatrollingData.Pause();
         Bot.BotActivation.SetCurrentAction(this);
+        Bot.Decision?.EnemyDecisions.ObserveStartedAction(this);
     }
 
-    public override void Stop() { }
+    public override void Stop() => Bot?.ContactMotion?.ResetAction();
 
     private BotComponent _bot;
 }

@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace SAIN.Classes;
 
-public sealed class PlayerSoundController(PlayerComponent player) : PlayerComponentBase(player)
+public sealed partial class PlayerSoundController(PlayerComponent player) : PlayerComponentBase(player)
 {
     private const float RunSurfaceRange = 40f;
     private const float SprintSurfaceRange = 60f;

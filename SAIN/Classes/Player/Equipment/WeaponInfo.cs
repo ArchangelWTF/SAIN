@@ -84,13 +84,36 @@ public class WeaponInfo
         }
     }
 
+    private readonly List<Mod> observedMods = new();
+    private object observedAmmo;
+
+    internal void RefreshIfContentsChanged(Player player)
+    {
+        int index = 0;
+        if (ReferenceEquals(observedAmmo, Weapon.CurrentAmmoTemplate))
+        {
+            bool same = true;
+            foreach (var mod in Weapon.Mods)
+            {
+                if (index >= observedMods.Count || !ReferenceEquals(observedMods[index++], mod))
+                { same = false; break; }
+            }
+            if (same && index == observedMods.Count) return;
+        }
+        Update(player);
+    }
+
     private void UpdateWeaponData(Player Player, IEnumerable<Mod> mods)
     {
-        FindModType(mods);
+        observedMods.Clear();
+        if (mods != null) observedMods.AddRange(mods);
+        var ammo = Weapon.CurrentAmmoTemplate;
+        observedAmmo = ammo;
+        FindModType(observedMods);
         MuzzleLoudness = 0f;
         MuzzleLoudness += Suppressor?.Loudness ?? 0f;
         MuzzleLoudness += FlashHider?.Loudness ?? 0f;
-        BulletSpeed = Weapon.CurrentAmmoTemplate.InitialSpeed * Weapon.SpeedFactor;
+        BulletSpeed = (ammo?.InitialSpeed ?? 0f) * Weapon.SpeedFactor;
         CalculatedAudibleRange = BaseAudibleRange + MuzzleLoudness;
         if (Suppressor != null || _suppressedWeapons.Contains(Weapon.TemplateId._stringID))
         {

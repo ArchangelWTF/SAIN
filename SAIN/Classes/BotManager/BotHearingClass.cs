@@ -15,6 +15,7 @@ public class BotHearingClass : BotManagerBase
     public event Action<SAINSoundType, Vector3, PlayerComponent, float, float> AISoundPlayed;
 
     public event Action<Shot> BulletImpact;
+    internal readonly SAIN.Layers.AfterContactSounds RecoverySounds = new();
 
     public BotHearingClass(BotManagerComponent botController)
         : base(botController) { }
@@ -98,6 +99,7 @@ public class BotHearingClass : BotManagerBase
         */
 
         playerComponent.PlayAISound(soundType, position, range, volume);
+        RecoverySounds.Record(playerComponent, soundType, position);
         AISoundPlayed?.Invoke(soundType, position, playerComponent, range, volume);
 
         BotController.StartCoroutine(WaitDelayThenPlayDefaultBotEvent(soundType, playerComponent, position, range, volume));

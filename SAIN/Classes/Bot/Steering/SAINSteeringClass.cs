@@ -39,6 +39,12 @@ public class SAINSteeringClass : BotComponentClassBase
     {
         enemy ??= Bot.GoalEnemy;
 
+        if (Bot.Decision.EnemyDecisions.TryLookAtLastSeen(enemy, out var aim))
+        {
+            LookToPoint(aim);
+            return true;
+        }
+
         switch (_steerPriorityClass.GetCurrentSteerPriority(lookRandom, ignoreRunningPath, enemy))
         {
             case ESteerPriority.RunningPath:
@@ -132,7 +138,8 @@ public class SAINSteeringClass : BotComponentClassBase
     {
         if (enemy != null)
         {
-            LookToPoint(enemy.EnemyPosition + WeaponRootOffset);
+            LookToPoint(Bot.Decision.EnemyDecisions.TryLookAtLastSeen(enemy, out var aim)
+                ? aim : enemy.EnemyPosition + WeaponRootOffset);
         }
     }
 

@@ -52,7 +52,7 @@ public sealed class PresetSyncWebSocket
         Instance = this;
 
         string host = RequestHandler.Host.Replace("http", "ws");
-        string url = $"{host}/sain/websocket/";
+        string url = $"{host}/sain/websocket/{RequestHandler.SessionId}";
 
         _webSocket = new WebSocket(url) { WaitTime = TimeSpan.FromSeconds(15), EmitOnPing = true };
 
@@ -130,6 +130,8 @@ public sealed class PresetSyncWebSocket
             try
             {
                 PresetSync.ResyncCustomPresets();
+                PresetSync.ApplyRemoteConfigChange();
+                PresetSync.RefreshTactics();
             }
             catch (Exception ex)
             {
@@ -144,7 +146,11 @@ public sealed class PresetSyncWebSocket
         {
             try
             {
-                if (message.Change == EPresetSyncChange.ConfigChanged)
+                if (message.Change == EPresetSyncChange.TacticsChanged)
+                {
+                    PresetSync.RefreshTactics();
+                }
+                else if (message.Change == EPresetSyncChange.ConfigChanged)
                 {
                     PresetSync.ApplyRemoteConfigChange();
                 }

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../SAIN/Classes/Bot/Medical/BotHitByEnemyClass.cs" Link="BotHitByEnemyClass.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Medical/BotHitByEnemyClass.CustomRole.cs" Link="BotHitByEnemyClass.CustomRole.cs" />
+  </ItemGroup>
+</Project>

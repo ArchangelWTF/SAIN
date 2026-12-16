@@ -19,8 +19,8 @@ public class BotSpawnController : BotManagerBase
     public BotSpawnController(BotManagerComponent botController)
         : base(botController)
     {
-        Instance = this;
-        GameWorldComponent.Instance.PlayerTracker.OnPlayerRemoved += PlayerRemoved;
+        ActiveRaidOwner<BotSpawnController>.Set(this);
+        SAINGameWorld.PlayerTracker.OnPlayerRemoved += PlayerRemoved;
     }
 
     private void PlayerRemoved(string id, PlayerComponent player)
@@ -31,7 +31,7 @@ public class BotSpawnController : BotManagerBase
         }
     }
 
-    public static BotSpawnController Instance { get; private set; }
+    public static BotSpawnController Instance => ActiveRaidOwner<BotSpawnController>.Current;
 
     public Dictionary<string, BotComponent> BotDictionary { get; } = [];
     private static IReadOnlyList<WildSpawnType> StrictExclusionList { get; set; } = [];
@@ -179,27 +179,45 @@ public class BotSpawnController : BotManagerBase
 
     public void Subscribe(BotSpawner botSpawner)
     {
-        if (!Subscribed)
-        {
+        if (ReferenceEquals(_subscribedSpawner, botSpawner))
+            return;
+        UnSubscribe();
+        _subscribedSpawner = botSpawner;
+        if (botSpawner != null)
             botSpawner.OnBotRemoved += RemoveBot;
-            Subscribed = true;
-        }
     }
 
     public void UnSubscribe()
     {
-        if (Subscribed && BotController?.BotSpawner != null)
-        {
-            BotController.BotSpawner.OnBotRemoved -= RemoveBot;
-            Subscribed = false;
-        }
+        if (_subscribedSpawner != null)
+            _subscribedSpawner.OnBotRemoved -= RemoveBot;
+        _subscribedSpawner = null;
     }
 
-    private bool Subscribed = false;
+    private BotSpawner _subscribedSpawner;
+    private bool Subscribed => _subscribedSpawner != null;
+
+    internal void Dispose()
+    {
+        ActiveRaidOwner<BotSpawnController>.Release(this);
+        UnSubscribe();
+        SAINGameWorld.PlayerTracker.OnPlayerRemoved -= PlayerRemoved;
+        foreach (var bot in new List<BotComponent>(SAINBots))
+        {
+            try { RemoveRegistered(bot); }
+            catch (Exception ex) { Logger.LogError($"Could not release a SAIN bot during raid teardown: {ex}"); }
+        }
+        BotDictionary.Clear();
+        SAINBots.Clear();
+        BotGroup1.Clear();
+        BotGroup2.Clear();
+        VanillaBots.Clear();
+    }
 
     public BotComponent GetSAIN(BotOwner botOwner)
     {
-        return GetSAIN(botOwner?.ProfileId);
+        var bot = GetSAIN(botOwner?.ProfileId);
+        return bot != null && ReferenceEquals(bot.BotOwner, botOwner) ? bot : null;
     }
 
     public BotComponent GetSAIN(string profileId)
@@ -214,17 +232,17 @@ public class BotSpawnController : BotManagerBase
     private void CheckExisting(BotOwner botOwner)
     {
         string ProfileId = botOwner.ProfileId;
-        if (BotDictionary.ContainsKey(ProfileId))
+        if (BotDictionary.TryGetValue(ProfileId, out var previous))
         {
 #if DEBUG
             Logger.LogDebug($"{ProfileId} was already present in Bot Dictionary. Removing...");
 #endif
-            BotDictionary.Remove(ProfileId);
+            RemoveRegistered(previous);
         }
 
         GameObject gameObject = botOwner.gameObject;
         // If somehow this bot already has components attached, destroy it.
-        if (gameObject.TryGetComponent(out BotComponent botComponent))
+        if (gameObject.TryGetComponent(out BotComponent botComponent) && !ReferenceEquals(botComponent, previous))
         {
 #if DEBUG
             Logger.LogDebug($"{ProfileId} already had a BotComponent attached. Destroying...");
@@ -239,24 +257,8 @@ public class BotSpawnController : BotManagerBase
         {
             if (botOwner != null)
             {
-                if (BotDictionary.TryGetValue(botOwner.ProfileId, out BotComponent botComponent))
-                {
-                    OnBotRemoved?.Invoke(botComponent);
-                    SAINBots.Remove(botComponent);
-                    BotGroup1.Remove(botComponent);
-                    BotGroup2.Remove(botComponent);
-                    botComponent.Dispose();
-                }
-                BotDictionary.Remove(botOwner.ProfileId);
-                if (botOwner.TryGetComponent(out BotComponent component) && botComponent != null)
-                {
-                    OnBotRemoved?.Invoke(botComponent);
-                    SAINBots.Remove(botComponent);
-                    BotGroup1.Remove(botComponent);
-                    BotGroup2.Remove(botComponent);
-
-                    component.Dispose();
-                }
+                if (BotDictionary.TryGetValue(botOwner.ProfileId, out var bot) && ReferenceEquals(bot.BotOwner, botOwner))
+                    RemoveRegistered(bot);
             }
             else
             {
@@ -269,5 +271,26 @@ public class BotSpawnController : BotManagerBase
         {
             Logger.LogError($"Dispose Component Error: {ex}");
         }
+    }
+
+    private void RemoveRegistered(BotComponent bot)
+    {
+        if (bot == null || !SAINBots.Remove(bot))
+            return;
+        if (BotDictionary.TryGetValue(bot.ProfileId, out var current) && ReferenceEquals(current, bot))
+            BotDictionary.Remove(bot.ProfileId);
+        BotGroup1.Remove(bot);
+        BotGroup2.Remove(bot);
+        if (bot.BotOwner?.LeaveData != null)
+            bot.BotOwner.LeaveData.OnLeave -= RemoveBot;
+        try
+        {
+            var removed = OnBotRemoved;
+            if (removed != null)
+                foreach (Action<BotComponent> notify in removed.GetInvocationList())
+                    try { notify(bot); }
+                    catch (Exception ex) { Logger.LogError($"SAIN bot removal observer failed: {ex}"); }
+        }
+        finally { bot.Dispose(); }
     }
 }

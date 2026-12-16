@@ -21,14 +21,24 @@ public class EnemyPartsClass
 
     public EnemyPartDataClass[] PartsArray { get; private set; }
 
+    private bool _expired;
+    private float _expiredAt;
+
+    internal void Invalidate() => _expired = false;
+
     public void Update(float currentTime)
     {
+        // Once every flag is false, time alone cannot reactivate a part.
+        // Re-evaluate on a new ray, an independent part update or a clock rewind.
+        if (_expired && currentTime >= _expiredAt)
+            return;
+
         CanBeSeen = false;
         LineOfSight = false;
         CanShoot = false;
         foreach (var part in PartsArray)
         {
-            part.Update(currentTime);
+            part.Refresh(currentTime);
             if (!CanShoot && part.CanShoot)
             {
                 CanShoot = true;
@@ -44,6 +54,8 @@ public class EnemyPartsClass
                 CanBeSeen = true;
             }
         }
+        _expired = !LineOfSight && !CanShoot;
+        _expiredAt = currentTime;
     }
 
     private void CreatePartDatas(PlayerComponent enemyPlayer)
@@ -51,7 +63,7 @@ public class EnemyPartsClass
         var parts = enemyPlayer.BodyParts.Parts;
         foreach (var bodyPart in parts)
         {
-            Parts.Add(bodyPart.Key, new EnemyPartDataClass(bodyPart.Key, bodyPart.Value.Transform, bodyPart.Value.Colliders));
+            Parts.Add(bodyPart.Key, new EnemyPartDataClass(bodyPart.Key, bodyPart.Value.Transform, bodyPart.Value.Colliders) { Owner = this });
         }
     }
 }

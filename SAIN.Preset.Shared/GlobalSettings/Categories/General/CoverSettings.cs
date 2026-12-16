@@ -6,6 +6,21 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories.General;
 [DataContract]
 public class CoverSettings : SAINSettingsBase<CoverSettings>, ISAINSettings
 {
+    [Description("Bots can use the last completed list of cover positions while looking for new ones.")]
+    [DataMember, Name("Keep completed cover results during a search")]
+    public bool KeepCompletedSearch = true;
+
+    [DataMember]
+    [Name("Take cover after a distant hit")]
+    [Description("A PMC hit by a distant shooter it has never seen can seek nearby cover for up to three seconds.")]
+    public bool TakeCoverOnDistantHit = true;
+
+    [DataMember]
+    [Name("Distant hit minimum distance")]
+    [Description("Minimum distance in meters for a direct hit to trigger the PMC's cover response.")]
+    [MinMax(10f, 500f, 1f)]
+    public float DistantHitMinimumDistance = 80f;
+
     [DataMember]
     [MinMax(20f, 100f, 10f)]
     [Advanced]

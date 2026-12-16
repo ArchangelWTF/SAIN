@@ -1,0 +1,15 @@
+[
+  {
+    "case": "sain-lot35-environment",
+    "map": "bigmap",
+    "seconds": 1080,
+    "firstEpisode": 0,
+    "cards": [
+      {"card": 4, "variant": "squad-entrance", "seconds": 65},
+      {"card": 4, "variant": "squad-position", "seconds": 70},
+      {"card": 4, "variant": "squad-building", "seconds": 38},
+      {"card": 4, "variant": "squad-position", "seconds": 70},
+      {"card": 4, "variant": "squad-entrance", "seconds": 70}
+    ]
+  }
+]

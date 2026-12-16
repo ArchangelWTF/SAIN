@@ -12,8 +12,12 @@ namespace SAIN.Interop;
 /// <summary>
 /// A class containing various static methods that can be called with reflection
 /// </summary>
-public static class SAINExternal
+public static partial class SAINExternal
 {
+    /// <summary>Identifies the initialized tactical provider. Per-bot role and authority gates still apply.</summary>
+    public static string GetTacticalProvider() =>
+        SAINPlugin.NativeStartupComplete ? TacticalIntegration.ProviderStatus : "startup-incomplete";
+
     public static bool IgnoreHearing(BotOwner bot, bool value, bool ignoreUnderFire, float duration)
     {
         var component = GetBotComponent(bot);
@@ -28,12 +32,11 @@ public static class SAINExternal
 
     public static string GetPersonality(BotOwner bot)
     {
+        // A spectator can see the owner between component attachment and Info initialization.
+        if (bot == null) return string.Empty;
         var component = GetBotComponent(bot);
-        if (component == null)
-        {
-            return string.Empty;
-        }
-        return component.Info.Personality.ToString();
+        if (component == null || component.Info is not { } info) return string.Empty;
+        return info.Personality.ToString();
     }
 
     private static BotComponent GetBotComponent(BotOwner bot)

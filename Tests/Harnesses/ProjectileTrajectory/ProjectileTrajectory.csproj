@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/Grenades/GrenadeThrowDecider.Trajectory.cs" Link="GrenadeThrowDecider.Trajectory.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/Grenades/GrenadeThrowDecider.NativeTargets.cs" Link="NativeTargets.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/Grenades/ProjectileFrameBudget.cs" Link="ProjectileFrameBudget.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/Grenades/GrenadeThrowDecider.Judgment.cs" Link="GrenadeThrowDecider.Judgment.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/Grenades/OffensiveGrenade.cs" Link="OffensiveGrenade.cs" />
+  </ItemGroup>
+</Project>

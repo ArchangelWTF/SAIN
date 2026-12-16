@@ -13,9 +13,17 @@ public sealed class SainMember
     public Type ValueType { get; }
     public SainFieldKind Kind { get; }
 
-    public SainMember(object owner, MemberInfo member)
+    // Reflection edits a boxed copy of a nested struct. Commit the edited copy back
+    // through its parent so the preset receives the same change as the editor.
+    private readonly Action<object?>? _writeBack;
+    public Action<object?>? WriteBack => ValueType.IsValueType ? SetValue : null;
+
+    public SainMember(object owner, MemberInfo member) : this(owner, member, null) { }
+
+    public SainMember(object owner, MemberInfo member, Action<object?>? writeBack)
     {
         Owner = owner;
+        _writeBack = writeBack;
         Member = member;
         Meta = SainMeta.Read(member);
 
@@ -54,6 +62,7 @@ public sealed class SainMember
         {
             _property.SetValue(Owner, value);
         }
+        _writeBack?.Invoke(Owner);
     }
 
     public bool CanWrite

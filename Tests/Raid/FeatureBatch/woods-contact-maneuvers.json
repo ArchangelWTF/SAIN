@@ -1,0 +1,9 @@
+[
+  {
+    "case":"sain-lot35-environment","map":"woods","seconds":175,"firstEpisode":0,
+    "cards":[
+      {"card":1,"variant":"maneuver-outdoor","seconds":48},
+      {"card":4,"variant":"maneuver-outdoor","seconds":48}
+    ]
+  }
+]

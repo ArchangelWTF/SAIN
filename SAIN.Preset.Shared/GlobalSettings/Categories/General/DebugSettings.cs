@@ -51,6 +51,7 @@ public class DebugGizmoSettings : SAINSettingsBase<DebugGizmoSettings>
 
     [DataMember]
     [Name("Draw Player Navmesh Sampling Gizmos")]
+    [Hidden]
     public bool DrawNavMeshSamplingGizmos;
 
     [DataMember]
@@ -59,22 +60,29 @@ public class DebugGizmoSettings : SAINSettingsBase<DebugGizmoSettings>
 
     [DataMember]
     [Name("Draw Volumetric Light Gizmos")]
+    [Hidden]
     public bool DrawLightGizmos;
 
     [DataMember]
     [Name("Draw Door Links")]
+    [Hidden]
     public bool DrawDoorLinks;
 
     [DataMember]
     [Name("Draw Recoil Gizmos")]
+    [Hidden]
     public bool DebugDrawRecoilGizmos = false;
 
     [DataMember]
+#if !DEBUG
+    [Hidden]
+#endif
     [Name("Draw Aim Gizmos")]
     public bool DebugDrawAimGizmos = false;
 
     [DataMember]
     [Name("Draw Blind Corner Raycasts")]
+    [Hidden]
     public bool DebugDrawBlindCorner = false;
 
     [DataMember]
@@ -84,6 +92,7 @@ public class DebugGizmoSettings : SAINSettingsBase<DebugGizmoSettings>
 
     [DataMember]
     [Name("Draw Search Peek Start and End Gizmos")]
+    [Hidden]
     public bool DebugSearchGizmos = false;
 
     [Name("Draw Debug Path Safety Tester")]
@@ -143,6 +152,7 @@ public class DebugLogSettings : SAINSettingsBase<DebugLogSettings>
 
     [DataMember]
     [Name("Debug Hearing Calc Results")]
+    [Hidden]
     public bool DebugHearing = false;
 
     [DataMember]

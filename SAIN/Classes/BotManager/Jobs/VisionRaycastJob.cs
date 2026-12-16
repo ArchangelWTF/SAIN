@@ -17,13 +17,14 @@ public class VisionRaycastJob : BotManagerBase
     private static readonly QueryParameters _shootParams = new(LayersMaskController.HighPolyWithTerrainMaskAI);
 
     private const float VISION_UPDATE_INTERVAL = 1f / 30f;
-    private const float VISION_JOB_INTERVAL = 1f / 30f;
     private const int RAYCAST_CHECKS = 3;
 
     private bool _disposed = false;
     private readonly List<Enemy> _enemies = [];
-    private readonly List<EBodyPartColliderType> _colliderTypes = [];
-    private readonly List<Vector3> _castPoints = [];
+    private SAINBodyPartRaycast[] _samples = [];
+    private readonly EnemyPartDataClass.BatchColliders _resolved = new();
+    // Physics poses cannot advance during this synchronous command-building pass.
+    private readonly Dictionary<BodyPartCollider, EnemyPartDataClass.ColliderSample> _colliderSamples = new();
 
     public VisionRaycastJob(BotManagerComponent botcontroller)
         : base(botcontroller)
@@ -34,41 +35,44 @@ public class VisionRaycastJob : BotManagerBase
 
     private IEnumerator EnemyVisionJob()
     {
-        WaitForSeconds wait = new(VISION_JOB_INTERVAL);
-        yield return wait;
+        var clock = new VisionSweepClock(Time.timeAsDouble);
         while (BotController != null && !_disposed)
         {
+            if (!clock.TryStart(Time.timeAsDouble, out double sweepTime))
+            {
+                yield return null;
+                continue;
+            }
             HashSet<BotComponent> bots = BotController.BotSpawnController?.SAINBots;
             if (bots != null && bots.Count > 0)
             {
-                FindEnemies(bots, _enemies);
+                int totalParts = FindEnemies(bots, _enemies, (float)sweepTime);
                 int enemyCount = _enemies.Count;
-                if (enemyCount > 0)
+                if (totalParts > 0)
                 {
-                    int totalParts = 0;
-                    for (int i = 0; i < enemyCount; i++)
-                    {
-                        totalParts += _enemies[i].Vision.EnemyParts.PartsArray.Length;
-                    }
                     int totalRaycasts = totalParts * RAYCAST_CHECKS;
 
-                    NativeArray<RaycastHit> hits = new(totalRaycasts, Allocator.TempJob);
-                    NativeArray<RaycastCommand> commands = new(totalRaycasts, Allocator.TempJob);
-
-                    CreateCommands(commands, enemyCount);
-                    _handle = RaycastCommand.ScheduleBatch(commands, hits, 32);
-
-                    yield return null;
-
-                    _handle.Complete();
-                    AnalyzeHits(hits, commands, enemyCount);
-
-                    hits.Dispose();
-                    commands.Dispose();
+                    ReserveBatch(totalParts);
+                    // Only submit the live prefix. A single-hit command writes a zero collider ID on a miss.
+                    var commands = _commands.GetSubArray(0, totalRaycasts);
+                    var hits = _hits.GetSubArray(0, totalRaycasts);
+                    try
+                    {
+                        CreateCommands(commands, enemyCount);
+                        _handle = RaycastCommand.ScheduleBatch(commands, hits, 32);
+                        _batchPending = true;
+                        yield return null;
+                        if (_disposed) yield break;
+                        _handle.Complete();
+                        _batchPending = false;
+                        AnalyzeHits(hits, commands, enemyCount);
+                    }
+                    finally
+                    {
+                        CompleteBatch();
+                    }
                 }
             }
-
-            yield return wait;
         }
     }
 
@@ -114,22 +118,47 @@ public class VisionRaycastJob : BotManagerBase
 
         _disposed = true;
 
-        if (!_handle.IsCompleted)
-        {
-            _handle.Complete();
-        }
-
+        ReleaseBatch();
         _enemies.Clear();
-        _colliderTypes.Clear();
-        _castPoints.Clear();
+        _samples = [];
+        _colliderSamples.Clear();
     }
 
     private JobHandle _handle;
+    private bool _batchPending;
+    private NativeArray<RaycastHit> _hits;
+    private NativeArray<RaycastCommand> _commands;
+
+    private void ReserveBatch(int parts)
+    {
+        if (_samples.Length >= parts && _commands.IsCreated && _hits.IsCreated) return;
+        ReleaseBatch();
+        int capacity = Mathf.NextPowerOfTwo(parts);
+        _samples = new SAINBodyPartRaycast[capacity];
+        _commands = new(capacity * RAYCAST_CHECKS, Allocator.Persistent, NativeArrayOptions.UninitializedMemory);
+        _hits = new(capacity * RAYCAST_CHECKS, Allocator.Persistent);
+    }
+
+    private void CompleteBatch()
+    {
+        if (_batchPending)
+        {
+            _handle.Complete();
+            _batchPending = false;
+        }
+    }
+
+    private void ReleaseBatch()
+    {
+        CompleteBatch();
+        if (_commands.IsCreated) _commands.Dispose();
+        if (_hits.IsCreated) _hits.Dispose();
+    }
 
     private void CreateCommands(NativeArray<RaycastCommand> raycastCommands, int enemyCount)
     {
-        _colliderTypes.Clear();
-        _castPoints.Clear();
+        int sampleIndex = 0;
+        _colliderSamples.Clear();
 
         int commands = 0;
 
@@ -150,11 +179,10 @@ public class VisionRaycastJob : BotManagerBase
             {
                 var part = parts[j];
 
-                SAINBodyPartRaycast raycastData = part.GetRaycast();
+                SAINBodyPartRaycast raycastData = part.GetRaycast(_colliderSamples);
                 Vector3 castPoint = raycastData.CastPoint;
 
-                _colliderTypes.Add(raycastData.ColliderType);
-                _castPoints.Add(castPoint);
+                _samples[sampleIndex++] = raycastData;
 
                 Vector3 eyeVec = castPoint - eyePosition;
                 float eyeMag = eyeVec.magnitude;
@@ -177,7 +205,9 @@ public class VisionRaycastJob : BotManagerBase
     {
         float time = Time.time;
         int hits = 0;
-        int colliderTypeCount = 0;
+        int sampleIndex = 0;
+        _resolved.Clear();
+        bool drawLineOfSight = SAINPlugin.LoadedPreset.GlobalSettings.General.Debug.Gizmos.DrawLineOfSightGizmos;
 
         for (int i = 0; i < enemyCount; i++)
         {
@@ -186,11 +216,11 @@ public class VisionRaycastJob : BotManagerBase
             for (int j = 0; j < parts.Length; j++)
             {
                 var part = parts[j];
-                EBodyPartColliderType colliderType = _colliderTypes[colliderTypeCount];
-                Vector3 castPoint = _castPoints[colliderTypeCount];
-                colliderTypeCount++;
+                ref readonly var sample = ref _samples[sampleIndex++];
+                var colliderType = sample.ColliderType;
+                Vector3 castPoint = sample.CastPoint;
 
-                if (SAINPlugin.LoadedPreset.GlobalSettings.General.Debug.Gizmos.DrawLineOfSightGizmos)
+                if (drawLineOfSight)
                 {
                     var cmd = commands[hits];
                     var hit = raycastHits[hits];
@@ -204,17 +234,16 @@ public class VisionRaycastJob : BotManagerBase
                     }
                 }
 
-                part.SetLineOfSight(castPoint, colliderType, raycastHits[hits++], ERaycastCheck.LineofSight, time);
-                part.SetLineOfSight(castPoint, colliderType, raycastHits[hits++], ERaycastCheck.Vision, time);
-                part.SetLineOfSight(castPoint, colliderType, raycastHits[hits++], ERaycastCheck.Shoot, time);
+                part.ApplyRaycastHits(castPoint, colliderType, raycastHits[hits], raycastHits[hits + 1], raycastHits[hits + 2], time, _resolved);
+                hits += RAYCAST_CHECKS;
             }
         }
     }
 
-    private static void FindEnemies(HashSet<BotComponent> bots, List<Enemy> enemies)
+    private static int FindEnemies(HashSet<BotComponent> bots, List<Enemy> enemies, float currentTime)
     {
-        float currentTime = Time.time;
         enemies.Clear();
+        int totalParts = 0;
         foreach (BotComponent bot in bots)
         {
             if (bot != null)
@@ -224,9 +253,11 @@ public class VisionRaycastJob : BotManagerBase
                     if (enemy.ShallCheckLoS(currentTime))
                     {
                         enemies.Add(enemy);
+                        totalParts += enemy.Vision.EnemyParts.PartsArray.Length;
                     }
                 }
             }
         }
+        return totalParts;
     }
 }

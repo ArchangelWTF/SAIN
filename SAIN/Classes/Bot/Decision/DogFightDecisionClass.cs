@@ -69,6 +69,11 @@ public class DogFightDecisionClass : BotBase
         {
             if (ShallDogfightEnemy(_lastDogFightTarget))
             {
+                if (KnownEnemies.Count > 1 && Time.time >= _nextHeldTargetReview && SupportsCloseTargetReview())
+                {
+                    _nextHeldTargetReview = Time.time + .25f;
+                    _lastDogFightTarget = FindCloserVisibleEnemy(KnownEnemies, _lastDogFightTarget);
+                }
                 result = _lastDogFightTarget;
                 return true;
             }
@@ -80,7 +85,7 @@ public class DogFightDecisionClass : BotBase
 
         if (_changeDFTargetTime < Time.time)
         {
-            _changeDFTargetTime = Time.time + 0.5f;
+            _changeDFTargetTime = Time.time + (Bot.GoalEnemy?.IsVisible == true && SupportsCloseTargetReview() ? .1f : .5f);
             KnownEnemies.Sort((x, y) => x.Path.PathLength.CompareTo(y.Path.PathLength));
             for (int i = 0; i < KnownEnemies.Count; i++)
             {
@@ -95,6 +100,25 @@ public class DogFightDecisionClass : BotBase
         }
         result = _lastDogFightTarget;
         return _lastDogFightTarget != null;
+    }
+
+    private float _nextHeldTargetReview;
+
+    private bool SupportsCloseTargetReview() =>
+        TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+
+    private Enemy FindCloserVisibleEnemy(EnemyList known, Enemy current)
+    {
+        float limit = current.Path.PathLength * .6f;
+        Enemy closest = current;
+        foreach (var other in known)
+        {
+            if (other == null || ReferenceEquals(other,current) || !other.IsVisible ||
+                !(other.Path.PathLength < limit) || !ShallDogfightEnemy(other)) continue;
+            closest = other;
+            limit = other.Path.PathLength;
+        }
+        return closest;
     }
 
     private bool ShallDogfightEnemy(Enemy enemy)

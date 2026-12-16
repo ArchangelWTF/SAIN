@@ -56,10 +56,12 @@ public struct DoorDataStruct(NavMeshDoorLink link)
     public Vector3 Direction;
     public Vector3 DirectionNormal;
 
-    public void ManualUpdate(Vector3 botPosition)
+    public void ManualUpdate(Vector3 botPosition) => ManualUpdate(botPosition, useTransitRange: false);
+
+    internal void ManualUpdate(Vector3 botPosition, bool useTransitRange)
     {
-        Direction = Link.MidClose - botPosition;
-        //Direction = CenterPoint - from;
+        var midpoint = useTransitRange && Door.DoorState == EDoorState.Shut ? Link.MidOpen : Link.MidClose;
+        Direction = midpoint - botPosition;
         DirectionNormal = Direction.normalized;
         CurrentSqrMagnitude = Direction.sqrMagnitude;
     }

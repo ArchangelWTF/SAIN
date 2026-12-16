@@ -10,7 +10,34 @@ public static class EnemyGainSightClass
 {
     public static float GetGainSightModifier(Enemy enemy)
     {
-        return CalcModifier(enemy) * CalcRepeatSeenCoef(enemy.KnownPlaces);
+        float modifier = CalcModifier(enemy);
+        var world = GameWorldComponent.Instance;
+        if (world != null && modifier > 0f && !float.IsInfinity(modifier)
+            && enemy.EnemyPlayer != null && SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalEnvironment.LightBasedDetection
+            && TacticalRoleScope.Supports(enemy.Bot, enemy.EnemyPlayer) && TacticalIntegration.Allows(enemy.Bot))
+        {
+            float now = Time.time;
+            var reason = ExposureResponse.Check(now, enemy.RealDistance, enemy.IsVisible, enemy.Seen,
+                enemy.Vision.TimeLastSeen, enemy.EnemyInfo.LastGetHitTime, enemy.EnemyInfo.LastDoHitTime,
+                enemy.Bot.BotOwner.NightVision?.UsingNow == true, enemy.EnemyPlayerComponent?.Flashlight?.WhiteLight == true);
+            float original = modifier, local = -1f, factor = 1f;
+            if (reason == ExposureReason.Sample)
+            {
+                var exposure = world.RequestExposure();
+                local = exposure.Read(enemy.EnemyPlayer, enemy.EnemyTransform.EyePosition, now, enemy.IsAI);
+                factor = ExposureResponse.Multiplier(local, enemy.RealDistance);
+                enemy.Bot.OnLocalExposure(enemy.EnemyProfileId, enemy.IsAI, local, factor);
+                float adjusted = modifier * factor;
+                if (!float.IsInfinity(adjusted)) modifier = adjusted;
+                reason = local < 0f ? ExposureReason.Unknown : factor > 1f ? ExposureReason.Shadow : ExposureReason.Bright;
+            }
+            var journal = enemy.Bot.DiagnosticJournal;
+            if (journal?.Sample("", "local-exposure") == true)
+                journal.Detail(enemy.Bot, "local-exposure", "evaluated", new { reason = reason.ToString(), ai = enemy.IsAI,
+                    remote = !enemy.IsAI && ModDetection.ProjectFikaLoaded && !enemy.EnemyPlayer.IsYourPlayer,
+                    level = local, factor, nativeModifier = original, finalModifier = modifier }, enemy.EnemyProfileId);
+        }
+        return modifier * CalcRepeatSeenCoef(enemy.KnownPlaces);
     }
 
     private const float UNDER_FIRE_FROM_ME_COEF = 0.5f;
@@ -175,6 +202,18 @@ public static class EnemyGainSightClass
         //        "");
         //}
 
+        var close = Settings.CloseDetection;
+        if (close?.Enabled == true && close.ReductionPercent > 0f && enemy.RealDistance < close.StartDistance
+            && enemy.EnemyPlayer?.HealthController?.IsAlive == true && TacticalRoleScope.Supports(enemy.Bot, enemy.EnemyPlayer)
+            && TacticalIntegration.Allows(enemy.Bot) && TacticalIntegration.IsAwakeTarget(enemy.EnemyProfileId))
+        {
+            float adjusted = TacticalPerception.SightModifier(close, result, enemy.RealDistance, thirdPartyMod, unknownMod);
+            var journal = enemy.Bot.DiagnosticJournal;
+            if (journal?.Sample(enemy.Bot.ProfileId, "P05") == true)
+                journal.Detail(enemy.Bot, "P05", "evaluated", new { distance = enemy.RealDistance, thirdPartyMod, unknownMod,
+                    nativeModifier = result, finalModifier = adjusted }, enemy.EnemyProfileId);
+            return adjusted;
+        }
         return result;
     }
 

@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using EFT;
 using EFT.Ballistics;
 using SAIN.Components;
@@ -174,7 +174,7 @@ public class SAINBotTalkClass : BotComponentClassBase
     public bool CanSay(EPhraseTrigger trigger, bool withGroupDelay, bool skipCheck)
     {
         var speaker = Player?.Speaker;
-        if (speaker == null)
+        if (speaker == null || BotVoiceFilter.IsMuted(Player, trigger))
         {
             return false;
         }
@@ -245,8 +245,13 @@ public class SAINBotTalkClass : BotComponentClassBase
         return true;
     }
 
+    internal bool AllowSquadCallouts => GlobalSettings.General.TacticalSquadCallouts ||
+        !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot);
+
     public bool GroupSay(EPhraseTrigger phrase, ETagStatus? additionalMask = null, bool withGroupDelay = false, float chance = 60)
     {
+        if (!AllowSquadCallouts && phrase is not (EPhraseTrigger.OnBeingHurt or EPhraseTrigger.OnAgony or EPhraseTrigger.OnDeath))
+            return false;
         var squadSettings = Bot.Squad.SquadInfo?.SquadPersonalitySettings;
         if (squadSettings != null)
         {
@@ -258,7 +263,7 @@ public class SAINBotTalkClass : BotComponentClassBase
 
     public void TalkAfterDelay(EPhraseTrigger phrase, ETagStatus? mask = null, float delay = 0.5f)
     {
-        if (CanTalk && _timeCanTalk < Time.time)
+        if (!BotVoiceFilter.IsMuted(Player, phrase) && CanTalk && _timeCanTalk < Time.time)
         {
             if (!_phraseDictionary.ContainsKey(phrase))
             {
@@ -283,6 +288,12 @@ public class SAINBotTalkClass : BotComponentClassBase
 
     private void tellSpeakerToSay(EPhraseTrigger trigger, ETagStatus mask = (ETagStatus)0, bool aggressive = false)
     {
+        // The preset can change while a line is queued.
+        if (BotVoiceFilter.IsMuted(Player, trigger))
+        {
+            return;
+        }
+
         if (trigger == EPhraseTrigger.MumblePhrase)
         {
             trigger = ((aggressive || Time.time < Player.Awareness) ? EPhraseTrigger.OnFight : EPhraseTrigger.OnMutter);

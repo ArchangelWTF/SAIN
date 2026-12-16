@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../SAIN/Classes/Bot/TacticalIntegration.cs" Link="TacticalIntegration.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/TacticalParticipation.cs" Link="TacticalParticipation.cs" />
+  </ItemGroup>
+</Project>

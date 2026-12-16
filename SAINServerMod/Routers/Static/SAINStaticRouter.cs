@@ -1,17 +1,25 @@
 using SAINServerMod.Callbacks;
 using SAINServerMod.Models.Requests;
+using SAINServerMod.Services;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
 using SPTarkov.Server.Core.Models.Eft.Common;
+using SPTarkov.Server.Core.Servers;
 using SPTarkov.Server.Core.Utils;
 
 namespace SAINServerMod.Routers.Static;
 
 [Injectable(TypePriority = OnLoadOrder.Routers + 5)]
-public sealed class SAINStaticRouter(JsonUtil jsonUtil, SAINCallbacks callbacks)
+public sealed class SAINStaticRouter(JsonUtil jsonUtil, SAINCallbacks callbacks, TacticalStartupReports startupReports, SaveServer saveServer)
     : StaticRouter(
         jsonUtil,
         [
+            new RouteAction<TacticalStartupRequest>(
+                "/sain/diagnostics/startup",
+                (url, info, sessionID, output, cancellationToken) =>
+                    ValueTask.FromResult(saveServer.GetProfiles().ContainsKey(sessionID) && startupReports.Receive(sessionID.ToString(), info, DateTime.UtcNow)
+                        ? $"{{\"ok\":true,\"launch\":\"{info.Launch:N}\"}}" : "{\"ok\":false}")
+            ),
             new StreamedRouteAction<EmptyRequestData>(
                 "/sain/config",
                 async (url, info, sessionID, cancellationToken) => await callbacks.GetClientConfig(url, info, sessionID)

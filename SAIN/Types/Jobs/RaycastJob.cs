@@ -1,5 +1,6 @@
 ﻿using System.Collections.Generic;
 using EFT;
+using SAIN.SAINComponent.Classes;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using Unity.Collections;
 using Unity.Jobs;
@@ -20,6 +21,9 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
     }
 
     public RaycastJob(List<Vector3> points, Vector3 ViewPosition, LayerMask InMask, IPlayer inOwner, IPlayer inTarget)
+        : this(points, ViewPosition, InMask, inOwner, inTarget, false) { }
+
+    internal RaycastJob(List<Vector3> points, Vector3 ViewPosition, LayerMask InMask, IPlayer inOwner, IPlayer inTarget, bool fullSegment)
     {
         Owner = inOwner;
         Target = inTarget;
@@ -27,7 +31,7 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
         TotalRaycasts = points.Count;
         Points = points;
         Hits = new NativeArray<RaycastHit>(TotalRaycasts, Allocator.TempJob);
-        Commands = CreateCommands(TotalRaycasts, Points, ViewPosition, InMask);
+        Commands = CreateCommands(TotalRaycasts, Points, ViewPosition, InMask, fullSegment);
     }
 
     public RaycastJob(RandomDir[] Directions, Vector3 OriginPoint, LayerMask InMask, IPlayer inOwner, IPlayer inTarget)
@@ -129,13 +133,12 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
         return Result;
     }
 
-    private static NativeArray<RaycastCommand> CreateCommands(int Count, List<Vector3> Points, Vector3 ViewPosition, LayerMask Mask)
+    private static NativeArray<RaycastCommand> CreateCommands(int Count, List<Vector3> Points, Vector3 ViewPosition, LayerMask Mask, bool fullSegment)
     {
         var Result = new NativeArray<RaycastCommand>(Count, Allocator.TempJob);
         for (int i = 0; i < Count; i++)
         {
-            Vector3 Direction = Points[i] - ViewPosition;
-            Result[i] = new RaycastCommand(ViewPosition, Direction, new QueryParameters { layerMask = Mask }, 1f);
+            Result[i] = PathVisionJob.PathRay(ViewPosition, Points[i], new QueryParameters { layerMask = Mask }, fullSegment);
         }
         return Result;
     }
@@ -177,13 +180,22 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
 
 public struct PathVisionJob
 {
+    internal static RaycastCommand PathRay(Vector3 origin, Vector3 target, QueryParameters query, bool fullSegment)
+    {
+        Vector3 delta = target - origin;
+        if (!fullSegment) return new RaycastCommand(origin, delta, query, 1f);
+        float distance = delta.magnitude;
+        return new RaycastCommand(origin, distance > 0 ? delta / distance : Vector3.zero, query, distance);
+    }
+
     public PathVisionJob(BotVisiblePathNode[] allPathNodes, int nodeCount, Vector3 origin, Enemy enemy, QueryParameters queryParameters)
     {
         Enemy = enemy;
+        bool fullSegment = TacticalRoleScope.OwnsNativeCorrections(enemy?.Bot);
         NativeArray<RaycastCommand> commands = new(nodeCount, Allocator.TempJob);
         for (int i = 0; i < nodeCount; i++)
         {
-            commands[i] = new RaycastCommand(origin, (allPathNodes[i].Point - origin), queryParameters, 1f);
+            commands[i] = PathRay(origin, allPathNodes[i].Point, queryParameters, fullSegment);
         }
         Commands = commands;
         Hits = new NativeArray<RaycastHit>(nodeCount, Allocator.TempJob);
@@ -193,10 +205,11 @@ public struct PathVisionJob
     {
         Enemy = enemy;
         int nodeCount = nodes.Count;
+        bool fullSegment = TacticalRoleScope.OwnsNativeCorrections(enemy?.Bot);
         NativeArray<RaycastCommand> commands = new(nodeCount, Allocator.TempJob);
         for (int i = 0; i < nodeCount; i++)
         {
-            commands[i] = new RaycastCommand(origin, (nodes[i].Point - origin), queryParameters, 1f);
+            commands[i] = PathRay(origin, nodes[i].Point, queryParameters, fullSegment);
         }
         Commands = commands;
         Hits = new NativeArray<RaycastHit>(nodeCount, Allocator.TempJob);

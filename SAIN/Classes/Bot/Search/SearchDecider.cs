@@ -7,7 +7,7 @@ using static SAIN.SAINComponent.Classes.Search.SearchReasonsStruct;
 
 namespace SAIN.Classes.Bot.Search;
 
-public class SearchDecider : BotSubClass<SearchClass>
+public partial class SearchDecider : BotSubClass<SearchClass>
 {
     private const float CHECK_LOOT_INTERVAL = 1f;
     private const float SEARCH_LOOT_CHANCE_PERCENT = 40f;
@@ -80,7 +80,7 @@ public class SearchDecider : BotSubClass<SearchClass>
             return false;
         }
 
-        if (!enemy.Seen && !Bot.Info.PersonalitySettings.Search.WillSearchFromAudio)
+        if (!enemy.Seen && !Bot.Info.PersonalitySettings.Search.WillSearchFromAudio && !QuietHeardSearch(enemy))
         {
             reasons.NotWantToSearchReason = ENotWantToSearchReason.WontSearchFromAudio;
             return false;
@@ -220,6 +220,12 @@ public class SearchDecider : BotSubClass<SearchClass>
             }
         }
 
+        if (QuietHeardSearch(enemy))
+        {
+            reason = EWantToSearchReason.NewSearch_EnemyNotHeard;
+            return true;
+        }
+
         reason = EWantToSearchReason.None;
         return false;
     }
@@ -298,6 +304,12 @@ public class SearchDecider : BotSubClass<SearchClass>
                 reason = EWantToSearchReason.ContinueSearch_EnemyNotHeard_Squad;
                 return true;
             }
+        }
+
+        if (QuietHeardSearch(enemy))
+        {
+            reason = EWantToSearchReason.ContinueSearch_EnemyNotHeard;
+            return true;
         }
 
         reason = EWantToSearchReason.None;

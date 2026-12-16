@@ -1,0 +1,59 @@
+{
+  "scenario": "sain-a15",
+  "botId": "one",
+  "profileId": "synthetic-observer",
+  "session": "synthetic-raid",
+  "reason": "recorded",
+  "testTarget": "sain-port",
+  "sainMvid": "00000000-0000-4000-8000-000000000001",
+  "cometMvid": null,
+  "triggerUtc": "2000-01-01T00:00:02Z",
+  "endUtc": "2000-01-01T00:00:05Z",
+  "stimulus": "ok synthetic-impact shooter=two distanceM=99.0",
+  "samples": [
+    {
+      "utc": "2000-01-01T00:00:01Z",
+      "value": {
+        "profileId": "one",
+        "shooterId": "two",
+        "nativeImpact": {
+          "now": 12,
+          "hit": -1,
+          "selected": -1,
+          "accepted": -1,
+          "source": null
+        },
+        "available": true,
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "decision": "None",
+        "inCover": false
+      }
+    },
+    {
+      "utc": "2000-01-01T00:00:03Z",
+      "value": {
+        "profileId": "one",
+        "shooterId": "two",
+        "nativeImpact": {
+          "now": 13,
+          "hit": 12,
+          "selected": 12.4,
+          "accepted": 12.5,
+          "source": "two"
+        },
+        "available": true,
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "decision": "SeekCover",
+        "inCover": false
+      }
+    }
+  ]
+}

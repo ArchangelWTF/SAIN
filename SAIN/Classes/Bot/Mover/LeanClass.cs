@@ -11,6 +11,7 @@ namespace SAIN.SAINComponent.Classes.Mover;
 
 public class LeanClass : BotBase
 {
+    private MovementSampleClock leanClock;
     private const float LEAN_UPDATE_FOUND_FREQ = 0.33f;
     private const float LEAN_UPDATE_NOT_FOUND_FREQ = 0.25f;
     private const float LEAN_RAYCAST_OFFSET_DIST = 0.66f;
@@ -36,17 +37,27 @@ public class LeanClass : BotBase
     public override void ManualUpdate()
     {
         float time = Time.time;
-        UpdateLeanSetting(time);
+        if (Bot.Medical?.ProtectPosture == true)
+        {
+            var journal = Bot.DiagnosticJournal;
+            if (journal?.Sample(Bot.ProfileId, "H03") == true)
+                journal.Detail(Bot, "H03", "medical-posture", new { medicalUse = BotOwner.Medecine.Using,
+                    leanBeforeReset = LeanAngleValue.LastSmoothedValue });
+            ResetHoldLean();
+            ResetLean();
+        }
+        else UpdateLeanSetting(time);
         SetTilt();
     }
 
     private void SetTilt()
     {
+        float elapsed = leanClock.Elapsed(Time.timeAsDouble);
         if (Player.IsSprintEnabled)
         {
             Player.MovementContext.SetTilt(0);
             LeanAngleValue.Set(0);
-            LeanAngleValue.Get(Time.fixedDeltaTime);
+            LeanAngleValue.Get(elapsed);
         }
         else
         {
@@ -57,13 +68,14 @@ public class LeanClass : BotBase
                 _ => 0f,
             };
             LeanAngleValue.Set(num);
-            float tiltValue = LeanAngleValue.Get(Time.fixedDeltaTime);
+            float tiltValue = LeanAngleValue.Get(elapsed);
             Player.MovementContext.SetTilt(tiltValue);
         }
     }
 
     public void FastLean(LeanSetting value)
     {
+        if (value != LeanSetting.None && Bot.Medical?.ProtectPosture == true) value = LeanSetting.None;
         if (value != LeanSetting.None)
         {
             _timeLastLeaned = Time.time;
@@ -102,7 +114,7 @@ public class LeanClass : BotBase
     private bool CheckCanLeanByState(out bool resetLean)
     {
         resetLean = true;
-        if (!Bot.Info.FileSettings.Move.LEAN_TOGGLE || !GlobalSettingsClass.Instance.Move.LEAN_TOGGLE)
+        if (!Bot.Info.FileSettings.Move.LEAN_TOGGLE || !TacticalPresetPermissions.Lean)
         {
             return false;
         }

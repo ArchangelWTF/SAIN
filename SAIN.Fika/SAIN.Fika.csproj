@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <AssemblyName>SAIN.Fika.Integration</AssemblyName>
+    <MainAssemblyPath Condition="'$(MainAssemblyPath)' == ''">../SAIN/bin/$(Configuration)/netstandard2.1/SAIN.dll</MainAssemblyPath>
+    <FikaAssemblyPath Condition="'$(FikaAssemblyPath)' == '' and '$(SPTPath)' != '' and Exists('$(SPTPath)/BepInEx/plugins/Fika/Fika.Core.dll')">$(SPTPath)/BepInEx/plugins/Fika/Fika.Core.dll</FikaAssemblyPath>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(FikaAssemblyPath)' == ''">
+    <FikaCache>$(MSBuildProjectDirectory)/obj/fika/2.4.5</FikaCache>
+    <FikaArchive>$(FikaCache)/Fika.Release.2.4.5.zip</FikaArchive>
+    <FikaAssemblyPath>$(FikaCache)/BepInEx/plugins/Fika/Fika.Core.dll</FikaAssemblyPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="SAIN" HintPath="$(MainAssemblyPath)" Private="false" />
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" />
+    <PackageReference Include="UnityEngine.Modules" Version="2022.3.43" IncludeAssets="compile" />
+    <Reference Include="Fika.Core" HintPath="$(FikaAssemblyPath)" Private="false" />
+    <Reference Include="Assembly-CSharp" HintPath="../References/hollowed.dll" Private="false" />
+    <Reference Include="ItemComponent.Types" HintPath="../References/ItemComponent.Types.dll" Private="false" />
+    <Reference Include="Comfort" HintPath="../References/Comfort.dll" Private="false" />
+    <Reference Include="DissonanceVoip" HintPath="../References/DissonanceVoip.dll" Private="false" />
+  </ItemGroup>
+  <!-- Compile against the pinned public API. Fika itself never enters the release. -->
+  <Target Name="FetchFikaReference"
+          Condition="'$(FikaCache)' != '' and !Exists('$(FikaAssemblyPath)')">
+    <DownloadFile SourceUrl="https://github.com/project-fika/Fika-Plugin/releases/download/v2.4.5/Fika.Release.2.4.5.zip"
+                  DestinationFolder="$(FikaCache)" DestinationFileName="Fika.Release.2.4.5.zip"
+                  Condition="!Exists('$(FikaArchive)')" />
+    <VerifyFileHash File="$(FikaArchive)" Algorithm="SHA256"
+                    Hash="75D0F9B19AE6D0FEFAA7B0BFABB2824A1AA1EB23EB77739EBD78AA161DB6675C" />
+    <Unzip SourceFiles="$(FikaArchive)" DestinationFolder="$(FikaCache)" />
+  </Target>
+  <Target Name="VerifyFikaReference" BeforeTargets="ResolveAssemblyReferences"
+          DependsOnTargets="FetchFikaReference" Condition="'$(FikaCache)' != ''">
+    <VerifyFileHash File="$(FikaAssemblyPath)" Algorithm="SHA256"
+                    Hash="30B2C1AC0DCAEA98288F3234E29DCA222064D6A910401EB9AA877D0CE1FF3D4A" />
+  </Target>
+</Project>

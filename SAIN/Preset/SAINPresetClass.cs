@@ -1,4 +1,6 @@
 using System;
+using Newtonsoft.Json;
+using SAIN.Preset.Shared.Tactics;
 using SAIN.Extensions;
 using SAIN.Plugin;
 using SAIN.Preset.BotSettings;
@@ -17,6 +19,7 @@ public class SAINPresetClass
     public static SAINPresetClass Instance { get; private set; }
     public SAINPresetDefinition Info { get; private set; }
     public GlobalSettingsClass GlobalSettings { get; private set; }
+    private readonly GlobalSettingsClass nativeGlobals;
     public SAINBotSettingsClass BotSettings { get; private set; }
     public PersonalityManagerClass PersonalityManager { get; private set; }
     public GearStealthValuesClass GearStealthValuesClass { get; private set; }
@@ -36,7 +39,9 @@ public class SAINPresetClass
         }
 
         Info = bundle.Info;
-        GlobalSettings = bundle.GlobalSettings ?? new GlobalSettingsClass();
+        nativeGlobals = bundle.GlobalSettings ?? new GlobalSettingsClass();
+        GlobalSettings = nativeGlobals;
+        ApplyTactics();
 
         var serverSettings = new System.Collections.Generic.Dictionary<EFT.WildSpawnType, SAINSettingsGroupClass>();
         if (bundle.BotSettings != null)
@@ -50,6 +55,36 @@ public class SAINPresetClass
         BotSettings = new SAINBotSettingsClass(this, serverSettings);
         PersonalityManager = new PersonalityManagerClass(this, bundle.Personalities);
         GearStealthValuesClass = new GearStealthValuesClass(bundle.GearStealthValues);
+    }
+
+    private static GlobalSettingsClass CopyGlobals(GlobalSettingsClass source)
+    {
+        var copy=GlobalSettingsClass.CreateDetached();
+        JsonConvert.PopulateObject(JsonConvert.SerializeObject(source),copy,
+            new JsonSerializerSettings {ObjectCreationHandling=ObjectCreationHandling.Replace});
+        return copy;
+    }
+
+    internal void ApplyTactics()
+    {
+        var tactics=ServerConfigClient.Tactics;
+        if (tactics != null)
+        {
+            if (ReferenceEquals(GlobalSettings,nativeGlobals)) GlobalSettings=CopyGlobals(nativeGlobals);
+            TacticalCatalog.Apply(tactics,GlobalSettings);
+        }
+        else if (!ReferenceEquals(GlobalSettings,nativeGlobals))
+            TacticalCatalog.RestoreOwned(nativeGlobals,GlobalSettings);
+        SAINComponent.Classes.Tactics.ContactManeuvers.ApplyDifficulty(GlobalSettings.General.TacticalDifficulty);
+        GlobalSettingsClass.Instance=GlobalSettings;
+    }
+
+    internal GlobalSettingsClass GlobalsForExport()
+    {
+        if (ReferenceEquals(GlobalSettings,nativeGlobals)) return nativeGlobals;
+        var copy=CopyGlobals(GlobalSettings);
+        TacticalCatalog.RestoreOwned(nativeGlobals,copy);
+        return copy;
     }
 
     public void Init()

@@ -1,0 +1,111 @@
+using SAIN.Models.Enums;
+using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.Mover;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace SAIN.SAINComponent.Classes;
+
+public partial class SAINCoverClass
+{
+    private const string FacingReason = "Facing a recent contact on the way to cover";
+    private IBotPathData facingPath;
+    private Vector3 facingPosition;
+    private Enemy facingEnemy;
+    private bool WantsContactFacing => facingPath != null && facingPath == Bot.Mover.ActivePath &&
+        facingPath.SprintReason == FacingReason && !Player.IsSprintEnabled;
+
+    private FacingWindow travelFacing;
+    public bool FacingContactWhileWalking => travelFacing.Ready(Time.time) && PhysicallyFacingContact;
+
+    private bool PhysicallyFacingContact
+    {
+        get
+        {
+            if (!WantsContactFacing || !facingPath.Moving || !ReferenceEquals(facingEnemy, Bot.GoalEnemy)) return false;
+            var velocity = Player.Velocity;
+            var look = Bot.LookDirection;
+            var contact = facingPosition - Bot.Position;
+            return CoverTravelObservation.Facing(velocity.x * velocity.x + velocity.z * velocity.z,
+                look.x, look.z, contact.x, contact.z);
+        }
+    }
+
+    private bool TravelInScope() => SAINPlugin.LoadedPreset.GlobalSettings.General.CoverTravel.Enabled &&
+        Bot.SAINLayersActive && Bot.BotActive && !Bot.IsDead && !Bot.GameEnding &&
+        TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+
+    private void UpdateTravelFacing(Enemy enemy)
+    {
+        var path = Bot.Mover.ActivePath;
+        var cover = CoverPoint_MovingTo;
+        var config = SAINPlugin.LoadedPreset.GlobalSettings.General.CoverTravel;
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "M09") == true)
+            journal.Detail(Bot, "M09", "evaluated", new { seen = enemy?.Seen, moving = path?.Moving, hasCover = cover != null,
+                spotted = cover?.Spotted, inCover = CoverInUse != null, following = FacingContactWhileWalking }, enemy?.EnemyProfileId);
+        if (enemy == null || !ReferenceEquals(enemy,Bot.GoalEnemy) || !enemy.Seen ||
+            enemy.KnownPlaces.LastSeenPlace is not { } sight || cover == null ||
+            cover.Collider == null || cover.CoverData.IsBad || cover.Spotted || CoverInUse != null || path?.Moving != true ||
+            path.Crawling || path.PathStatus != NavMeshPathStatus.PathComplete || !TravelInScope())
+        {
+            ReleaseTravelFacing(enemy);
+            return;
+        }
+        var toCover = cover.Position - Bot.Position;
+        toCover.y = 0;
+        if (!config.FaceContact(enemy.TimeSinceSeen,(sight.Position-Bot.Position).sqrMagnitude,toCover.sqrMagnitude))
+        {
+            ReleaseTravelFacing(enemy);
+            return;
+        }
+        if (path.SprintReason != FacingReason)
+            path.RequestEndSprint(ESprintUrgency.High,FacingReason);
+        if (!ReferenceEquals(facingPath, path) || !ReferenceEquals(facingEnemy, enemy))
+            travelFacing = default;
+        facingPath = path;
+        facingEnemy = enemy;
+        facingPosition = sight.Position;
+        travelFacing.Observe(Time.time, PhysicallyFacingContact);
+    }
+
+    private void ReleaseTravelFacing(Enemy enemy)
+    {
+        var prior = facingPath;
+        travelFacing = default;
+        facingPath = null;
+        facingEnemy = null;
+        if (prior == null || !ReferenceEquals(prior,Bot.Mover.ActivePath) || prior.SprintReason != FacingReason ||
+            !Bot.BotActive || Bot.IsDead || Bot.GameEnding || !TacticalIntegration.Allows(Bot)) return;
+        if (CheckStartRun(enemy,out var reason))
+            prior.RequestStartSprint(ESprintUrgency.High,reason);
+        else
+            prior.RequestEndSprint(ESprintUrgency.High,reason);
+    }
+
+    internal bool SteerCoverWalker(Enemy enemy, bool busy)
+    {
+        if (Player.IsSprintEnabled || !Bot.Mover.Moving || Player.Velocity.sqrMagnitude < .25f || !TravelInScope()) return false;
+        var cover = CoverInUse ?? CoverPoint_MovingTo;
+        if (cover != null && (cover.BotInThisCover || (cover.Position-Bot.Position).sqrMagnitude < 9)) return false;
+        if (ReferenceEquals(enemy,facingEnemy) && WantsContactFacing && !Bot.ManualShoot.Shooting &&
+            Bot.ManualShoot.Reason == EShootReason.None && Bot.Aim.AimStatus == AimStatus.NoTarget)
+        {
+            Bot.Steering.LookToPoint(facingPosition + Vector3.up * 1.3f);
+            return true;
+        }
+        if (busy)
+        {
+            if (cover == null) return false;
+            Bot.Aim.LoseAimTarget();
+            Bot.Steering.LookToMovingDirection();
+            return true;
+        }
+        float fire = BotOwner.Memory.UnderFireTime;
+        if (fire > 0 && Time.time - fire < 3 || enemy?.IsVisible == true ||
+            enemy?.Seen == true && enemy.TimeSinceSeen < 4 && enemy.LastKnownPosition is Vector3 known &&
+            (known-Bot.Position).sqrMagnitude < 900) return false;
+        Bot.Steering.LookToMovingDirection();
+        return true;
+    }
+}

@@ -6,6 +6,7 @@ using SAINServerMod.Models.Requests;
 using SAINServerMod.Models.Responses;
 using SAINServerMod.Services;
 using SAINServerMod.Utils;
+using SAINServerMod.Web.Services;
 using SAINServerMod.Ws;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.Models.Eft.Common;
@@ -22,7 +23,9 @@ public sealed class SAINCallbacks(
     PresetService presetService,
     ClientDataStorageService clientData,
     SAINPresetWebSocketHandler presetSync,
-    SainServerConfigService serverConfig
+    SainServerConfigService serverConfig,
+    TacticalPresetService tactics,
+    SainPresetEditService presetEditor
 )
 {
     public ValueTask<StreamedJsonBody> GetClientConfig(string url, EmptyRequestData info, string sessionID)
@@ -32,6 +35,8 @@ public sealed class SAINCallbacks(
         {
             ForcedPresetName = config.ForcedPresetName,
             EditingAllowed = serverConfig.IsEditingAllowed(sessionID),
+            Tactics = tactics.Active(out bool humanOpponentsOnly),
+            HumanOpponentsOnly = humanOpponentsOnly,
         };
         return new ValueTask<StreamedJsonBody>(
             SAINJsonUtil.StreamRaw(
@@ -115,15 +120,7 @@ public sealed class SAINCallbacks(
 
     public async ValueTask<string> DeleteCustomPreset(string url, PresetNameRequest info, string sessionID)
     {
-        bool deleted = presetService.DeleteCustom(info.Name);
-        if (deleted)
-        {
-            if (presetService.ListCustom().Count == 0 && serverConfig.ClearDisabledDefaults())
-            {
-                await serverConfig.SaveAsync();
-            }
-            await presetSync.BroadcastPresetChanged(info.Name, EPresetSyncChange.Deleted, sessionID);
-        }
+        bool deleted = await presetEditor.DeleteAsync(info.Name, sessionID);
         return jsonUtil.Serialize(new OkResponse { Ok = deleted })
             ?? throw new InvalidOperationException("Could not serialize custom preset delete!");
     }

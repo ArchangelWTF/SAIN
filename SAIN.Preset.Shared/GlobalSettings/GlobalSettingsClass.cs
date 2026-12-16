@@ -14,9 +14,15 @@ public class GlobalSettingsClass : SettingsGroupBase<GlobalSettingsClass>
     [IgnoreDataMember]
     public static GlobalSettingsClass Instance;
 
-    public GlobalSettingsClass()
+    [IgnoreDataMember]
+    public bool CombatTacticsEnabled { get; internal set; } = true;
+
+    public GlobalSettingsClass() : this(true) { }
+    public static GlobalSettingsClass CreateDetached() => new(false);
+
+    internal GlobalSettingsClass(bool makeCurrent)
     {
-        Instance = this;
+        if (makeCurrent) Instance = this;
     }
 
     public override void Init()

@@ -88,6 +88,7 @@ public class SAINBotInfoClass : BotComponentClassBase
 
     private void ConfigureBot(SAINPresetClass preset)
     {
+        _fileSettings = preset.BotSettings.GetSAINSettings(Profile.WildSpawnType, Profile.BotDifficulty);
         Personality = GetPersonality(out var settings);
         PersonalitySettingsClass = settings;
         Difficulty.UpdateSettings(preset);

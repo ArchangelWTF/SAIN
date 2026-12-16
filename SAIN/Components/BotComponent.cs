@@ -19,12 +19,13 @@ using SAIN.SAINComponent.Classes.Memory;
 using SAIN.SAINComponent.Classes.Mover;
 using SAIN.SAINComponent.Classes.Sense;
 using SAIN.SAINComponent.Classes.Talk;
+using SAIN.SAINComponent.Classes.Tactics;
 using SAIN.SAINComponent.Classes.WeaponFunction;
 using UnityEngine;
 
 namespace SAIN.Components;
 
-public class BotComponent : BotComponentBase, ISPlayer
+public partial class BotComponent : BotComponentBase, ISPlayer
 {
     public Vector3 NavMeshPosition
     {
@@ -121,6 +122,25 @@ public class BotComponent : BotComponentBase, ISPlayer
     public BotWeightManagement WeightManagement { get; private set; }
     public SAINBotMedicalClass Medical { get; private set; }
     public SAINActivationClass BotActivation { get; private set; }
+    public DoorTacticClass DoorTactic { get; private set; }
+    internal SquadCombatClass SquadCombat { get; private set; }
+    internal TacticalActionSample RecentTactic { get; } = new();
+    public event System.Action<string,string> TacticalManeuverExecuted;
+    internal void OnTacticalManeuver(string feature, string stage)
+    {
+        RecentTactic.Observe(feature, stage, UnityEngine.Time.time);
+        GameWorldComponent.Instance?.TacticalJournal.Record(this,"maneuver",stage,feature,feature:feature);
+        replay?.Maneuver(feature, stage);
+        TacticalManeuverExecuted?.Invoke(feature, stage);
+    }
+    public event System.Action<string,bool,float,float> LocalExposureSampled;
+    internal void OnLocalExposure(string target, bool ai, float local, float factor) => LocalExposureSampled?.Invoke(target, ai, local, factor);
+    internal ContactManeuvers ContactMotion { get; private set; }
+    internal ContactManeuvers ActiveContactMotion()
+    {
+        if (!TacticalRoleScope.Supports(this) || !TacticalIntegration.Allows(this)) return null;
+        return ContactMotion ??= new ContactManeuvers(this);
+    }
     public DoorOpener DoorOpener { get; private set; }
     public ManualShootClass ManualShoot { get; private set; }
     public BotFlashedClass Flashed { get; private set; }
@@ -198,10 +218,24 @@ public class BotComponent : BotComponentBase, ISPlayer
             if (player != null)
             {
                 TickClassGroup(_alwaysTickClasses, currentTime);
+                SampleTacticalParticipation(currentTime);
 
                 bool active = BotActive;
+                SyncReplay(active);
+                SyncJournalObservers(active);
                 if (active)
                 {
+                    if (!_appliedSpawnTactics && currentTime >= _nextSpawnPresetCheck)
+                    {
+                        var preset = SAINPlugin.LoadedPreset;
+                        _nextSpawnPresetCheck = currentTime + 2f;
+                        if (preset != null && Info.FileSettings != null && TacticalRoleScope.OwnsNativeCorrections(this))
+                        {
+                            Talk.EnemyTalk.ApplyCurrentPreset(preset);
+                            Grenade.GrenadeThrowDecider.ApplyCurrentPreset(preset);
+                            _appliedSpawnTactics = true;
+                        }
+                    }
                     TickClassGroup(_tickWhenActiveClasses, currentTime);
                 }
 
@@ -218,15 +252,51 @@ public class BotComponent : BotComponentBase, ISPlayer
                 {
                     TickClassGroup(_tickWhenCombatClasses, currentTime);
                 }
+                replay?.Sample();
+                var journal = DiagnosticJournal;
+                if (inCombat && ContactMotion != null && journal?.Sample(ProfileId, "contact-maneuvers", 2f) == true)
+                    ContactMotion.RecordDiagnostics(journal);
             }
         }
     }
 
-    private static void TickClassGroup(List<IBotClass> List, float CurrentTime)
+    private bool _appliedSpawnTactics;
+    private float _nextSpawnPresetCheck;
+    private FaultIsolation _moduleFaults;
+    private static readonly FaultIsolationConfig FaultDefaults = new();
+
+    private void TickClassGroup(List<IBotClass> List, float CurrentTime)
     {
         for (int i = 0; i < List.Count; i++)
         {
-            List[i]?.ManualUpdate();
+            var module = List[i];
+            if (module == null) continue;
+            if (_moduleFaults != null && !_moduleFaults.Ready(this,module.GetType().Name,CurrentTime,out _))
+                continue;
+            try { module.ManualUpdate(); }
+            catch (Exception ex) when (ex is not OutOfMemoryException && ex is not StackOverflowException)
+            {
+                var name = module.GetType().Name;
+                bool cleanupFailed = false;
+                try
+                {
+                    if (ReferenceEquals(module,DoorTactic)) DoorTactic.ReleaseOwnership();
+                    else if (ReferenceEquals(module,SquadCombat)) SquadCombat.End("moduleFault");
+                    else if (ReferenceEquals(module,DoorOpener)) DoorOpener.ResetTacticalTransit();
+                    else if (ReferenceEquals(module,Decision)) Decision.EnemyDecisions.ResetTacticalState();
+                    else if (ReferenceEquals(module,ManualShoot)) ManualShoot.Reset();
+                    else if (ReferenceEquals(module,Mover) && Mover.ActivePath?.NavMeshPath is { } route)
+                        Mover.CancelTacticalRoute(route);
+                }
+                catch (Exception cleanup) when (cleanup is not OutOfMemoryException && cleanup is not StackOverflowException)
+                {
+                    cleanupFailed = true;
+                }
+                _moduleFaults ??= new FaultIsolation();
+                var fault = _moduleFaults.Fail(this,name,"ManualUpdate",ex,CurrentTime,FaultDefaults,cleanupFailed);
+                GameWorldComponent.Instance?.TacticalJournal.Fault(this, fault);
+                Logger.LogWarning($"[{ProfileId}] {name} {fault.State}: {ex}");
+            }
         }
     }
 
@@ -283,6 +353,8 @@ public class BotComponent : BotComponentBase, ISPlayer
             AimDownSightsController = new AimDownSightsController(this);
             SpaceAwareness = new SAINBotSpaceAwareness(this);
             DoorOpener = new DoorOpener(this);
+            DoorTactic = new DoorTacticClass(this);
+            SquadCombat = new SquadCombatClass(this);
             Medical = new SAINBotMedicalClass(this);
             BotLight = new BotLightController(this);
             BackpackDropper = new BotBackpackDropClass(this);
@@ -477,7 +549,8 @@ public class BotComponent : BotComponentBase, ISPlayer
 
     private void OnDisable()
     {
-        BotActivation.SetActive(false);
+        ChangeTacticalOwner("inactive");
+        BotActivation?.SetActive(false);
         StopAllCoroutines();
     }
 
@@ -510,6 +583,11 @@ public class BotComponent : BotComponentBase, ISPlayer
 
     public override void Dispose()
     {
+        if (_disposed) return;
+        _disposed = true;
+        StopJournalObservers();
+        StopReplay();
+        DetachTacticalParticipation();
         base.Dispose();
         BotActivation?.SetActive(false);
         StopAllCoroutines();

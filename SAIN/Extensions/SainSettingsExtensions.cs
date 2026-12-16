@@ -31,16 +31,11 @@ internal static class SainSettingsExtensions
 
     public static void Apply(this SAINCoreSettings s, BotSettingsComponents settings)
     {
-        settings.Core.VisibleAngle = s.VisibleAngle;
         settings.Core.VisibleDistance = s.VisibleDistance;
         settings.Look.BASE_RUNTIME_EFFECT_K = s.GainSightCoef;
         settings.Core.AccuratySpeed = s.AccuratySpeed;
         settings.Core.ScatteringPerMeter = s.ScatteringPerMeter;
         settings.Core.ScatteringClosePerMeter = s.ScatteringClosePerMeter;
-        settings.Core.HearingSense = s.HearingDistanceMulti;
-        settings.Core.CanGrenade = s.CanGrenade;
-        settings.Core.CanRun = s.CanRun;
-        settings.Core.DamageCoeff = s.DamageCoeff;
     }
 
     public static void Apply(this SAINGrenadeSettings s, BotSettingsComponents settings)
@@ -102,6 +97,7 @@ internal static class SainSettingsExtensions
         var eftFileSettings = botOwner.Settings.FileSettings;
         sainFileSettings.Aiming.Apply(eftFileSettings);
         sainFileSettings.Boss.Apply(eftFileSettings);
+        sainFileSettings.Core.Apply(eftFileSettings);
         sainFileSettings.Grenade.Apply(eftFileSettings);
         sainFileSettings.Look.Apply(eftFileSettings);
         sainFileSettings.Mind.Apply(eftFileSettings);

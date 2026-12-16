@@ -1,4 +1,6 @@
-﻿using EFT;
+using EFT;
+using EFT.Interactive;
+using EFT.Ballistics;
 using SAIN.Components;
 using SAIN.Models.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -33,6 +35,7 @@ public class ManualShootClass : BotComponentClassBase
     }
 
     private Enemy ManualShootEnemy;
+    internal Enemy ObservedShotTarget => ManualShootEnemy;
 
     private void CheckClearEnemy(string ID, Enemy Enemy)
     {
@@ -57,6 +60,7 @@ public class ManualShootClass : BotComponentClassBase
             && (
                 ManualShootEnemy?.EnemyPlayer?.HealthController?.IsAlive != true
                 || !BotOwner.WeaponManager.HaveBullets
+                || !ClearManualLane(ManualShootEnemy, ShootPosition, Reason)
                 || _timeStartManualShoot + 2f < Time.time
             )
         )
@@ -67,8 +71,12 @@ public class ManualShootClass : BotComponentClassBase
 
     public bool TryShoot(Enemy Enemy, Vector3 targetPos, bool checkFF = true, EShootReason reason = EShootReason.None)
     {
+        if (Enemy?.IsScavMarksman == true && Enemy.UnsuitedForPost()) return false;
+        if (Bot.Decision.EnemyDecisions.WithholdShot(Enemy) || Bot.ContactMotion?.AirFireHeld() == true) return false;
+        Bot.AimDownSightsController.GivePriorityToFire();
         if (
             Enemy != null
+            && ClearManualLane(Enemy, targetPos, reason)
             && CanShoot(checkFF)
             && Bot.Steering.AngleToPointFromLookDir(targetPos) <= 10
             && Bot.FriendlyFire.UpdateFriendlyFireStatus(
@@ -98,6 +106,23 @@ public class ManualShootClass : BotComponentClassBase
         }
         Reset();
         return false;
+    }
+
+    private bool ClearManualLane(Enemy enemy, Vector3 target, EShootReason reason)
+    {
+        if (enemy == null || enemy.IsVisible || !GlobalSettings.General.CheckManualFireGeometry ||
+            !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)) return true;
+        Vector3 origin = Bot.Transform.WeaponData.FirePort;
+        Vector3 line = target - origin;
+        float distance = line.magnitude;
+        if (!float.IsFinite(distance)) return false;
+        if (distance < .5f || !Physics.Raycast(origin, line / distance, out var hit, distance,
+            LayersMaskController.HighPolyWithTerrainMask)) return true;
+        if (distance - hit.distance < .75f || hit.collider.GetComponentInParent<Door>() != null ||
+            hit.collider.GetComponentInParent<BallisticCollider>()?.TypeOfMaterial is MaterialType.Glass or MaterialType.GlassShattered)
+            return true;
+        return Mathf.Abs((enemy.LastKnownPosition ?? target).y - Bot.Position.y) < 2.3f &&
+            (reason == EShootReason.Blindfire || hit.distance >= 2.5f);
     }
 
     public bool Shooting

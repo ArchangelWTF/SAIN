@@ -119,6 +119,8 @@ public static class BigBrainHandler
     {
         public static void Init()
         {
+            BrainManager.AddCustomLayer(typeof(MagazineRecoveryLayer), new() { "PMC", "PmcUsec", "PmcBear", "Assault", "Killa" }, 20);
+            BrainManager.AddCustomLayer(typeof(AfterContactLayer), new() { "PMC", "PmcUsec", "PmcBear", "Assault", "Killa" }, 21);
             AddCustomLayersToPMCs();
             AddCustomLayersToScavs();
             AddCustomLayersToRaiders([WildSpawnType.pmcBot]);

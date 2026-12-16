@@ -45,10 +45,11 @@ public sealed class PlayerTransformClass
         BifacialTransform bodyTransform = player.PlayerBones.Ribcage;
 
         // zombies don't have eye part
-        EBodyPartColliderType eyePart = player.PlayerBones.BodyPartCollidersDictionary.ContainsKey(EBodyPartColliderType.Eyes)
-            ? EBodyPartColliderType.Eyes
-            : EBodyPartColliderType.HeadCommon;
-        BodyPartCollider eyeCollider = player.PlayerBones.BodyPartCollidersDictionary[eyePart];
+        var colliders = player.PlayerBones.BodyPartCollidersDictionary;
+        if (!colliders.TryGetValue(EBodyPartColliderType.Eyes, out BodyPartCollider eyeCollider))
+        {
+            eyeCollider = colliders[EBodyPartColliderType.HeadCommon];
+        }
 
         Position = playerPosition;
         LookDirection = playerLookDir;
@@ -58,6 +59,6 @@ public sealed class PlayerTransformClass
         WeaponData = WeaponData.Update(playerPosition, player);
         NavData = NavData.Update(playerPosition, isAI);
         VelocityData = VelocityData.Update(player.MovementContext.Velocity);
-        HeadData = HeadData.Update(headTransform.position, headTransform.rotation, headTransform.up);
+        HeadData = HeadData.Update(headTransform.position, headTransform.up);
     }
 }

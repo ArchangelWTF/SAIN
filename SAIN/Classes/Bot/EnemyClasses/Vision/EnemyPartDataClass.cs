@@ -44,7 +44,15 @@ public class EnemyPartDataClass
         }
     }
 
+    internal EnemyPartsClass Owner { private get; set; }
+
     public void Update(float currentTime)
+    {
+        Owner?.Invalidate();
+        Refresh(currentTime);
+    }
+
+    internal void Refresh(float currentTime)
     {
         const float SUCCESS_PERIOD = 0.25f;
         float lineOfSightSuccessTime = _raycastResults[(int)ERaycastCheck.LineofSight].TimeLastSuccess;
@@ -72,16 +80,60 @@ public class EnemyPartDataClass
 
     public void SetLineOfSight(Vector3 castPoint, EBodyPartColliderType colliderType, RaycastHit raycastHit, ERaycastCheck type, float time)
     {
+        Owner?.Invalidate();
         _raycastResults[(int)type].Update(castPoint, _colliderDictionary[colliderType], raycastHit, time);
     }
 
-    public SAINBodyPartRaycast GetRaycast()
+    // IDs are only valid for this synchronous analysis pass. A collision
+    // replaces the entry and never treats a different collider as a hit.
+    internal sealed class BatchColliders
+    {
+        private readonly int[] ids = new int[256];
+        private readonly bool[] clear = new bool[256];
+        internal void Clear() => System.Array.Clear(ids, 0, ids.Length);
+        internal bool IsClear(int id, in RaycastHit hit)
+        {
+            if (id == 0) return true;
+            int slot = (id ^ (id >> 8)) & 255;
+            if (ids[slot] != id)
+            {
+                clear[slot] = hit.collider == null;
+                ids[slot] = id;
+            }
+            return clear[slot];
+        }
+    }
+
+    internal void ApplyRaycastHits(Vector3 castPoint, EBodyPartColliderType colliderType, RaycastHit sight, RaycastHit vision, RaycastHit shot, float time, BatchColliders batch = null)
+    {
+        Owner?.Invalidate();
+        // All three rays end at the same point on the same body part in this batch.
+        var collider = _colliderDictionary[colliderType];
+        Vector3? localPoint = null;
+        // Resolve each distinct nonzero ID once per triplet, sharing results across parts when available.
+        int a = sight.colliderInstanceID, b = vision.colliderInstanceID, c = shot.colliderInstanceID;
+        bool sightClear = (batch?.IsClear(a, sight) ?? (a == 0 || sight.collider == null));
+        bool visionClear = b == a ? sightClear : (batch?.IsClear(b, vision) ?? (b == 0 || vision.collider == null));
+        bool shotClear = c == a ? sightClear : c == b ? visionClear : (batch?.IsClear(c, shot) ?? (c == 0 || shot.collider == null));
+        _raycastResults[(int)ERaycastCheck.LineofSight].Update(castPoint, collider, sight, time, ref localPoint, sightClear);
+        _raycastResults[(int)ERaycastCheck.Vision].Update(castPoint, collider, vision, time, ref localPoint, visionClear);
+        _raycastResults[(int)ERaycastCheck.Shoot].Update(castPoint, collider, shot, time, ref localPoint, shotClear);
+    }
+
+    public SAINBodyPartRaycast GetRaycast() => GetRaycast(null);
+
+    internal SAINBodyPartRaycast GetRaycast(Dictionary<BodyPartCollider, ColliderSample> samples)
     {
         BodyPartCollider collider = GetCollider();
+        if (samples == null || !samples.TryGetValue(collider, out var sample))
+        {
+            sample = new ColliderSample(collider);
+            samples?.Add(collider, sample);
+        }
 
         return new SAINBodyPartRaycast
         {
-            CastPoint = GetCastPoint(collider),
+            CastPoint = sample.ClosestPoint(),
             PartType = BodyPart,
             ColliderType = collider.BodyPartColliderType,
         };
@@ -105,31 +157,23 @@ public class EnemyPartDataClass
     private int _index;
     private readonly int _indexMax;
 
-    private Vector3 GetCastPoint(BodyPartCollider collider)
+    internal readonly struct ColliderSample
     {
-        float size = GetColliderMinSize(collider);
-        //Logger.LogInfo(size);
-        Vector3 random = UnityEngine.Random.insideUnitSphere * size;
-        Vector3 result = collider.Collider.ClosestPoint(collider.transform.position + random);
-        return result;
-    }
+        private readonly Collider collider;
+        private readonly Vector3 position;
+        private readonly float size;
 
-    private float GetColliderMinSize(BodyPartCollider collider)
-    {
-        if (collider.Collider == null)
+        internal ColliderSample(BodyPartCollider bodyPart)
         {
-            return 0f;
+            collider = bodyPart.Collider;
+            position = bodyPart.transform.position;
+            var bounds = collider == null ? default : collider.bounds.size;
+            size = bounds.x;
+            if (bounds.y < size) size = bounds.y;
+            if (bounds.z < size) size = bounds.z;
         }
-        Vector3 bounds = collider.Collider.bounds.size;
-        float lowest = bounds.x;
-        if (bounds.y < lowest)
-        {
-            lowest = bounds.y;
-        }
-        if (bounds.z < lowest)
-        {
-            lowest = bounds.z;
-        }
-        return lowest;
+
+        internal Vector3 ClosestPoint() =>
+            collider.ClosestPoint(position + UnityEngine.Random.insideUnitSphere * size);
     }
 }

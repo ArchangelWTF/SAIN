@@ -45,5 +45,6 @@ public class SAINShootSettings : SAINSettingsBase<SAINShootSettings>, ISAINSetti
     [MinMax(1f, 5f, 100f)]
     [Advanced]
     [CopyValue]
+    [Hidden]
     public float AUTOMATIC_FIRE_SCATTERING_COEF = 1.4f;
 }

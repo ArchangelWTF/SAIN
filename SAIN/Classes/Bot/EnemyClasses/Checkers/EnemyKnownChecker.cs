@@ -1,11 +1,13 @@
-﻿using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
 
 namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 
-public class EnemyKnownChecker(EnemyData enemyData)
+public partial class EnemyKnownChecker(EnemyData enemyData)
 {
     private readonly Enemy Enemy = enemyData.Enemy;
+
+    private bool searchWatchUsed;
 
     public void Init(BotComponent bot)
     {
@@ -14,8 +16,20 @@ public class EnemyKnownChecker(EnemyData enemyData)
 
     public void TickEnemy(float currentTime, float forgetEnemyTime, bool botSearching)
     {
-        bool enemyKnown = ShallKnowEnemy(currentTime, forgetEnemyTime, botSearching);
-        SetEnemyKnown(enemyKnown, currentTime);
+        bool watching = Enemy.EnemyKnown && ReferenceEquals(Enemy.Bot.GoalEnemy, Enemy) &&
+            Enemy.Bot.Squad?.SquadInfo?.Siege.RetainsContact(Enemy.Bot, Enemy.EnemyProfileId, currentTime) == true;
+        bool enemyKnown = ShallKnowEnemy(currentTime, forgetEnemyTime, botSearching, watching);
+        if (enemyKnown && !watching && Enemy.Bot.Decision.EnemyDecisions.LeaveQuietly(Enemy)) enemyKnown = false;
+        // An unknown contact cannot start a search. Reset the monitors once on
+        // transition instead of clearing seven structs every frame for every pair.
+        bool monitor = enemyKnown && !watching;
+        LastSearchRelease = monitor ? CheckTacticalSearch(currentTime) : null;
+        if (!monitor && searchWatchUsed) ClearSearchWatch();
+        searchWatchUsed = monitor;
+        bool released = LastSearchRelease != null && Enemy.Events.OnEnemyKnownChanged.Value;
+        SetEnemyKnown(enemyKnown && LastSearchRelease == null, currentTime);
+        if (released)
+            Enemy.Bot.Search.Decider.ReportTacticalSearch(Enemy, LastSearchRelease, 0f, 0f);
     }
 
     public void Dispose(BotComponent bot)
@@ -27,6 +41,8 @@ public class EnemyKnownChecker(EnemyData enemyData)
     {
         if (!botActive)
         {
+            ClearSearchWatch();
+            searchWatchUsed = false;
             SetEnemyKnown(false, Time.time);
         }
     }
@@ -36,18 +52,11 @@ public class EnemyKnownChecker(EnemyData enemyData)
         Enemy.Events.OnEnemyKnownChanged.CheckToggle(enemyKnown, currentTime);
     }
 
-    private bool ShallKnowEnemy(float currentTime, float forgetEnemyTime, bool searching)
+    private bool ShallKnowEnemy(float currentTime, float forgetEnemyTime, bool searching, bool watching)
     {
-        if (!Enemy.IsEnemyActive(Enemy))
-        {
-            return false;
-        }
-
         var places = Enemy.KnownPlaces;
-        if (places.LastKnownPlace == null)
+        if (places.LastKnownPlace == null || !Enemy.IsEnemyActive(Enemy))
         {
-            //if (Enemy.EnemyKnown)
-            //    Logger.LogDebug("enemy null lastknown");
             return false;
         }
 
@@ -64,7 +73,7 @@ public class EnemyKnownChecker(EnemyData enemyData)
             return false;
         }
 
-        if (timeSinceUpdate <= forgetEnemyTime)
+        if (watching || timeSinceUpdate <= forgetEnemyTime)
         {
             return true;
         }

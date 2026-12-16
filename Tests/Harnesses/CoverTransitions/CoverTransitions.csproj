@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net9.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../SAIN/Classes/Bot/SAINCoverClass.Shift.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/SAINCoverClass.Medical.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/SAINCoverClass.Exposure.cs" />
+    <Compile Include="obj/Spotted.cs" />
+    <Reference Include="UnityEngine.CoreModule" Aliases="math" HintPath="C:/Games/SPT-4.1/EscapeFromTarkov_Data/Managed/UnityEngine.CoreModule.dll" />
+  </ItemGroup>
+</Project>

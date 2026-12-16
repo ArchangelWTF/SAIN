@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
-public class AimDownSightsController : BotComponentClassBase
+public partial class AimDownSightsController : BotComponentClassBase
 {
     private const float ADS_UPDATE_COOLDOWN = 0.2f;
 
@@ -19,6 +19,11 @@ public class AimDownSightsController : BotComponentClassBase
 
     public override void ManualUpdate()
     {
+        if (UpdateTravelAim())
+        {
+            base.ManualUpdate();
+            return;
+        }
         if (Bot.Mover.Running)
         {
             AimingDownSights = false;
@@ -47,6 +52,7 @@ public class AimDownSightsController : BotComponentClassBase
 
         bool wasAiming = AimingDownSights;
         AimingDownSights = ShallAimDownSights(Enemy?.KnownPlaces.LastKnownPosition, Enemy);
+        nativeTravelWish = AimingDownSights;
         if (AimingDownSights != wasAiming)
         {
             _timeLastCheckedStatus = Time.time;

@@ -1,10 +1,10 @@
-﻿using EFT;
+using EFT;
 using SAIN.Components;
 using UnityEngine;
 
 namespace SAIN.SAINComponent.Classes.Memory;
 
-public class LocationTracker : BotBase
+public partial class LocationTracker : BotBase
 {
     public Collider BotZoneCollider
     {
@@ -27,6 +27,7 @@ public class LocationTracker : BotBase
         {
             _checkIndoorsTime = Time.time + 0.2f;
             IsIndoors = Player.AIData.EnvironmentId != 0;
+            ObserveTacticalEnvironment();
         }
         base.ManualUpdate();
     }

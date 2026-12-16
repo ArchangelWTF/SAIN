@@ -1,0 +1,20 @@
+[
+  {
+    "case":"sain-lot35-factory", "map":"factory4_day", "seconds":1000, "firstEpisode":0,
+    "cards":[
+      {"card":4,"variant":"peek-step-pair","seconds":75},
+      {"card":1,"variant":"ally-loss","seconds":85},
+      {"card":4,"variant":"repeated-opening","seconds":85},
+      {"card":1,"variant":"fire-pause-pair","seconds":70},
+      {"card":4,"variant":"prefire-corner","seconds":45},
+      {"card":4,"variant":"peek-step-pair","seconds":55}
+    ]
+  },
+  {
+    "case":"sain-lot35-environment", "map":"woods", "seconds":490, "firstEpisode":0,
+    "cards":[
+      {"card":1,"variant":"feint-outdoor","seconds":75},
+      {"card":4,"variant":"feint-outdoor","seconds":75}
+    ]
+  }
+]

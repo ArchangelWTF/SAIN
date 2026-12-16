@@ -11,7 +11,7 @@ public class AILimitSettings : SAINSettingsBase<AILimitSettings>, ISAINSettings
     [DataMember]
     [Name("Limit SAIN Function in AI vs AI - Global Toggle")]
     [Description(
-        "Disables certains functions when ai are fighting other ai, and they aren't close to a human player. Turn off if you are spectating ai in free-cam."
+        "Limits AI vs AI combat based on each bot's distance from the nearest human player. From the Far threshold onward, bots use regular SAIN combat against other bots. Human opponents remain eligible for combat tactics at any distance."
     )]
     public bool LimitAIvsAIGlobal = true;
 

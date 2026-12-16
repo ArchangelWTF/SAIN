@@ -1,0 +1,16 @@
+int checks = 0;
+checks += CombatStepTests.Run();
+checks += FirePauseTests.Run();
+checks += CornerPeekTests.Run();
+checks += CombatLeanTests.Run();
+checks += CornerChaseTests.Run();
+checks += CornerPrefireTests.Run();
+checks += AngleWatchTests.Run();
+checks += HoldAngleTests.Run();
+checks += RetreatWeaveTests.Run();
+checks += TacticalJumpTests.Run();
+checks += OutdoorRelocationTests.Run();
+checks += CoverFeintTests.Run();
+checks += ConflictAvoidanceTests.Run();
+checks += OutcomeTests.Run();
+Console.WriteLine($"Contact tactics: {checks} checks passed.");

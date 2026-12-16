@@ -33,6 +33,7 @@ public class BotGrenadeManager : BotComponentClassBase
     public override void ManualUpdate()
     {
         GrenadeThrowDecider.ManualUpdate();
+        GrenadeThrowDecider.ContinueTacticalThrow();
         GrenadeReactionClass.ManualUpdate();
         base.ManualUpdate();
     }

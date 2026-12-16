@@ -121,6 +121,17 @@ public static class PresetSync
         }
     }
 
+    private static bool tacticsPending;
+
+    internal static void RefreshTactics()
+    {
+        if (InRaid) { tacticsPending=true; return; }
+        tacticsPending=false;
+        ServerConfigClient.Fetch();
+        PresetHandler.LoadedPreset?.ApplyTactics();
+        PresetHandler.ReportSelection();
+    }
+
     public static void ProcessDeferred()
     {
         if (InRaid)
@@ -128,11 +139,13 @@ public static class PresetSync
             return;
         }
 
+        if (tacticsPending) RefreshTactics();
         if (_configReapplyPending)
         {
             _configReapplyPending = false;
             var target = _pendingConfigTarget;
             _pendingConfigTarget = null;
+            _liveReapplyPending = false;
             Logger.LogInfo("[SAIN] Applying the server preset change from during the raid.");
             PresetHandler.ApplyDefinition(target);
         }
@@ -174,6 +187,8 @@ public static class PresetSync
             var loaded = PresetHandler.LoadedPreset?.Info;
             if (loaded == null || loaded.IsCustom || PresetHandler.IsDefaultAvailable(loaded.Name))
             {
+                _configReapplyPending = false;
+                _pendingConfigTarget = null;
                 return;
             }
             target = PresetHandler.NearestAvailableDefault(loaded.BaseSAINDifficulty);
@@ -183,6 +198,8 @@ public static class PresetSync
         string currentName = PresetHandler.LoadedPreset?.Info?.Name;
         if (string.Equals(currentName, target?.Name, StringComparison.Ordinal))
         {
+            _configReapplyPending = false;
+            _pendingConfigTarget = null;
             return;
         }
 
@@ -326,7 +343,7 @@ public static class PresetSync
         return new SAINPresetBundle
         {
             Info = preset.Info,
-            GlobalSettings = preset.GlobalSettings,
+            GlobalSettings = preset.GlobalsForExport(),
             BotSettings = bot,
             Personalities = preset.PersonalityManager.PersonalityDictionary,
             GearStealthValues = preset.GearStealthValuesClass.ItemStealthValues,

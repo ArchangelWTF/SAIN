@@ -1,4 +1,5 @@
 using SAIN.Helpers;
+using SAIN.Classes.Bot.Sense.Hearing;
 using SAIN.Models.Enums;
 using SAIN.Models.Structs;
 using SAIN.Preset.Shared.Enums;
@@ -10,6 +11,17 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 
 public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.Enemy.Bot)
 {
+    private MovementSoundStamp step, jump, landing;
+
+    internal bool AcceptMovementSound(SAINSoundType type, bool added, float emitted, float interval) => type switch
+    {
+        SAINSoundType.FootStep or SAINSoundType.Sprint => step.Accept(emitted, added, interval),
+        SAINSoundType.Jump => jump.Accept(emitted, added, interval),
+        SAINSoundType.Land => landing.Accept(emitted, added, interval),
+        _ => true,
+    };
+
+    internal float LastAudibleShotAt { get; set; } = float.NegativeInfinity;
     public bool Heard { get; private set; }
     public bool EnemyHeardFromPeace { get; set; }
     public float TimeSinceHeard
@@ -19,6 +31,10 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
 
     public BotSound LastSoundHeard { get; set; }
     public Vector3? LastHeardPosition { get; private set; }
+    private float lastFootstepAt = float.NegativeInfinity;
+    private Vector3 lastFootstepPosition;
+    internal bool HeardNearbyFootstep(float now, Vector3 listener) =>
+        now>=lastFootstepAt && now-lastFootstepAt<5f && (listener-lastFootstepPosition).sqrMagnitude<900f;
 
     private const float REPORT_HEARD_FREQUENCY = 1f;
 
@@ -52,6 +68,8 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
         if (!known)
         {
             Heard = false;
+            LastAudibleShotAt = float.NegativeInfinity;
+            lastFootstepAt = float.NegativeInfinity;
             LastSoundHeard = null;
             LastHeardPosition = null;
             _timeLastHeard = 0f;
@@ -137,11 +155,13 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
 
     public EnemyPlace UpdateHeardPosition(SAINHearingReport report, float currentTime)
     {
+        lastFootstepAt = report.soundType is SAINSoundType.FootStep or SAINSoundType.Sprint ? currentTime : float.NegativeInfinity;
+        lastFootstepPosition = report.position;
         EnemyPlace place = Enemy.KnownPlaces.UpdatePersonalHeardPosition(report, currentTime);
         if (report.shallReportToSquad && place != null && _nextReportHeardTime < currentTime)
         {
             _nextReportHeardTime = currentTime + REPORT_HEARD_FREQUENCY;
-            Bot.Squad?.SquadInfo?.ReportEnemyPosition(Enemy, place, false, currentTime);
+            Bot.Squad?.SquadInfo?.ReportEnemyPosition(Enemy, place, false, currentTime, report.movementPlayback);
         }
         return place;
     }

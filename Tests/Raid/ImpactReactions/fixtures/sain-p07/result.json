@@ -1,0 +1,11 @@
+{
+  "scenario": "sain-p07",
+  "botId": "one",
+  "profileId": "synthetic-observer",
+  "session": "synthetic-raid",
+  "reason": "recorded",
+  "testTarget": "sain-port",
+  "sainMvid": "00000000-0000-4000-8000-000000000001",
+  "cometMvid": null,
+  "stimulus": "ok controlled-registered-role shooter=two role=subject baseBrain=synthetic"
+}

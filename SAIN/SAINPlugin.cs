@@ -1,7 +1,13 @@
 global using EFTMath = MyExtensions;
 using BepInEx;
-using BepInEx.Configuration;
+using System;
 using SAIN.Components.BotController;
+using SAIN.Components;
+using SAIN.SAINComponent.Classes.Decision;
+using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.Info;
+using SAIN.SAINComponent.Classes.Tactics;
+using SAIN.SAINComponent.Classes.WeaponFunction;
 using SAIN.Editor;
 using SAIN.Helpers;
 using SAIN.Plugin;
@@ -11,20 +17,23 @@ using SAIN.Preset.Shared;
 using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 using SPT.Reflection.Patching;
-using UnityEngine;
 using static SAIN.AssemblyInfoClass;
 
 namespace SAIN;
 
 [BepInPlugin(SAINGUID, SAINName, SAINVersionInfo.SAINVersion)]
 [BepInDependency(BigBrainGUID, BigBrainVersion)]
+[BepInDependency(FikaGUID, BepInDependency.DependencyFlags.SoftDependency)]
 //[BepInDependency(SPTGUID, SPTVersion)]
 [BepInProcess(EscapeFromTarkov)]
 [BepInIncompatibility("com.dvize.BushNoESP")]
 [BepInIncompatibility("com.dvize.NoGrenadeESP")]
-public class SAINPlugin : BaseUnityPlugin
+public partial class SAINPlugin : BaseUnityPlugin
 {
+    private readonly Interop.EmbeddedFika _fika = new();
     private PatchManager _patchManager;
+    private bool _initialized;
+    internal static bool NativeStartupComplete { get; private set; }
 
     public static DebugSettings DebugSettings
     {
@@ -59,37 +68,47 @@ public class SAINPlugin : BaseUnityPlugin
 
     public void Awake()
     {
+        _startupStep = "patch-manager";
+        try
+        {
+            InitializeClient();
+        }
+        catch (Exception ex)
+        {
+            ReportStartup("startup-incomplete", ex.GetBaseException().GetType().Name);
+            throw;
+        }
+    }
+
+    private void InitializeClient()
+    {
         _patchManager = new(this, true);
 
-        if (!PresetHandler.Init() || !EFTCoreSettings.Load())
+        _startupStep = "presets";
+        bool loaded = PresetHandler.Init();
+        if (loaded)
+        {
+            _startupStep = "core-settings";
+            loaded = EFTCoreSettings.Load();
+        }
+        if (!loaded)
         {
             Logger.LogError(
                 "[SAIN] Startup aborted: could not load the presets and core overrides from the SAIN server mod, re-install SAIN correctly and restart."
             );
 
+            ReportStartup("startup-incomplete", "Configuration unavailable");
             return;
         }
+        _startupStep = "bot-exclusions";
         BotSpawnController.LoadExclusionList();
-        BindConfigs();
+        _startupStep = "patches";
         _patchManager.EnablePatches();
+        _startupStep = "brain-layers";
         BigBrainHandler.Init();
+        _initialized = true;
+        _startupStep = "complete";
     }
-
-    private void BindConfigs()
-    {
-        string category = "SAIN Editor";
-        OpenEditorButton = Config.Bind(category, "Open Editor", false, "Opens the Editor on press");
-        OpenEditorConfigEntry = Config.Bind(
-            category,
-            "Open Editor Shortcut",
-            new KeyboardShortcut(KeyCode.F6),
-            "The keyboard shortcut that toggles editor"
-        );
-    }
-
-    public static ConfigEntry<bool> OpenEditorButton { get; private set; }
-
-    public static ConfigEntry<KeyboardShortcut> OpenEditorConfigEntry { get; private set; }
 
     public static SAINPresetClass LoadedPreset
     {
@@ -98,30 +117,48 @@ public class SAINPlugin : BaseUnityPlugin
 
     public void Update()
     {
+        UpdateWebUiShortcut();
         PresetSyncWebSocket.Resync();
 
+        _fika.Update();
         ModDetection.ManualUpdate();
-        SAINEditor.ManualUpdate();
         DebugGizmos.ManualUpdate();
     }
 
     public void Start()
     {
-        SAINEditor.Init();
+        // All plugin instances now exist. A consumer querying us from its Awake must
+        // not freeze optional-provider discovery while BepInEx is still loading mods.
+        BindWebUiShortcut();
+        NativeStartupComplete = _initialized;
+        string provider = Interop.SAINExternal.GetTacticalProvider();
+        if (NativeStartupComplete && provider == "native") Interop.GasIntegration.Start();
+        Logger.LogInfo($"[SAIN] Tactical provider: {provider}, module {typeof(SAINPlugin).Module.ModuleVersionId}");
+        ReportStartup(provider, null);
+        if (NativeStartupComplete)
+        {
+            var plugins = BepInEx.Bootstrap.Chainloader.PluginInfos;
+            _fika.Start(plugins.ContainsKey(FikaGUID), plugins.ContainsKey("me.sol.sain.fika.doors"), Logger);
+            StartCoroutine(ClientWarmup.Prepare(
+            [
+                typeof(BotComponent), typeof(SAINBotInfoClass), typeof(BotWeaponInfoClass), typeof(BotLightController),
+                typeof(Enemy), typeof(SAINEnemyController), typeof(EnemyVisionClass), typeof(BotDecisionManager),
+                typeof(Patches.Vision.VisionSpeedPatch), typeof(Patches.GameWorld.ActivateBotComponentPatch),
+                typeof(VisionRaycastJob), typeof(Patches.Shoot.RateOfFire.BotShootPatch), typeof(Layers.BotAction),
+                typeof(SAINComponent.Classes.Mover.SAINMoverClass), typeof(ContactManeuvers),
+                typeof(SelfActionDecisionClass), typeof(SquadDecisionClass), typeof(Layers.AfterContactRecovery),
+                typeof(Components.Extract.ExtractPositionFinder), typeof(Components.CoverFinder.CoverFinderComponent),
+                typeof(EnemyDecisionClass), typeof(CombatRanking), typeof(CombatUtilityScores),
+                typeof(SquadCombatClass), typeof(DoorTacticClass)
+            ], ex => Logger.LogWarning("SAIN will compile remaining methods on first use. " + ex.Message)));
+        }
     }
 
     public void OnDestroy()
     {
+        _fika.Dispose();
+        Interop.GasIntegration.Stop();
+        NativeStartupComplete = false;
         PresetSyncWebSocket.Instance?.Close();
-    }
-
-    public void LateUpdate()
-    {
-        SAINEditor.LateUpdate();
-    }
-
-    public void OnGUI()
-    {
-        SAINEditor.OnGUI();
     }
 }

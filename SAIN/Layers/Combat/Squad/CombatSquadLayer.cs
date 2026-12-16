@@ -17,6 +17,8 @@ internal class CombatSquadLayer(BotOwner botOwner, int priority) : SAINLayer(bot
         LastActionDecision = Bot.Decision.CurrentSquadDecision;
         switch (LastActionDecision)
         {
+            case ESquadDecision.WatchBuildingExit:
+                return new Action(typeof(SiegeWatchAction), "Watch building exit");
             case ESquadDecision.Regroup:
                 return new Action(typeof(RegroupAction), $"{LastActionDecision}");
 
@@ -38,6 +40,9 @@ internal class CombatSquadLayer(BotOwner botOwner, int priority) : SAINLayer(bot
 
             case ESquadDecision.PushSuppressedEnemy:
                 return new Action(typeof(RushEnemyAction), $"{LastActionDecision}");
+            case ESquadDecision.HoldPositions:
+            case ESquadDecision.CoverSquadThrow:
+                return new Action(typeof(FreezeAction), $"{LastActionDecision}");
 
             default:
                 return new Action(typeof(RegroupAction), $"DEFAULT!");

@@ -1,0 +1,18 @@
+[
+  {
+    "case": "sain-lot35-environment", "map": "woods", "seconds": 450, "firstEpisode": 0,
+    "cards": [
+      {"card": 1, "variant": "feint-outdoor", "seconds": 65},
+      {"card": 4, "variant": "relocation-outdoor", "seconds": 65}
+    ]
+  },
+  {
+    "case": "sain-lot35-factory", "map": "factory4_day", "seconds": 550, "firstEpisode": 0,
+    "cards": [
+      {"card": 4, "variant": "repeated-opening", "seconds": 48},
+      {"card": 1, "variant": "travel-pair", "seconds": 48},
+      {"card": 4, "variant": "maneuver-corner", "seconds": 46},
+      {"card": 1, "variant": "maneuver-cover", "seconds": 42}
+    ]
+  }
+]

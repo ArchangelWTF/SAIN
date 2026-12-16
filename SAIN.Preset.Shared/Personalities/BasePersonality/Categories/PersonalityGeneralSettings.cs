@@ -1,6 +1,7 @@
 using System.Runtime.Serialization;
 using SAIN.Preset.Shared.Attributes;
 using SAIN.Preset.Shared.GlobalSettings;
+using SAIN.Preset.Shared.Models.Preset.Personalities;
 
 namespace SAIN.Preset.Shared.Personalities.BasePersonality.Categories;
 
@@ -11,7 +12,29 @@ public class PersonalityGeneralSettings : SAINSettingsBase<PersonalityGeneralSet
     [Name("Aggression Multiplier")]
     [Description("Linearly increases or decreases search time and hold ground time.")]
     [MinMax(0.01f, 5f, 100)]
+    [Hidden]
     public float AggressionMultiplier = 1f;
+
+    [DataMember]
+    [Name("Contact tactic aggression")]
+    [Description("Adjusts how aggressively this personality ranks its actions against visible and hidden enemies. A value of -1 uses the personality's default.")]
+    [MinMax(-1f, 1f, 100)]
+    public float ContactTacticAggression = -1f;
+
+    public double GetContactTacticAggression(EPersonality personality)
+    {
+        if (ContactTacticAggression >= 0f && ContactTacticAggression <= 1f) return ContactTacticAggression;
+        return personality switch
+        {
+            EPersonality.Wreckless or EPersonality.GigaChad => 1,
+            EPersonality.Chad => .8,
+            EPersonality.Rat => .2,
+            EPersonality.SnappingTurtle => .3,
+            EPersonality.Coward => 0,
+            EPersonality.Timmy => .4,
+            _ => .5
+        };
+    }
 
     [DataMember]
     [Name("Kick Open All Possible Doors")]

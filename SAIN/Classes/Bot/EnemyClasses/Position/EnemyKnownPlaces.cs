@@ -13,6 +13,8 @@ public class EnemyKnownPlaces
     public EnemyPlace LastHeardPlace { get; private set; }
     public EnemyPlace LastSquadSeenPlace { get; private set; }
     public EnemyPlace LastSquadHeardPlace { get; private set; }
+    // UpdatePosition clears HasSeenPersonal while refreshing a place. Its identity retains the source.
+    public bool LatestIsPersonalSight => LastSeenPlace != null && ReferenceEquals(LastKnownPlace, LastSeenPlace);
     public float TimeSinceLastKnownUpdated
     {
         get { return LastKnownPlace == null ? float.MaxValue : Time.time - TimeLastKnownUpdated; }

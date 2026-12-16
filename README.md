@@ -12,7 +12,7 @@ A Bepinex plugin for Single-player Escape From Tarkov that replaces the combat A
 - [Advanced Bot Movement]: Bots can vault, lean around corners while peeking, strafe, stutter-sprint, and jump. 
 - [Bot Personality System]: Different personalities of bots are assigned based on the quality/cost of their equipment and random chance. 
 	- These personalities dramatically affect their behavior and available actions - such as intentionally ratting and hiding, or rushing as fast as they can.
-- [In-Game GUI with Live Updates]: Press F6 by default to open up SAIN's in-game GUI bot editor allowing you to customize almost any aspect of bot behavior for any bot type or personality.
+- [Web configuration](docs/Tactical-presets.md) lets players choose their SAIN preset and administrators edit combat tactics, bot roles, personalities and equipment settings.
 	- When a player hits "Save and Export" in the GUI. All changes to bots are sent and updated immedietly, unless otherwise specificied for certain options that require raid/game restart.
 - [User Preset System]: All config options are tied to a "Preset" which can be shared and imported easily.
 - [Squad Coordination and Barks]: Groups of bots will intentionally coordinate to flank/suppress and yell out orders that reflect what they are thinking/doing. 
@@ -42,9 +42,13 @@ A Bepinex plugin for Single-player Escape From Tarkov that replaces the combat A
 1. Confirm you have properly chosen the correct version of SAIN for the version of SPT you have installed. SAIN can only load for with the specific EFT version it was built for.
 2. Install Dependencies listed above.
 3. Extract zip file contents into your SPT install directory.
-4. Done! If SAIN is installed and working, you can open the GUI in the main menu. (F6 by default)
+4. Press **F6** in game to open **SAIN → Presets** in your browser. Click a preset to apply it to the server.
+
+Remove standalone COMET before installing SAIN 4.6. For Fika, use the same SAIN release on every client, including the headless host. Door sync and movement recovery load automatically when Fika is present. Remove `SAIN.Fika.Doors.dll` if you used a test build.
 
 ## Contributing
+The client build downloads and verifies Fika Core 2.4.5 as a compile-time reference. To build offline with a local copy, pass `-p:FikaAssemblyPath=/path/to/Fika.Core.dll` to `dotnet build`. The SAIN archive contains only SAIN's own integration code.
+
 SAIN is an open source project, and I welcome anyone who wants to redesign, tweak, or add any features in the codebase.
 
 ## How It Works

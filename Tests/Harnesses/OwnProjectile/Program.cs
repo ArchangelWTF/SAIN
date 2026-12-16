@@ -1,0 +1,54 @@
+using EFT;
+using SAIN.Models.Enums;
+using SAIN.SAINComponent.Classes.WeaponFunction;
+using UnityEngine;
+
+int checks = 0;
+void Expect(bool value, string condition)
+{
+    checks++;
+    if (!value) throw new Exception(condition);
+}
+var reaction = new GrenadeReactionClass();
+var grenade = new Grenade { Id=4 };
+reaction.Add(grenade);
+reaction.Add(grenade);
+reaction.Tick(.5f);
+Expect(reaction.DangerGrenade == null, "departure grace");
+Expect(reaction.TryGetOwnProjectile(out _) && !reaction.TryGetOwnProjectileDangerPoint(out _), "tracking a newly released projectile must not interrupt the door action");
+reaction.Tick(1);
+Expect(reaction.Reaction == EGrenadeReaction.Scatter && reaction.DangerGrenade.Grenade == grenade, "rebound");
+Expect(reaction.TryGetOwnProjectileDangerPoint(out var danger) && danger.x == grenade.transform.position.x, "door action uses the same danger point as the native escape reaction");
+grenade.transform.position.x = 9;
+reaction.Tick(1.2f);
+Expect(reaction.DangerGrenade != null, "hold escape until outside exit margin");
+grenade.transform.position.x = 11;
+reaction.Tick(1.4f);
+Expect(reaction.DangerGrenade == null, "clear at exit");
+Expect(!reaction.TryGetOwnProjectileDangerPoint(out _), "crossing the exit margin releases the door action");
+Expect(reaction.TryGetOwnProjectile(out var position) && position.x == 11, "projectile follows world transform");
+Physics.Cover = true;
+Expect(!reaction.OwnProjectileThreatens(position), "intervening geometry");
+Physics.Cover = false;
+Expect(reaction.OwnProjectileThreatens(position), "route passes own projectile");
+reaction.Explode("someone-else",4);
+reaction.Explode("owner",5);
+Expect(reaction.TryGetOwnProjectile(out _), "matching owner and ID required");
+reaction.Explode("owner",4);
+Expect(!reaction.TryGetOwnProjectile(out _), "confirmed explosion");
+reaction.Add(new SmokeGrenade());
+reaction.Add(new Grenade { WeaponSource = new EFT.InventoryLogic.ThrowWeap { IsDummy=true } });
+reaction.Add(new Grenade { WeaponSource = new EFT.InventoryLogic.ThrowWeap { ThrowType="gas_grenade" } });
+Expect(!reaction.TryGetOwnProjectile(out _), "dummy, smoke and gas excluded");
+var rounds = Enumerable.Range(1,5).Select(id => new Grenade{ Id=id }).ToArray();
+foreach (var entry in rounds) reaction.Add(entry);
+for (int i=1;i<rounds.Length;i++) rounds[i].Destroy();
+Expect(!reaction.TryGetOwnProjectile(out _), "destruction and four-projectile limit");
+reaction.Add(grenade);
+reaction.Tick(12);
+Expect(!reaction.TryGetOwnProjectile(out _), "timeout");
+reaction.Add(grenade);
+reaction.Bot.Allowed=false;
+reaction.Tick(13);
+Expect(!reaction.TryGetOwnProjectile(out _), "lost authority");
+Console.WriteLine($"{checks} own projectile lifecycle and reaction checks passed");

@@ -1,5 +1,6 @@
 using EFT;
 using EFT.InventoryLogic;
+using EFT.HealthSystem;
 using SAIN.Components;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -45,10 +46,23 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.Reload;
             return true;
         }
-        return StartBotHeal(ref Decision);
+        if (StartBotHeal(ref Decision))
+        {
+            seekTreatmentUntil = 0f;
+            return true;
+        }
+        // Keep the movement decision separate from the hands decision.
+        return SeekingTreatmentCover && !enemy.IsVisible && !BotOwner.Memory.IsUnderFire;
     }
 
+    private readonly SelfActionVariation variation = new();
+    private static readonly System.Func<double> rollChoice = () => Random.value;
+    private double MistakeChance => Bot.Info.Profile.IsPMC
+        ? CombatChoiceVariation.Probability(GlobalSettings.General, Bot.Info.Personality) : 0;
+
     private float _lastReloadTime;
+    private readonly System.Collections.Generic.List<Magazine> _replacementMagazines = new();
+    private readonly System.Collections.Generic.List<Ammo> _looseRounds = new();
 
     private bool CheckDoReload(Enemy enemy, BotComponent bot)
     {
@@ -136,12 +150,26 @@ public class SelfActionDecisionClass : BotBase
         _nextGetRatioTime = Time.time + 0.025f;
         _ammoRatio = getAmmoRatio(reload);
 
-        if (CheckReloadRatiosCanReload(enemy, RELOAD_AMMORATIO_MIN_PEACE, RELOAD_AMMORATIO_MAX, _ammoRatio))
+        bool tactical = enemy != null && GlobalSettings.General.TacticalLoadout.UseReloadTiming &&
+            TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        double decisionRatio = _ammoRatio;
+        if (tactical && Player.HandsController?.Item is Weapon held)
         {
-            if (TryReload(botOwner, reload))
+            var mag = held.GetCurrentMagazine();
+            bool usesMagazine = held.ReloadMode != Weapon.EReloadMode.OnlyBarrel;
+            int capacity = held.Chambers.Length + (usesMagazine ? mag?.MaxCount ?? 0 : 0);
+            if (capacity > 0) decisionRatio = CombatCareChoice.AmmoRatio(held.ChamberAmmoCount +
+                (usesMagazine && mag?.IsAmmoCompatible(held.Chambers) == true ? mag.Count : 0), capacity);
+        }
+        bool rankReload = tactical && decisionRatio < .8 && !enemy.Events.OnSearch.Value;
+        if (rankReload || CheckReloadRatiosCanReload(enemy, RELOAD_AMMORATIO_MIN_PEACE, RELOAD_AMMORATIO_MAX, _ammoRatio))
+        {
+            using var rifleCheck = new RifleReloadCheck(bot);
+            if (TryReload(botOwner, reload, enemy, decisionRatio, rankReload, out bool deferred))
             {
                 return true;
             }
+            if (deferred) return false;
             if (
                 enemy != null
                 && enemy.IsVisible
@@ -156,10 +184,50 @@ public class SelfActionDecisionClass : BotBase
         return false;
     }
 
-    private bool TryReload(BotOwner botOwner, BotReload reload)
+    private bool TryReload(BotOwner botOwner, BotReload reload, Enemy enemy, double ammoRatio, bool rankReload, out bool deferred)
     {
-        if (reload.CanReload(true, out var Magazine, out var list))
+        deferred = false;
+        if (rankReload && Bot.Info.WeaponInfo.PendingSidearm)
         {
+            deferred=true;
+            return false;
+        }
+        var options = rankReload ? CombatCareChoice.RankReload(ammoRatio,enemy.IsVisible,
+            Bot.Cover.CoverInUse?.BotInThisCover==true,Mathf.Min(enemy.Seen?enemy.TimeSinceSeen:999f,enemy.TimeSinceLastKnownUpdated),
+            enemy.RealDistance,
+            enemy.IsVisible && enemy.EnemyLookingAtMe,enemy.Status.VulnerableAction!=SAIN.Models.Enums.EEnemyAction.None,
+            Bot.Medical.TimeSinceShot<1.5f) : default;
+        var journal = Bot.DiagnosticJournal;
+        if (rankReload && journal?.Sample(Bot.ProfileId, "W01") == true)
+            journal.Detail(Bot, "W01", "evaluated", new { ammoRatio, options.ReloadBeforeHold, options.PistolFirst,
+                options.PistolBeforeHold, distance = enemy.RealDistance, visible = enemy.IsVisible }, enemy.EnemyProfileId);
+        bool mayDraw = rankReload && GlobalSettings.General.TacticalLoadout.TacticalWeaponSwitch;
+        bool fallback = mayDraw && !options.PistolFirst && options.PistolFallback(ammoRatio == 0,
+            enemy.IsVisible || enemy.TimeSinceLastKnownUpdated < 1.5f, enemy.RealDistance);
+        if (mayDraw && options.PistolFirst && Bot.Info.WeaponInfo.TryRankedSidearm())
+        {
+            deferred = true;
+            return false;
+        }
+        if (rankReload && !options.ReloadBeforeHold)
+        {
+            deferred = true;
+            if (fallback) Bot.Info.WeaponInfo.TryRankedSidearm();
+            return false;
+        }
+        if (reload.CanReload(true, out var Magazine, out var list) && (Magazine != null || list?.Count > 0))
+        {
+            if (GlobalSettings.General.TacticalLoadout.CheckMagazineGain && TacticalRoleScope.Supports(Bot) &&
+                TacticalIntegration.Allows(Bot) && Player.HandsController?.Item is Weapon current &&
+                ReloadMagazineGain.KeepCurrent(current, Player.InventoryController, ref Magazine, ref list,
+                    _replacementMagazines, _looseRounds, out _, out _))
+            {
+                deferred = true; // Keep firing. The native fallback may otherwise switch a usable weapon to melee.
+                if (fallback) Bot.Info.WeaponInfo.TryRankedSidearm();
+                return false;
+            }
+            deferred = variation.HoldReload(Time.time, MistakeChance, ammoRatio, enemy?.EnemyKnown == true, rollChoice);
+            if (deferred) return false;
             botOwner.ShootData.EndShoot();
             reload.Reloading = true;
             _lastReloadTime = Time.time;
@@ -174,6 +242,8 @@ public class SelfActionDecisionClass : BotBase
             return true;
         }
 
+        if (fallback)
+            deferred = Bot.Info.WeaponInfo.TryRankedSidearm();
         return false;
     }
 
@@ -231,6 +301,12 @@ public class SelfActionDecisionClass : BotBase
     {
         if (_nextCheckHealTime < Time.time)
         {
+            if (TacticalFirstAid.Scoped(Bot))
+            {
+                _nextCheckHealTime=Time.time+.5f;
+                Decision=ChooseCombatCare();
+                return Decision!=ESelfActionType.None;
+            }
             const float TimeSinceShotToBlockHeal = 0.5f;
             float TimeSinceShot = Bot.Medical.TimeSinceShot;
             if (TimeSinceShot < TimeSinceShotToBlockHeal)
@@ -246,14 +322,14 @@ public class SelfActionDecisionClass : BotBase
             }
             if (startFirstAid())
             {
+                if (ShouldDelayFirstAid())
+                {
+                    _nextCheckHealTime = Time.time + .25f;
+                    return false;
+                }
                 Decision = ESelfActionType.FirstAid;
                 return true;
             }
-            //if (Bot.Medical.TryUseMedItem())
-            //{
-            //    Decision = ESelfActionType.FirstAid;
-            //    return true;
-            //}
             if (Bot.Medical.Surgery.CheckCanStartUsingKit())
             {
                 Decision = ESelfActionType.Surgery;
@@ -261,6 +337,92 @@ public class SelfActionDecisionClass : BotBase
             }
         }
         return false;
+    }
+
+    private bool ShouldDelayFirstAid()
+    {
+        double chance = MistakeChance;
+        if (!(chance > 0)) return false;
+        var health = Player.HealthController;
+        bool urgent = Bot.Memory.Health.BadlyInjured || Bot.Memory.Health.Dying
+            || health.GetBodyPartHealth(EBodyPart.Head, false).Normalized <= .25f
+            || health.GetBodyPartHealth(EBodyPart.Chest, false).Normalized <= .25f
+            || health.FindActiveEffect<IHeavyBleeding>() != null;
+        return variation.HoldTreatment(Time.time, chance, urgent, rollChoice);
+    }
+
+    private readonly TreatmentStartWatch treatment = new();
+    private float seekTreatmentUntil, nextTreatmentRoute;
+    internal void AwaitNextSurgery()
+    {
+        if (CurrentSelfAction == ESelfActionType.Surgery) treatment.Begin(Time.time, true);
+    }
+
+    internal void DeferTreatmentRoute()
+    {
+        seekTreatmentUntil = 0f;
+        nextTreatmentRoute = Time.time + 4f;
+    }
+    internal bool SeekingTreatmentCover => Time.time < seekTreatmentUntil;
+
+    private ESelfActionType ChooseCombatCare()
+    {
+        bool aid=CanUseFirstAid, stim=GetCanUseStims(), surgery=Bot.Medical.Surgery.CheckCanStartUsingKit();
+        float now = Time.time;
+        aid &= !Bot.SelfActions.FirstAidCooldown && treatment.Ready(now, false);
+        surgery &= treatment.Ready(now, true);
+        if (!aid && !stim && !surgery) return ESelfActionType.None;
+        var cover=Bot.Cover.MedicalCoverAtFeet();
+        var frame=new CombatCareChoice {
+            Health=Bot.Memory.Health.HealthStatus switch { ETagStatus.Dying=>.1, ETagStatus.BadlyInjured=>.35, ETagStatus.Injured=>.7, _=>1 },
+            Cover=cover!=null,
+            SinceHit=Bot.Medical.TimeSinceShot, Distance=100000, Quiet=999,
+            Running=Bot.Decision.RunningToCover && Player.Velocity.magnitude>.5f, LegsHold=!Player.MovementContext.CanSprint,
+            Meds=_firstAid.CountCarried(Bot)
+        };
+        Vector3? nearest=null, fresh=null;
+        float freshRange=float.MaxValue, freshAge=999f;
+        foreach (var e in Bot.EnemyController.KnownEnemies)
+        {
+            if (e?.LastKnownPosition is not { } pos || e.TimeSinceLastKnownUpdated>120f) continue;
+            frame.Footsteps |= e.Hearing?.HeardNearbyFootstep(Time.time,Bot.Position)==true;
+            frame.Visible |= e.IsVisible || e.InLineOfSight;
+            float range=Mathf.Min(e.Path.PathLength,Vector3.Distance(Bot.Position,pos)*1.3f);
+            if (range<frame.Distance) { frame.Distance=range; frame.Quiet=e.TimeSinceLastKnownUpdated; nearest=pos; }
+            if (e.TimeSinceLastKnownUpdated<30 && range<40 && range<freshRange)
+            { fresh=pos; freshRange=range; freshAge=e.TimeSinceLastKnownUpdated; }
+        }
+        if (frame.Quiet>=30 && fresh.HasValue) { nearest=fresh; frame.Distance=freshRange; frame.Quiet=freshAge; }
+        if (nearest is { } enemy && frame.Quiet<30)
+        {
+            frame.Exposed=!Physics.Linecast(enemy+Vector3.up*1.5f,Bot.Position+Vector3.up*1.3f,LayersMaskController.HighPolyWithTerrainMask);
+            var destination=Bot.Cover.CoverInUse ?? Bot.Cover.CoverPoint_MovingTo;
+            frame.CoverTowardEnemy=destination!=null && cover==null && Vector3.Distance(destination.Position,enemy)<Vector3.Distance(Bot.Position,enemy)-1.5f;
+        }
+        var choice=frame.Choose(aid,stim,surgery);
+        var result = choice == ESelfActionType.FirstAid && ShouldDelayFirstAid() ? ESelfActionType.None : choice;
+        string waiting = null;
+        if (result is ESelfActionType.FirstAid or ESelfActionType.Surgery)
+        {
+            bool operating = result == ESelfActionType.Surgery;
+            bool handsFree = !BotOwner.Medecine.Using && Player.HandsController is { } hands &&
+                hands is not IMedsController && !hands.IsInInteractionStrictCheck();
+            bool safe = handsFree && Bot.Cover.CanStartTreatmentHere(firstAid: !operating);
+            bool areaClear = !operating || safe && cover != null && Bot.Medical.Surgery.CheckAreaClearForSurgery();
+            waiting = TreatmentStartWatch.Blocker(operating, handsFree, safe, cover != null, areaClear);
+            if (waiting == "shelter" && now >= nextTreatmentRoute && !frame.Visible &&
+                !BotOwner.Memory.IsUnderFire && Bot.Medical.TimeSinceShot >= .5f)
+                seekTreatmentUntil = now + .65f;
+
+            if (waiting != null) result = ESelfActionType.None;
+            else treatment.Begin(now, operating);
+        }
+        var journal = Bot.DiagnosticJournal;
+        if (journal?.Sample(Bot.ProfileId, "H01") == true)
+            journal.Detail(Bot, "H01", "evaluated", new { aid, stim, surgery, waiting, choice = choice.ToString(), result = result.ToString(),
+                frame.Health, frame.Cover, frame.Quiet, frame.Distance, frame.SinceHit, frame.Meds, frame.Visible,
+                frame.Footsteps, frame.Running, frame.LegsHold, frame.Exposed, frame.CoverTowardEnemy }, Bot.GoalEnemy?.EnemyProfileId);
+        return result;
     }
 
     private float _nextCheckHealTime;
@@ -349,13 +511,22 @@ public class SelfActionDecisionClass : BotBase
             return false;
         }
         var medical = Bot.Medical;
-        medical.Surgery.CheckAreaClearForSurgery();
-        if (medical.Surgery.AreaClearForSurgery && !checkDecisionTooLong())
+        bool treating = BotOwner.Medecine.SurgicalKit.Using || Player.HandsController is IMedsController;
+        if (medical.Surgery.Tactical && treatment.TimedOut(Time.time, true, treating))
+        {
+            Bot.Cover.ClearMedicalCover();
+            Decision = ESelfActionType.None;
+            return false;
+        }
+        if (medical.Surgery.CheckAreaClearForSurgery() && (medical.Surgery.Tactical && BotOwner.Medecine.SurgicalKit.Using || !checkDecisionTooLong()))
         {
             Decision = ESelfActionType.Surgery;
             return true;
         }
-        Bot.Medical.TryCancelHeal();
+        if (medical.Surgery.Tactical && BotOwner.Medecine.SurgicalKit.Using)
+            BotOwner.Medecine.SurgicalKit.CancelCurrent();
+        else
+            Bot.Medical.TryCancelHeal();
         Decision = ESelfActionType.None;
         return false;
     }
@@ -367,7 +538,15 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.None;
             return false;
         }
-        if (timeSinceChange > 6f)
+        bool treating = BotOwner.Medecine.Using || Player.HandsController is IMedsController;
+        if (_firstAid.Interrupted || TacticalFirstAid.Scoped(Bot) &&
+            (treatment.TimedOut(Time.time, false, treating) || treatment.Started && !treating))
+        {
+            _nextCheckHealTime = Time.time + .5f;
+            Decision = ESelfActionType.None;
+            return false;
+        }
+        if (timeSinceChange > 6f && (!treating || !TacticalFirstAid.Scoped(Bot)))
         {
             Bot.Medical.TryCancelHeal();
             Decision = ESelfActionType.None;
@@ -412,10 +591,11 @@ public class SelfActionDecisionClass : BotBase
         return stims?.HaveSmt == true && Time.time - stims.LastEndUseTime > 3f && stims?.CanUseNow() == true;
     }
 
-    public bool CanUseFirstAid
-    {
-        get { return BotOwner.Medecine?.FirstAid?.ShallStartUse() == true; }
-    }
+    public bool CanUseFirstAid => _firstAid.Ready(Bot, Time.time);
+
+    private readonly TacticalFirstAid _firstAid = new();
+    internal TacticalFirstAid AidReceipt => _firstAid;
+    internal bool HasFractureTreatment() => TacticalFirstAid.Scoped(Bot) && _firstAid.TryFracture(Bot, false, Time.time);
 
     private bool startUseStims()
     {
@@ -714,6 +894,10 @@ public class SelfActionDecisionClass : BotBase
             if (reload != null)
             {
                 int currentAmmo = reload.BulletCount;
+                if (currentAmmo > 0 && TacticalRoleScope.OwnsNativeCorrections(Bot) &&
+                    GlobalSettings.General.TacticalLoadout.CheckMagazineGain &&
+                    BotOwner.WeaponManager.CurrentWeapon is Weapon held && ReloadMagazineGain.NonfeedingMagazine(held))
+                    currentAmmo = held.ChamberAmmoCount;
                 int maxAmmo = reload.MaxBulletCount;
                 ratio = (float)currentAmmo / maxAmmo;
             }

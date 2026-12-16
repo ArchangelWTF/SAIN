@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><OutputType>Exe</OutputType><ImplicitUsings>enable</ImplicitUsings><NoWarn>0649</NoWarn></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="obj/Native.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Tactics/DoorContactWindow.cs" />
+    <Compile Include="../../../SAIN/Layers/AfterContactWindow.cs" />
+  </ItemGroup>
+  <ItemGroup><Compile Include="../DiagnosticJournalStub.cs" /></ItemGroup>
+</Project>

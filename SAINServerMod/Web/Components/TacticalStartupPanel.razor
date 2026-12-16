@@ -1,0 +1,47 @@
+@namespace SAINServerMod.Web.Components
+@inject TacticalStartupReports Reports
+
+<section class="spt-panel pa-4 mt-4" aria-labelledby="sain-startup-heading">
+    <h2 class="mud-typography mud-typography-h6" id="sain-startup-heading">Client startup reports</h2>
+    <p>These reports show which tactical provider each game client loaded. Authority for a bot is checked in raid.</p>
+    <button class="mud-button-root mud-button mud-button-text mud-button-text-primary" @onclick="Refresh">Refresh reports</button>
+    @if (reports.Length == 0)
+    {
+        <p>No client startup report received. Start the game, refresh here, or check BepInEx/LogOutput.log on the client.</p>
+    }
+    else
+    {
+        <table class="mud-table-root">
+            <thead>
+                <tr><th>Received (UTC)</th><th>Launch</th><th>SAIN version</th><th>Tactical provider</th><th>Startup step</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var report in reports)
+                {
+                    <tr>
+                        <td>@report.ReceivedUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td><code title="@report.Launch">@(report.Launch.ToString("N")[..8])</code></td>
+                        <td title="@report.Module">@report.Version</td>
+                        <td>@ProviderLabel(report.Provider)</td>
+                        <td>@report.Step @report.Error</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</section>
+
+@code {
+    private ClientStartup[] reports = [];
+    protected override void OnInitialized() => Refresh();
+    private void Refresh() => reports = Reports.Read(DateTime.UtcNow);
+    private static string ProviderLabel(string provider) => provider switch
+    {
+        "native" => "SAIN ready",
+        "off" => "SAIN ready (combat tactics off)",
+        "standalone" => "COMET standalone owns tactics",
+        "startup-incomplete" => "SAIN startup failed",
+        "integration-failed" => "Tactical integration unavailable",
+        _ => "Unknown provider"
+    };
+}

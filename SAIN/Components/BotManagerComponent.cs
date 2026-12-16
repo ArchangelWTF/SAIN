@@ -12,7 +12,8 @@ namespace SAIN.Components;
 
 public class BotManagerComponent : MonoBehaviour
 {
-    public static BotManagerComponent Instance { get; private set; }
+    public static BotManagerComponent Instance => ActiveRaidOwner<BotManagerComponent>.Current;
+    private bool _disposing;
 
     public Dictionary<string, BotComponent> Bots
     {
@@ -29,23 +30,22 @@ public class BotManagerComponent : MonoBehaviour
         get { return Singleton<IBotGame>.Instance; }
     }
 
-    public GlobalEventDispatcher BotEventHandler
-    {
-        get
-        {
-            if (_eventHandler == null)
-            {
-                _eventHandler = Singleton<GlobalEventDispatcher>.Instance;
-                if (_eventHandler != null)
-                {
-                    GrenadeController.Subscribe(_eventHandler);
-                }
-            }
-            return _eventHandler;
-        }
-    }
+    public GlobalEventDispatcher BotEventHandler => BindEventHandler();
 
     private GlobalEventDispatcher _eventHandler;
+
+    private GlobalEventDispatcher BindEventHandler()
+    {
+        if (_disposing || GrenadeController == null) return null;
+        var current = Singleton<GlobalEventDispatcher>.Instance;
+        if (!ReferenceEquals(current, _eventHandler))
+        {
+            if (!ReferenceEquals(_eventHandler, null)) GrenadeController.UnSubscribe(_eventHandler);
+            _eventHandler = current;
+            if (current != null) GrenadeController.Subscribe(current);
+        }
+        return current;
+    }
 
     public GameWorldComponent SAINGameWorld { get; private set; }
     public BotsController DefaultController { get; set; }
@@ -77,7 +77,7 @@ public class BotManagerComponent : MonoBehaviour
 
     public void Activate(GameWorldComponent gameWorldComp)
     {
-        Instance = this;
+        ActiveRaidOwner<BotManagerComponent>.Set(this);
         SAINGameWorld = gameWorldComp;
         BotSpawnController = new BotSpawnController(this);
         BotExtractManager = new BotExtractManager(this);
@@ -87,11 +87,12 @@ public class BotManagerComponent : MonoBehaviour
         BotHearing = new BotHearingClass(this);
         BotJobs = new BotJobsClass(this);
         GrenadeController = new GrenadeController(this);
-        GameWorld.OnDispose += Dispose;
+        BindEventHandler();
     }
 
     public void ManualUpdate(float currentTime, float deltaTime)
     {
+        BindEventHandler();
         BotSpawnController.ManualUpdate(currentTime, deltaTime);
         BotExtractManager.Update(currentTime, deltaTime);
         TimeVision.Update(currentTime, deltaTime);
@@ -108,36 +109,36 @@ public class BotManagerComponent : MonoBehaviour
         }
     }
 
-    public void Dispose()
+    public void Dispose() => ReleaseRaid(true);
+
+    private void OnDestroy() => ReleaseRaid(false);
+
+    private void ReleaseRaid(bool destroyComponent)
     {
+        if (_disposing)
+            return;
+        _disposing = true;
+        ActiveRaidOwner<BotManagerComponent>.Release(this);
         try
         {
-            GameWorld.OnDispose -= Dispose;
             StopAllCoroutines();
-            BotJobs.Dispose();
-            BotSpawnController.UnSubscribe();
-
-            if (BotEventHandler != null)
-            {
-                GrenadeController.UnSubscribe(BotEventHandler);
-            }
-
-            if (Bots != null && Bots.Count > 0)
-            {
-                foreach (var bot in Bots.Values)
-                {
-                    bot?.Dispose();
-                }
-            }
-
-            Bots?.Clear();
+            // The property getter subscribes when accessed. Only detach a dispatcher we actually used.
+            if (_eventHandler != null)
+                GrenadeController?.UnSubscribe(_eventHandler);
+            _eventHandler = null;
+            BotJobs?.Dispose();
         }
         catch (Exception ex)
         {
             Logger.LogError($"Dispose SAIN BotController Error: {ex}");
         }
 
-        Destroy(this);
+        try { BotSpawnController?.Dispose(); }
+        finally
+        {
+            ActiveRaidOwner<SAINWeatherClass>.Release(WeatherVision);
+            if (destroyComponent) Destroy(this);
+        }
     }
 
     public bool GetSAIN(BotOwner botOwner, out BotComponent bot)

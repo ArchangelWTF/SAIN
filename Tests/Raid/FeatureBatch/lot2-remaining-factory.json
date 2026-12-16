@@ -1,0 +1,12 @@
+[
+  {
+    "case": "sain-lot35-factory", "map": "factory4_day", "seconds": 900, "firstEpisode": 0,
+    "cards": [
+      {"card": 4, "variant": "peek-step-pair", "seconds": 58},
+      {"card": 1, "variant": "prefire-corner", "seconds": 58},
+      {"card": 4, "variant": "prefire-corner", "seconds": 48},
+      {"card": 1, "variant": "fire-pause-pair", "seconds": 55},
+      {"card": 4, "variant": "repeated-opening", "seconds": 75}
+    ]
+  }
+]

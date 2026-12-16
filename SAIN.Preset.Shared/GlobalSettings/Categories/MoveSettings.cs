@@ -62,6 +62,7 @@ public class MoveSettings : SAINSettingsBase<MoveSettings>, ISAINSettings
     )]
     [Category("Sprinting")]
     [Advanced]
+    [Hidden]
     public bool EditSprintSpeed = false;
 
     [DataMember]
@@ -70,11 +71,12 @@ public class MoveSettings : SAINSettingsBase<MoveSettings>, ISAINSettings
     [Category("Sprinting")]
     [Advanced]
     [MinMax(0.01f, 1.5f, 100f)]
+    [Hidden]
     public float BotSprintNotMovingThreshold = 0.5f;
 
     [DataMember]
     [Name("Not Moving Check Frequency")]
-    [Description("Every X seconds, check if a bot has moved from their last position.")]
+    [Description("Seconds between checks for progress toward the next corner.")]
     [Category("Sprinting")]
     [Advanced]
     [MinMax(0.01f, 1.5f, 100f)]
@@ -102,7 +104,7 @@ public class MoveSettings : SAINSettingsBase<MoveSettings>, ISAINSettings
     [Category("Sprinting")]
     [Advanced]
     [MinMax(0.01f, 3f, 100f)]
-    public float BOT_NOMOVE_RECALC_TIME = 3f;
+    public float BOT_NOMOVE_RECALC_TIME = 2f;
 
     [DataMember]
     [Name("Path Corner Sprint Reach Distance")]
@@ -122,12 +124,12 @@ public class MoveSettings : SAINSettingsBase<MoveSettings>, ISAINSettings
     [DataMember]
     [Name("Max Corner Angle to Pause Sprint")]
     [Description(
-        "When a bot approaches a turn along a path, this is the maximum degrees before they pause sprinting to turn instead of keeping sprint active while they turn."
+        "Pause sprinting when the bot looks more than this many degrees away from the next path corner."
     )]
     [Category("Sprinting")]
     [Advanced]
     [MinMax(1f, 90f, 1f)]
-    public float BotSprintCurrentCornerAngleMax = 25f;
+    public float BotSprintCurrentCornerAngleMax = 45f;
 
     public override void Init(List<ISAINSettings> list)
     {

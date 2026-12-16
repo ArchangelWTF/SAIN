@@ -20,6 +20,14 @@ public class SAINSelfActionClass : BotComponentClassBase
     public override void ManualUpdate()
     {
         base.ManualUpdate();
+        var receipt = Bot.Decision?.SelfActionDecisions?.AidReceipt;
+        if (receipt?.Pending == true)
+        {
+            if (BotOwner.Medecine?.Using == false && Player.HandsController is not IMedsController)
+                receipt.Finish(Bot, Time.time);
+            else if (receipt.TryInterrupt(Bot, Time.time))
+                _firstAidTimer = Mathf.Max(_firstAidTimer, Time.time + 3f);
+        }
         if (!Bot.SAINLayersActive)
         {
             return;
@@ -76,8 +84,8 @@ public class SAINSelfActionClass : BotComponentClassBase
                 didAction = DoFirstAid();
                 break;
             case ESelfActionType.Surgery:
-                didAction = true; // surgery calls are handled by the brain layer action
-                break;
+                // The brain owns surgery. Polling its decision must not postpone first aid.
+                return;
             case ESelfActionType.Stims:
                 didAction = DoStims();
                 break;
@@ -97,18 +105,26 @@ public class SAINSelfActionClass : BotComponentClassBase
         get { return BotOwner.Medecine?.Using == true; }
     }
 
-    public bool DoFirstAid()
+    internal bool FirstAidCooldown => Time.time <= _firstAidTimer || Time.time < _nextHealTime;
+
+    public bool DoFirstAid() => TryStartFirstAid(null);
+
+    internal bool TryStartFirstAid(Vector3? lastContact)
     {
         var heal = BotOwner.Medecine?.FirstAid;
         if (heal == null || BotOwner.IsDead)
         {
             return false;
         }
-        if (_firstAidTimer < Time.time && heal.ShallStartUse())
+        if (_firstAidTimer < Time.time && Bot.Decision.SelfActionDecisions.CanUseFirstAid && Bot.Cover.CanStartTreatmentHere(lastContact, firstAid: true))
         {
+            bool scoped = TacticalFirstAid.Scoped(Bot);
+            if (scoped && TacticalFirstAid.ImmediateThreat(Bot) != null) return false;
             _firstAidTimer = Time.time + 5f;
+            if (scoped && heal._bodyPartToHeal is EBodyPart part && heal.CurUsingMeds is EFT.InventoryLogic.Meds med)
+                Bot.Decision.SelfActionDecisions.AidReceipt.Begin(Bot, med, part);
             heal.TryApplyToCurrentPart();
-            return true;
+            return !scoped || heal.Using || Player.HandsController is IMedsController;
         }
         return false;
     }
@@ -122,7 +138,7 @@ public class SAINSelfActionClass : BotComponentClassBase
         {
             return false;
         }
-        if (_trySurgeryTime < Time.time && surgery.ShallStartUse())
+        if (_trySurgeryTime < Time.time && surgery.ShallStartUse() && Bot.Cover.CanStartTreatmentHere())
         {
             _trySurgeryTime = Time.time + 5f;
             surgery.ApplyToCurrentPart();

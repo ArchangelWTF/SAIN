@@ -7,6 +7,9 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories.Look.VisionSpeed;
 [DataContract]
 public class VisionSpeedSettings : SAINSettingsBase<VisionSpeedSettings>, ISAINSettings
 {
+    [DataMember, Name("Close-range detection")]
+    public CloseDetectionSettings CloseDetection = new();
+
     [DataMember]
     public ElevationVisionSettings Elevation = new();
 
@@ -34,6 +37,7 @@ public class VisionSpeedSettings : SAINSettingsBase<VisionSpeedSettings>, ISAINS
         list.Add(Peripheral);
         list.Add(Pose);
         list.Add(ThirdParty);
+        list.Add(CloseDetection ??= new());
     }
 }
 

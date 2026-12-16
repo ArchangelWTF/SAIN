@@ -426,39 +426,38 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
 
     private bool InteractWithDoor()
     {
-        if (Bot.DoorOpener.SelectDoor(out EInteractionType type, out DoorDataStruct data, this))
+        var doors = Bot.DoorOpener;
+        if (doors.FollowDetour(Time.time))
         {
-            Bot.Mover.Prone.SetProne(false);
-            SetSprint(false);
-            Bot.Mover.SetTargetPose(1f);
-            Bot.Mover.SetTargetMoveSpeed(1f);
-            Bot.AimDownSightsController.SetADS(false);
-            if (Bot.DoorOpener.Interacting || Bot.DoorOpener.TryInteractWithDoor(type, Time.time, data))
+            PrepareForDoor();
+        }
+        else
+        {
+            if (!doors.SelectDoor(out EInteractionType type, out DoorDataStruct data, this))
             {
-                //DoorDataStruct doorData = Bot.DoorOpener.GetActiveDoor();
-                //Logger.LogDebug($"[{Bot.name}]:[{Id}]: Reverse Path");
-                Vector3 position = CurrentIndex == 0 ? StartPosition : PathCorners[CurrentIndex - 1].Position;
-                Vector3 dirNormal = (position - Bot.Position).normalized;
-                Bot.PlayerComponent.CharacterController.SetTargetMoveDirection(position, position, Bot.PlayerComponent, 0.33f, 1.33f);
-                return true;
+                return false;
+            }
+            PrepareForDoor();
+            if (!doors.Interacting && !doors.TryInteractWithDoor(type, Time.time, data) && !doors.WaitingForSwing)
+            {
+                return false;
             }
         }
-        //if (!_activeDoorInteraction.lookedAtHandle) _activeDoorInteraction.lookedAtHandle = Bot.Steering.IsLookingAtPoint(_activeDoorInteraction.doorHandleLook, out _);
-        //if (_activeDoorInteraction.lookedAtHandle)
-        //{
-        //DebugGizmos.DrawLine(Bot.Transform.WeaponData.WeaponRoot, _activeDoorInteraction.doorHandleLook, Color.green, 0.05f, 1f / 60f, true);
-        //Logger.LogDebug($"[{Bot.name}]:[{Id}]:[{doorData.Link.Id}] looking at handle. DoorState: [{doorData.Door.DoorState}] Desired State: [{desiredDoorState}]");
+        // A swinging leaf is waited out where the bot stands
+        if (doors.StepOutTarget is Vector3 clear)
+        {
+            Bot.PlayerComponent.CharacterController.SetTargetMoveDirection(clear - Bot.Position, clear, Bot.PlayerComponent, 0.33f, 1.33f);
+        }
+        return true;
+    }
 
-        //Bot.Steering.Unlock();
-        //if (_activeDoorInteraction.pullOpenDoor) BackUpFromDoor(doorData);
-        //return true;
-        //}
-        //Logger.LogDebug($"[{Bot.name}]:[{Id}]:[{doorData.Link.Id}] Look To Handle. DoorState: [{doorData.Door.DoorState}] Desired State: [{_activeDoorInteraction.desiredDoorState}]");
-        //MoveToInteract(_activeDoorInteraction.doorHandleLook, _activeDoorInteraction.movePosition);
-        //return true;
-
-        //Bot.Steering.Unlock();
-        return false;
+    private void PrepareForDoor()
+    {
+        Bot.Mover.Prone.SetProne(false);
+        SetSprint(false);
+        Bot.Mover.SetTargetPose(1f);
+        Bot.Mover.SetTargetMoveSpeed(1f);
+        Bot.AimDownSightsController.SetADS(false);
     }
 
     private bool CheckPaused()
@@ -513,6 +512,11 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             _lastCheckedMoveData = currentMoveData;
             if (_timeNotMoving > 0f)
             {
+                if (Bot.DoorOpener.TryWalkRoundLeaf(this, Time.time))
+                {
+                    _timeNotMoving = -1f;
+                    return true;
+                }
                 if (CheckObjectInWay(BotPosition(), CurrentCornerMoveData.CornerDirectionFromBot, 1f, 0.2f, 1f))
                 {
                     //Logger.LogDebug($"[{Bot.name}]:[{Id}]: recalc from object in way: " +

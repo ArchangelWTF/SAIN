@@ -16,6 +16,9 @@ internal partial class Scene
     private Scene Suppression => this;
     private Scene Mover => this;
     private Scene Cover => this;
+    private Scene DoorOpener => this;
+    private bool detour;
+    private bool TryWalkRoundLeaf(Scene path, float time) => detour;
     private Scene Prone => this;
     private Scene Player => this;
     private readonly SAINSettingsClass FileSettings = new();

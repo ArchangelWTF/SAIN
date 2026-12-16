@@ -49,6 +49,27 @@ internal static partial class DoorSwingSpace
         return false;
     }
 
+    internal static bool TryGetSwing(Door door, out DoorSwing swing)
+    {
+        swing = default;
+        if (door == null || door is SlidingDoor || !LeafFrame(door, out var local, out _, out var bounds))
+        {
+            return false;
+        }
+        var parent = door.transform.parent.rotation;
+        var shut = door.GetDoorRotation(door.GetAngle(EDoorState.Shut)) * parent * (local * 2f);
+        var open = door.GetDoorRotation(door.GetAngle(EDoorState.Open)) * parent * (local * 2f);
+        var hinge = door.transform.position;
+        return DoorSwing.TryCreate(new(hinge.x, bounds.min.y, hinge.z), new(shut.x, 0f, shut.z), new(open.x, 0f, open.z), out swing);
+    }
+
+    internal static bool StandsInSwing(Door door, Vector3 position)
+    {
+        return door.DoorState == EDoorState.Shut
+            && TryGetSwing(door, out var swing)
+            && swing.Contains(new(position.x, position.y, position.z));
+    }
+
     // Sweep the whole rotating leaf, not only its destination. Queries ignore its own collider and include actors.
     internal static bool SwingClear(Door door, float from, float to, BotComponent owner)
     {

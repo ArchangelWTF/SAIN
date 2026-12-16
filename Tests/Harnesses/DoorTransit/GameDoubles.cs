@@ -40,6 +40,11 @@ namespace UnityEngine
         public static double timeAsDouble => time;
     }
     public enum QueryTriggerInteraction { Ignore }
+    public static class Mathf
+    {
+        public static float Abs(float value) => MathF.Abs(value);
+        public static float DeltaAngle(float from, float to) => ((to - from) % 360 + 540) % 360 - 180;
+    }
     public static class Physics
     {
         public static Collider Hit;
@@ -53,8 +58,27 @@ namespace UnityEngine
         }
     }
 }
+namespace UnityEngine.AI
+{
+    public struct NavMeshHit { public Vector3 position; }
+    public static class NavMesh
+    {
+        public const int AllAreas = -1;
+        public static bool HasRoom = true;
+        public static bool SamplePosition(Vector3 at, out NavMeshHit hit, float range, int areas)
+        {
+            hit = new NavMeshHit { position = at };
+            return HasRoom;
+        }
+    }
+}
+namespace Comfort.Common
+{
+    public static class Singleton<T> where T : class { public static T Instance; }
+}
 namespace EFT
 {
+    public class GameWorld { public List<SAIN.SAINComponent.Classes.Mover.PlayerDouble> AllAlivePlayersList = []; }
     public enum EBotMoverState { Idle, NearDoor }
     public enum EInteractionType { Open, Close, Breach }
     public enum EPlayerState { None, BreachDoor }
@@ -69,6 +93,8 @@ namespace EFT.Interactive
         public bool enabled = true, Operatable = true;
         public UnityEngine.GameObject gameObject = new();
         public EDoorState DoorState;
+        public float CurrentAngle;
+        public float GetAngle(EDoorState state) => state == EDoorState.Open ? 90 : 0;
         public UnityEngine.Collider Collider = new();
         public List<UnityEngine.Collider> CollisionColliders = [];
         public static (bool Succeeded, object Value) Interact(object player,EFT.EInteractionType type) => (true,null);
@@ -80,7 +106,7 @@ namespace SAIN.Preset.Shared.GlobalSettings.Categories.General
 {
     public class DoorSettings
     {
-        public bool DoorTransitEnabled = true, CloseBlockingDoors;
+        public bool DoorTransitEnabled = true, StepClearOfDoors = true, CloseBlockingDoors;
         public float DoorTransitSpeedCap = .25f, DoorTransitAnticipation = 3f, DoorTransitSlowDistance = 1.5f, DoorTransitBlockedLimit = 4f;
     }
 }
@@ -112,11 +138,11 @@ namespace SAIN.SAINComponent.Classes.Mover
     public class PlayerDouble
     {
         public int GetInstanceID() => 47;
+        public Vector3 Position;
         public PlayerDouble MovementContext => this;
         public bool IsGrounded = true;
         public PlayerDouble CurrentState => this;
         public EPlayerState Name;
-        public void IgnoreInteractionCollision(Collider c,bool ignored) { }
         public void ResetCanUsePropState() { }
         public void StartInteraction(Door door,object value,object callback) { }
         public void ExecuteInteraction(Door door,object value) { }
@@ -144,6 +170,7 @@ namespace SAIN.SAINComponent.Classes.Mover
         public Actor Mover => this;
         public IBotPathData ActivePath;
         public object CurrentAction = new();
+        public TacticDouble DoorTactic = new();
         public Vector3 Position;
         public PlayerDouble Player = new();
         public Vector3 NavMeshPosition => Position;
@@ -153,6 +180,18 @@ namespace SAIN.SAINComponent.Classes.Mover
         public Actor General => this;
         public bool KickOpenAllDoors, InLineOfSight;
         public float? TimeSinceSeen;
+    }
+    public class TacticDouble { public bool Active; }
+    public static class DoorSwingSpace
+    {
+        public static Door Touching;
+        internal static bool TryGetSwing(Door door, out DoorSwing swing) =>
+            DoorSwing.TryCreate(new(-.5f,0,0), new(1,0,0), new(0,0,-1), out swing);
+        internal static Door NearestPhysicalLeaf(Vector3 start, Vector3 end, float radius, Func<Door,bool> eligible, out float distance)
+        {
+            distance = 0;
+            return Touching != null && eligible(Touching) ? Touching : null;
+        }
     }
     public struct CornerMoveData { public Vector3 CornerDirectionFromBotNormal; }
     public interface IBotPathData { CornerMoveData CurrentCornerMoveData {get;} }
@@ -175,7 +214,8 @@ namespace SAIN.SAINComponent.Classes.Mover
         private bool TrySelectTacticalEntry(DoorDataStruct data, EFT.EInteractionType type, IBotPathData path) => false;
         public DoorOpener() : this(new SAIN.Components.BotComponent()) { }
         public List<DoorDataStruct> Candidates => _interactionDoors;
-        public bool ProtectEntryPath;
+        public bool ProtectEntryPath, HasTacticalEntry;
+        private static bool Movable(Door door) => true;
         public bool Animating;
         private bool InNativeDoorAnimation() => Animating;
         public void SetOwnInteraction(bool value) => Interacting = value;

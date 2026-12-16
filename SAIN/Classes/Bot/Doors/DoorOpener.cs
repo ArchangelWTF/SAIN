@@ -63,7 +63,7 @@ public partial class DoorOpener : BotComponentClassBase
         {
             CheckClosingRequest(data, ref allowed);
         }
-        if (!allowed)
+        if (!allowed || !IsSwingFree(data.Door, interactionType, time))
         {
             return false;
         }
@@ -81,7 +81,6 @@ public partial class DoorOpener : BotComponentClassBase
         ActiveDoor = data;
         InteractionType = interactionType;
         _doorInteractionEndTime = time + (IsDoorPullOpen(data, Bot.NavMeshPosition) ? 1.25f : 1f);
-        Bot.Player.MovementContext.IgnoreInteractionCollision(data.Door.Collider, true);
         return true;
     }
 
@@ -100,10 +99,12 @@ public partial class DoorOpener : BotComponentClassBase
         Vector3 botPosition = Bot.Position;
         float time = Time.time;
         TickDoorMaintenance(pathData, time);
+        StepOutTarget = null;
+        WaitingForSwing = false;
 
         if (Interacting)
         {
-            if (_doorInteractionEndTime < time)
+            if (_doorInteractionEndTime < time && !IsSwinging(ActiveDoor, time))
             {
                 Clear();
 
@@ -113,6 +114,7 @@ public partial class DoorOpener : BotComponentClassBase
             }
             else
             {
+                StayClearOfSwing();
                 interactionType = InteractionType;
                 currentDoor = _interactionDoors[_interactionDoorIndex];
                 return true;
@@ -161,7 +163,6 @@ public partial class DoorOpener : BotComponentClassBase
 
     private void Clear()
     {
-        Bot.Player.MovementContext.IgnoreInteractionCollision(ActiveDoor.Door?.Collider, false);
         Interacting = false;
         _interactionDoorIndex = 0;
         ActiveDoor = new();

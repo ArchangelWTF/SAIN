@@ -173,5 +173,7 @@ internal partial class Scene
         Time.time += 1;
         Check(scene.CheckStuck(false, new()) && scene.PathRecalcRequested, "stuck path recalculated");
         Check(new Scene { obstruction = true }.CheckStuck(false, new()), "obstruction remains immediate");
+        var leaf = new Scene { detour = true, obstruction = true };
+        Check(leaf.CheckStuck(false, new()) && !leaf.PathRecalcRequested && leaf._timeNotMoving < 0, "walking round a leaf keeps the path");
     }
 }

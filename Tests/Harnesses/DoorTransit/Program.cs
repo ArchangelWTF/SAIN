@@ -204,6 +204,121 @@ for (int i=0;i<42 && !blocked;i++)
 Expect(blocked && calls.Contains(("office","replan")), "bounded reconsideration survives repeated path generations");
 Expect(runtime.TransitSpeedLimit()==1f && !runtime.TransitStopsSprint(path), "release after cancellation");
 
+// The door spans x from -.5 to .5 and its leaf swings towards negative z.
+Expect(DoorSwing.TryCreate(new(-.5f,0,0), new(1,0,0), new(0,0,-1), out var swing), "read a hinged leaf");
+Expect(!DoorSwing.TryCreate(new(0,0,0), default, new(0,0,-1), out _), "refuse a leaf without a length");
+Expect(swing.Contains(new(0,0,-.6f)) && !swing.Contains(new(0,0,.6f)), "only the pull side is swept");
+Expect(!swing.Contains(new(0,3,-.6f)) && !swing.Contains(new(1.5f,0,-1.3f)) && !swing.Contains(new(-1.2f,0,-.6f)), "ignore other floors and both sides of the frame");
+Expect(!swing.Contains(swing.StepOut(new(0,0,-.6f))) && !swing.Contains(swing.StepOut(new(-.5f,0,0))), "stepping out always leaves the sweep");
+Expect(swing.TryPassEnd(new(-1,0,-.5f), new(1,0,-.5f), out var pass, out var past) && pass.X < -.5f && past.X > -.5f && pass.Z < -1.4f,
+    "pass the free end on the own side first");
+Expect(!swing.TryPassEnd(new(1,0,-.5f), new(2,0,-.5f), out _, out _), "no detour while the leaf is not in between");
+
+var world = Comfort.Common.Singleton<GameWorld>.Instance = new GameWorld();
+(DoorOpener opener, BotPathDataManual route, NavMeshDoorLink pulled) Approach()
+{
+    Time.time += 10f;
+    var link = Link("pulled", 0f, 0f);
+    var opener = new DoorOpener();
+    var route = new BotPathDataManual { Bot = opener.Bot, PathCorners = [new(new(0,0,2))] };
+    opener.Bot.DoorOpener = opener;
+    opener.Bot.ActivePath = route;
+    opener.Bot.Position = new(0,0,-.8f);
+    opener.BotOwner.CurVoxel = new NavGraphVoxelSimple { DoorLinks = [link] };
+    world.AllAlivePlayersList.Clear();
+    world.AllAlivePlayersList.Add(opener.Player);
+    Physics.Hit = link.Door.Collider;
+    DoorSwingSpace.Touching = null;
+    return (opener, route, link);
+}
+bool Use(DoorOpener opener, BotPathDataManual route)
+{
+    Time.time += .125f;
+    Time.frameCount++;
+    if (opener.UpdateTransit(route, Time.time)) throw new InvalidOperationException("replanned");
+    return opener.SelectDoor(out var kind, out var chosen, route) && (opener.Interacting || opener.TryInteractWithDoor(kind, Time.time, chosen));
+}
+{
+    var (opener, route, link) = Approach();
+    Expect(Use(opener, route) && opener.Interacting && opener.StepOutTarget == null, "use the door from where the bot stands");
+    link.Door.DoorState = EDoorState.Interacting;
+    Expect(Use(opener, route) && opener.StepOutTarget is Vector3 clear && !swing.Contains(new(clear.x,clear.y,clear.z)), "step out of the leaf's way");
+    Expect(opener.TransitSpeedLimit() == 1f, "stepping out is not slowed down by the door approach");
+    for (int i = 0; i < 12; i++) Use(opener, route);
+    Expect(opener.Interacting, "wait for a leaf that is still swinging");
+    link.Door.CurrentAngle = 90;
+    Expect(!Use(opener, route) && !opener.Interacting && opener.StepOutTarget == null, "go once the leaf has stopped");
+}
+{
+    var (opener, route, link) = Approach();
+    Use(opener, route);
+    link.Door.DoorState = EDoorState.Interacting;
+    for (int i = 0; i < 24; i++) Use(opener, route);
+    Expect(!opener.Interacting, "a leaf that never arrives does not hold the bot");
+}
+foreach (string owner in new[] { "entry", "tactic", "setting" })
+{
+    var (opener, route, link) = Approach();
+    opener.HasTacticalEntry = owner == "entry";
+    opener.Bot.DoorTactic.Active = owner == "tactic";
+    SAINPlugin.LoadedPreset.Doors.StepClearOfDoors = owner != "setting";
+    world.AllAlivePlayersList.Add(new PlayerDouble { Position = new(0,0,-.5f) });
+    Expect(Use(opener, route) && !opener.WaitingForSwing, owner + " never waits for the swing");
+    link.Door.DoorState = EDoorState.Interacting;
+    Expect(Use(opener, route) && opener.StepOutTarget == null, owner + " keeps its own position");
+    opener.SetOwnInteraction(false);
+    link.Door.DoorState = EDoorState.Open;
+    DoorSwingSpace.Touching = link.Door;
+    opener.Bot.Position = new(-1,0,-.5f);
+    route.PathCorners = [new(new(1,0,-.5f))];
+    Expect(!opener.TryWalkRoundLeaf(route, Time.time), owner + " never walks round the leaf");
+    SAINPlugin.LoadedPreset.Doors.StepClearOfDoors = true;
+}
+{
+    var (opener, route, link) = Approach();
+    var mate = new PlayerDouble { Position = new(0,0,-.5f) };
+    world.AllAlivePlayersList.Add(mate);
+    SAINPlugin.LoadedPreset.Doors.DoorTransitBlockedLimit = 2f;
+    float from = Time.time;
+    while (!Use(opener, route))
+    {
+        Expect(opener.WaitingForSwing && link.Door.DoorState == EDoorState.Shut, "hold off while a mate stands in the swing");
+        Expect(Time.time - from < 4f, "the wait is bounded");
+    }
+    SAINPlugin.LoadedPreset.Doors.DoorTransitBlockedLimit = 4f;
+    Expect(Time.time - from > 2.9f && opener.Interacting, "waiting longer than the blocked limit opens the door and never replans");
+}
+{
+    var (opener, route, link) = Approach();
+    var mate = new PlayerDouble { Position = new(0,0,-.5f) };
+    world.AllAlivePlayersList.Add(mate);
+    Expect(!Use(opener, route) && opener.WaitingForSwing, "wait for the mate");
+    mate.Position = new(0,0,-3);
+    Expect(Use(opener, route) && !opener.WaitingForSwing, "open as soon as the swing is free");
+}
+{
+    var (opener, route, link) = Approach();
+    link.Door.DoorState = EDoorState.Open;
+    DoorSwingSpace.Touching = link.Door;
+    opener.Bot.Position = new(-1,0,-.5f);
+    route.PathCorners = [new(new(1,0,-.5f))];
+    UnityEngine.AI.NavMesh.HasRoom = false;
+    Expect(!opener.TryWalkRoundLeaf(route, Time.time), "no detour without room past the leaf");
+    UnityEngine.AI.NavMesh.HasRoom = true;
+    Expect(opener.TryWalkRoundLeaf(route, Time.time) && opener.FollowDetour(Time.time) && opener.StepOutTarget?.x < -.5f, "walk to the end of the leaf");
+    opener.Bot.Position = opener.StepOutTarget.Value;
+    Expect(opener.FollowDetour(Time.time) && opener.StepOutTarget?.x > -.5f, "then step across");
+    opener.Bot.Position = opener.StepOutTarget.Value;
+    Expect(!opener.FollowDetour(Time.time) && opener.StepOutTarget == null, "and return to the route");
+    opener.Bot.Position = new(-1,0,-.5f);
+    Expect(opener.TryWalkRoundLeaf(route, Time.time), "a second attempt is allowed");
+    opener.Bot.CurrentAction = new();
+    Expect(!opener.FollowDetour(Time.time), "a new action ends the detour");
+    Expect(!opener.TryWalkRoundLeaf(route, Time.time), "attempts are bounded");
+}
+Physics.Hit = null;
+world.AllAlivePlayersList.Clear();
+
 // Test both planes through the production adapter. The door pivots a quarter turn
 // about the common hinge, so only one of these routes crosses the actual opening.
 foreach (string name in new[] { "DoorLink_office", "DoorLink_Custom_office" })

@@ -10,6 +10,8 @@
     <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorData.cs" Link="DoorData.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorOpener.cs" Link="DoorOpener.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorOpener.Transit.cs" Link="DoorOpener.Transit.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorOpener.Swing.cs" Link="DoorOpener.Swing.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/Doors/DoorSwing.cs" Link="DoorSwing.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Mover/BotPathDataManual.Sprint.cs" Link="BotPathDataManual.Sprint.cs" />
   </ItemGroup>
 </Project>

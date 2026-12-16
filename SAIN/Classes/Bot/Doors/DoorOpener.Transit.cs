@@ -274,7 +274,7 @@ public partial class DoorOpener
         }
         _lastDoorOnRoute = now;
         var door = selected.Door;
-        bool interacting = Interacting && ActiveDoor.Door == door;
+        bool interacting = (Interacting && ActiveDoor.Door == door) || (WaitingForSwing && _waitDoor == door);
         bool busy =
             (selected.Opening != null && selected.Opening != BotOwner)
             || door.NoInteractionsAllowed
@@ -377,7 +377,7 @@ public partial class DoorOpener
 
     internal float TransitSpeedLimit()
     {
-        return _transitProgress.Slow && TransitAppliesTo(Bot.Mover.ActivePath)
+        return StepOutTarget == null && _transitProgress.Slow && TransitAppliesTo(Bot.Mover.ActivePath)
             ? SAINPlugin.LoadedPreset.GlobalSettings.General.Doors.DoorTransitSpeedCap
             : 1f;
     }

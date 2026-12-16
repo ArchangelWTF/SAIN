@@ -738,7 +738,11 @@ public partial class DoorTacticClass : BotComponentClassBase
                     // Not where the leaf swings to: opening the door from there shoves the leaf into the bot's face
                     // (it then walked into it, jittered and spun - field report + screenshot).
                     OpenSegment(geo.Data.Link, out Vector3 openA, out Vector3 openB);
-                    if (DistanceToSegmentFlat(result, openA, openB) < 0.8f || !DoorPanelClearance.CanStandAt(geo.Data.Door, result))
+                    if (
+                        DistanceToSegmentFlat(result, openA, openB) < 0.8f
+                        || DoorSwingSpace.StandsInSwing(geo.Data.Door, result)
+                        || !DoorPanelClearance.CanStandAt(geo.Data.Door, result)
+                    )
                     {
                         continue;
                     }

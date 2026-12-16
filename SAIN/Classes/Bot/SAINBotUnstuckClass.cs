@@ -195,7 +195,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         f.Intent = intent;
         f.Pause =
             BotOwner.Medecine.Using || Bot.Medical.ProtectPosture ? "medical"
-            : BotOwner.DoorOpener.Interacting ? "door interaction"
+            : BotOwner.DoorOpener.Interacting || path?.Status == SAIN.Models.Enums.EBotMoveStatus.DoorInteraction ? "door interaction"
             : BotOwner.WeaponManager.Reload.Reloading ? "reload"
             : path?.Status == SAIN.Models.Enums.EBotMoveStatus.Paused ? "requested pause"
             : "";

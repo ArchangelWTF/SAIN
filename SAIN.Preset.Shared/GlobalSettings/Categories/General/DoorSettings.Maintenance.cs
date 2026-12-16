@@ -45,6 +45,10 @@ public partial class DoorSettings
     [DataMember, Category("Door interactions"), Name("Door uncertainty limit"), MinMax(3f, 15f)]
     public float DoorUncertaintyLimit = 5f;
 
+    [Description("Lets a bot step out of a swinging door's way, wait for others to clear it and walk around an open door in its path.")]
+    [DataMember, Category("Door interactions"), Name("Step clear of doors")]
+    public bool StepClearOfDoors = true;
+
     [Description("Makes the swung-open door panel an obstacle so bots can plan paths around it.")]
     [DataMember, Category("Door interactions"), Name("Carve open door leaves")]
     public bool CarveOpenDoorLeaves = true;

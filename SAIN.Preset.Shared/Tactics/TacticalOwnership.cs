@@ -122,6 +122,7 @@ internal static class TacticalOwnership
             "DoorTransitEnabled",
             "DoorTransitSlowDistance",
             "DoorTransitSpeedCap",
+            "StepClearOfDoors",
             "DoorUncertaintyLimit",
             "NativeDoorEntry",
             "RecoverFrozenDoors",

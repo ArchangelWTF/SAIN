@@ -45,33 +45,9 @@ public partial class DoorSettings
     [DataMember, Category("Door interactions"), Name("Door uncertainty limit"), MinMax(3f, 15f)]
     public float DoorUncertaintyLimit = 5f;
 
-    [Description("Lets a bot correct a door panel that has swung into the route and blocked it.")]
-    [DataMember, Category("Door interactions"), Name("Correct reversed door leaves")]
-    public bool CorrectDoorMotion = true;
-
-    [Description("When there is room on the other side, lets a door swing away from the bot opening it.")]
-    [DataMember, Category("Door interactions"), Name("Push away from bots")]
-    public bool DoorPushAway = true;
-
     [Description("Makes the swung-open door panel an obstacle so bots can plan paths around it.")]
     [DataMember, Category("Door interactions"), Name("Carve open door leaves")]
     public bool CarveOpenDoorLeaves = true;
-
-    [Description("Seconds a bot must stay stuck before it tries to free itself from a jammed door.")]
-    [DataMember, Category("Door interactions"), Name("Door jam delay"), MinMax(.75f, 5f)]
-    public float DoorJamDelay = 1.5f;
-
-    [Description("How far away, in metres, the bot looks for an open door panel that may be blocking it.")]
-    [DataMember, Category("Door interactions"), Name("Reversed leaf distance"), MinMax(.5f, 2f)]
-    public float DoorLeafDistance = 1.2f;
-
-    [Description("Seconds the corrected door swing takes to finish.")]
-    [DataMember, Category("Door interactions"), Name("Door correction duration"), MinMax(.25f, 2f)]
-    public float DoorSwingDuration = .5f;
-
-    [Description("Minimum clearance in metres around a human player before a bot can correct door movement.")]
-    [DataMember, Category("Door interactions"), Name("Human clearance"), MinMax(1.5f, 4f)]
-    public float DoorHumanClearance = 2.5f;
 
     private void ValidateMaintenance()
     {
@@ -83,9 +59,5 @@ public partial class DoorSettings
         DoorStableDuration = Bounded(DoorStableDuration, System.Math.Max(.25f, DoorSampleInterval), 2, .5f);
         DoorAnimationGrace = Bounded(DoorAnimationGrace, 4, 15, 8);
         DoorUncertaintyLimit = Bounded(DoorUncertaintyLimit, System.Math.Max(3, DoorSuspicionDelay + DoorStableDuration), 15, 5);
-        DoorJamDelay = Bounded(DoorJamDelay, .75f, 5, 1.5f);
-        DoorLeafDistance = Bounded(DoorLeafDistance, .5f, 2, 1.2f);
-        DoorSwingDuration = Bounded(DoorSwingDuration, .25f, 2, .5f);
-        DoorHumanClearance = Bounded(DoorHumanClearance, 1.5f, 4, 2.5f);
     }
 }

@@ -140,7 +140,6 @@ public static class TacticalEditorLayout
             "RecoverFrozenDoors",
             "DoorAnimationGrace DoorSampleInterval DoorStableDuration DoorSuspicionDelay DoorUncertaintyLimit"
         );
-        PhysicalDoor("CorrectDoorMotion", "DoorJamDelay DoorLeafDistance DoorHumanClearance DoorSwingDuration");
         PhysicalDoor("CheckLiveDoorPanels", "DoorPanelClearance");
         return result;
     }

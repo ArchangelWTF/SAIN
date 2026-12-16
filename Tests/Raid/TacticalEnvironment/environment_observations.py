@@ -9,7 +9,6 @@ from math import isfinite
 FEATURES = {
     "C02": ("normal", "frozen"),
     "C03": ("blocked-and-clear","true-threshold","partly-open","adjacent-leaf"),
-    "C04": ("push-away", "unjam"),
     "C05": ("off", "occupied-sweep", "cleared-route"),
     "G02": ("engine-rejects", "engine-reuses", "friendly-nearby","corner-arc","open-door-arc"),
     "G04": ("own-object-reaction",),
@@ -18,12 +17,10 @@ FEATURES = {
 def close_card(variant, grades):
     """Return all required observations for this door scenario once they are present."""
     if not variant:
-        required = [(key, case) for key in ("C02", "C03", "C04", "C05") for case in FEATURES[key]]
+        required = [(key, case) for key in ("C02", "C03", "C05") for case in FEATURES[key]]
     else:
         required = {
             "frozen": [("C02", "frozen")],
-            "push-away": [("C04", "push-away")],
-            "unjam": [("C04", "unjam")],
             "closing": [("C05", case) for case in FEATURES["C05"]],
         }.get(variant, [])
     if not all(case in grades[key]["observations"] for key, case in required):
@@ -103,17 +100,6 @@ def audit(rows):
                     [r for r in phase("C02","confirmed-recovery") if stable(r)])
             if r and r[0]["data"].get("target")==r[-1]["data"]["native"]:
                 store("C02","frozen",r)
-            for key,source in (("push-away","push-away"),("unjam","unjam")):
-                for start in phase("C04",source+"-requested"):
-                    a=start["data"].get("angle")
-                    sign= -1 if key=="push-away" else 1
-                    ok=[]
-                    for r in phase("C04",source+"-confirmed"):
-                        end=r["data"]; b=end.get("angle"); shut=end.get("shut"); op=end.get("open")
-                        if all(isinstance(v,(float,int)) for v in (a,b,shut,op)) and abs(b-a)>10 and (b-shut)*(op-shut)*sign>0:
-                            ok.append(r)
-                    r=chain([start],ok)
-                    if r: store("C04",key,r)
             r=chain([e for e in setup("close-default") if e["data"].get("enabled") is False],phase("C05","disabled"))
             if r: store("C05","off",r)
             r=chain(setup("occupy-sweep"),phase("C05","sweep-occupied"),setup("vacate-sweep"),phase("C05","clear-to-close"))

@@ -50,9 +50,9 @@ class PhysicalEvidence(unittest.TestCase):
     def test_scoped_completion_requires_every_named_case(self):
         full = {key: {"observations": {case: object() for case in cases}} for key, cases in FEATURES.items()}
         for variant, expected in {
-            "frozen": ["C02:frozen"], "unjam": ["C04:unjam"], "push-away": ["C04:push-away"],
+            "frozen": ["C02:frozen"],
             "closing": ["C05:off", "C05:occupied-sweep", "C05:cleared-route"],
-            "": [f"{key}:{case}" for key in ("C02", "C03", "C04", "C05") for case in FEATURES[key]],
+            "": [f"{key}:{case}" for key in ("C02", "C03", "C05") for case in FEATURES[key]],
         }.items():
             with self.subTest(variant=variant):
                 self.assertEqual(expected, close_card(variant, full))
@@ -110,15 +110,6 @@ class PhysicalEvidence(unittest.TestCase):
         self.assertEqual({"true-threshold", "partly-open"}, set(cases("C03", [row])))
         row["data"]["threshold"] = None
         self.assertFalse(cases("C03", [row]))
-
-    def test_push_and_unjam_end_on_opposite_sides(self):
-        rows = [door_event("C04", "push-away-requested", 0, angle=0),
-                door_event("C04", "push-away-confirmed", 1, angle=-90, open=90, shut=0),
-                door_event("C04", "unjam-requested", 2, angle=-90),
-                door_event("C04", "unjam-confirmed", 3, angle=90, open=90, shut=0)]
-        self.assertEqual({"push-away", "unjam"}, set(cases("C04", rows)))
-        rows[-1]["data"]["angle"] = -90
-        self.assertNotIn("unjam", cases("C04", rows))
 
     def test_sweep_requires_occupancy_then_a_clearance_on_the_same_leaf(self):
         rows = [action(1, "occupy-sweep"), door_event("C05", "sweep-occupied", 2),

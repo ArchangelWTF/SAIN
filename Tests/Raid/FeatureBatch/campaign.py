@@ -78,7 +78,7 @@ def summarize(verdicts, clean_transitions):
         complete = bool(hits) and not missing
         grade = "observed" if complete else "partial" if hits or key in partial else "not-demonstrated"
         result[key] = {"solo": grade, "missing": missing, "observedIn": dict(hits)}
-        if key in ("C02", "C04", "C09"):
+        if key in ("C02", "C09"):
             result[key]["fika"] = "deferred"
     return {"candidate": verdicts[0]["candidate"], "sainMvid": verdicts[0]["sainMvid"],
             "runs": [{"run": v["run"], "finished": v["completed"]} for v in verdicts], "features": result}

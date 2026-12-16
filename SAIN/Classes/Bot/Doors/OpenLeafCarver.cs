@@ -51,7 +51,6 @@ internal sealed class OpenLeafCarver
     private int _closed;
     private int _repaths;
     private int _deferredNearby;
-    private int _deferredReversed;
 
     internal bool HasCuts
     {
@@ -118,14 +117,6 @@ internal sealed class OpenLeafCarver
             var door = link.Door;
             if (!Live(door))
             {
-                continue;
-            }
-            if (
-                door is not SlidingDoor
-                && DoorMotion.Reversed(door.GetAngle(EDoorState.Shut), door.GetAngle(EDoorState.Open), door.CurrentAngle)
-            )
-            {
-                _deferredReversed++;
                 continue;
             }
             if (SomeoneNear(link.MidOpen, world))
@@ -378,8 +369,6 @@ internal sealed class OpenLeafCarver
         _gone.Clear();
         _carved.Clear();
         _cuts.Clear();
-        _log(
-            $"SAIN open door leaves: {_activated} cuts, {_closed} removed, {_repaths} stale paths, {_deferredNearby} actor deferrals, {_deferredReversed} reversed-leaf deferrals."
-        );
+        _log($"SAIN open door leaves: {_activated} cuts, {_closed} removed, {_repaths} stale paths, {_deferredNearby} actor deferrals.");
     }
 }

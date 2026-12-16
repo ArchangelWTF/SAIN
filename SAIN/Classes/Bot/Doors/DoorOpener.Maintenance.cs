@@ -169,10 +169,6 @@ public partial class DoorOpener
         {
             return "reserved";
         }
-        if (DoorMotion.Reversed(d.GetAngle(EDoorState.Shut), d.GetAngle(EDoorState.Open), d.CurrentAngle))
-        {
-            return "reversed";
-        }
         var h = History(d);
         if (Time.time < h.RetryAfter)
         {
@@ -273,7 +269,7 @@ public partial class DoorOpener
             remaining -= step.magnitude;
             from = next;
         }
-        return DoorSwingSpace.SwingClear(d, d.CurrentAngle, d.GetAngle(EDoorState.Shut), Bot, false) ? null : "sweep-occupied";
+        return DoorSwingSpace.SwingClear(d, d.CurrentAngle, d.GetAngle(EDoorState.Shut), Bot) ? null : "sweep-occupied";
     }
 
     private sealed class Observation
@@ -354,13 +350,12 @@ public partial class DoorOpener
         var route = path as BotPathDataManual;
         if (route == null || !DoorScope)
         {
-            if (_watch != null || _swingDoor != null)
+            if (_watch != null)
             {
                 ResetDoorMaintenance();
             }
             return;
         }
-        TickSwing(route, time);
         if (time < _nextDoorSample)
         {
             return;
@@ -492,7 +487,5 @@ public partial class DoorOpener
         _selectedPath = null;
         _selectionAction = null;
         _nextDoorSample = 0;
-        _swingDoor = null;
-        _stuckObserving = false;
     }
 }

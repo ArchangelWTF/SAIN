@@ -25,8 +25,7 @@ Check(Sample(5,safe:false)==DoorObservation.Replan,"unknown synchronization time
 monitor = default;
 Check(Sample(0)==DoorObservation.Waiting && Sample(2)==DoorObservation.Waiting,"missed physics resets stability");
 Check(Sample(1)==DoorObservation.Ended && Sample(float.NaN)==DoorObservation.Ended,"invalid clock");
-Check(!DoorMotion.Reversed(0,90,90) && DoorMotion.Reversed(0,90,-90),"reverse leaf sign");
-Check(DoorMotion.Reversed(350,80,260) && DoorMotion.Away(350,80)==260,"wrap");
+Check(DoorMotion.Delta(350,80)==90 && DoorMotion.Delta(80,350)==-90,"wrap");
 Check(DoorMotion.At(90,-90,.25,.5)==0 && DoorMotion.At(90,-90,2,.5)==-90,"bounded interpolation");
 Check(DoorMotion.TrySweepHeights(.25f, 2.25f, out var lower, out var upper)
     && lower - DoorMotion.SweepRadius > .25f && upper + DoorMotion.SweepRadius < 2.25f,

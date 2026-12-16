@@ -50,7 +50,7 @@ internal static partial class DoorSwingSpace
     }
 
     // Sweep the whole rotating leaf, not only its destination. Queries ignore its own collider and include actors.
-    internal static bool SwingClear(Door door, float from, float to, BotComponent owner, bool protectHuman)
+    internal static bool SwingClear(Door door, float from, float to, BotComponent owner)
     {
         float delta = Math.Abs(to - from);
         if (
@@ -68,7 +68,6 @@ internal static partial class DoorSwingSpace
             return false;
         }
         var hinge = door.transform.position;
-        var humanRange = protectHuman ? SAINPlugin.LoadedPreset.GlobalSettings.General.Doors.DoorHumanClearance : 0f;
         float reach = half * 1.8f + .4f;
         Span<Vector3> nearby = stackalloc Vector3[32];
         int nearbyCount = 0;
@@ -81,10 +80,6 @@ internal static partial class DoorSwingSpace
             }
             var position = player.Position;
             var offset = position - hinge;
-            if (protectHuman && !player.IsAI && offset.sqrMagnitude < humanRange * humanRange)
-            {
-                return false;
-            }
             if (position.y > bounds.max.y || position.y + 2f < bounds.min.y || offset.x * offset.x + offset.z * offset.z > reach * reach)
             {
                 continue;

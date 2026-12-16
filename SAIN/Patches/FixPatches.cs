@@ -20,7 +20,12 @@ internal class RunToEnemyUpdatePatch : ModulePatch
     [PatchPrefix]
     public static bool Patch(BotMeleeWeaponData __instance)
     {
-        if (SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out BotComponent bot) && bot.SAINLayersActive)
+        // Bots without SAIN, such as zombies, only swing through the game's own melee
+        if (!SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out BotComponent bot))
+        {
+            return true;
+        }
+        if (bot.SAINLayersActive)
         {
             Enemy enemy = bot.GoalEnemy;
             if (enemy == null)

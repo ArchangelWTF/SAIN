@@ -211,6 +211,7 @@ internal sealed class ObservedSquadAssault
             && bot.GoalEnemy.Path.PathLength is > 0f and <= 40f
             && !bot.BotOwner.Memory.IsUnderFire
             && bot.Decision.CurrentSelfDecision == ESelfActionType.None
+            && !bot.Decision.SelfActionDecisions.WantsFirstAid
             && !bot.Decision.SelfActionDecisions.LowOnAmmo(.4f)
             && bot.Grenade.GrenadeDangerPoint == null
             && !bot.BotOwner.WeaponManager.Reload.Reloading;

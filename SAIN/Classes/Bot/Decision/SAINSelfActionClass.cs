@@ -7,6 +7,8 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public class SAINSelfActionClass : BotComponentClassBase
 {
+    private const float NO_COVER_GRACE = 1f;
+
     public SAINSelfActionClass(BotComponent sain)
         : base(sain)
     {
@@ -15,6 +17,8 @@ public class SAINSelfActionClass : BotComponentClassBase
 
     private float _handsBusyTimer;
     private float _nextCheckTime;
+    private ESelfActionType _waitDecision;
+    private float _waitStartTime;
 
     // TODO: this should be getting called from the main layers and not in a random manual update. Similar to steer by priority
     public override void ManualUpdate()
@@ -48,7 +52,13 @@ public class SAINSelfActionClass : BotComponentClassBase
         if (decision == ESelfActionType.None)
         {
             _nextCheckTime = Time.time + 1f;
+            _waitDecision = ESelfActionType.None;
             return;
+        }
+        if (decision != _waitDecision)
+        {
+            _waitDecision = decision;
+            _waitStartTime = Time.time;
         }
         if (decision == ESelfActionType.Reload)
         {
@@ -81,6 +91,11 @@ public class SAINSelfActionClass : BotComponentClassBase
             return;
         }
 
+        if (decision != ESelfActionType.Surgery && !ReadyForMeds())
+        {
+            return;
+        }
+
         bool didAction = false;
         switch (decision)
         {
@@ -102,6 +117,23 @@ public class SAINSelfActionClass : BotComponentClassBase
         {
             _nextHealTime = Time.time + 5f;
         }
+    }
+
+    // Meds take both hands, so the bot gets behind something first. It stops waiting when there is no cover or the way there is too long.
+    private bool ReadyForMeds()
+    {
+        // These bots get a full shelter check when the use starts
+        if (TacticalRoleScope.OwnsNativeCorrections(Bot) || Bot.GoalEnemy == null)
+        {
+            return true;
+        }
+        ECoverSeekingState state = Bot.Cover.CoverSeekingState;
+        if (state == ECoverSeekingState.HoldInCover)
+        {
+            return true;
+        }
+        float waited = Time.time - _waitStartTime;
+        return waited >= Bot.Decision.SelfActionDecisions.CoverWaitLimit || state == ECoverSeekingState.NoCover && waited > NO_COVER_GRACE;
     }
 
     private bool UsingMeds
@@ -143,7 +175,8 @@ public class SAINSelfActionClass : BotComponentClassBase
                 Bot.Decision.SelfActionDecisions.AidReceipt.Begin(Bot, med, part);
             }
             heal.TryApplyToCurrentPart();
-            return !scoped || heal.Using || Player.HandsController is IMedsController;
+            // The game starts nothing when the item cannot be applied to the part or a reload is running
+            return heal.Using || Player.HandsController is IMedsController;
         }
         return false;
     }

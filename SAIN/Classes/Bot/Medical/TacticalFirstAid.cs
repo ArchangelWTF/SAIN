@@ -202,6 +202,46 @@ internal sealed class TacticalFirstAid
             && bot.Player.HealthController.GetBodyPartHealth(part, false).Current == _hpBefore;
     }
 
+    // Stays true during a use and through the pause the game puts between two uses. Ready is false in both.
+    internal bool Needed(BotComponent bot, float now)
+    {
+        var first = bot.BotOwner.Medecine?.FirstAid;
+        if (first == null)
+        {
+            return false;
+        }
+        if (first.Using)
+        {
+            return true;
+        }
+        if (!Scoped(bot))
+        {
+            first.FindDamagedPart();
+            return first.Damaged && first.HaveSmth2Use;
+        }
+        var health = bot.Player.HealthController;
+        try
+        {
+            var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? _secure : _carried;
+            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allowed, _items);
+            foreach (var part in _parts)
+            {
+                foreach (var med in _items)
+                {
+                    if (med is not Stimulator && !Blocked(bot, med, part, now) && Useful(bot, med, part) && health.CanApplyItem(med, part))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        finally
+        {
+            _items.Clear();
+        }
+    }
+
     internal bool Ready(BotComponent bot, float now)
     {
         var first = bot.BotOwner.Medecine?.FirstAid;

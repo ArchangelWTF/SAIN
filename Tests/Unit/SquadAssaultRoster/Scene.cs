@@ -104,6 +104,7 @@ namespace SAIN.Components
         public BotComponent BotOwner=>this; public BotComponent Memory=>this; public BotComponent Grenade=>this;
         public BotComponent WeaponManager=>this; public BotComponent Reload=>this; public BotComponent BotActivation=>this;
         public bool LowOnAmmo(float threshold)=>Low;
+        public bool WantsFirstAid,IsSearching;
         public double Chance; public bool ChooseSquadRole(string id,float now,double chance,double caution){ Chance=chance; return chance>.1; }
         public double AssaultCaution(Enemy e)=>0;
     }

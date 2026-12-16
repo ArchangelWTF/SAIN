@@ -246,6 +246,13 @@ public partial class SearchDecider : BotSubClass<SearchClass>
             return false;
         }
 
+        var selfActions = Bot.Decision.SelfActionDecisions;
+        if (!Bot.Decision.IsSearching && selfActions.WantsFirstAid && !selfActions.EnemyTooNearToHeal)
+        {
+            reason = ECantStartReason.WantsToHeal;
+            return false;
+        }
+
         reason = ECantStartReason.None;
         return true;
     }

@@ -27,6 +27,7 @@ class BotComponent(string id,Squad squad)
     public EPersonality Personality; public ETagStatus HealthStatus; public float Ammo=1;
     public BotComponent BotOwner=>this; public BotComponent Memory=>this; public BotComponent Health=>this;
     public BotComponent Info=>this; public BotComponent Decision=>this; public BotComponent Transform=>this;
+    public BotComponent SelfActionDecisions=>this; public bool WantsFirstAid;
     public BotComponent DoorTactic=>this; public Vector3 Position, LookDirection=new(1);
     public Enemy GoalEnemy=new(); public Actions SquadCombat;
 }

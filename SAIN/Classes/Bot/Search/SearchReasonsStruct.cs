@@ -59,5 +59,6 @@ public struct SearchReasonsStruct
         Suppressed,
         EnemyVisible,
         WontSearchForEnemy,
+        WantsToHeal,
     }
 }

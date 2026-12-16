@@ -153,6 +153,7 @@ public class SquadDecisionClass : BotBase
             enemy != null
             && !Bot.Decision.SelfActionDecisions.LowOnAmmo(PushSuppressedEnemyLowAmmoRatio)
             && Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal
+            && !Bot.Decision.SelfActionDecisions.WantsFirstAid
         )
         {
             bool inRange = false;
@@ -231,6 +232,10 @@ public class SquadDecisionClass : BotBase
 
     private bool shallGroupSearch()
     {
+        if (!Bot.Decision.IsSearching && Bot.Decision.SelfActionDecisions.WantsFirstAid)
+        {
+            return false;
+        }
         if (TacticalRoleScope.OwnsNativeCorrections(Bot))
         {
             var leader = Bot.Squad.SquadInfo?.LeaderComponent;
@@ -275,7 +280,7 @@ public class SquadDecisionClass : BotBase
             return distance < SquadDecision_EndHelpFriendDist
                 && member.GoalEnemy.TimeSinceSeen < SquadDecision_EndHelp_FriendsEnemySeenRecentTime;
         }
-        return distance < SquadDecision_StartHelpFriendDist && visible;
+        return distance < SquadDecision_StartHelpFriendDist && visible && !Bot.Decision.SelfActionDecisions.WantsFirstAid;
     }
 
     float SquadDecision_Regroup_NoEnemy_StartDist = 125f;

@@ -64,7 +64,7 @@ internal class Enemy {
     public string EnemyProfileId="one";
     public bool IsVisible, IsZombie, EnemyKnown=true;
     public float TimeSinceLastKnownUpdated;
-    public Vector3 EnemyPosition;
+    public Vector3 EnemyPosition; public Vector3? LastKnownPosition;
     public Player EnemyPlayer=new();
     public Knowledge KnownPlaces=new();public bool InLineOfSight; public Hearing Hearing=new();
 }

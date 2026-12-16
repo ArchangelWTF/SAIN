@@ -10,12 +10,114 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public class SelfActionDecisionClass : BotBase
 {
+    private const float AID_WISH_INTERVAL = 0.5f;
+    private const float AID_WISH_LIMIT = 15f;
+    private const float FIGHT_COMMIT_TIME = 30f;
+
+    // The game waits five seconds between two uses
+    private const float AID_PAUSE_LIMIT = 8f;
+    private const float AID_CHAIN_LIMIT = 60f;
+    private const float AID_START_LIMIT = 6f;
+    private const float AID_USE_LIMIT = 30f;
+    private const float COVER_WAIT = 6f;
+    private const float COVER_WAIT_BLEEDING = 2.5f;
+
+    private const float NEAR_ENEMY_DISTANCE = 10f;
+    private const float NEAR_ENEMY_QUIET_TIME = 20f;
+    private const float NEAR_ENEMY_QUIET_TIME_BLEEDING = 5f;
+
     public SelfActionDecisionClass(BotComponent sain)
         : base(sain) { }
 
     public ESelfActionType CurrentSelfAction
     {
         get { return Bot.Decision.CurrentSelfDecision; }
+    }
+
+    // The bot means to use first aid as soon as it can, so it should not walk off to search or push
+    internal bool WantsFirstAid
+    {
+        get { return _needsFirstAid && !FightingOn && Time.time - _aidWishStart < AID_WISH_LIMIT; }
+    }
+
+    internal bool EnemyTooNearToHeal
+    {
+        get
+        {
+            float quietTime = HeavyBleeding ? NEAR_ENEMY_QUIET_TIME_BLEEDING : NEAR_ENEMY_QUIET_TIME;
+            foreach (Enemy enemy in Bot.EnemyController.KnownEnemies)
+            {
+                if (
+                    enemy != null
+                    && enemy.CheckValid()
+                    && (enemy.Seen || enemy.Heard)
+                    && enemy.TimeSinceLastKnownUpdated < quietTime
+                    && enemy.KnownDistance < NEAR_ENEMY_DISTANCE
+                )
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    internal float CoverWaitLimit
+    {
+        get { return HeavyBleeding ? COVER_WAIT_BLEEDING : COVER_WAIT; }
+    }
+
+    private bool HeavyBleeding
+    {
+        get { return Player.HealthController.FindActiveEffect<IHeavyBleeding>() != null; }
+    }
+
+    // A bot that left its treatment has chosen to fight. It only goes back to its meds this soon when it would otherwise die.
+    private bool FightingOn
+    {
+        get
+        {
+            if (Time.time - _lastAidEnd > FIGHT_COMMIT_TIME)
+            {
+                return false;
+            }
+            return !Bot.Memory.Health.BadlyInjured && !Bot.Memory.Health.Dying && !HeavyBleeding;
+        }
+    }
+
+    private bool _needsFirstAid;
+    private float _nextAidWishTime;
+    private float _aidWishStart;
+    private float _lastAidEnd = -100f;
+
+    private ESelfActionType _timedSelfAction;
+    private float _aidPartStart;
+    private float _aidChainStart;
+    private float _lastAidUse;
+    private bool _aidUsedInChain;
+    private bool _aidUsedOnPart;
+
+    public override void ManualUpdate()
+    {
+        base.ManualUpdate();
+        if (_nextAidWishTime < Time.time)
+        {
+            UpdateAidWish();
+        }
+    }
+
+    private void UpdateAidWish()
+    {
+        float now = Time.time;
+        _nextAidWishTime = now + AID_WISH_INTERVAL;
+        Enemy enemy = Bot.GoalEnemy;
+        bool wanted = _needsFirstAid;
+        _needsFirstAid = enemy != null && _firstAid.Needed(Bot, now);
+        // The wait only counts while the bot has the peace to treat itself
+        if (!wanted || BotOwner.Medecine?.Using == true || enemy?.IsVisible == true || Bot.Medical.TimeSinceShot < 2f)
+        {
+            _aidWishStart = now;
+        }
     }
 
     public bool GetDecision(out ESelfActionType Decision, Enemy enemy)
@@ -449,7 +551,7 @@ public class SelfActionDecisionClass : BotBase
         bool stim = GetCanUseStims();
         bool surgery = Bot.Medical.Surgery.CheckCanStartUsingKit();
         float now = Time.time;
-        aid &= !Bot.SelfActions.FirstAidCooldown && _treatment.Ready(now, false);
+        aid &= !FightingOn && !Bot.SelfActions.FirstAidCooldown && _treatment.Ready(now, false);
         surgery &= _treatment.Ready(now, true);
         if (!aid && !stim && !surgery)
         {
@@ -591,10 +693,16 @@ public class SelfActionDecisionClass : BotBase
     private bool CheckContinueSelfAction(out ESelfActionType Decision, Enemy enemy)
     {
         Decision = ESelfActionType.None;
+        if (CurrentSelfAction != _timedSelfAction)
+        {
+            _timedSelfAction = CurrentSelfAction;
+            _aidChainStart = _aidPartStart = Time.time;
+            _aidUsedInChain = _aidUsedOnPart = false;
+        }
         switch (CurrentSelfAction)
         {
             case ESelfActionType.FirstAid:
-                return checkContinueFirstAid(_timeSinceChangeDecision, out Decision, enemy);
+                return checkContinueFirstAid(out Decision);
 
             case ESelfActionType.Reload:
                 if (checkContinueReload(_timeSinceChangeDecision, enemy))
@@ -699,32 +807,91 @@ public class SelfActionDecisionClass : BotBase
         return false;
     }
 
-    private bool checkContinueFirstAid(float timeSinceChange, out ESelfActionType Decision, Enemy enemy)
+    private bool checkContinueFirstAid(out ESelfActionType Decision)
     {
+        Decision = ESelfActionType.None;
         if (BotOwner?.Medecine == null)
         {
-            Decision = ESelfActionType.None;
             return false;
         }
+        float now = Time.time;
         bool treating = BotOwner.Medecine.Using || Player.HandsController is IMedsController;
-        if (
-            _firstAid.Interrupted
-            || TacticalFirstAid.Scoped(Bot) && (_treatment.TimedOut(Time.time, false, treating) || _treatment.Started && !treating)
-        )
+        if (treating)
         {
-            _nextCheckHealTime = Time.time + .5f;
-            Decision = ESelfActionType.None;
+            _aidUsedInChain = _aidUsedOnPart = true;
+            _lastAidUse = now;
+        }
+        if (_firstAid.Interrupted)
+        {
+            EndFirstAid(now + .5f);
             return false;
         }
-        if (timeSinceChange > 6f && (!treating || !TacticalFirstAid.Scoped(Bot)))
+
+        bool partDone = IsAidPartDone(now, treating);
+        if (partDone && !ShallTreatNextPart(now, treating))
         {
-            Bot.Medical.TryCancelHeal();
-            Decision = ESelfActionType.None;
-            //TryFixBusyHands();
+            if (treating)
+            {
+                Bot.Medical.TryCancelHeal();
+            }
+            // Surgery or a stimulant that is due gets its turn in this same tick, before a fight decision can start
+            EndFirstAid(_aidUsedInChain ? 0f : now + .5f);
             return false;
+        }
+        if (partDone)
+        {
+            _aidPartStart = now;
+            _aidUsedOnPart = false;
+            _treatment.Begin(now, false);
         }
         Decision = ESelfActionType.FirstAid;
         return true;
+    }
+
+    private bool IsAidPartDone(float now, bool treating)
+    {
+        if (TacticalFirstAid.Scoped(Bot) && _treatment.TimedOut(now, false, treating))
+        {
+            return true;
+        }
+        float elapsed = now - _aidPartStart;
+        if (treating)
+        {
+            return elapsed > AID_USE_LIMIT;
+        }
+        return _aidUsedOnPart || elapsed > AID_START_LIMIT + CoverWaitLimit;
+    }
+
+    // The decision is kept through the game's pause so the bot does not walk out with wounds it comes back to treat
+    private bool ShallTreatNextPart(float now, bool treating)
+    {
+        if (treating || !_aidUsedInChain || now - _lastAidUse > AID_PAUSE_LIMIT || now - _aidChainStart > AID_CHAIN_LIMIT)
+        {
+            return false;
+        }
+        if (Bot.Medical.TimeSinceShot < 0.66f || EnemyTooNearToHeal || !_firstAid.Needed(Bot, now))
+        {
+            return false;
+        }
+        foreach (Enemy enemy in Bot.EnemyController.KnownEnemies)
+        {
+            if (enemy != null && enemy.CheckValid() && enemy.InLineOfSight)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void EndFirstAid(float nextHealCheck)
+    {
+        if (_aidUsedInChain)
+        {
+            _lastAidEnd = Time.time;
+        }
+        _nextCheckHealTime = nextHealCheck;
+        _timedSelfAction = ESelfActionType.None;
+        UpdateAidWish();
     }
 
     private bool checkContinueStims(float timeSinceChange, out ESelfActionType Decision)
@@ -813,7 +980,7 @@ public class SelfActionDecisionClass : BotBase
         {
             return false;
         }
-        if (!CanUseFirstAid)
+        if (!CanUseFirstAid || FightingOn || EnemyTooNearToHeal)
         {
             return false;
         }

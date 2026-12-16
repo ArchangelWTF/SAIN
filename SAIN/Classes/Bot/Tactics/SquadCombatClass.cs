@@ -1175,7 +1175,7 @@ public class SquadCombatClass : BotComponentClassBase
                     tactics.Active,
                     tactics._cooldownUntil,
                     time,
-                    member.Decision.CurrentSelfDecision != ESelfActionType.None
+                    member.Decision.CurrentSelfDecision != ESelfActionType.None || member.Decision.SelfActionDecisions.WantsFirstAid
                 )
             )
             {
@@ -1290,7 +1290,7 @@ public class SquadCombatClass : BotComponentClassBase
             return -10f;
         }
         float ammo = SAIN.SAINComponent.Classes.WeaponFunction.SAINBotSuppressClass.CalcAmmoRatio(m.BotOwner, out _);
-        if (ammo < 0.5f || m.Decision.CurrentSelfDecision != ESelfActionType.None)
+        if (ammo < 0.5f || m.Decision.CurrentSelfDecision != ESelfActionType.None || m.Decision.SelfActionDecisions.WantsFirstAid)
         {
             return -10f;
         }

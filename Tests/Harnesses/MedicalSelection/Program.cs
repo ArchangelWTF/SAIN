@@ -142,6 +142,26 @@ care.Begin(bot, splint, arm);
 threat.RealDistance = 10f;
 if (!care.TryInterrupt(bot,56) || hands.CurrentOperation.Cancels != 2)
     throw new Exception("A new close threat during post-contact treatment was ignored");
+{
+    var hurt = new BotComponent();
+    var aid = hurt.BotOwner.Medecine.FirstAid;
+    var wounds = hurt.Player.HealthController;
+    var rule = new TacticalFirstAid();
+    var bandage = new Meds(EDamageEffectType.LightBleeding,10,50);
+    hurt.Player.InventoryController.Items.Add(bandage);
+    if (rule.Needed(hurt,0)) throw new Exception("A healthy bot wants first aid");
+    wounds.Add<ILightBleeding>(leg);
+    if (!rule.Needed(hurt,0)) throw new Exception("A treatable wound is not seen");
+    if (aid.CurUsingMeds != null || aid._bodyPartToHeal != null) throw new Exception("Asking for the need picked an item");
+    bandage.MedKitComponent.HpResource = 0;
+    if (rule.Needed(hurt,0)) throw new Exception("A spent kit keeps the bot waiting");
+    aid.Using = true;
+    if (!rule.Needed(hurt,0)) throw new Exception("The need ends during a use");
+    aid.Using = false;
+    hurt.Allowed = false;
+    aid.Damaged = aid.HaveSmth2Use = true;
+    if (!rule.Needed(hurt,0) || aid.Searches != 1) throw new Exception("Other bots follow the game's own check");
+}
 Console.WriteLine("Factory first aid: close contacts, protection, scope, ownership and recovery passed.");
 Console.WriteLine("R62/R110: native health and item boundaries, spent/replaced supplies, post-combat probe, fracture resolution and new limb passed.");
 
@@ -194,7 +214,7 @@ namespace SAIN.Components {
     class Mind { public float PART_PERCENT_TO_HEAL=.9f; public bool MEDS_ONLY_SAFE_CONTAINER; }
     class Medecine { public FirstAid FirstAid=new(), SurgicalKit=new(), Stimulators=new(); public bool Using; }
     class FirstAid { public bool Using;
-        public bool Native,IsBleeding; public EBodyPart? _bodyPartToHeal; public Meds CurUsingMeds; public bool ShallStartUse()=>Native; public bool CanUseByTime()=>true; }
+        public bool Native,IsBleeding; public EBodyPart? _bodyPartToHeal; public Meds CurUsingMeds; public bool Damaged,HaveSmth2Use; public int Searches; public void FindDamagedPart()=>Searches++; public bool ShallStartUse()=>Native; public bool CanUseByTime()=>true; }
     static class TacticalRoleScope { public static bool Supports(BotComponent b)=>b.Allowed; public static bool AllowsOpponent(BotComponent b,bool eligible)=>eligible; }
     static class TacticalIntegration { public static bool Allows(BotComponent b)=>b.Allowed; }
 }

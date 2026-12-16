@@ -85,5 +85,6 @@ partial class Probe
     Progress _progress=new(); public event Action<string,string,string,string> ActionObserved;
     bool ObservingActions=>ActionObserved!=null;
     public void Request(Enemy e)=>RequestTactic(e,ECombatDecision.SeekCover,"A14-CLIENT");
+    void ApplyProposedTactic() {}
     public bool Owns()=>_tacticalEnemy!=null;
 }

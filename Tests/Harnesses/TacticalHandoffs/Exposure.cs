@@ -52,6 +52,7 @@ namespace Handoffs
     }
     internal partial class Explosions
     {
+        private const float THROWER_ERROR_SHARE=.5f, KNOWN_THROWER_TIME=10f;
         private Dictionary<string,BotComponent> Bots=[];
         public static void Check() {
             var p=new Explosions();var bot=new BotComponent();p.Bots[bot.ProfileId]=bot;
@@ -63,12 +64,23 @@ namespace Handoffs
                 var enemy=bot.EnemyController.Found;
                 That((enemy!=null)==(on && distance<40),"new contact, toggle and strict range");
                 if(enemy!=null) That(enemy.Hearing.Report.shallReportToSquad &&
-                    Math.Abs((enemy.Hearing.Report.position-enemy.EnemyPosition).magnitude-distance/10)<.001f,"native dispersion and squad report");
+                    Math.Abs((enemy.Hearing.Report.position-enemy.EnemyPosition).magnitude-(enemy.EnemyPosition-new Vector3(distance,0,0)).magnitude/2)<.001f,
+                    "an unseen thrower is placed within half the throw and reported to the squad");
             }
             settings.HearNearbyThrower=false;bot.EnemyController.Found=new();
             p.RegisterGrenadeExplosionForSAINBots(new(100,0,0),new(),"known",200);
             That(bot.EnemyController.Found.Hearing.Report.shallReportToSquad &&
                 Singleton<GlobalEventDispatcher>.Instance.Sounds==7,"known opponents and native sounds still work when disabled");
+            var known=bot.EnemyController.Found;
+            known.IsVisible=true;known.LastKnownPosition=new(40,0,0);known.TimeSinceLastKnownUpdated=1;
+            p.RegisterGrenadeExplosionForSAINBots(new(100,0,0),new(),"known",200);
+            That(Math.Abs((known.Hearing.Report.position-known.EnemyPosition).magnitude-10)<.001f,"a visible thrower keeps the small error");
+            known.IsVisible=false;
+            p.RegisterGrenadeExplosionForSAINBots(new(100,0,0),new(),"known",200);
+            That(known.Hearing.Report.position==new Vector3(40,0,0),"a blast does not move a thrower the bot just located");
+            known.TimeSinceLastKnownUpdated=11;
+            p.RegisterGrenadeExplosionForSAINBots(new(100,0,0),new(),"known",200);
+            That(known.Hearing.Report.position!=new Vector3(40,0,0),"an old position gives way to the blast");
         }
     }
 }

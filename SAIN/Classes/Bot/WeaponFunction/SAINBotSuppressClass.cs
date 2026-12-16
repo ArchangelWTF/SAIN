@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using EFT;
 using SAIN.Components;
 using SAIN.Helpers;
@@ -267,10 +268,53 @@ public class SAINBotSuppressClass : BotComponentClassBase
             Vector3? suppressTarget = Enemy.SuppressionTarget;
             if (suppressTarget != null)
             {
+                if (FoliageInTheWay(suppressTarget.Value, Enemy))
+                {
+                    return false;
+                }
                 return Bot.Suppression.SuppressPosition(suppressTarget.Value, Enemy);
             }
         }
         return false;
+    }
+
+    private const float FOLIAGE_CHECK_INTERVAL = 0.25f;
+    private const float MUZZLE_FOLIAGE_RADIUS = 0.05f;
+    private const float OWN_FOLIAGE_MAX_DEPTH = 1f;
+    private readonly Dictionary<string, (float NextCheckTime, bool InTheWay)> _foliageChecks = [];
+
+    private bool FoliageInTheWay(Vector3 target, Enemy enemy)
+    {
+        float time = Time.time;
+        if (_foliageChecks.TryGetValue(enemy.EnemyProfileId, out var check) && time < check.NextCheckTime)
+        {
+            return check.InTheWay;
+        }
+        bool inTheWay = FindFoliage(target);
+        _foliageChecks[enemy.EnemyProfileId] = (time + FOLIAGE_CHECK_INTERVAL, inTheWay);
+        return inTheWay;
+    }
+
+    // The suppression point is found with rays that pass through leaves, so a bot behind a tree would fire into the tree.
+    // A ray that starts inside a tree never meets it, so the bot's own tree is measured from the far end
+    private bool FindFoliage(Vector3 target)
+    {
+        Vector3 muzzle = Bot.Transform.WeaponData.FirePort;
+        Vector3 toTarget = target - muzzle;
+        float distance = toTarget.magnitude;
+        if (distance < 0.1f)
+        {
+            return false;
+        }
+        Vector3 direction = toTarget / distance;
+        LayerMask foliage = LayersMaskController.Foliage;
+        if (Physics.Raycast(muzzle, direction, distance, foliage, QueryTriggerInteraction.Collide))
+        {
+            return true;
+        }
+        return Physics.CheckSphere(muzzle, MUZZLE_FOLIAGE_RADIUS, foliage, QueryTriggerInteraction.Collide)
+            && Physics.Raycast(target, -direction, out RaycastHit exit, distance, foliage, QueryTriggerInteraction.Collide)
+            && distance - exit.distance > OWN_FOLIAGE_MAX_DEPTH;
     }
 
     private bool CanSuppressEnemy(Enemy Enemy)

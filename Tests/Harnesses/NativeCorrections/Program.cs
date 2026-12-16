@@ -47,12 +47,12 @@ Require(paths.ShallCalcNewPath(10), "unmanaged actor can acquire new path");
 paths.Enemy.KnownPlaces.LastKnownPosition = Vector3.UnitY;
 Require(!paths.ShallCalcNewPath(10.2f) && !paths.ShallCalcNewPath(12), "legacy throttle for unmanaged actor");
 
-var ray = Rays.Create(new(1,1,1), new(1,4,5), true);
+var ray = Rays.Create(new(1,1,1), new(1,4,5));
 Require(ray.Range == 5 && Math.Abs(ray.Direction.Length()-1)<0.0001f, "full normalized path segment");
 Require(ray.Start + ray.Direction*ray.Range == new Vector3(1,4,5), "ray ends at requested node");
-var empty = Rays.Create(Vector3.One, Vector3.One, true);
+var empty = Rays.Create(Vector3.One, Vector3.One);
 Require(empty.Range==0 && empty.Direction==Vector3.Zero, "coincident path endpoints");
-Require(Rays.Create(Vector3.Zero, Vector3.UnitX*12, false).Range==1, "unmanaged ray unchanged");
+Require(Rays.Create(Vector3.Zero, Vector3.UnitX*12).Range==12, "every role gets the full ray");
 
 FrameRateCases.Run();
 var clock = new MovementSampleClock();
@@ -136,5 +136,5 @@ internal readonly record struct QueryParameters;
 internal readonly record struct RaycastCommand(Vector3 Start, Vector3 Direction, QueryParameters Query, float Range);
 internal partial class Rays
 {
-    internal static RaycastCommand Create(Vector3 from, Vector3 to, bool owned) => PathRay(from,to,new(),owned);
+    internal static RaycastCommand Create(Vector3 from, Vector3 to) => PathRay(from,to,new());
 }

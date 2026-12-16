@@ -47,6 +47,17 @@ namespace UnityEngine
     }
     public static class LayersMaskController { public static LayerMask HighPolyWithTerrainMaskAI; }
 }
+namespace SAIN.Types.Jobs
+{
+    internal static class PathVisionJob
+    {
+        internal static RaycastCommand PathRay(Vector3 origin, Vector3 target, QueryParameters query)
+        {
+            Vector3 delta = target - origin;
+            return new RaycastCommand(origin, delta * (1f / delta.magnitude), query, delta.magnitude);
+        }
+    }
+}
 namespace EFT
 {
     public enum GameStatus { Running, Stopping }

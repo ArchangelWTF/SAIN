@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using EFT;
 using SAIN.Models.PlayerData;
+using SAIN.Types.Jobs;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
@@ -84,7 +85,7 @@ public class OtherPlayerLoSData
         int count = RaycastArray.Length;
         for (int i = 0; i < count; i++)
         {
-            commands[i] = new RaycastCommand(origin, BodyPartColliders[i].Center - origin, queryParams, 1f);
+            commands[i] = PathVisionJob.PathRay(origin, BodyPartColliders[i].Center, queryParams);
             hits[i] = default;
         }
         RaycastCommands = commands;

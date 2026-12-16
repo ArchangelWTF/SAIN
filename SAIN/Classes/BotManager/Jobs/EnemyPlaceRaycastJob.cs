@@ -1,6 +1,7 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.Types.Jobs;
 using Unity.Collections;
 using Unity.Jobs;
 using UnityEngine;
@@ -151,7 +152,7 @@ public class EnemyPlaceRaycastJob : BotManagerBase
                 distances.Add(((owner.Position - position).magnitude, (Place.PlaceData.OwnerEnemy.EnemyTransform.Position - position).magnitude));
                 Vector3 HeadPosition = owner.EyePosition;
                 Vector3 PlacePosition = position + Vector3.up;
-                _commands[i] = new RaycastCommand(HeadPosition, PlacePosition - HeadPosition, new QueryParameters { layerMask = Mask }, 1f);
+                _commands[i] = PathVisionJob.PathRay(HeadPosition, PlacePosition, new QueryParameters { layerMask = Mask });
             }
 
             RaycastJobHandle = RaycastCommand.ScheduleBatch(_commands, _hits, 32);

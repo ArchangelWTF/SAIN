@@ -184,7 +184,7 @@ public class FlashlightRaycastJob : SainJobTemplate, IDisposable
                                     Bot.Transform.EyePosition,
                                     LayersMaskController.HighPolyWithTerrainMaskAI,
                                     Bot.Player,
-                                    Enemy.Player, corrected
+                                    Enemy.Player
                                 )
                             );
                         }
@@ -226,7 +226,10 @@ public class FlashlightRaycastJob : SainJobTemplate, IDisposable
     {
         for (int i = 0; i < Total; i++)
         {
-            RaycastJobs[i].Schedule();
+            // The job is a struct, so its handle only survives when the scheduled copy goes back into the list
+            RaycastJob job = RaycastJobs[i];
+            job.Schedule();
+            RaycastJobs[i] = job;
         }
     }
 

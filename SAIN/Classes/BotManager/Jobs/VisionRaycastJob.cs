@@ -1,4 +1,5 @@
-﻿using System.Collections;
+﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using SAIN.Helpers;
 using SAIN.Models.Enums;
@@ -21,6 +22,7 @@ public class VisionRaycastJob : BotManagerBase
 
     private bool _disposed = false;
     private readonly List<Enemy> _enemies = [];
+    private readonly HashSet<string> _faultsReported = [];
     private SAINBodyPartRaycast[] _samples = [];
     private readonly EnemyPartDataClass.BatchColliders _resolved = new();
     // Physics poses cannot advance during this synchronous command-building pass.
@@ -43,36 +45,68 @@ public class VisionRaycastJob : BotManagerBase
                 yield return null;
                 continue;
             }
-            HashSet<BotComponent> bots = BotController.BotSpawnController?.SAINBots;
-            if (bots != null && bots.Count > 0)
+            // An exception that leaves the coroutine ends vision for every bot until the raid is over
+            bool scheduled = false;
+            try
             {
-                int totalParts = FindEnemies(bots, _enemies, (float)sweepTime);
-                int enemyCount = _enemies.Count;
-                if (totalParts > 0)
-                {
-                    int totalRaycasts = totalParts * RAYCAST_CHECKS;
+                scheduled = ScheduleBatch((float)sweepTime);
+            }
+            catch (Exception ex)
+            {
+                ReportFault("schedule", ex);
+                CompleteBatch();
+            }
 
-                    ReserveBatch(totalParts);
-                    // Only submit the live prefix. A single-hit command writes a zero collider ID on a miss.
-                    var commands = _commands.GetSubArray(0, totalRaycasts);
-                    var hits = _hits.GetSubArray(0, totalRaycasts);
-                    try
-                    {
-                        CreateCommands(commands, enemyCount);
-                        _handle = RaycastCommand.ScheduleBatch(commands, hits, 32);
-                        _batchPending = true;
-                        yield return null;
-                        if (_disposed) yield break;
-                        _handle.Complete();
-                        _batchPending = false;
-                        AnalyzeHits(hits, commands, enemyCount);
-                    }
-                    finally
-                    {
-                        CompleteBatch();
-                    }
+            if (scheduled)
+            {
+                yield return null;
+                if (_disposed) yield break;
+                try
+                {
+                    ReadBatch();
+                }
+                catch (Exception ex)
+                {
+                    ReportFault("read", ex);
                 }
             }
+        }
+    }
+
+    private bool ScheduleBatch(float sweepTime)
+    {
+        HashSet<BotComponent> bots = BotController.BotSpawnController?.SAINBots;
+        if (bots == null || bots.Count == 0)
+        {
+            return false;
+        }
+        int totalParts = FindEnemies(bots, _enemies, sweepTime);
+        if (totalParts == 0)
+        {
+            return false;
+        }
+
+        ReserveBatch(totalParts);
+        // Only submit the live prefix. A single-hit command writes a zero collider ID on a miss.
+        _raycastCount = totalParts * RAYCAST_CHECKS;
+        var commands = _commands.GetSubArray(0, _raycastCount);
+        CreateCommands(commands, _enemies.Count);
+        _handle = RaycastCommand.ScheduleBatch(commands, _hits.GetSubArray(0, _raycastCount), 32);
+        _batchPending = true;
+        return true;
+    }
+
+    private void ReadBatch()
+    {
+        CompleteBatch();
+        AnalyzeHits(_hits.GetSubArray(0, _raycastCount), _commands.GetSubArray(0, _raycastCount), _enemies.Count);
+    }
+
+    private void ReportFault(string stage, Exception ex)
+    {
+        if (_faultsReported.Add(stage + ex.GetType().FullName))
+        {
+            Logger.LogError($"[SAIN] Vision job threw in its {stage} step: {ex}");
         }
     }
 
@@ -126,6 +160,7 @@ public class VisionRaycastJob : BotManagerBase
 
     private JobHandle _handle;
     private bool _batchPending;
+    private int _raycastCount;
     private NativeArray<RaycastHit> _hits;
     private NativeArray<RaycastCommand> _commands;
 

@@ -169,7 +169,8 @@ for (int sample = 0; sample < 3; sample++)
     if (place.DistanceUpdates[sample] != expected || place.VisibilityUpdates[sample] != (sample != 1))
         throw new Exception("Enemy place sample changed when observer or target moved between frames");
     var command = RaycastCommand.Issued[sample];
-    if (command.Direction != before + Vector3.up - observer.Transform.EyePosition || command.Distance != 1f)
+    var ray = before + Vector3.up - observer.Transform.EyePosition;
+    if (command.Direction != ray * (1f / ray.magnitude) || command.Distance != ray.magnitude)
         throw new Exception("Visibility ray changed");
 }
 target.EnemyKnown = true;

@@ -16,12 +16,12 @@ var checks = 0;
 
 var field = typeof(TalkSettings).GetField(nameof(TalkSettings.MuteBotPainVoices));
 Check(field.IsDefined(typeof(DataMemberAttribute)), "the setting is part of the preset contract");
-Check(talkSettings.MuteBotPainVoices, "new presets mute bot pain by default");
+Check(!talkSettings.MuteBotPainVoices, "new presets keep bot voices on");
 var json = new JsonSerializerOptions { IncludeFields = true };
-Check(JsonSerializer.Deserialize<TalkSettings>("{}", json).MuteBotPainVoices, "older presets default to muted");
-var unmuted = new TalkSettings { MuteBotPainVoices = false };
-Check(!JsonSerializer.Deserialize<TalkSettings>(JsonSerializer.Serialize(unmuted, json), json).MuteBotPainVoices,
-    "an explicit choice to enable pain voices survives saving");
+Check(!JsonSerializer.Deserialize<TalkSettings>("{}", json).MuteBotPainVoices, "older presets keep bot voices on");
+var muted = new TalkSettings { MuteBotPainVoices = true };
+Check(JsonSerializer.Deserialize<TalkSettings>(JsonSerializer.Serialize(muted, json), json).MuteBotPainVoices,
+    "an explicit choice to mute voices survives saving");
 
 var observedAi = Actor(WildSpawnType.assault, playerScav: true, ai: false);
 observedAi.Speaker.OnDemandOnly = false;

@@ -86,7 +86,7 @@ public class TalkSettings : SAINSettingsBase<TalkSettings>, ISAINSettings
     [DataMember]
     [Name("Mute PMC and player scav voices")]
     [Description("Silences AI PMCs and AI player scavs, including squad calls, taunts, breathing and hurt sounds. Death cries, including fake ones, can still play.")]
-    public bool MuteBotPainVoices = true;
+    public bool MuteBotPainVoices = false;
 
     [DataMember]
     [Name("Vanilla Bot Talking")]

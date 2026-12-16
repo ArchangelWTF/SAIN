@@ -20,6 +20,7 @@ public partial class GrenadeThrowDecider
                 return false;
             }
         }
+
         if (lastKnown != null)
         {
             Vector3 lastKnownPos = lastKnown.Position;
@@ -27,16 +28,19 @@ public partial class GrenadeThrowDecider
             {
                 return false;
             }
+
             var angles = Bot.Memory.Location.IsIndoors ? _indoorAngles : _outdoorAngles;
             if (TryThrowToPos(lastKnownPos, "LastKnownPosition", lastKnown.DistanceToBot, angles))
             {
                 return true;
             }
+
             if (CheckCanThrowBlindCorner(enemy, lastKnownPos))
             {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -47,20 +51,24 @@ public partial class GrenadeThrowDecider
         {
             return false;
         }
+
         Vector3 blindCornerPos = blindCorner.Value;
         float sqrMag = (blindCornerPos - lastKnownPos).sqrMagnitude;
         if (sqrMag > _blindCornerDistToLastKnown_Max_SQR)
         {
             return false;
         }
+
         if (!CheckFriendlyDistances(blindCornerPos))
         {
             return false;
         }
+
         if (TryThrowToPos(blindCornerPos, "BlindCornerToEnemy", Mathf.Sqrt(sqrMag), AIGreandeAng.ang5))
         {
             return true;
         }
+
         return false;
     }
 }

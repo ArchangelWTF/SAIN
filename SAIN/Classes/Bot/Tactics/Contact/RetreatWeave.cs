@@ -28,17 +28,20 @@ internal struct RetreatMotion
             {
                 _distance = Math.Max(0, _distance + across * _requested);
             }
+
             if (_distance >= .2)
             {
                 switched = _confirmed != 0 && _confirmed != _requested;
                 _confirmed = _requested;
             }
         }
+
         lateral = _distance * _requested;
         if (side != _requested)
         {
             _distance = 0;
         }
+
         _last = now;
         _axis = forward;
         _previous = position;
@@ -142,11 +145,13 @@ public sealed class RetreatWeavePolicy
             _motion = default;
             return false;
         }
+
         bool changed = _motion.Record(_last, new(Trace.BotX, Trace.BotY, Trace.BotZ), forward, Math.Sign(Trace.Yaw), out double lateral);
         if (changed)
         {
             _observedSwitches++;
         }
+
         Trace.ObservedSwitches = _observedSwitches;
         return changed;
     }
@@ -165,11 +170,13 @@ public sealed class RetreatWeavePolicy
             _routeTarget = target;
             _routeKey = (++_routeNumber).ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
+
         return _routeKey;
     }
 
     public bool Active { get; private set; }
     public RetreatWeaveTrace? Trace { get; private set; }
+
     private string _context = "";
     private string _target = "";
     private double _nextSwitch;
@@ -196,18 +203,22 @@ public sealed class RetreatWeavePolicy
         {
             return "weave-disabled";
         }
+
         if (f.Block.Length > 0)
         {
             return f.Block;
         }
+
         if (f.Target.Length == 0 || f.Context.Length == 0)
         {
             return "weave-no-personal-threat";
         }
+
         if (!CornerChase.Point(f.Position) || !CornerChase.Point(f.Known) || !CornerChase.Point(f.Goal))
         {
             return "weave-invalid-position";
         }
+
         if (
             !Nonnegative(f.Now)
             || !Nonnegative(f.VisionAge)
@@ -222,6 +233,7 @@ public sealed class RetreatWeavePolicy
         {
             return "weave-invalid-evidence";
         }
+
         if (
             !TacticValue.Finite(f.ForwardDot)
             || Math.Abs(f.ForwardDot) > 1
@@ -231,18 +243,22 @@ public sealed class RetreatWeavePolicy
         {
             return "weave-invalid-motion";
         }
+
         if (f.Distance > c.Distance)
         {
             return "weave-threat-too-far";
         }
+
         if (f.AtCover || f.GoalDistance < 1.1)
         {
             return "weave-cover-reached";
         }
+
         if (f.Action != "SeekCover" && f.Action != "Retreat" && f.Action != "RunAway")
         {
             return "weave-native-action-priority";
         }
+
         return "";
     }
 
@@ -259,31 +275,37 @@ public sealed class RetreatWeavePolicy
             _outcome = "none";
             _straightUntil = _pendingUntil = 0;
         }
+
         ObserveFlight(f.Grounded, f.Now);
         string reason = Gate(f, c);
         if (reason.Length == 0 && f.Now < _last)
         {
             reason = "weave-clock-reset";
         }
+
         bool was = Active;
         Active = false;
         if (f.Sprinting)
         {
             _lastSprint = f.Now;
         }
+
         bool running = f.Sprinting || was && f.Now - _lastSprint < .3 && f.Speed > 2.5;
         if (reason.Length == 0 && !running)
         {
             reason = "weave-not-running";
         }
+
         if (reason.Length == 0 && (was ? Math.Min(f.VisionAge, f.FireAge) >= 10 : f.VisionAge >= 2 && f.FireAge >= 3))
         {
             reason = "weave-threat-memory-expired";
         }
+
         if (reason.Length == 0 && f.RearAngle <= 90 && !(was && f.Now < _headUntil && f.RearAngle > 80))
         {
             reason = "weave-threat-no-longer-behind";
         }
+
         double yaw = 0;
         double pitch = 0;
         string jump = "";
@@ -295,6 +317,7 @@ public sealed class RetreatWeavePolicy
                 _nextSwitch = f.Now + Interval(c, random);
                 _headUntil = f.Now + .8;
             }
+
             {
                 Active = true;
                 reason = "weave-running-from-known-threat";
@@ -319,6 +342,7 @@ public sealed class RetreatWeavePolicy
                         jump = "landing";
                     }
                 }
+
                 if (jump.Length == 0 && f.Grounded && f.Now >= _straightUntil && !_awaitingTakeoff)
                 {
                     if (f.Now >= _nextSwitch)
@@ -331,15 +355,18 @@ public sealed class RetreatWeavePolicy
                             _pendingUntil = f.Now + .5;
                         }
                     }
+
                     if (f.GoalDistance < 6)
                     {
                         _pendingUntil = 0;
                     }
+
                     if (f.Now < _pendingUntil && canJump && f.JumpSafe)
                     {
                         jump = "switch";
                         _pendingUntil = 0;
                     }
+
                     if (jump.Length == 0 && c.Weave && fresh)
                     {
                         bool clear = _sign < 0 ? f.Left : f.Right;
@@ -350,6 +377,7 @@ public sealed class RetreatWeavePolicy
                             _nextSwitch = f.Now + Interval(c, random);
                             clear = true;
                         }
+
                         if (clear)
                         {
                             yaw = _sign * c.Angle;
@@ -370,16 +398,19 @@ public sealed class RetreatWeavePolicy
                 }
             }
         }
+
         if (!Active)
         {
             yaw = pitch = 0;
             jump = "";
             _pendingUntil = 0;
         }
+
         if (!Active)
         {
             _motion = default;
         }
+
         _last = f.Now;
         // Tick runs every frame, so the trace is reused
         var trace = Trace ??= new();
@@ -416,6 +447,7 @@ public sealed class RetreatWeavePolicy
             _outcome = "airborne-observed";
             changed = true;
         }
+
         if (_airborne && grounded)
         {
             _airborne = false;
@@ -423,18 +455,21 @@ public sealed class RetreatWeavePolicy
             _outcome = "landing-observed";
             changed = true;
         }
+
         if (_awaitingTakeoff && now - _acceptedAt > .5)
         {
             _awaitingTakeoff = false;
             _outcome = "takeoff-not-observed";
             changed = true;
         }
+
         if (changed && Trace != null)
         {
             Trace.JumpOutcome = _outcome;
             Trace.Takeoffs = _takeoffs;
             Trace.Landings = _landings;
         }
+
         return changed;
     }
 
@@ -444,6 +479,7 @@ public sealed class RetreatWeavePolicy
         {
             return;
         }
+
         _outcome = success ? "accepted-awaiting-takeoff" : "native-refused";
         if (success)
         {
@@ -451,6 +487,7 @@ public sealed class RetreatWeavePolicy
             _awaitingTakeoff = true;
             _acceptedAt = now;
         }
+
         Trace.AcceptedJumps = _accepted;
         Trace.JumpOutcome = _outcome;
         if (Active)
@@ -465,6 +502,7 @@ public sealed class RetreatWeavePolicy
         {
             return;
         }
+
         Trace.MoveRequested = Active && move;
         Trace.GazeRequested = Active && gaze;
         bool applied = Active && (move || gaze || _awaitingTakeoff || _airborne);

@@ -48,6 +48,7 @@ internal class CrawlAction(BotOwner bot) : BotAction(bot, nameof(CrawlAction)), 
                 }
             }
         }
+
         path = null;
         return false;
     }

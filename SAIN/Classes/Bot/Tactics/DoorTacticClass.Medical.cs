@@ -58,6 +58,7 @@ public partial class DoorTacticClass
         {
             return null;
         }
+
         var first = BotOwner.Medecine.FirstAid;
         if (
             first?.ShallStartUse() == true
@@ -70,6 +71,7 @@ public partial class DoorTacticClass
             part = injured;
             return kit;
         }
+
         var stims = BotOwner.Medecine.Stimulators;
         return Settings.FakeStimulators && stims?.Using == false && stims.CanUseNow() ? stims._stimulator : null;
     }
@@ -85,6 +87,7 @@ public partial class DoorTacticClass
         {
             return false;
         }
+
         var use = new MedicalUse(item, item is Stimulator, _session.Door.Id);
         _medicalUse = use;
         _receipts.Remove(item);
@@ -102,12 +105,14 @@ public partial class DoorTacticClass
                         {
                             return;
                         }
+
                         use.Drawn = result.Succeed && result.Value != null;
                         use.DrawFailed = !use.Drawn;
                         if (!use.Drawn)
                         {
                             return;
                         }
+
                         result.Value.SetOnUsedCallback(_ => use.Receipt.CallbackFinished = true);
                         Record("fakeStim.drawn", doorId: use.Door);
                         if (use.CancelPending)
@@ -129,6 +134,7 @@ public partial class DoorTacticClass
                 {
                     return;
                 }
+
                 use.Receipt.CallbackFinished = true;
                 float finishedAt = Time.time;
                 // EFT writes LastEndTime and the new delay after invoking this callback.
@@ -141,6 +147,7 @@ public partial class DoorTacticClass
                         {
                             return;
                         }
+
                         use.Receipt.Observe(item.MedKitComponent?.HpResource, false);
                         bool owned = !first.Using && ReferenceEquals(first.CurUsingMeds, item) && first.LastEndTime == finishedAt;
                         var restored = use.Receipt.RestoreDelay(
@@ -166,6 +173,7 @@ public partial class DoorTacticClass
                 return false;
             }
         }
+
         ObserveHandsWindow((use.Stim ? .8f : FAKE_HEAL_SHOW_TIME) + EMERGENCY_WINDOW_AFTER_FAKE);
         Record(use.Stim ? "fakeStim.started" : "fakeHeal.started", doorId: use.Door);
         return true;
@@ -178,6 +186,7 @@ public partial class DoorTacticClass
         {
             return;
         }
+
         use.CancelPending = true;
         use.Receipt.Observe(use.Item.MedKitComponent?.HpResource, false);
         if (use.Receipt.YieldToNativeTreatment(HasMedicalPriority()))
@@ -185,29 +194,34 @@ public partial class DoorTacticClass
             Record(use.Receipt.Consumed ? "fakeMedical.consumed" : "fakeMedical.yield", doorId: use.Door);
             return;
         }
+
         if (use.Stim)
         {
             if (use.DrawFailed || !use.Drawn || !ReferenceEquals(Player.HandsController?.Item, use.Item) || Time.time < use.NextReturn)
             {
                 return;
             }
+
             use.NextReturn = Time.time + .2f;
             bool accepted = BotOwner.WeaponManager?.Selector?.TakePrevWeapon() == true;
             use.Receipt.StopRequested |= accepted;
             Record(accepted ? "fakeStim.cancelled" : "fakeStim.cancelRefused", doorId: use.Door);
             return;
         }
+
         var first = BotOwner.Medecine?.FirstAid;
         if (use.Receipt.StopRequested || first?.Using != true)
         {
             return;
         }
+
         if (!ReferenceEquals(first.CurUsingMeds, use.Item) || first.LastEndTime != use.PreviousEnd)
         {
             use.Receipt.HandedOff = true;
             Record("fakeMedical.yield", doorId: use.Door);
             return;
         }
+
         float before = first._nextPosibleUseTime;
         float now = Time.time;
         use.Receipt.StopRequested = true;
@@ -235,6 +249,7 @@ public partial class DoorTacticClass
         {
             return false;
         }
+
         use.Receipt.Observe(use.Item.MedKitComponent?.HpResource, false);
         use.Closed = true;
         Record(use.Receipt.Consumed ? "fakeMedical.consumed" : "fakeMedical.returnedUnspent", doorId: use.Door);

@@ -64,6 +64,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         if (a.y > ceiling)
         {
             a += (b - a) * ((ceiling - a.y) / (b.y - a.y));
@@ -78,6 +79,7 @@ public partial class EnemyDecisionClass
             // Already inside at first sight. Permit an outward or tangential exit.
             return a.x * (b.x - a.x) + a.z * (b.z - a.z) < -.001f;
         }
+
         return !MarksmanRules.ClearsBase(a.x, a.z, b.x, b.z, MarksmanRules.PostRadius);
     }
 
@@ -112,6 +114,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         foreach (var next in corners)
         {
             if (EntersPost(known, here, next))
@@ -120,16 +123,20 @@ public partial class EnemyDecisionClass
                 {
                     return false;
                 }
+
                 if (!SamePost(e))
                 {
                     BeginPost(e, known);
                 }
+
                 _postApproachBlocked = true;
                 _postSeenAt = e.Vision.TimeLastSeen;
                 return true;
             }
+
             here = next;
         }
+
         return false;
     }
 
@@ -175,15 +182,18 @@ public partial class EnemyDecisionClass
         {
             return !_postFailed;
         }
+
         var offset = known - Bot.Position;
         if (!MarksmanRules.BelowPost(offset.y, offset.x * offset.x + offset.z * offset.z))
         {
             return false;
         }
+
         if (!same)
         {
             BeginPost(e, known);
         }
+
         return !_postFailed;
     }
 
@@ -193,6 +203,7 @@ public partial class EnemyDecisionClass
         {
             Bot.Mover.CancelTacticalRoute(_postRoute);
         }
+
         _postRoute = null;
     }
 
@@ -227,6 +238,7 @@ public partial class EnemyDecisionClass
                 _postProgress = here;
                 _postProgressAt = now;
             }
+
             if ((here - _postEnd).sqrMagnitude <= 2.25f)
             {
                 StopPostRoute();
@@ -246,10 +258,12 @@ public partial class EnemyDecisionClass
         {
             return true;
         }
+
         if (_postProbe == 0)
         {
             _postBegan = now;
         }
+
         if (_postProbe >= 12 || now - _postBegan >= 12f)
         {
             _postFailed = true;
@@ -261,6 +275,7 @@ public partial class EnemyDecisionClass
         {
             Bot.Mover.Stop();
         }
+
         int i = _postProbe++;
         _nextPostCheck = now + .18f;
         Vector3 away = here - last.Position;
@@ -272,20 +287,24 @@ public partial class EnemyDecisionClass
         {
             return true;
         }
+
         var corners = path.corners;
         if (corners.Length < 2)
         {
             return true;
         }
+
         var end = corners[corners.Length - 1];
         if ((end - here).sqrMagnitude <= 2.25f)
         {
             return true;
         }
+
         if (Range(end, last.Position) < (outside ? MarksmanRules.PostRadius : Mathf.Max(range + 2f, 12f)))
         {
             return true;
         }
+
         float length = 0;
         for (int j = 1; j < corners.Length; ++j)
         {
@@ -296,6 +315,7 @@ public partial class EnemyDecisionClass
                 return true;
             }
         }
+
         Vector3 eye = end + Bot.Transform.EyePosition - here;
         if (
             Physics.Linecast(eye, last.EnemyHeadAtPosition(), LayersMaskController.HighPolyWithTerrainMaskAI)
@@ -304,6 +324,7 @@ public partial class EnemyDecisionClass
         {
             return true;
         }
+
         _postRoute = path;
         _postProgress = here;
         _postProgressAt = now;

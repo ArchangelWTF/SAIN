@@ -173,12 +173,14 @@ public sealed class ConfigInfoClass
         {
             return DefaultFloatValue.Value;
         }
+
         if (settingsObject is ISAINSettings settings)
         {
             var defaults = settings.GetDefaults();
             object value = GetValue(defaults);
             return value;
         }
+
         return null;
     }
 }

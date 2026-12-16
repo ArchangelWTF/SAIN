@@ -48,8 +48,10 @@ public sealed class Category
             {
                 count++;
             }
+
             realCount++;
         }
+
         return count;
     }
 }

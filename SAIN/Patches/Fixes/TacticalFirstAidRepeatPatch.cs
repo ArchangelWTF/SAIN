@@ -21,6 +21,7 @@ public sealed class TacticalFirstAidRepeatPatch : ModulePatch
         {
             return;
         }
+
         var controller = __instance._controller;
         var player = controller?._player;
         if (
@@ -36,6 +37,7 @@ public sealed class TacticalFirstAidRepeatPatch : ModulePatch
         {
             return;
         }
+
         // EFT is about to start another treatment. Let the current animation finish if protection was lost.
         if (
             TacticalFirstAid.ImmediateThreat(bot) != null
@@ -45,10 +47,12 @@ public sealed class TacticalFirstAidRepeatPatch : ModulePatch
             __result = false;
             return;
         }
+
         if (__instance._bodyPartQueue.Count != 1)
         {
             return;
         }
+
         var part = __instance._bodyPartQueue.Peek();
         if (part != EBodyPart.Common)
         {

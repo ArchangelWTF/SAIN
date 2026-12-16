@@ -92,11 +92,13 @@ internal class ShiftCoverAction(BotOwner bot) : BotAction(bot, nameof(ShiftCover
                     }
                 }
             }
+
             if (NewPoint == null)
             {
                 Bot.Decision.EnemyDecisions.ShiftCoverComplete = true;
             }
         }
+
         return false;
     }
 

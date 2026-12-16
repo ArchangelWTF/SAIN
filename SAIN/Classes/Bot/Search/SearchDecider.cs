@@ -36,6 +36,7 @@ public partial class SearchDecider : BotSubClass<SearchClass>
                 reasons.NotSearchReason = ENotSearchReason.NullTargetPlace;
                 return false;
             }
+
             return true;
         }
 
@@ -45,6 +46,7 @@ public partial class SearchDecider : BotSubClass<SearchClass>
             reasons.PathCalcFailReason = pathCalcFailReason;
             return false;
         }
+
         return true;
     }
 
@@ -171,6 +173,7 @@ public partial class SearchDecider : BotSubClass<SearchClass>
             _nextCheckLootTime = Time.time + CHECK_LOOT_INTERVAL;
             return EFTMath.RandomBool(SEARCH_LOOT_CHANCE_PERCENT);
         }
+
         return false;
     }
 
@@ -212,6 +215,7 @@ public partial class SearchDecider : BotSubClass<SearchClass>
                 reason = EWantToSearchReason.NewSearch_EnemyNotHeard;
                 return true;
             }
+
             var squadHeardPlace = enemy.KnownPlaces.LastSquadHeardPlace;
             if (squadHeardPlace != null && squadHeardPlace.TimeSincePositionUpdated >= timeBeforeSearch)
             {
@@ -290,6 +294,7 @@ public partial class SearchDecider : BotSubClass<SearchClass>
             reason = EWantToSearchReason.ContinueSearch_EnemyNotSeen_Personal;
             return true;
         }
+
         var squadSeenPlace = enemy.KnownPlaces.LastSquadSeenPlace;
         if (squadSeenPlace != null && squadSeenPlace.TimeSincePositionUpdated >= timeBeforeSearch)
         {

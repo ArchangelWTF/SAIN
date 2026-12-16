@@ -122,6 +122,7 @@ internal static class Logger
                 return errorString;
             }
         }
+
         return data.ToString();
     }
 
@@ -131,6 +132,7 @@ internal static class Logger
         {
             return;
         }
+
         string methodsString = string.Empty;
         Type declaringType = null;
 
@@ -160,6 +162,7 @@ internal static class Logger
 
                 methodsString = $"{method.Name}()" + methodsString;
             }
+
             methodsString = $"[{methodsString}]:";
         }
 
@@ -169,6 +172,7 @@ internal static class Logger
         {
             SAINLogger = BepInEx.Logging.Logger.CreateLogSource("SAIN");
         }
+
         if (level == LogLevel.Error || level == LogLevel.Fatal)
         {
             //NotifyError(data);
@@ -177,6 +181,7 @@ internal static class Logger
                 //ConsoleScreen.LogError(data.ToString());
             }
         }
+
         SAINLogger.Log(level, result);
     }
 

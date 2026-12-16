@@ -34,6 +34,7 @@ public partial class DoorOpener
     private DoorTransitProgress _transitProgress;
 
     public event Action<string, string, float> OnDoorTransit;
+
     private bool _reportedTransitObserverError;
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -44,6 +45,7 @@ public partial class DoorOpener
         {
             return;
         }
+
         foreach (Action<string, string, float> observer in observers.GetInvocationList())
         {
             try
@@ -76,6 +78,7 @@ public partial class DoorOpener
             ForgetTransit();
             return false;
         }
+
         if (path.CancelRequested || path.PausedRequested || !path.Moving)
         {
             _transitValid = false;
@@ -83,6 +86,7 @@ public partial class DoorOpener
             _crossingDoor = null;
             return false;
         }
+
         if (
             !ReferenceEquals(path, _transitPath)
             || path.TimeStarted != _transitStarted
@@ -101,6 +105,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         long start = Stopwatch.GetTimestamp();
         try
         {
@@ -113,6 +118,7 @@ public partial class DoorOpener
                 ForgetTransit();
                 return true;
             }
+
             return false;
         }
         finally
@@ -143,6 +149,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         bool custom = link.name.StartsWith("DoorLink_Custom_", StringComparison.Ordinal);
         // EFT names segments for the interaction they allow. SegmentOpen spans the
         // closed leaf and stays fixed when the door swings. Waypoints uses the same convention.
@@ -165,6 +172,7 @@ public partial class DoorOpener
                     }
                 }
             }
+
             if (!float.IsPositiveInfinity(measured) && (custom || !(Math.Abs(bottom - measured) <= .6f)))
             {
                 bottom = measured;
@@ -174,6 +182,7 @@ public partial class DoorOpener
                 bottom = frameY;
             }
         }
+
         return Doorway.TryCreate(PointOf(a), PointOf(b), bottom, out frame);
     }
 
@@ -185,6 +194,7 @@ public partial class DoorOpener
         {
             _crossingDoor = null;
         }
+
         if (_crossingDoor != null && _crossingDoor.Door != null && _routeFrame.Crossed(position, _entrySide))
         {
             RecordTransit(_crossingDoor.Door.Id, "crossed", now);
@@ -224,6 +234,7 @@ public partial class DoorOpener
                 }
             }
         }
+
         _transitRoute.Clear();
         _transitRoute.Add(position);
         for (int i = path.CurrentIndex; i < path.PathCorners.Count; i++)
@@ -241,6 +252,7 @@ public partial class DoorOpener
             {
                 continue;
             }
+
             float routeDistance = candidate.frame.RouteDistance(_transitRoute, settings.DoorTransitAnticipation);
             if (routeDistance < distance)
             {
@@ -257,17 +269,20 @@ public partial class DoorOpener
             _routeDoor = null;
             return;
         }
+
         if (_routeDoor != selected)
         {
             _transitProgress = default;
             _routeDoor = selected;
         }
+
         if (_crossingDoor != selected)
         {
             _routeFrame = selectedFrame;
             _entrySide = Math.Sign(_routeFrame.Side(position));
             _crossingDoor = selected;
         }
+
         _lastDoorOnRoute = now;
         var door = selected.Door;
         bool interacting = (Interacting && ActiveDoor.Door == door) || (WaitingForSwing && _waitDoor == door);
@@ -355,6 +370,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         // A door can have several links. A broken duplicate must not bypass a valid off-route frame.
         foreach (var known in _transitFrames)
         {
@@ -363,6 +379,7 @@ public partial class DoorOpener
                 return false;
             }
         }
+
         return true;
     }
 
@@ -390,6 +407,7 @@ public partial class DoorOpener
         {
             return;
         }
+
         for (int i = _recentTransitRequests.Count - 1; i >= 0; i--)
         {
             var old = _recentTransitRequests[i];
@@ -398,6 +416,7 @@ public partial class DoorOpener
                 _recentTransitRequests.RemoveAt(i);
             }
         }
+
         _recentTransitRequests.Add(data);
     }
 
@@ -422,6 +441,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         var door = link.Door;
         foreach (var request in _recentTransitRequests)
         {
@@ -430,18 +450,22 @@ public partial class DoorOpener
                 return false;
             }
         }
+
         if (obstructingLeaf)
         {
             return data.CanInteractByTime(now);
         }
+
         if (nativeOnly)
         {
             return data.CanInteractByTime(now) && CanInteract(link);
         }
+
         if (selected && data.Door == door)
         {
             return type != EInteractionType.Close || _directBlocker;
         }
+
         if (
             !_transitProgress.CanRetry
             || door.DoorState is not (EDoorState.Shut or EDoorState.Open)
@@ -450,6 +474,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         for (int i = 0; i < _interactionDoors.Count && i < 48; i++)
         {
             var candidate = _interactionDoors[i];
@@ -457,17 +482,20 @@ public partial class DoorOpener
             {
                 continue;
             }
+
             candidate.ManualUpdate(Bot.Position, useTransitRange: true);
             if (!candidate.CanInteractByTime(now) || !candidate.InRangeToInteract(door) || !CanInteract(candidate.Link))
             {
                 return false;
             }
+
             data = candidate;
             index = i;
             type = door.DoorState == EDoorState.Shut ? EInteractionType.Open : EInteractionType.Close;
             RecordTransit(door.Id, "recovery", now);
             return true;
         }
+
         return false;
     }
 }

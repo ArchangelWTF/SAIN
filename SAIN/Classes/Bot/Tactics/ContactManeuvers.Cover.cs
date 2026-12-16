@@ -36,6 +36,7 @@ internal sealed partial class ContactManeuvers
         {
             return;
         }
+
         _releasedGrenade = new WeakReference<Grenade>(grenade);
         _relocation.Projectile(Now);
     }
@@ -75,6 +76,7 @@ internal sealed partial class ContactManeuvers
         {
             return;
         }
+
         _relocation ??= new(_repositionCooldown);
         _relocation.History.Observe(e.EnemyProfileId, e.Status.ShotMe || e.Status.ShotAtMe, e.Seen, e.TimeSinceSeen);
     }
@@ -99,19 +101,23 @@ internal sealed partial class ContactManeuvers
             EndCover("scope-ended");
             return null;
         }
+
         if (_coverContact != null && _coverContact != e)
         {
             EndCover("contact-replaced");
         }
+
         _relocation ??= new(_repositionCooldown);
         if (OwnsCoverAction)
         {
             return _relocation.Active ? "M13" : "M14";
         }
+
         if (e.IsVisible || Now < _nextCoverRoll)
         {
             return null;
         }
+
         _nextCoverRoll = Now + .5f;
         _coverContact = e;
         CoverFrame(e);
@@ -124,6 +130,7 @@ internal sealed partial class ContactManeuvers
             _relocationItem = null;
             return "M13";
         }
+
         _feint ??= new(_repositionCooldown);
         if (Environment.CoverFeints && _feint.Begin(_feintFrame, _feintConfig, _draw))
         {
@@ -131,6 +138,7 @@ internal sealed partial class ContactManeuvers
             _feintCandidate = 0;
             return "M14";
         }
+
         return null;
     }
 
@@ -158,6 +166,7 @@ internal sealed partial class ContactManeuvers
                 }
             }
         }
+
         var r = _relocationFrame;
         r.Now = Now;
         r.Target = r.Key = e.EnemyProfileId;
@@ -193,6 +202,7 @@ internal sealed partial class ContactManeuvers
             );
             _relocationMoveStarted |= r.Route == RelocationRoute.ToSelectedCover;
         }
+
         r.NativeMoveStarted = _relocationMoveStarted;
         var f = _feintFrame;
         f.Now = Now;
@@ -233,11 +243,13 @@ internal sealed partial class ContactManeuvers
         {
             return false;
         }
+
         if (!ReferenceEquals(_coverContact, e) || (_relocation?.Active == true ? !CanContinueRelocation(e) : !Eligible(e)))
         {
             EndCover("contact-or-priority-changed");
             return false;
         }
+
         CoverFrame(e);
         if (_relocation.Active)
         {
@@ -249,9 +261,11 @@ internal sealed partial class ContactManeuvers
                 {
                     Report("M13", "hold completed");
                 }
+
                 EndCover("relocation-ended");
                 return false;
             }
+
             if (_relocation.Trace.State == "planning")
             {
                 int attempts = _coverProbes.Take(Time.timeAsDouble);
@@ -259,8 +273,10 @@ internal sealed partial class ContactManeuvers
                 {
                     TickRelocationSearch();
                 }
+
                 return _relocation.Active;
             }
+
             if (!_sampledRelocationThrow && _relocation.Trace.State == "ready")
             {
                 if (!TryRelocationSurface(V(_relocation.Goal), V(_relocation.Known), out _))
@@ -268,6 +284,7 @@ internal sealed partial class ContactManeuvers
                     EndCover("relocate-cover-lost");
                     return false;
                 }
+
                 _sampledRelocationThrow = true;
                 if (_relocateConfig.Grenade && r.Distance > 8 && r.Distance < 45 && bot.BotOwner.WeaponManager.Grenades.grenade is { } item)
                 {
@@ -284,6 +301,7 @@ internal sealed partial class ContactManeuvers
                     }
                 }
             }
+
             if (_relocationItem != null)
             {
                 var blast = _expectedBlast;
@@ -291,16 +309,19 @@ internal sealed partial class ContactManeuvers
                 {
                     blast = projectile.transform.position;
                 }
+
                 if ((V(_relocation.Goal) - blast).sqrMagnitude <= 36f || (bot.Position - blast).sqrMagnitude <= 36f)
                 {
                     EndCover("unsafe-new-route");
                     return false;
                 }
             }
+
             if (_relocation.CanMove(r) && HandsFree)
             {
                 _relocation.MoveRequested(Now, r.Position);
             }
+
             if (bot.Mover.FindTacticalRoute(_relocationRoute) == null && _relocation.TryBeginMoveOrder(Now, r.Route))
             {
                 if (
@@ -310,9 +331,11 @@ internal sealed partial class ContactManeuvers
                     EndCover("route-refused");
                     return false;
                 }
+
                 _relocationRoute = path;
                 Report("M13", "moving to new cover");
             }
+
             if (_relocation.Holding)
             {
                 bot.Mover.CancelTacticalRoute(_relocationRoute);
@@ -325,12 +348,15 @@ internal sealed partial class ContactManeuvers
                     {
                         bot.Cover.HoldRelocationPoint(_relocationCover);
                     }
+
                     _relocation.Trace.HoldApplied = true;
                     Report("M13", "holding new cover");
                 }
             }
+
             return true;
         }
+
         var f = _feintFrame;
         _feint.Accepted(true, Now);
         if (!_feint.Observe(f, _feintConfig))
@@ -338,6 +364,7 @@ internal sealed partial class ContactManeuvers
             EndCover("feint-ended");
             return false;
         }
+
         bool magazine = _feint.Trace.Kind == "magazine";
         if (_feint.Trace.State == "planning")
         {
@@ -354,6 +381,7 @@ internal sealed partial class ContactManeuvers
                     {
                         break;
                     }
+
                     if (_feintCandidate >= CoverFeintPolicy.PeekCandidates)
                     {
                         _feint.NoPeekPoint(f, _feintConfig);
@@ -362,6 +390,7 @@ internal sealed partial class ContactManeuvers
                 }
             }
         }
+
         if (_feint.Trace.State == "mag-pending" && !_feint.Trace.MagazineRequested)
         {
             if (bot.Player.HandsController is Player.FirearmController gun)
@@ -379,10 +408,12 @@ internal sealed partial class ContactManeuvers
                 _feint.NoFirearm(f, _feintConfig);
             }
         }
+
         if (magazine && bot.Player.HandsController is Player.FirearmController fc)
         {
             _feint.MagazineObserved(IsChecking(fc), HandsFree, Now);
         }
+
         if (
             _feint.Trace.Episode != _replayFeintEpisode
             && (
@@ -395,6 +426,7 @@ internal sealed partial class ContactManeuvers
             _replayFeintEpisode = _feint.Trace.Episode;
             bot.ReplayExecution("M14", magazine ? "magazine animation" : "peek exposed");
         }
+
         if (_feint.OppositePeekProbe is { } opposite)
         {
             bool usable =
@@ -403,11 +435,13 @@ internal sealed partial class ContactManeuvers
                 && !Physics.Linecast(spot.position + Vector3.up * 1.4f, V(_feint.Known) + Vector3.up * 1.3f, Mask);
             _feint.ResolveOppositePeek(usable ? P(spot.position) : null, Now);
         }
+
         if (_feint.TargetPeekPose is float pose)
         {
             bot.Mover.SetTargetPose(pose);
             _feint.Trace.AppliedPeekPose = pose;
         }
+
         if (_feint.MoveOrderDue(Now) && !f.AtGoal && !_feint.WaitingForReturnLanding(f))
         {
             bool sprint = _feint.SprintPeekLeg;
@@ -431,21 +465,26 @@ internal sealed partial class ContactManeuvers
                     _feintSpeedBefore ??= bot.PlayerComponent.CharacterController.TargetMoveSpeed;
                     bot.Mover.SetTargetMoveSpeed(1f);
                 }
+
                 Report("M14", _feint.Trace.State);
             }
         }
+
         if (!_feint.Moving && !_feint.WantsRoute)
         {
             StopFeintRoute();
         }
+
         if (_feint.PeekJumpKind(Now, _feintConfig) is { } kind && Speed >= 1.2f)
         {
             _feint.JumpResult(TryJump("M14", kind, V(_feint.Goal), 1.2f));
         }
+
         if (!_feint.Active)
         {
             EndCover("feint-ended");
         }
+
         return _feint.Active;
     }
 
@@ -461,10 +500,12 @@ internal sealed partial class ContactManeuvers
         {
             return false;
         }
+
         if (_feintCandidate == 0)
         {
             _firstFeintSide = _draw() < .5 ? 1 : -1;
         }
+
         var (lateral, advance) = CoverFeintPolicy.PeekOffset(_feintCandidate++, _firstFeintSide);
         Vector3 home = V(_feint.Home);
         Vector3 forward = Flat(V(_feint.Known) - home).normalized;
@@ -477,6 +518,7 @@ internal sealed partial class ContactManeuvers
         {
             return false;
         }
+
         Vector3 eye = spot.position + Vector3.up * 1.4f;
         Vector3 aim = V(_feint.Known) + Vector3.up * 1.3f;
         return !Physics.Linecast(eye, aim, Mask) && _feint.Plan(P(spot.position), Now);
@@ -494,6 +536,7 @@ internal sealed partial class ContactManeuvers
         {
             _relocation.End(why, Now);
         }
+
         bot.Mover.CancelTacticalRoute(_relocationRoute);
         _relocationRoute = null;
         _relocationMoveStarted = false;
@@ -504,12 +547,15 @@ internal sealed partial class ContactManeuvers
             {
                 bot.Mover.SetTargetPose(1f);
             }
+
             _ownsRelocationPose = false;
         }
+
         if (_feint?.Active == true)
         {
             _feint.End(why, Now);
         }
+
         StopFeintRoute();
         if (_feint?.Trace?.AppliedPeekPose is float applied)
         {
@@ -517,12 +563,15 @@ internal sealed partial class ContactManeuvers
             {
                 bot.Mover.SetTargetPose(1f);
             }
+
             _feint.Trace.AppliedPeekPose = null;
         }
+
         if (_feintSpeedBefore is float speed && Mathf.Abs(bot.PlayerComponent.CharacterController.TargetMoveSpeed - 1f) < .001f)
         {
             bot.Mover.SetTargetMoveSpeed(speed);
         }
+
         _feintSpeedBefore = null;
         _coverContact = null;
         _relocationItem = null;

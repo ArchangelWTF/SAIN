@@ -59,6 +59,7 @@ public class EnemyPartsClass
                 CanBeSeen = true;
             }
         }
+
         _expired = !LineOfSight && !CanShoot;
         _expiredAt = currentTime;
     }
@@ -73,6 +74,7 @@ public class EnemyPartsClass
             {
                 continue;
             }
+
             Parts.Add(
                 bodyPart.Key,
                 new EnemyPartDataClass(bodyPart.Key, bodyPart.Value.Transform, bodyPart.Value.Colliders) { Owner = this }

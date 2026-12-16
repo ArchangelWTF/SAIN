@@ -82,6 +82,7 @@ public class Recoil(BotComponent sain) : BotBase(sain)
                 settings.SniperRecovery
             );
         }
+
         RecoilDecay.Advance(
             ref _currentRecoilHorizAngle,
             ref _currentRecoilVertAngle,
@@ -100,6 +101,7 @@ public class Recoil(BotComponent sain) : BotBase(sain)
             //Logger.LogDebug("cheato");
             return;
         }
+
         calculateRecoil(WeaponInfo.Weapon);
     }
 
@@ -185,10 +187,12 @@ public class Recoil(BotComponent sain) : BotBase(sain)
         {
             recoilMod *= 0.9f;
         }
+
         if (Bot.Transform.VelocityData.VelocityMagnitudeNormal < 0.1f)
         {
             recoilMod *= 0.85f;
         }
+
         if (_armsInjured)
         {
             recoilMod *= Mathf.Sqrt(ArmInjuryModifier);
@@ -204,6 +208,7 @@ public class Recoil(BotComponent sain) : BotBase(sain)
         {
             result = recoilVal / _shootSettings.BOT_RECOIL_BASELINE_REALISM;
         }
+
         result *= shootModClamped();
         result *= UnityEngine.Random.Range(0.8f, 1.2f);
         return result;

@@ -53,6 +53,7 @@ internal class RunningAction(BotOwner bot) : BotAction(bot, nameof(RunningAction
                 }
             }
         }
+
         path = null;
         return false;
     }

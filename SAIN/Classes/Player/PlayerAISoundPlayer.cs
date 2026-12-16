@@ -23,8 +23,10 @@ public class PlayerAISoundPlayer : AIDataBase
             {
                 return false;
             }
+
             SoundMakerStarted = true;
         }
+
         return true;
     }
 }

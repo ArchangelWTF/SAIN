@@ -72,6 +72,7 @@ public class WeaponInfo
         {
             EngagementDistance = distance;
         }
+
         if (preset.GlobalSettings.Hearing.HearingDistances.TryGetValue(AmmoCaliber, out float range))
         {
             BaseAudibleRange = range;
@@ -103,11 +104,13 @@ public class WeaponInfo
                     break;
                 }
             }
+
             if (same && index == _observedMods.Count)
             {
                 return;
             }
         }
+
         Update(player);
     }
 
@@ -118,6 +121,7 @@ public class WeaponInfo
         {
             _observedMods.AddRange(mods);
         }
+
         var ammo = Weapon.CurrentAmmoTemplate;
         _observedAmmo = ammo;
         FindModType(_observedMods);
@@ -183,6 +187,7 @@ public class WeaponInfo
                         {
                             Suppressor = mod;
                         }
+
                         break;
                 }
 
@@ -200,6 +205,7 @@ public class WeaponInfo
         {
             return SAINPlugin.LoadedPreset.GlobalSettings.Hearing.SubsonicModifier;
         }
+
         return SAINPlugin.LoadedPreset.GlobalSettings.Hearing.SuppressorModifier;
     }
 
@@ -209,10 +215,12 @@ public class WeaponInfo
         {
             return EModType.FlashHider;
         }
+
         if (CheckTemplateType(type, _suppressorTypeId))
         {
             return EModType.Suppressor;
         }
+
         for (int i = 0; i < _redDotTypes.Length; i++)
         {
             if (CheckTemplateType(type, _redDotTypes[i]))
@@ -220,6 +228,7 @@ public class WeaponInfo
                 return EModType.RedDot;
             }
         }
+
         for (int i = 0; i < _opticTypes.Length; i++)
         {
             if (CheckTemplateType(type, _opticTypes[i]))
@@ -227,6 +236,7 @@ public class WeaponInfo
                 return EModType.Optic;
             }
         }
+
         return EModType.None;
     }
 
@@ -236,10 +246,12 @@ public class WeaponInfo
         {
             return true;
         }
+
         if (JsonTypes.TemplateTypeTable.TryGetValue(id, out result) && result == modType)
         {
             return true;
         }
+
         return false;
     }
 
@@ -250,6 +262,7 @@ public class WeaponInfo
         {
             WeaponClass = EnumValues.TryParse<EWeaponClass>(weapon.WeapClass);
         }
+
         return WeaponClass;
     }
 
@@ -260,6 +273,7 @@ public class WeaponInfo
         {
             caliber = weapon.AmmoCaliber;
         }
+
         return caliber;
     }
 

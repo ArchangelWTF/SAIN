@@ -120,6 +120,7 @@ public sealed class EnvironmentContext
         {
             return t;
         }
+
         t.AiIndoorZone = _aiIndoorZone;
         t.EftIndoor = _eftIndoor;
         t.Age = now - _sampledAt;
@@ -153,6 +154,7 @@ public sealed class EnvironmentContext
         {
             t.ProbeReason = "stale-or-moved";
         }
+
         return t;
     }
 }
@@ -173,10 +175,12 @@ public sealed class EnvironmentProbeBudget
             _count = 0;
             _elapsed = 0;
         }
+
         if (_count >= 4 || _elapsed >= .25)
         {
             return false;
         }
+
         _count++;
         return true;
     }
@@ -204,14 +208,17 @@ public static class CeilingClassifier
         {
             return new("uncertain", "probe-saturated");
         }
+
         if (!hit)
         {
             return new("clear-to-limit", "no-hit-within-limit");
         }
+
         if (!structural || !double.IsFinite(distance) || distance <= 0 || distance > range || !double.IsFinite(normalY) || normalY > -.5)
         {
             return new("uncertain", "unconfirmed-overhead-obstacle");
         }
+
         return new("detected", "overhead-surface", distance);
     }
 }

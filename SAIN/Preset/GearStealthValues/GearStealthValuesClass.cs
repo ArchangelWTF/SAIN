@@ -58,6 +58,7 @@ public class GearStealthValuesClass
                 }
             );
         }
+
         if (addAsDefault)
         {
             addItem(name, type, id, stealthValue, Defaults, false);
@@ -73,6 +74,7 @@ public class GearStealthValuesClass
                 return true;
             }
         }
+
         return false;
     }
 }

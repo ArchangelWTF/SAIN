@@ -22,6 +22,7 @@ internal static class CombatEscortIdentities
             {
                 return;
             }
+
             var role = settings.Role;
             BotTypeDefinitions.BotTypes.TryGetValue(role, out var definition);
             Identity = EnemyIdentity.Identify(role.ToString(), definition?.Section, FactionsFor(role));
@@ -42,6 +43,7 @@ internal static class CombatEscortIdentities
         {
             return null;
         }
+
         var manager = _provider.GetComponent(_managerType);
         return
             manager != null
@@ -57,6 +59,7 @@ internal static class CombatEscortIdentities
         {
             return;
         }
+
         Bind(null, null);
     }
 
@@ -77,6 +80,7 @@ internal static class CombatEscortIdentities
         {
             Bind(GameWorldComponent.Instance, instance);
         }
+
         return _identifications.GetValue(player, p => new Identification(p)).Identity;
     }
 }

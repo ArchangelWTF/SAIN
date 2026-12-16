@@ -64,6 +64,7 @@ public sealed class TacticalJumpPolicy
     private double _acceptedAt = -1000;
     private double _lastAccepted = -1000;
     private double _lastTime = -1;
+
     public TacticalJumpTrace? Trace { get; private set; }
 
     public bool Active
@@ -87,10 +88,12 @@ public sealed class TacticalJumpPolicy
         {
             return "jump-control-disabled";
         }
+
         if (f.Block.Length > 0)
         {
             return f.Block;
         }
+
         if (
             f.Feature != "D02"
             && f.Feature != "M03"
@@ -102,14 +105,17 @@ public sealed class TacticalJumpPolicy
         {
             return "jump-unknown-source";
         }
+
         if (f.Feature == "SAIN" && !c.NativeRush)
         {
             return "jump-native-rush-disabled";
         }
+
         if (f.Target.Length == 0 || f.Kind.Length == 0)
         {
             return "jump-missing-context";
         }
+
         if (
             !Finite(f.Now)
             || !Finite(f.Speed)
@@ -127,14 +133,17 @@ public sealed class TacticalJumpPolicy
         {
             return "jump-invalid-evidence";
         }
+
         if (!f.Grounded)
         {
             return "jump-not-grounded";
         }
+
         if (!f.CanJump)
         {
             return "jump-native-permission-refused";
         }
+
         if (f.Speed < f.MinSpeed || f.ForwardSpeed < f.MinSpeed)
         {
             return "jump-insufficient-directional-speed";
@@ -144,6 +153,7 @@ public sealed class TacticalJumpPolicy
         {
             return "jump-clearance-unavailable";
         }
+
         return "";
     }
 
@@ -154,15 +164,18 @@ public sealed class TacticalJumpPolicy
             Trace!.ConcurrentRefusals++;
             return false;
         }
+
         string reason = Gate(f, c);
         if (reason.Length == 0 && f.Now < _lastTime)
         {
             reason = "jump-clock-reset";
         }
+
         if (reason.Length == 0 && f.Now - _lastAccepted < .5)
         {
             reason = "jump-native-retry-delay";
         }
+
         // Directional speed alone could be reported while colliding with a wall.
 
         Trace = new()
@@ -176,6 +189,7 @@ public sealed class TacticalJumpPolicy
         {
             return false;
         }
+
         if (_styles.TryGetValue(f.Target, out var style))
         {
             Trace.StyleCached = true;
@@ -188,9 +202,11 @@ public sealed class TacticalJumpPolicy
                 Trace.Reason = "jump-invalid-style-roll";
                 return false;
             }
+
             style = (roll * 100 < c.AirShotChance, roll * 100);
             _styles.Add(f.Target, style);
         }
+
         Trace.AirShotAllowed = style.Allowed;
         Trace.Requested = true;
         Trace.State = "requested";
@@ -206,6 +222,7 @@ public sealed class TacticalJumpPolicy
         {
             return;
         }
+
         Trace.Accepted = accepted;
         Trace.State = accepted ? "pending" : "refused";
         Trace.Reason = accepted ? "jump-accepted-awaiting-takeoff" : "jump-native-refused";
@@ -224,8 +241,10 @@ public sealed class TacticalJumpPolicy
             {
                 _lastTime = now;
             }
+
             return false;
         }
+
         var t = Trace!;
         string previous = t.State;
         if (!Finite(now) || now < _lastTime || !CornerChase.Point(position) || !Finite(speed) || !Finite(stamina) || stamina > 100)
@@ -233,6 +252,7 @@ public sealed class TacticalJumpPolicy
             End("jump-observation-invalid");
             return true;
         }
+
         _lastTime = now;
         if (t.Accepted && t.State == "pending" && !grounded)
         {
@@ -240,17 +260,20 @@ public sealed class TacticalJumpPolicy
             t.State = "airborne";
             t.Reason = "jump-takeoff-observed";
         }
+
         if (t.State == "airborne" && grounded)
         {
             t.LandingObserved = true;
             t.State = "landed";
             t.Reason = "jump-landed-native-fire-restored";
         }
+
         if (t.State == "pending" && now - _acceptedAt > c.TakeoffTimeout)
         {
             t.State = "ended";
             t.Reason = "jump-takeoff-not-observed";
         }
+
         t.FireHeld = HoldFire;
         t.ValidFor = Active ? .25 : 0;
         return previous != t.State;
@@ -262,6 +285,7 @@ public sealed class TacticalJumpPolicy
         {
             return;
         }
+
         if (grounded)
         {
             Trace.GroundShots++;

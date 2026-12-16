@@ -223,6 +223,7 @@ public static class BuilderClass
             style = new GUIStyle(style);
             ApplyToStyle.BackgroundAllStates(TexturesClass.GetTexture(colorName.Value), style);
         }
+
         text = text ?? "";
         var content = new GUIContent(text, toolTip);
         Box(content, style, Height(height), Width(width));
@@ -242,6 +243,7 @@ public static class BuilderClass
             style = new GUIStyle(style);
             ApplyToStyle.BackgroundAllStates(TexturesClass.GetTexture(colorName.Value), style);
         }
+
         text = text ?? string.Empty;
         var content = new GUIContent(text, toolTip);
         Box(content, style, Height(height));
@@ -275,6 +277,7 @@ public static class BuilderClass
             string dirtyString = TextField(value.ToString(), null, options);
             value = CleanString(dirtyString, value);
         }
+
         return value;
     }
 
@@ -284,14 +287,17 @@ public static class BuilderClass
         {
             currentValue = CleanString(input, floatValue);
         }
+
         if (currentValue is int intValue)
         {
             currentValue = CleanString(input, intValue);
         }
+
         if (currentValue is bool boolValue)
         {
             currentValue = CleanString(input, boolValue);
         }
+
         return currentValue;
     }
 
@@ -301,6 +307,7 @@ public static class BuilderClass
         {
             return result;
         }
+
         return currentValue;
     }
 
@@ -314,6 +321,7 @@ public static class BuilderClass
         {
             return Mathf.RoundToInt(floatResult);
         }
+
         return currentValue;
     }
 
@@ -323,6 +331,7 @@ public static class BuilderClass
         {
             currentValue = bool.Parse(input);
         }
+
         return currentValue;
     }
 
@@ -332,12 +341,14 @@ public static class BuilderClass
         {
             return value;
         }
+
         int count = StartSelection(optionsPerLine, height, out GUILayoutOption[] options);
         for (var i = 0; i < valueOptions.Length; i++)
         {
             value = CheckToggle(value, valueOptions[i], options);
             count = HorizontalSpacing(count, optionsPerLine);
         }
+
         EndHorizontal();
         return value;
     }
@@ -360,6 +371,7 @@ public static class BuilderClass
             value = CheckToggle(value, list[i], options);
             count = HorizontalSpacing(count, optionsPerLine);
         }
+
         EndHorizontal();
         return value;
     }
@@ -372,6 +384,7 @@ public static class BuilderClass
             value = CheckToggle(value, list[i], options);
             count = HorizontalSpacing(count, optionsPerLine);
         }
+
         EndHorizontal();
         return value;
     }
@@ -393,6 +406,7 @@ public static class BuilderClass
             EndHorizontal();
             BeginHorizontalSpace();
         }
+
         return count;
     }
 
@@ -407,6 +421,7 @@ public static class BuilderClass
         {
             value = newValue;
         }
+
         return value;
     }
 
@@ -445,12 +460,14 @@ public static class BuilderClass
                 Sounds.PlaySound(EUISoundType.ButtonClick);
                 selectedOption = "None";
             }
+
             if (toggleActivated && !selected)
             {
                 Sounds.PlaySound(EUISoundType.ButtonClick);
                 selectedOption = option;
             }
         }
+
         EndGroup();
         return selectedOption;
     }
@@ -471,6 +488,7 @@ public static class BuilderClass
         {
             texture = TexturesClass.GetTexture(EGraynessLevel.Mid);
         }
+
         ApplyToStyle.BackgroundAllStates(texture, style);
         return style;
     }
@@ -500,12 +518,14 @@ public static class BuilderClass
                 Sounds.PlaySound(EUISoundType.ButtonClick);
                 selectedOption = "None";
             }
+
             if (toggleActivated && !selected)
             {
                 Sounds.PlaySound(EUISoundType.ButtonClick);
                 selectedOption = option;
             }
         }
+
         EndGroup();
         return selectedOption;
     }
@@ -563,6 +583,7 @@ public static class BuilderClass
                 height = optionHeight,
             };
         }
+
         return rects;
     }
 
@@ -584,6 +605,7 @@ public static class BuilderClass
                 height = startHeight,
             };
         }
+
         return rects;
     }
 
@@ -639,6 +661,7 @@ public static class BuilderClass
         {
             current -= incPerFrame * closeMulti;
         }
+
         current = Mathf.Clamp(current, min, max);
         return current;
     }
@@ -667,6 +690,7 @@ public static class BuilderClass
         {
             value = value.Round(rounding);
         }
+
         return value;
     }
 
@@ -680,6 +704,7 @@ public static class BuilderClass
         {
             value = value.Round(info.Rounding);
         }
+
         return value;
     }
 

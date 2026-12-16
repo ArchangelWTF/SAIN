@@ -19,6 +19,7 @@ internal sealed class SiegeRoomCatalog
     private readonly List<(List<SpatialAudioRoom>? Rooms, int Count)> _sources = new();
     private readonly HashSet<SpatialAudioRoom> _rooms = new();
     private int _scenes = -1;
+
     internal int Revision { get; private set; }
 
     internal bool HasValidatedRooms
@@ -47,6 +48,7 @@ internal sealed class SiegeRoomCatalog
             var group = groups[i];
             changed = !Matches(i + 1, group == null ? null : group.AudioRooms);
         }
+
         if (!changed)
         {
             return false;
@@ -59,6 +61,7 @@ internal sealed class SiegeRoomCatalog
         {
             AddSource(group == null ? null : group.AudioRooms);
         }
+
         _scenes = sceneCount;
         Revision++;
         return true;
@@ -95,6 +98,7 @@ internal sealed class SiegeRoomCatalog
             {
                 continue;
             }
+
             if (!SiegeBuilding.Contains(room, point))
             {
                 // Keep the observed X/Z. Accept a torso or waist point in a clipped room volume,
@@ -108,12 +112,15 @@ internal sealed class SiegeRoomCatalog
                 {
                     edge = room;
                 }
+
                 continue;
             }
+
             if (!room.gameObject.activeInHierarchy)
             {
                 continue;
             }
+
             // Unity's previous scene query returned rooms in instance ID order.
             if (
                 best == null
@@ -124,6 +131,7 @@ internal sealed class SiegeRoomCatalog
                 best = room;
             }
         }
+
         if (best != null || edge != null)
         {
             return best ?? edge;
@@ -139,35 +147,42 @@ internal sealed class SiegeRoomCatalog
             {
                 continue;
             }
+
             if (room.IsOutdoor)
             {
                 if (SiegeBuilding.Contains(room, point))
                 {
                     return null;
                 }
+
                 continue;
             }
+
             if (room.Colliders == null)
             {
                 continue;
             }
+
             foreach (var box in room.Colliders)
             {
                 if (box == null || !box.enabled)
                 {
                     continue;
                 }
+
                 var closest = box.ClosestPoint(point);
                 var delta = closest - point;
                 if (!SiegePortalShape.NearRoomEdge(delta.x * delta.x + delta.z * delta.z, delta.y, false))
                 {
                     continue;
                 }
+
                 var inside = closest + (box.transform.TransformPoint(box.center) - closest).normalized * .06f;
                 if (!NavMesh.SamplePosition(inside - Vector3.up, out var hit, .16f, NavMesh.AllAreas))
                 {
                     continue;
                 }
+
                 var torso = hit.position + Vector3.up;
                 delta = torso - point;
                 if (
@@ -182,14 +197,17 @@ internal sealed class SiegeRoomCatalog
                 {
                     continue;
                 }
+
                 if (candidate != null && candidate != room)
                 {
                     return null;
                 }
+
                 candidate = room;
                 break;
             }
         }
+
         return candidate;
     }
 }

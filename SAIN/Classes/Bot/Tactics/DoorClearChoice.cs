@@ -33,6 +33,7 @@ internal static class DoorClearChoice
                 wNade += 1.5f;
                 why?.Append("he's gone quiet in there -> grenade; ");
             }
+
             if (depth >= 2.5f)
             {
                 wNade += 1f;
@@ -45,20 +46,24 @@ internal static class DoorClearChoice
                 wDash *= 0.3f;
             }
         }
+
         if (moving)
         {
             wDash += 1.5f;
             why?.Append("he's moving (not set up) -> dash now; ");
         }
+
         if (weakness >= 0.5f)
         {
             wDash += 1f;
             why?.Append($"he's weak -> dash; ");
         }
+
         if (healthy && pusher)
         {
             wDash += 0.5f;
         }
+
         bool real = haveNade && roll() * (wNade + wDash) < wNade;
         int fakes = 0;
         if (haveNade && allowFakes && !moving)
@@ -72,6 +77,7 @@ internal static class DoorClearChoice
                 )
                 : (r < 0.5f ? 0 : 1);
         }
+
         why?.Append($"weights grenade {wNade:0.0} / dash {wDash:0.0}");
         return (real, fakes);
     }

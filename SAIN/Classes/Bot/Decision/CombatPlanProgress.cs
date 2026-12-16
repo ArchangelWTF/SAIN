@@ -36,6 +36,7 @@ internal sealed class CombatPlanProgress
     private float _stalled;
     private float _moving;
     private bool _priorOwned;
+
     internal CombatPlanSample Current { get; private set; }
 
     internal void Reset()
@@ -73,10 +74,12 @@ internal sealed class CombatPlanProgress
             Reset();
             return;
         }
+
         if (now < _last)
         {
             Reset();
         }
+
         bool paused = pause.Length != 0;
         float dt = _priorOwned && owned && !paused && _last >= 0f && now - _last <= 1f ? now - _last : 0f;
         float dx = px - _anchorX;
@@ -91,6 +94,7 @@ internal sealed class CombatPlanProgress
         {
             _hold += dt;
         }
+
         if (movement && !arrived)
         {
             _moving += dt;
@@ -100,6 +104,7 @@ internal sealed class CombatPlanProgress
         {
             _stalled = 0f;
         }
+
         Current = new CombatPlanSample(
             paused ? "paused"
                 : arrived ? "arrived"

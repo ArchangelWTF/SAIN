@@ -51,6 +51,7 @@ public class SAINBotMedicalClass : BotComponentClassBase
             _availableHealingItems.Clear();
             botOwner.GetPlayer.InventoryController.GetAcceptableItemsNonAlloc(allSlots, _availableHealingItems);
         }
+
         UpdateAvailableMeds(botOwner);
     }
 
@@ -66,6 +67,7 @@ public class SAINBotMedicalClass : BotComponentClassBase
         {
             return false;
         }
+
         BotOwner.Medecine.FirstAid.CurUsingMeds = item;
         BotOwner.Medecine.FirstAid._bodyPartToHeal = EBodyPart.Chest;
         BotOwner.Medecine.FirstAid.ApplyToSelf();
@@ -81,17 +83,20 @@ public class SAINBotMedicalClass : BotComponentClassBase
             Meds.Remove(EDamageEffectType.HeavyBleeding);
             return item;
         }
+
         ILightBleeding lightBleed = this.Player.HealthController.FindExistingEffect<ILightBleeding>(EBodyPart.Common);
         if (lightBleed != null && Meds.TryGetValue(EDamageEffectType.LightBleeding, out item))
         {
             Meds.Remove(EDamageEffectType.LightBleeding);
             return item;
         }
+
         item = FindPainKiller();
         if (item != null)
         {
             return item;
         }
+
         return null;
     }
 
@@ -103,6 +108,7 @@ public class SAINBotMedicalClass : BotComponentClassBase
             Meds.Remove(EDamageEffectType.Pain);
             return item;
         }
+
         return null;
     }
 
@@ -116,10 +122,12 @@ public class SAINBotMedicalClass : BotComponentClassBase
                 Bot?.Talk.GroupSay(EPhraseTrigger.HandBroken);
                 return;
             }
+
             if (bodyPart - EBodyPart.LeftLeg > 1)
             {
                 return;
             }
+
             Bot?.Talk.GroupSay(EPhraseTrigger.LegBroken);
             // leg broken
         }
@@ -146,6 +154,7 @@ public class SAINBotMedicalClass : BotComponentClassBase
                     Meds.Add(EDamageEffectType.HeavyBleeding, med);
                     //Logger.LogInfo($"[{botOwner.name}] Found Heavy Bleed Med: {med.Name}");
                 }
+
                 if (
                     !foundLightBleed
                     && !Meds.ContainsKey(EDamageEffectType.LightBleeding)
@@ -155,6 +164,7 @@ public class SAINBotMedicalClass : BotComponentClassBase
                     Meds.Add(EDamageEffectType.LightBleeding, med);
                     //Logger.LogInfo($"[{botOwner.name}] Found Light Bleed Med: {med.Name}");
                 }
+
                 if (
                     !foundPainKiller
                     && !Meds.ContainsKey(EDamageEffectType.Pain)
@@ -165,6 +175,7 @@ public class SAINBotMedicalClass : BotComponentClassBase
                     //Logger.LogInfo($"[{botOwner.name}] Found PainKiller Med: {med.Name}");
                 }
             }
+
             if (foundPainKiller && foundHeavyBleed && foundLightBleed)
             {
                 break; // We already have all the meds we need

@@ -36,6 +36,7 @@ public partial class SAINEnemyController
         {
             return;
         }
+
         _nextAngleSample = now + .09f;
         _sampledEnemy = null;
         _sampledAngle = null;
@@ -75,6 +76,7 @@ public partial class SAINEnemyController
                 }
             }
         }
+
         var seen = enemy.KnownPlaces.LastSeenPlace;
         if (
             enemy.IsZombie
@@ -88,17 +90,21 @@ public partial class SAINEnemyController
             {
                 _angleTracks.Remove(track);
             }
+
             return;
         }
+
         if (track == null)
         {
             if (!enemy.IsVisible || _angleTracks?.Count >= 8)
             {
                 return;
             }
+
             track = new AngleTrack(enemy);
             (_angleTracks ??= new(8)).Add(track);
         }
+
         Vector3 eye = Bot.Player.PlayerBones.Head.position;
         var observer = Coordinates(Bot.Position);
         var contact = Coordinates(seen.Position);
@@ -127,6 +133,7 @@ public partial class SAINEnemyController
         {
             return 0;
         }
+
         var seen = enemy.KnownPlaces.LastSeenPlace;
         if (
             !enemy.KnownPlaces.LatestIsPersonalSight
@@ -135,6 +142,7 @@ public partial class SAINEnemyController
         {
             return 0;
         }
+
         return _holdBonus;
     }
 
@@ -146,6 +154,7 @@ public partial class SAINEnemyController
         {
             _lastOpening = default;
         }
+
         if ((changed || now - _lastProbe >= .25f) && _angleProbes.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
         {
             long start = Stopwatch.GetTimestamp();
@@ -162,6 +171,7 @@ public partial class SAINEnemyController
                 _angleProbes.Charge(Stopwatch.GetTimestamp() - start);
             }
         }
+
         return now - _lastProbe <= .3f ? _lastOpening : default;
     }
 
@@ -174,6 +184,7 @@ public partial class SAINEnemyController
         {
             return default;
         }
+
         Vector3 sideOffset = Vector3.Cross(Vector3.up, forward.normalized);
         for (int side = -1; side <= 1; side += 2)
         {
@@ -187,6 +198,7 @@ public partial class SAINEnemyController
                 return new OpeningEvidence(hit.collider.GetInstanceID(), side, Coordinates(hit.point), Coordinates(hit.normal));
             }
         }
+
         return default;
     }
 

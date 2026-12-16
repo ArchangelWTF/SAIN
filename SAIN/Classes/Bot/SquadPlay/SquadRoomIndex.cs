@@ -70,6 +70,7 @@ internal sealed class SquadRoomIndex
             _byCell.Clear();
             _buildings.Clear();
         }
+
         if (_links != null && _cursor < _links.Count && _lastSliceFrame != Time.frameCount)
         {
             _lastSliceFrame = Time.frameCount;
@@ -81,16 +82,20 @@ internal sealed class SquadRoomIndex
                 {
                     continue;
                 }
+
                 _doors.Add(link.Door);
                 var key = (Cell(link.MidClose.x), Cell(link.MidClose.z));
                 if (!_byCell.TryGetValue(key, out var cell))
                 {
                     _byCell[key] = cell = new();
                 }
+
                 cell.Add(link);
             }
+
             _buildings.Clear();
         }
+
         if (Time.time >= _refreshed + 1f)
         {
             _refreshed = Time.time;
@@ -113,6 +118,7 @@ internal sealed class SquadRoomIndex
             unresolved = $"point={point} indexComplete={Complete}";
             return null;
         }
+
         if (_buildings.TryGetValue(room, out var cached))
         {
             foreach (var exit in cached.Exits)
@@ -124,9 +130,11 @@ internal sealed class SquadRoomIndex
                     return null;
                 }
             }
+
             reason = "mapped";
             return cached;
         }
+
         var building = SiegeBuilding.Read(room, _doors, Complete, out reason, out unresolved);
         if (building != null)
         {
@@ -135,6 +143,7 @@ internal sealed class SquadRoomIndex
                 _buildings[part] = building;
             }
         }
+
         return building;
     }
 }

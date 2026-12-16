@@ -53,6 +53,7 @@ internal static class CombatLoadout
         {
             range = Math.Max(range, optic ? 60 : 35);
         }
+
         return (close, longRange, range);
     }
 }

@@ -27,6 +27,7 @@ public sealed class PresetSyncWebSocket
         {
             return;
         }
+
         _startAttempted = true;
         try
         {
@@ -69,6 +70,7 @@ public sealed class PresetSyncWebSocket
             {
                 return;
             }
+
             Task.Run(reconnect);
         };
 
@@ -114,6 +116,7 @@ public sealed class PresetSyncWebSocket
             {
                 return;
             }
+
             _pending.Enqueue(message);
         }
         catch (Exception ex)
@@ -175,6 +178,7 @@ public sealed class PresetSyncWebSocket
             {
                 break;
             }
+
             if (_webSocket.ReadyState != WebSocketState.Connecting)
             {
                 try
@@ -194,6 +198,7 @@ public sealed class PresetSyncWebSocket
                 break;
             }
         }
+
         _reconnecting = false;
     }
 }

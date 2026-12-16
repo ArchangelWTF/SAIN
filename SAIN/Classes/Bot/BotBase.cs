@@ -50,6 +50,7 @@ public abstract class BotBase(BotComponent bot) : IBotClass
             LastTickTime = Time.time;
             return true;
         }
+
         return false;
     }
 

@@ -18,6 +18,7 @@ public class EnemyVisionDistanceClass : EnemyBase
                 _nextCalcTime = Time.time + _calcFreq;
                 _visionDist = CalcVisionDistance();
             }
+
             return _visionDist;
         }
     }
@@ -32,6 +33,7 @@ public class EnemyVisionDistanceClass : EnemyBase
         {
             return true;
         }
+
         return false;
     }
 
@@ -108,8 +110,10 @@ public class EnemyVisionDistanceClass : EnemyBase
             {
                 return 3f;
             }
+
             return 1.5f;
         }
+
         if (Enemy.RealDistance < 10f)
         {
             return 1f;
@@ -149,6 +153,7 @@ public class EnemyVisionDistanceClass : EnemyBase
         {
             flareMod = 1f;
         }
+
         return flareMod;
     }
 

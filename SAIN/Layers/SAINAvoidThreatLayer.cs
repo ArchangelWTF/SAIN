@@ -62,6 +62,7 @@ internal class SAINAvoidThreatLayer(BotOwner bot, int priority) : SAINLayer(bot,
         {
             return false;
         }
+
         var decision = bot.Decision.CurrentCombatDecision;
         return decision == ECombatDecision.DogFight || decision == ECombatDecision.AvoidGrenade;
     }
@@ -72,10 +73,12 @@ internal class SAINAvoidThreatLayer(BotOwner bot, int priority) : SAINLayer(bot,
         {
             return true;
         }
+
         return Bot?.BotActive == true && _lastActionDecision != CurrentDecision;
     }
 
     private ECombatDecision _lastActionDecision;
+
     public ECombatDecision CurrentDecision
     {
         get { return Bot.Decision.CurrentCombatDecision; }

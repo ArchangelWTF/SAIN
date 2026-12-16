@@ -101,11 +101,13 @@ public static class ModDetection
             QuestingBotsLoaded = true;
             Logger.LogInfo($"SAIN: Questing Bots Detected.");
         }
+
         if (Chainloader.PluginInfos.ContainsKey(LootingBotsGUID))
         {
             LootingBotsLoaded = true;
             Logger.LogInfo($"SAIN: Looting Bots Detected.");
         }
+
         if (Chainloader.PluginInfos.ContainsKey(RealismModKey))
         {
             RealismLoaded = true;

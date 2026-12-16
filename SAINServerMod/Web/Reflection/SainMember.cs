@@ -67,6 +67,7 @@ public sealed class SainMember
         {
             _property.SetValue(Owner, value);
         }
+
         _writeBack?.Invoke(Owner);
     }
 
@@ -91,6 +92,7 @@ public sealed class SainMember
         {
             return null;
         }
+
         return _field != null ? _field.GetValue(fresh) : _property!.GetValue(fresh);
     }
 
@@ -104,6 +106,7 @@ public sealed class SainMember
             {
                 return value;
             }
+
             object? instance = null;
             try
             {

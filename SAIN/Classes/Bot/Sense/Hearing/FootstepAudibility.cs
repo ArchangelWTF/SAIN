@@ -12,10 +12,12 @@ internal static class FootstepAudibility
         {
             return settings.SprintRangeMeters;
         }
+
         if (crouch || covert || (speed > 0f && speed <= maxSpeed * .25f))
         {
             return settings.QuietRangeMeters;
         }
+
         return settings.WalkRangeMeters;
     }
 
@@ -40,11 +42,13 @@ internal static class FootstepAudibility
         {
             return 0f;
         }
+
         float near = headset ? 1f : .25f;
         if (distance <= near)
         {
             return 1f;
         }
+
         float far = Math.Max(range, headset ? 70f : 40f);
         return Math.Max(.01f, 1f - (distance - near) / (far - near));
     }
@@ -62,6 +66,7 @@ internal struct MovementSoundStamp
         {
             return false;
         }
+
         _recorded = true;
         _added = supplement;
         _lastEvent = time;

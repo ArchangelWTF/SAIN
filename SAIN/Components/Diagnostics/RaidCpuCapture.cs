@@ -23,12 +23,15 @@ internal sealed class RaidCpuCapture : IDisposable
             {
                 Dispose();
             }
+
             return;
         }
+
         if (_output != null || _failed)
         {
             return;
         }
+
         try
         {
             var directory = Path.Combine(BepInEx.Paths.BepInExRootPath, "SAIN", "Performance");
@@ -80,6 +83,7 @@ internal sealed class RaidCpuCapture : IDisposable
         {
             return;
         }
+
         try
         {
             _output.WriteLine("{\"stage\":\"performance-end\"}");

@@ -196,6 +196,7 @@ public static class TacticalEditorLayout
                     owner = sectionToggle;
                 }
             }
+
             rows.Add((owner, new(item, row, column)));
         }
 
@@ -225,6 +226,7 @@ public static class TacticalEditorLayout
             {
                 continue;
             }
+
             bool matchedBlock = block.Title.Contains(query, StringComparison.OrdinalIgnoreCase);
             var visible = block
                 .Entries.Where(e =>

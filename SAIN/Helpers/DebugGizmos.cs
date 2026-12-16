@@ -65,6 +65,7 @@ public class DebugGizmos
                     Object.Destroy(gizmo.GameObject);
                     gizmo.GameObject = null;
                 }
+
                 _gizmos.RemoveAt(i);
             }
         }
@@ -124,6 +125,7 @@ public class DebugGizmos
         {
             return;
         }
+
         Vector3 screenPos = Camera.main.WorldToScreenPoint(worldPos);
         if (screenPos.z <= 0)
         {
@@ -142,6 +144,7 @@ public class DebugGizmos
                 };
                 ApplyToStyle.BackgroundAllStates(null, _defaultStyle);
             }
+
             guiStyle = _defaultStyle;
         }
 
@@ -170,6 +173,7 @@ public class DebugGizmos
             _nextCheckScreenTime = Time.time + 10f;
             _screenScale = (float)CameraManager.Instance.SSAA.GetOutputWidth() / (float)CameraManager.Instance.SSAA.GetInputWidth();
         }
+
         return _screenScale;
     }
 
@@ -183,6 +187,7 @@ public class DebugGizmos
             AddGizmo(sphere, expiretime, label);
             return sphere;
         }
+
         return null;
     }
 
@@ -202,6 +207,7 @@ public class DebugGizmos
         {
             return null;
         }
+
         if (!SAINPlugin.DebugMode)
         {
             return null;
@@ -224,6 +230,7 @@ public class DebugGizmos
         {
             return null;
         }
+
         if (!SAINPlugin.DebugMode)
         {
             return null;
@@ -312,6 +319,7 @@ public class DebugGizmos
             linerenderer.material.color = color;
             return;
         }
+
         if (gameObject != null && gameObject.TryGetComponent<Renderer>(out var renderer))
         {
             renderer.material.color = color;
@@ -342,6 +350,7 @@ public class DebugGizmos
         {
             return;
         }
+
         var lineRenderer = gameObject.GetComponent<LineRenderer>();
         lineRenderer?.SetPosition(0, a);
         lineRenderer?.SetPosition(1, b);
@@ -362,6 +371,7 @@ public class DebugGizmos
         {
             gizmo.Label = new() { WorldPos = obj.transform.position, Text = label };
         }
+
         if (expireTime > 0)
         {
             gizmo.ExpireTime = Time.time + expireTime;
@@ -384,6 +394,7 @@ public class DebugGizmos
                 Object.Destroy(_gizmos[i].GameObject);
             }
         }
+
         _gizmos.Clear();
     }
 

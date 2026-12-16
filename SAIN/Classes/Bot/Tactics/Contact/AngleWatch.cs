@@ -59,6 +59,7 @@ public sealed class AngleWatch
     }
 
     public ContactPoint Aim { get; private set; }
+
     private double _selectedAt;
     private double _last;
 
@@ -68,14 +69,17 @@ public sealed class AngleWatch
         {
             return "angle-disabled";
         }
+
         if (f.Block.Length > 0)
         {
             return f.Block;
         }
+
         if (f.Target.Length == 0 || f.Action.Length == 0)
         {
             return "angle-no-contact-or-action";
         }
+
         if (
             !TacticValue.Finite(f.Now)
             || !TacticValue.Finite(f.ObservedAt)
@@ -92,6 +96,7 @@ public sealed class AngleWatch
         {
             return "angle-invalid-evidence";
         }
+
         return "";
     }
 
@@ -103,10 +108,12 @@ public sealed class AngleWatch
             End();
             return false;
         }
+
         if (Active && (f.Target != Trace!.Target || f.Source != Trace.Source || f.Action != Trace.Action || f.Now < _last))
         {
             End();
         }
+
         AngleCandidate? chosen = null;
         // Hold only while the exact angle remains safe; newly blocked geometry cancels the hold immediately.
         foreach (var a in f.Candidates)
@@ -115,28 +122,34 @@ public sealed class AngleWatch
             {
                 continue;
             }
+
             if (!a.Elevation && Math.Abs(Pitch(a.Aim - f.Origin)) > c.PitchLimit + .01)
             {
                 continue;
             }
+
             if (a.Kind == "wall" && !c.WallCorrection || a.Kind == "wall" && !f.WallBlocked)
             {
                 continue;
             }
+
             if (a.Kind != "corner" && a.Kind != "wall" && a.Kind != "pitch")
             {
                 continue;
             }
+
             if (chosen == null)
             {
                 chosen = a;
             }
+
             if (Active && a.Id == Trace!.Candidate && (a.Aim - Aim).Length < .4 && f.Now - _selectedAt < c.HoldMinimum)
             {
                 chosen = a;
                 break;
             }
         }
+
         if (chosen == null)
         {
             End();
@@ -152,8 +165,10 @@ public sealed class AngleWatch
                     Kind = "none",
                 };
             }
+
             return false;
         }
+
         if (!Active)
         {
             _selectedAt = f.Now;
@@ -164,10 +179,12 @@ public sealed class AngleWatch
                 Action = f.Action,
             };
         }
+
         if (Trace!.Candidate != chosen.Id)
         {
             _selectedAt = f.Now;
         }
+
         Aim = chosen.Aim;
         _last = f.Now;
         var t = Trace;
@@ -183,6 +200,7 @@ public sealed class AngleWatch
         {
             return;
         }
+
         Trace!.State = "ended";
     }
 

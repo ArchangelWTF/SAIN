@@ -102,6 +102,7 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
         {
             _doSurgeryAction = false;
         }
+
         if (
             !_doSurgeryAction
             && Bot.CurrentAction is not DoSurgeryAction
@@ -122,6 +123,7 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
         {
             return true;
         }
+
         return _currentDecision != _lastDecision;
     }
 

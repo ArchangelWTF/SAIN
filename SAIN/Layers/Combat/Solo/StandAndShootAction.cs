@@ -19,6 +19,7 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
         {
             return;
         }
+
         //if (!shallMoveShoot)
         //{
         Bot.Mover.Pose.SetPoseToCover(enemy);
@@ -36,6 +37,7 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
         {
             Bot.Mover.Stop();
         }
+
         Bot.Mover.Lean.HoldLean(STAND_AND_SHOOT_HOLDLEAN_DURATION);
     }
 
@@ -45,14 +47,17 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
         {
             return false;
         }
+
         if (FindSwingMovePosition(Bot.Transform.NavData, enemy, out Vector3 movePosition))
         {
             if (TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot) && !DoorPanelClearance.IsClear(movePosition))
             {
                 return false;
             }
+
             return Bot.Mover.WalkToPoint(movePosition, false);
         }
+
         return false;
     }
 
@@ -79,12 +84,14 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
                 {
                     movePosition = rayHit.position;
                 }
+
                 if ((movePosition - navData.Position).sqrMagnitude > 0.75f)
                 {
                     return true;
                 }
             }
         }
+
         return false;
     }
 

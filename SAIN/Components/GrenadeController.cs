@@ -127,6 +127,7 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
                             enemy = bot.EnemyController.CheckAddEnemy(player);
                         }
                     }
+
                     if (enemy != null)
                     {
                         float dispersion = distance / 10f;
@@ -137,6 +138,7 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
                             thrown.y = 0f;
                             dispersion = Mathf.Max(dispersion, thrown.magnitude * THROWER_ERROR_SHARE);
                         }
+
                         Vector3 random = UnityEngine.Random.onUnitSphere * dispersion;
                         random.y = 0;
                         // A position the bot learned a moment ago beats a guess from the blast
@@ -191,6 +193,7 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
                     RelevantPlayers.Add(otherPlayer.OtherPlayerComponent);
                 }
             }
+
             ActiveGrenades[grenade] = RelevantPlayers;
             BotController.StartCoroutine(GrenadeTracker(grenade, playerComponent, RelevantPlayers, dangerPoint));
         }
@@ -214,6 +217,7 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
 #endif
             yield break;
         }
+
         while (Grenade != null && BotController != null && Rigidbody != null)
         {
             Vector3 Velocity = Rigidbody.velocity;
@@ -238,6 +242,7 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
                     OnGrenadeDangerUpdated?.Invoke(Grenade, Hit.point);
                 }
             }
+
             yield return null;
         }
     }

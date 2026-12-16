@@ -78,6 +78,7 @@ internal static class LootingBotsInterop
         {
             return false;
         }
+
         if (_ForceBotToScanLootMethod == null)
         {
             return false;
@@ -97,6 +98,7 @@ internal static class LootingBotsInterop
         {
             return false;
         }
+
         if (_PreventBotFromLootingMethod == null)
         {
             return false;
@@ -114,6 +116,7 @@ internal static class LootingBotsInterop
         {
             return false;
         }
+
         if (_CheckIfInventoryFullMethod == null)
         {
             return false;
@@ -131,6 +134,7 @@ internal static class LootingBotsInterop
         {
             return 0f;
         }
+
         if (_GetNetLootValueMethod == null)
         {
             return 0f;
@@ -149,6 +153,7 @@ internal static class LootingBotsInterop
         {
             return 0f;
         }
+
         if (_GetItemPriceMethod == null)
         {
             return 0f;

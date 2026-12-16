@@ -36,6 +36,7 @@ public class DogFightDecisionClass : BotBase
             result = null;
             return false;
         }
+
         var decision = Bot.Decision.CurrentCombatDecision;
         switch (decision)
         {
@@ -49,11 +50,13 @@ public class DogFightDecisionClass : BotBase
                 {
                     break;
                 }
+
                 if (Bot.Decision.SelfActionDecisions.LowOnAmmo(0.3f))
                 {
                     result = null;
                     return false;
                 }
+
                 break;
 
             default:
@@ -74,9 +77,11 @@ public class DogFightDecisionClass : BotBase
                     _nextHeldTargetReview = Time.time + .25f;
                     _lastDogFightTarget = FindCloserVisibleEnemy(KnownEnemies, _lastDogFightTarget);
                 }
+
                 result = _lastDogFightTarget;
                 return true;
             }
+
             if (shallClearDogfightTarget(_lastDogFightTarget))
             {
                 _lastDogFightTarget = null;
@@ -98,6 +103,7 @@ public class DogFightDecisionClass : BotBase
                 }
             }
         }
+
         result = _lastDogFightTarget;
         return _lastDogFightTarget != null;
     }
@@ -125,9 +131,11 @@ public class DogFightDecisionClass : BotBase
             {
                 continue;
             }
+
             closest = other;
             limit = other.Path.PathLength;
         }
+
         return closest;
     }
 
@@ -148,12 +156,14 @@ public class DogFightDecisionClass : BotBase
         {
             return true;
         }
+
         float pathDist = enemy.Path.PathLength;
         var settings = Bot.Info.PersonalitySettings.General;
         if (pathDist > settings.DOGFIGHT_PATH_DIST_END)
         {
             return true;
         }
+
         return !enemy.IsVisible && enemy.TimeSinceSeen > settings.DOGFIGHT_TIMESINCESEEN_END;
     }
 

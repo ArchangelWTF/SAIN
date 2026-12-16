@@ -79,6 +79,7 @@ public class PlayerTalkPatch : ModulePatch
                 BotManagerComponent.Instance?.BotHearing.PlayerTalked(phrase, mask, __instance);
                 return true;
             }
+
             return false;
         }
 
@@ -106,10 +107,12 @@ public class BotTalkPatch : ModulePatch
         {
             return true;
         }
+
         if (__instance._owner?.HealthController?.IsAlive == false)
         {
             return true;
         }
+
         switch (type)
         {
             case EPhraseTrigger.OnDeath:
@@ -121,10 +124,12 @@ public class BotTalkPatch : ModulePatch
             default:
                 break;
         }
+
         if (!SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out BotComponent bot))
         {
             return true;
         }
+
         switch (type)
         {
             case EPhraseTrigger.HandBroken:
@@ -135,6 +140,7 @@ public class BotTalkPatch : ModulePatch
             default:
                 break;
         }
+
         return false;
     }
 }

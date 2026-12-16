@@ -73,6 +73,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         foreach (Action<string, CombatTactic, double, string> read in readers)
         {
             try
@@ -94,6 +95,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         var first = ranking[0];
         var second = ranking[1];
         var third = ranking.Count > 2 ? ranking[2] : default;
@@ -111,10 +113,12 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         if (_choiceVariation.VarietyDraw is { } weighted)
         {
             RecordDraw("A04", weighted);
         }
+
         if (_choiceVariation.MistakeDraw is { } mistake)
         {
             RecordDraw("A05", mistake);
@@ -137,6 +141,7 @@ public partial class EnemyDecisionClass
             {
                 Array.Resize(ref options, 2);
             }
+
             journal.Record(
                 Bot,
                 "draw",
@@ -181,6 +186,7 @@ public partial class EnemyDecisionClass
         {
             visible = false;
         }
+
         _choseVisible = visible;
         if (
             !(visible ? settings.UseVisibleContactTactics : settings.UseHiddenContactTactics)
@@ -192,15 +198,18 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         if (Bot.DoorTactic.Active || !nativeHandsBusy && Bot.DoorTactic.ShallStartSupportRole(enemy, out _))
         {
             if (!Bot.DoorTactic.ShallUse(enemy, out _))
             {
                 return false;
             }
+
             result = ECombatDecision.DoorTactic;
             return true;
         }
+
         if (nativeHandsBusy)
         {
             return false;
@@ -226,6 +235,7 @@ public partial class EnemyDecisionClass
                 place.HasArrivedPersonal = true;
             }
         }
+
         var ranking = visible ? _visibleRanking : _hiddenRanking;
         bool same = ReferenceEquals(visible ? _rankedVisible : _rankedHidden, enemy) && ranking.Count > 0;
         bool freshHit = visible && hit && _lastHitScored != Bot.Medical.TimeLastShot;
@@ -240,6 +250,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         if (!resumeHidden && (!cached || freshHit || (!visible && BotOwner.Memory.IsUnderFire)))
         {
             double aggression = Bot.Info.PersonalitySettings.General.GetContactTacticAggression(Bot.Info.Personality);
@@ -261,12 +272,14 @@ public partial class EnemyDecisionClass
                 {
                     _bannedHoldStamp = -1f;
                 }
+
                 float held =
                     _holdSince >= 0f && (same || Bot.Decision.CurrentCombatDecision == ECombatDecision.Freeze) ? now - _holdSince : 0f;
                 if (held >= 40f)
                 {
                     _bannedHoldStamp = stamp;
                 }
+
                 var prior = same ? ranking[0] : default;
                 CombatUtilityScores.Hidden(ranking, c, aggression, held, _bannedHoldStamp >= 0f);
                 ranking.ApplySettings(settings, false);
@@ -280,6 +293,7 @@ public partial class EnemyDecisionClass
                 {
                     ranking.ApplyHoldBonus(Bot.EnemyController.GetEncounterHoldBonus(enemy));
                 }
+
                 if (ranking.Count > 0)
                 {
                     double maximum = ranking.Score(ranking[0]);
@@ -289,6 +303,7 @@ public partial class EnemyDecisionClass
                         ranking.Retain(prior, shotAt ? 15 : 8, maximum);
                     }
                 }
+
                 bool holding = ranking.Count > 0 && ranking[0] == CombatTactic.Hold;
                 if (!holding && Bot.Decision.CurrentCombatDecision != ECombatDecision.Freeze)
                 {
@@ -298,6 +313,7 @@ public partial class EnemyDecisionClass
                 {
                     _holdSince = now;
                 }
+
                 _rankedHidden = enemy;
                 _rescoreHidden = now + (holding ? UnityEngine.Random.Range(4f, 7f) : UnityEngine.Random.Range(2.5f, 4f));
             }
@@ -314,6 +330,7 @@ public partial class EnemyDecisionClass
             {
                 break;
             }
+
             if (
                 !visible
                 && i > 0
@@ -324,6 +341,7 @@ public partial class EnemyDecisionClass
             {
                 continue;
             }
+
             bool available = TryExecuteTactic(option, enemy, known, visible, shotAt, out result, out var reason);
             var journal = SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
             if (journal?.Recording == true)
@@ -341,6 +359,7 @@ public partial class EnemyDecisionClass
                     data: reason
                 );
             }
+
             NotifyUtility(enemy.EnemyProfileId, option, score, available ? "accepted" : reason);
             if (!available)
             {
@@ -349,10 +368,12 @@ public partial class EnemyDecisionClass
                 flankRefused |= option == CombatTactic.Flank;
                 continue;
             }
+
             if (journal?.Recording == true)
             {
                 journal.Record(Bot, "decision", "selected", option.ToString(), (float)score, enemy.EnemyProfileId, visible ? "A02" : "A01");
             }
+
             _acceptedEnemy = enemy;
             _acceptedTactic = option;
             _acceptedDecision = result;
@@ -361,6 +382,7 @@ public partial class EnemyDecisionClass
                 _coverIntentEnemy = enemy;
                 _coverIntentUntil = now + settings.VisibleCoverMemory;
             }
+
             if (!visible)
             {
                 _hiddenFallback = option == CombatTactic.FallBack;
@@ -368,14 +390,17 @@ public partial class EnemyDecisionClass
                 _acceptedHidden = result;
                 _lastAcceptedAt = now;
             }
+
             return true;
         }
+
         if (searchRefused && flankRefused)
         {
             _refusedRouteEnemy = enemy;
             _refusedRouteAt = now;
             _refusedRouteStamp = enemy.KnownPlaces.TimeLastKnownUpdated;
         }
+
         if (
             !visible
             && !shotAt
@@ -388,6 +413,7 @@ public partial class EnemyDecisionClass
             result = _acceptedHidden;
             return true;
         }
+
         return false;
     }
 
@@ -411,6 +437,7 @@ public partial class EnemyDecisionClass
                 {
                     Bot.Info.CalcHoldGroundDelay();
                 }
+
                 result = ECombatDecision.StandAndShoot;
                 return true;
             case CombatTactic.Cover:
@@ -422,6 +449,7 @@ public partial class EnemyDecisionClass
                 {
                     break;
                 }
+
                 result = ECombatDecision.SeekCover;
                 return true;
             case CombatTactic.Push:
@@ -430,6 +458,7 @@ public partial class EnemyDecisionClass
                     reason = "needsFirstAid";
                     return false;
                 }
+
                 if (visible)
                 {
                     if (
@@ -449,6 +478,7 @@ public partial class EnemyDecisionClass
                     {
                         break;
                     }
+
                     if (
                         !shallRushEnemy(enemy, out var cause)
                         && (
@@ -461,6 +491,7 @@ public partial class EnemyDecisionClass
                     {
                         break;
                     }
+
                     if (
                         Bot.Info.Personality != EPersonality.Wreckless
                         && Bot.DoorTactic.EnemyBehindDoor(enemy)
@@ -471,11 +502,14 @@ public partial class EnemyDecisionClass
                         {
                             break;
                         }
+
                         result = ECombatDecision.DoorTactic;
                         return true;
                     }
+
                     SetPushContext(enemy, cause);
                 }
+
                 result = ECombatDecision.RushEnemy;
                 return true;
             case CombatTactic.Hold:
@@ -484,15 +518,18 @@ public partial class EnemyDecisionClass
                     reason = "under-fire";
                     return false;
                 }
+
                 if (Time.time < _holdThreatBan || OtherContactCanSeeUs(enemy, known))
                 {
                     if (Time.time >= _holdThreatBan)
                     {
                         _holdThreatBan = Time.time + 4f;
                     }
+
                     reason = "another-threat";
                     return false;
                 }
+
                 result = Bot.DoorTactic.ShallHoldDoor(enemy, out _) ? ECombatDecision.DoorTactic : ECombatDecision.Freeze;
                 return true;
             case CombatTactic.Grenade:
@@ -500,6 +537,7 @@ public partial class EnemyDecisionClass
                 {
                     return false;
                 }
+
                 result = ECombatDecision.ThrowGrenade;
                 return true;
             case CombatTactic.Flank:
@@ -507,6 +545,7 @@ public partial class EnemyDecisionClass
                 {
                     return false;
                 }
+
                 result = ECombatDecision.ShiftCover;
                 return true;
             case CombatTactic.Search:
@@ -515,15 +554,18 @@ public partial class EnemyDecisionClass
                     reason = "search-stalled";
                     return false;
                 }
+
                 if (!shallSearch(enemy, out reason))
                 {
                     return false;
                 }
+
                 if (Bot.DoorTactic.ShallClearOnSearch(enemy, out _))
                 {
                     result = ECombatDecision.DoorTactic;
                     return true;
                 }
+
                 var place = enemy.KnownPlaces.LastKnownPlace;
                 if (
                     place == null
@@ -537,9 +579,11 @@ public partial class EnemyDecisionClass
                 {
                     break;
                 }
+
                 result = ECombatDecision.Search;
                 return true;
         }
+
         reason = "unavailable";
         return false;
     }
@@ -550,6 +594,7 @@ public partial class EnemyDecisionClass
         {
             return true;
         }
+
         foreach (var contact in known)
         {
             if (contact?.Status != null && (contact.Status.ShotAtMeRecently || contact.Status.ShotMeRecently))
@@ -557,6 +602,7 @@ public partial class EnemyDecisionClass
                 return true;
             }
         }
+
         return false;
     }
 
@@ -568,10 +614,12 @@ public partial class EnemyDecisionClass
             {
                 continue;
             }
+
             if (other.IsVisible || other.InLineOfSight)
             {
                 return true;
             }
+
             bool recent =
                 other.Seen && other.TimeSinceSeen < 15f && other.RealDistance < 80f
                 || other.Heard && other.TimeSinceHeard < 6f && other.RealDistance < 25f;
@@ -584,6 +632,7 @@ public partial class EnemyDecisionClass
                 return true;
             }
         }
+
         return false;
     }
 
@@ -601,15 +650,18 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         if (_noCoverSince < 0f || now - _noCoverLast > 1f)
         {
             _noCoverSince = now;
         }
+
         _noCoverLast = now;
         if (now - _noCoverSince < 30f)
         {
             return true;
         }
+
         _noCoverSince = -1f;
         _noCoverBan = now + 20f;
         return false;
@@ -621,6 +673,7 @@ public partial class EnemyDecisionClass
         {
             return 0;
         }
+
         Vector3 mark = enemy.KnownPlaces.LastKnownPlace.Position;
         KnownNumbers(enemy, Bot.EnemyController.KnownEnemies, Bot.Position, mark, out int mates, out _, out _, out int groupContacts);
         return _escorts.Caution(
@@ -654,26 +707,31 @@ public partial class EnemyDecisionClass
                 {
                     continue;
                 }
+
                 if ((mate.Position - position).sqrMagnitude <= 900)
                 {
                     mates++;
                 }
+
                 if (mate.GoalEnemy.IsVisible)
                 {
                     sightedMates++;
                 }
             }
         }
+
         foreach (var other in known)
         {
             if (other == null || other == enemy || other.TimeSinceLastKnownUpdated >= 20f)
             {
                 continue;
             }
+
             if ((other.EnemyPosition - enemy.EnemyPosition).sqrMagnitude < 400f)
             {
                 others++;
             }
+
             if (other.LastKnownPosition is Vector3 p && (p - mark).sqrMagnitude <= 35f * 35f)
             {
                 groupContacts++;
@@ -687,16 +745,19 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         var medical = BotOwner.Medecine;
         if (!(medical?.FirstAid?.Damaged == true && medical.FirstAid.HaveSmth2Use) && medical?.SurgicalKit?.HaveWork != true)
         {
             return false;
         }
+
         var equipment = Bot.Player?.Inventory?.GetPlayerItems(EPlayerItems.Equipment);
         if (equipment == null)
         {
             return false;
         }
+
         foreach (var item in equipment)
         {
             if (item is MedKit || item?.GetItemComponent<MedKitComponent>() != null)
@@ -704,6 +765,7 @@ public partial class EnemyDecisionClass
                 return true;
             }
         }
+
         return false;
     }
 
@@ -765,6 +827,7 @@ public partial class EnemyDecisionClass
                 }
             }
         }
+
         c.Grenades = _carriedGrenades;
         c.MedicalRetreatBonus = HasMedicalRetreatStock(enemy.IsVisible, c.InCover, c.Health);
         KnownNumbers(enemy, known, position, mark, out int mates, out int sightedMates, out int others, out int groupContacts);
@@ -782,6 +845,7 @@ public partial class EnemyDecisionClass
                 {
                     continue;
                 }
+
                 float d = Vector3.Distance(position, cover.Position);
                 if (d < c.CoverDistance && Physics.Linecast(eye, cover.Position + Vector3.up, LayersMaskController.HighPolyWithTerrainMask))
                 {
@@ -808,10 +872,12 @@ public partial class EnemyDecisionClass
                     walls++;
                 }
             }
+
             c.OpenGround =
                 walls < 3
                 && !Physics.Linecast(mark + Vector3.up * 1.4f, position + Vector3.up, LayersMaskController.HighPolyWithTerrainMask);
         }
+
         return c;
     }
 
@@ -823,6 +889,7 @@ public partial class EnemyDecisionClass
             c.IdealRange = 30;
             return;
         }
+
         var info = Bot.PlayerComponent?.Equipment?.CurrentWeaponInfo;
         (c.Cqb, c.Long, c.IdealRange) = CombatLoadout.Read(
             GlobalSettings.General.TacticalLoadout,

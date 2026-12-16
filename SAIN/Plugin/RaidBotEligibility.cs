@@ -14,6 +14,7 @@ internal sealed class RaidBotEligibility
         {
             return false;
         }
+
         excluded = current.Excluded;
         return true;
     }
@@ -25,6 +26,7 @@ internal sealed class RaidBotEligibility
         {
             previous.Player.OnIPlayerDeadOrUnspawn -= Forget;
         }
+
         _bots[id] = (player, excluded);
         player.OnIPlayerDeadOrUnspawn += Forget;
     }
@@ -40,6 +42,7 @@ internal sealed class RaidBotEligibility
         {
             return;
         }
+
         player.OnIPlayerDeadOrUnspawn -= Forget;
         _bots.Remove(player.ProfileId);
     }
@@ -50,6 +53,7 @@ internal sealed class RaidBotEligibility
         {
             entry.Player.OnIPlayerDeadOrUnspawn -= Forget;
         }
+
         _bots.Clear();
     }
 }

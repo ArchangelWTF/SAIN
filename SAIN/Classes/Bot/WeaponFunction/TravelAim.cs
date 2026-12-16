@@ -17,6 +17,7 @@ internal sealed class TravelAim
     private TravelAimRoute _route;
     private float _last = -1;
     private float _released = -1000;
+
     internal bool Active { get; private set; }
 
     internal void Release(float now)
@@ -25,6 +26,7 @@ internal sealed class TravelAim
         {
             _released = now;
         }
+
         Active = false;
         _target = null;
         _route = TravelAimRoute.None;
@@ -70,6 +72,7 @@ internal sealed class TravelAim
                 {
                     _released = now;
                 }
+
                 _last = now;
                 Release(now);
             }
@@ -77,13 +80,16 @@ internal sealed class TravelAim
             {
                 Release(_last);
             }
+
             return false;
         }
+
         _last = now;
         if (!Active && now - _released < settings.Stability)
         {
             return false;
         }
+
         _target = opponent;
         _route = action;
         return Active = true;

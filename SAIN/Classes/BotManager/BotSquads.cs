@@ -39,6 +39,7 @@ public class BotSquads(BotManagerComponent botController) : BotManagerBase(botCo
                 SquadArray.Remove(squad);
             }
         }
+
         _squadsToRemove.Clear();
     }
 
@@ -141,6 +142,7 @@ public class BotSquads(BotManagerComponent botController) : BotManagerBase(botCo
                 SquadArray.Add(result);
             }
         }
+
         return result;
     }
 
@@ -168,6 +170,7 @@ public class BotSquads(BotManagerComponent botController) : BotManagerBase(botCo
                 Logger.LogError($"Dispose squad error: {ex}");
             }
         }
+
         SquadArray.Clear();
         Squads.Clear();
         _squadsToRemove.Clear();

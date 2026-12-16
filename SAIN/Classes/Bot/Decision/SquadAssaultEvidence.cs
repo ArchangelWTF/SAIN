@@ -17,10 +17,12 @@ internal static class SquadAssaultEvidence
         {
             score += .3f;
         }
+
         if (Recent(seen.Head) && seen.Head.Value == "none-visible")
         {
             score += .15f;
         }
+
         if (Recent(seen.Weapon))
         {
             score += seen.Weapon.Value switch
@@ -30,10 +32,12 @@ internal static class SquadAssaultEvidence
                 _ => 0f,
             };
         }
+
         if (Recent(seen.Injury) && seen.Injury.Value == "possibly-injured")
         {
             score += .05f;
         }
+
         return heardOpening ? score + .4f : score;
     }
 }

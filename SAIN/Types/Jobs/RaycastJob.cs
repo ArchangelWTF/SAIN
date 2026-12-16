@@ -129,6 +129,7 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
                 Direction.magnitude
             );
         }
+
         return Result;
     }
 
@@ -139,6 +140,7 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
         {
             Result[i] = PathVisionJob.PathRay(ViewPosition, Points[i], new QueryParameters { layerMask = Mask });
         }
+
         return Result;
     }
 
@@ -156,6 +158,7 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
                 Direction.Magnitude
             );
         }
+
         return Result;
     }
 
@@ -173,6 +176,7 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
                 Direction.Magnitude
             );
         }
+
         return Result;
     }
 }
@@ -195,6 +199,7 @@ public struct PathVisionJob
         {
             commands[i] = PathRay(origin, allPathNodes[i].Point, queryParameters);
         }
+
         Commands = commands;
         Hits = new NativeArray<RaycastHit>(nodeCount, Allocator.TempJob);
     }
@@ -208,6 +213,7 @@ public struct PathVisionJob
         {
             commands[i] = PathRay(origin, nodes[i].Point, queryParameters);
         }
+
         Commands = commands;
         Hits = new NativeArray<RaycastHit>(nodeCount, Allocator.TempJob);
     }

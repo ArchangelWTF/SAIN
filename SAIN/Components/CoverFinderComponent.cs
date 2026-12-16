@@ -20,6 +20,7 @@ public class CoverFinderComponent : BotComponentBase
     public ECoverFinderStatus CurrentStatus { get; private set; }
 
     public BotComponent Bot { get; private set; }
+
     private readonly CoverScanResults<CoverPoint> _results = new();
 
     public List<CoverPoint> CoverPoints
@@ -67,6 +68,7 @@ public class CoverFinderComponent : BotComponentBase
             Bot.BotActivation.BotActiveToggle.OnToggle -= botEnabled;
             Bot.BotActivation.BotStandByToggle.OnToggle -= botInStandBy;
         }
+
         Destroy(this);
     }
 
@@ -106,6 +108,7 @@ public class CoverFinderComponent : BotComponentBase
         {
             return;
         }
+
         _findCoverIterator = FindCoverLoop();
         try
         {
@@ -154,10 +157,12 @@ public class CoverFinderComponent : BotComponentBase
                 yield return wait;
                 continue;
             }
+
             if (_results.Buffered && mode == ScanOwnership.Native)
             {
                 _results.Clear();
             }
+
             if (enemy != null)
             {
                 int max = 5;
@@ -176,6 +181,7 @@ public class CoverFinderComponent : BotComponentBase
                     };
                     CoverData.OverlapBoxAndFilter(queryParams);
                 }
+
                 CoverData.HandleLists(Bot.NavMeshPosition);
 
                 _totalChecked = 0;
@@ -195,6 +201,7 @@ public class CoverFinderComponent : BotComponentBase
                         _results.Clear();
                         break;
                     }
+
                     SainBotColliderData colliderData = validCollders[i];
                     Collider collider = colliderData.Collider;
                     if (collider == null)
@@ -204,6 +211,7 @@ public class CoverFinderComponent : BotComponentBase
 #endif
                         continue;
                     }
+
                     _totalChecked++;
                     if (lastKnown == null)
                     {
@@ -212,11 +220,13 @@ public class CoverFinderComponent : BotComponentBase
 #endif
                         break;
                     }
+
                     var point = colliderData.CoverPoint;
                     if (point == null && colliderData.ShallSkipRetry(Time.time, Bot.NavMeshPosition, lastKnown.Value))
                     {
                         continue;
                     }
+
                     if (point != null && !point.ShallUpdate(enemy.EnemyProfileId))
                     {
                         point.CoverData.IsBad = false;
@@ -242,6 +252,7 @@ public class CoverFinderComponent : BotComponentBase
                             // A point that did not move would otherwise be checked again in every scan
                             point.CoverData.TimeLastUpdated = Time.time;
                         }
+
                         if (valid)
                         {
                             candidates.Add(result);
@@ -257,6 +268,7 @@ public class CoverFinderComponent : BotComponentBase
                             validCollders[i] = colliderData;
                         }
                     }
+
                     if (candidates.Count >= max)
                     {
                         break;
@@ -264,6 +276,7 @@ public class CoverFinderComponent : BotComponentBase
 
                     yield return null;
                 }
+
                 int candidateCount = candidates.Count;
                 sort(candidateCount, candidates);
                 if (mode == ScanOwnership.Buffered && !CanFinish(target))
@@ -278,6 +291,7 @@ public class CoverFinderComponent : BotComponentBase
                 log(CoverPoints.Count);
 #endif
             }
+
             CurrentStatus = ECoverFinderStatus.None;
             yield return wait;
         }
@@ -302,6 +316,7 @@ public class CoverFinderComponent : BotComponentBase
         {
             return ScanOwnership.Native;
         }
+
         return TacticalIntegration.Read(Bot) switch
         {
             TacticalIntegration.Availability.Alive => ScanOwnership.Buffered,

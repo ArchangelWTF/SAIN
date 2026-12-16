@@ -56,6 +56,7 @@ public partial class GrenadeThrowDecider
         {
             return;
         }
+
         Array.Clear(_aims, 0, _aimCount);
         Array.Clear(_validThrowsBuffer, 0, _validThrowsBuffer.Length);
         _throwEnemy = null;
@@ -92,6 +93,7 @@ public partial class GrenadeThrowDecider
         {
             return RejectTacticalThrow(enemy, "insufficient-contact");
         }
+
         foreach (var other in Bot.EnemyController.VisibleEnemies)
         {
             if (!ReferenceEquals(enemy, other))
@@ -99,6 +101,7 @@ public partial class GrenadeThrowDecider
                 return RejectTacticalThrow(enemy, "other-visible-contact");
             }
         }
+
         if (
             _throwEnemy != null
             && (
@@ -111,10 +114,12 @@ public partial class GrenadeThrowDecider
         {
             ResetTacticalThrow();
         }
+
         if (_lastArcFrame == Time.frameCount || !_arcBudget.TryBegin(Time.frameCount))
         {
             return false;
         }
+
         _lastArcFrame = Time.frameCount;
         long start = Stopwatch.GetTimestamp();
         try
@@ -125,6 +130,7 @@ public partial class GrenadeThrowDecider
                 {
                     return RejectTacticalThrow(enemy, "friendly-near-target");
                 }
+
                 _throwEnemy = enemy;
                 _throwItem = grenades.grenade;
                 _startedPreparing = Time.time;
@@ -132,10 +138,12 @@ public partial class GrenadeThrowDecider
                 RecordThrow(enemy, "searching");
                 return false;
             }
+
             if (_aimIndex >= _aimCount)
             {
                 return RejectTacticalThrow(enemy, "no-native-arc");
             }
+
             var aim = _aims[_aimIndex];
             if (
                 !CheckFriendlyDistances(aim.Point)
@@ -147,9 +155,11 @@ public partial class GrenadeThrowDecider
                 {
                     return RejectTacticalThrow(enemy, "target-changed");
                 }
+
                 NextAim();
                 return false;
             }
+
             var origin = Bot.Transform.WeaponData.WeaponRoot;
             if (_prepared != null)
             {
@@ -158,20 +168,24 @@ public partial class GrenadeThrowDecider
                 {
                     return RejectTacticalThrow(enemy, "preparation-replaced");
                 }
+
                 float age = Time.time - _selectedAt;
                 if (!float.IsFinite(age) || age < 0f || age >= GlobalSettings.General.PreparedThrowLifetime)
                 {
                     return RejectTacticalThrow(enemy, "native-preparation-expired");
                 }
+
                 if (!grenades.ReadyToThrow)
                 {
                     return false;
                 }
+
                 var fresh = NativeArc(origin, aim.Point, _preparedAngle);
                 if (!ValidArc(fresh))
                 {
                     return RejectTacticalThrow(enemy, "native-revalidation-failed");
                 }
+
                 // SetThrowData also notifies the squad. Only publish a changed ballistic solution.
                 if (
                     (fresh.Position - _prepared.Position).sqrMagnitude > .000001f
@@ -183,20 +197,25 @@ public partial class GrenadeThrowDecider
                     {
                         return RejectTacticalThrow(enemy, "native-revalidation-failed");
                     }
+
                     _prepared = fresh;
                 }
+
                 bool thrown = TryThrowGrenade();
                 if (thrown)
                 {
                     RecordThrow(enemy, "thrown");
                     ResetTacticalThrow();
                 }
+
                 return thrown;
             }
+
             if (_attemptCount >= 12)
             {
                 return RejectTacticalThrow(enemy, "attempt-limit");
             }
+
             var angle = aim.Angles[_angleIndex++];
             _attemptCount++;
             var arc = NativeArc(origin, aim.Point, angle);
@@ -205,15 +224,18 @@ public partial class GrenadeThrowDecider
                 _validAngles[_validCount] = angle;
                 _validThrowsBuffer[_validCount++] = arc;
             }
+
             if (_angleIndex < aim.Angles.Length)
             {
                 return false;
             }
+
             if (_validCount == 0)
             {
                 NextAim();
                 return false;
             }
+
             int choice = Random.Range(0, _validCount);
             if (Random.value < GetThrowBestRange())
             {
@@ -225,6 +247,7 @@ public partial class GrenadeThrowDecider
                     }
                 }
             }
+
             _prepared = _validThrowsBuffer[choice];
             _selectedAt = _prepared.CreatedTime;
             _preparedAngle = _validAngles[choice];
@@ -232,6 +255,7 @@ public partial class GrenadeThrowDecider
             {
                 return RejectTacticalThrow(enemy, "native-preparation-refused");
             }
+
             RecordThrow(enemy, "prepared");
             return false;
         }
@@ -249,11 +273,13 @@ public partial class GrenadeThrowDecider
         {
             return;
         }
+
         if (!ReferenceEquals(_throwEnemy, Bot.GoalEnemy) || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
         {
             ResetTacticalThrow();
             return;
         }
+
         if (_prepared == null)
         {
             TryTacticalThrow(_throwEnemy);
@@ -304,6 +330,7 @@ public partial class GrenadeThrowDecider
                 _aims[_aimCount++] = new(Dispersed(corner, separation), _cornerAngles, null);
             }
         }
+
         if (
             !settings.GrenadeDoorTargets
             || Bot.DoorTactic == null
@@ -312,6 +339,7 @@ public partial class GrenadeThrowDecider
         {
             return;
         }
+
         AddDoorAim(door, center, intoRoom, settings.DoorThrowDepthFirst);
         AddDoorAim(door, center, intoRoom, settings.DoorThrowDepthSecond);
         AddDoorAim(door, center, intoRoom, settings.DoorThrowDepthThird);
@@ -327,6 +355,7 @@ public partial class GrenadeThrowDecider
         {
             return;
         }
+
         _aims[_aimCount++] = new(point + Vector3.up * .25f, _doorAngles, door);
     }
 }

@@ -16,6 +16,7 @@ internal static class TacticalRoleScope
         {
             return opponent?.IsAI == false;
         }
+
         return opponent?.IsAI != true
             || !SAINPlugin.LoadedPreset.GlobalSettings.General.AILimit.LimitAIvsAIGlobal
             || bot.AILimit?.IsNearHuman == true;
@@ -46,6 +47,7 @@ internal static class TacticalRoleScope
         {
             return false;
         }
+
         var settings = SAINPlugin.LoadedPreset.GlobalSettings.General;
         // BotComponent.GoalEnemy checks native corrections, which consult this same scope.
         // Read the controller's selected contact directly. Per-contact sensors supply their own opponent.
@@ -53,6 +55,7 @@ internal static class TacticalRoleScope
         {
             return false;
         }
+
         return profile.WildSpawnType switch
         {
             WildSpawnType.pmcUSEC or WildSpawnType.pmcBEAR => settings.TacticsForPmcs,

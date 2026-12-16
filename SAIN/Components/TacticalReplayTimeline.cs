@@ -35,11 +35,13 @@ internal sealed class TacticalReplayTimeline
         {
             return;
         }
+
         _activities[slot] = next;
         if (previous != null)
         {
             _publish("end", previous, null);
         }
+
         if (next != null)
         {
             _publish("start", next, null);
@@ -60,6 +62,7 @@ internal sealed class TacticalReplayTimeline
         {
             return;
         }
+
         if (feature == "W04" && stage.StartsWith("dropped ", StringComparison.Ordinal))
         {
             _publish("magazine", "DroppedMagazine", stage.Substring(8));
@@ -85,23 +88,28 @@ internal sealed class TacticalReplayTimeline
                 Gesture(TacticalReplayActions.Door("door.clear.preparing", _search));
             }
         }
+
         if (receipt == "reservation.acquired")
         {
             Activity(Reservation, "ReservedDoor");
         }
+
         if (receipt == "reservation.released")
         {
             Activity(Reservation, null);
         }
+
         if (receipt == "fakeStim.started" || receipt == "fakeHeal.started")
         {
             _fake = receipt.Substring(0, 8);
         }
+
         if (receipt == "fakeMedical.returnedUnspent" && _fake != null)
         {
             Gesture(TacticalReplayActions.Door(_fake + ".returnedUnspent", _search));
             _fake = null;
         }
+
         if (receipt.StartsWith("step.", StringComparison.Ordinal))
         {
             Activity(
@@ -117,12 +125,14 @@ internal sealed class TacticalReplayTimeline
                     }
             );
         }
+
         if (receipt.StartsWith("door.end.", StringComparison.Ordinal))
         {
             Activity(DoorRole, null);
             _search = false;
             _fake = null;
         }
+
         Gesture(TacticalReplayActions.Door(receipt, _search));
     }
 }

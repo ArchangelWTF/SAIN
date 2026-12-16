@@ -134,6 +134,7 @@ public class SquadPersonalityManager
             };
             SquadSettings.Add(squadPersonality, settings);
         }
+
         return SquadSettings[squadPersonality];
     }
 

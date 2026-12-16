@@ -55,6 +55,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
         {
             return;
         }
+
         var playerComponent = botOwner.GetComponent<PlayerComponent>();
         if (playerComponent == null)
         {
@@ -63,6 +64,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
 #endif
             return;
         }
+
         if (botOwner.BotState == EBotState.Active)
         {
             if (InitializeBot(playerComponent, botOwner))
@@ -71,6 +73,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 OnBotActivated?.Invoke(this);
                 return;
             }
+
             Dispose();
         }
     }
@@ -124,6 +127,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     public DoorTacticClass DoorTactic { get; private set; }
     internal SquadCombatClass SquadCombat { get; private set; }
     internal TacticalActionSample RecentTactic { get; } = new();
+
     public event System.Action<string, string> TacticalManeuverExecuted;
 
     internal void OnTacticalManeuver(string feature, string stage)
@@ -149,6 +153,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
         {
             return null;
         }
+
         return ContactMotion ??= new ContactManeuvers(this);
     }
 
@@ -208,6 +213,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
             {
                 return EnemyController.GoalEnemy.KnownPlaces.BotDistanceFromLastKnown;
             }
+
             return float.MaxValue;
         }
     }
@@ -246,6 +252,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                             _appliedSpawnTactics = true;
                         }
                     }
+
                     TickClassGroup(_tickWhenActiveClasses, currentTime);
                 }
 
@@ -262,6 +269,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 {
                     TickClassGroup(_tickWhenCombatClasses, currentTime);
                 }
+
                 _replay?.Sample();
             }
         }
@@ -281,10 +289,12 @@ public partial class BotComponent : BotComponentBase, ISPlayer
             {
                 continue;
             }
+
             if (_moduleFaults != null && !_moduleFaults.Ready(this, module.GetType().Name, CurrentTime, out _))
             {
                 continue;
             }
+
             try
             {
                 module.ManualUpdate();
@@ -324,6 +334,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 {
                     cleanupFailed = true;
                 }
+
                 _moduleFaults ??= new FaultIsolation();
                 var fault = _moduleFaults.Fail(this, name, "ManualUpdate", ex, CurrentTime, _faultDefaults, cleanupFailed);
                 GameWorldComponent.Instance?.TacticalJournal.Fault(this, fault);
@@ -339,18 +350,22 @@ public partial class BotComponent : BotComponentBase, ISPlayer
         {
             return false;
         }
+
         if (!AddToSquad())
         {
             return false;
         }
+
         if (!InitClasses())
         {
             return false;
         }
+
         if (!FinishInit(playerComponent))
         {
             return false;
         }
+
         return true;
     }
 
@@ -401,6 +416,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
             Logger.LogError($"Error When Creating Classes, Disposing... : {ex}");
             return false;
         }
+
         return true;
     }
 
@@ -411,6 +427,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
             Logger.LogError($"Bot Class of is null, cannot add it to list!");
             return;
         }
+
         _botClasses.Add(Class);
     }
 
@@ -453,6 +470,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
             Logger.LogError($"Error adding member to squad!: {ex}");
             return false;
         }
+
         return true;
     }
 
@@ -470,6 +488,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 return false;
             }
         }
+
         return true;
     }
 
@@ -522,6 +541,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
             Logger.LogError($"Error When Finishing Bot Initialization, Disposing... : {ex}");
             return false;
         }
+
         return true;
     }
 
@@ -598,6 +618,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 _defaultMoveSpeed = Player.MovementContext.MaxSpeed;
                 _defaultSprintSpeed = Player.MovementContext.SprintSpeed;
             }
+
             Player.Grounder.enabled = GoalEnemy == null;
             if (GoalEnemy != null)
             {
@@ -622,6 +643,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
         {
             return;
         }
+
         _disposed = true;
         StopReplay();
         DetachTacticalParticipation();

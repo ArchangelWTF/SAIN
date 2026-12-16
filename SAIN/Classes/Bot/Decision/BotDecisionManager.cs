@@ -74,6 +74,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
         {
             return false;
         }
+
         bool alreadyAttacking = CurrentCombatDecision == ECombatDecision.MeleeAttack;
         ETagStatus status = Bot.Memory.Health.HealthStatus;
 
@@ -83,28 +84,34 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             {
                 return false;
             }
+
             if (status != ETagStatus.Healthy && status != ETagStatus.Injured)
             {
                 return false;
             }
+
             if (enemy.Path.PathToEnemyStatus != UnityEngine.AI.NavMeshPathStatus.PathComplete)
             {
                 return false;
             }
+
             if (enemy.RealDistance < 35 && enemy.Path.PathLength < 30 && enemy.Status.VulnerableAction != EEnemyAction.None)
             {
                 enemy.BotOwner.WeaponManager.Melee.ShallEndRun = false;
                 BeginMeleeCharge(enemy);
                 return true;
             }
+
             if (enemy.RealDistance < 20 && enemy.Path.PathLength < 15)
             {
                 enemy.BotOwner.WeaponManager.Melee.ShallEndRun = false;
                 BeginMeleeCharge(enemy);
                 return true;
             }
+
             return false;
         }
+
         if (enemy.BotOwner.WeaponManager.Melee.ShallEndRun)
         {
             return false;
@@ -123,6 +130,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             {
                 return false;
             }
+
             if (
                 Time.time - _meleeChargeStartTime > MELEE_CHARGE_COMMIT_TIME
                 && enemy.Path.PathLength > _meleeChargeStartPathLength * MELEE_CHARGE_MIN_PROGRESS
@@ -131,10 +139,12 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
                 return false;
             }
         }
+
         if (status != ETagStatus.Dying && enemy.RealDistance < 40 && enemy.Path.PathLength < 35)
         {
             return true;
         }
+
         return false;
     }
 
@@ -147,6 +157,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
         {
             return;
         }
+
         _gunIsDry = !weaponManager.HaveBullets;
     }
 
@@ -159,11 +170,13 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             _nextMeleeSwapTime = 0f;
             return;
         }
+
         if (_gunIsDry)
         {
             // Nothing to switch to. Keep the melee weapon rather than drawing a weapon that cannot fire.
             return;
         }
+
         if (_nextMeleeSwapTime > Time.time)
         {
             return;
@@ -199,6 +212,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             SetDecisions(ECombatDecision.None, ESquadDecision.None, ESelfActionType.None, enemy);
             return;
         }
+
         BaseClass.EnemyDecisions.DebugShallSearch = null;
         if (BaseClass.SelfActionDecisions.GetDecision(out ESelfActionType selfDecision, enemy))
         {
@@ -214,6 +228,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
                 SetDecisions(ECombatDecision.MeleeAttack, ESquadDecision.None, ESelfActionType.None, enemy);
                 return;
             }
+
             RequestMainWeapon();
         }
 
@@ -223,22 +238,26 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             SetDecisions(ECombatDecision.FightZombies, ESquadDecision.None, ESelfActionType.None, enemy);
             return;
         }
+
         if (Bot.Decision.DogFightDecision.DogFightActive)
         {
             SetDecisions(ECombatDecision.DogFight, ESquadDecision.None, ESelfActionType.None, enemy);
             return;
         }
+
         if (BotOwner.WeaponManager.IsMelee)
         {
             SetDecisions(ECombatDecision.MeleeAttack, ESquadDecision.None, ESelfActionType.None, enemy);
             return;
         }
+
         if (ContinueMoveToCover())
         {
             // The run keeps the decision that started it. The self action check above found nothing to do, so none is carried through.
             SetDecisions(CurrentCombatDecision, ESquadDecision.None, ESelfActionType.None, enemy);
             return;
         }
+
         bool hasSquadDecision = BaseClass.SquadDecisions.GetDecision(out ESquadDecision squadDecision, enemy);
         if (Bot.Medical.HitByEnemy.TrySelectIncomingFireCover(enemy, hasSquadDecision ? squadDecision : ESquadDecision.None))
         {
@@ -246,16 +265,19 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             Bot.Medical.HitByEnemy.RecordIncomingFireDecision(CurrentCombatDecision, enemy);
             return;
         }
+
         if (hasSquadDecision && !BaseClass.EnemyDecisions.NeedsPostDetour(enemy, squadDecision))
         {
             SetDecisions(ECombatDecision.None, squadDecision, ESelfActionType.None, enemy);
             return;
         }
+
         if (BaseClass.EnemyDecisions.GetDecision(out ECombatDecision combatDecision, enemy, Bot.EnemyController.KnownEnemies))
         {
             SetDecisions(combatDecision, ESquadDecision.None, ESelfActionType.None, enemy);
             return;
         }
+
         SetDecisions(ECombatDecision.None, ESquadDecision.None, ESelfActionType.None, enemy);
     }
 
@@ -268,10 +290,12 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             {
                 solo = SAINPlugin.ForceSoloDecision;
             }
+
             if (SAINPlugin.ForceSquadDecision != ESquadDecision.None)
             {
                 squad = SAINPlugin.ForceSquadDecision;
             }
+
             if (SAINPlugin.ForceSelfDecision != ESelfActionType.None)
             {
                 self = SAINPlugin.ForceSelfDecision;
@@ -296,10 +320,12 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
                 _leftSolo = wasSolo;
                 _leftSquad = wasSquad;
             }
+
             if (startsSearch && enemy != null)
             {
                 enemy.Status.NumberOfSearchesStarted++;
             }
+
             bool hasDecision = solo != ECombatDecision.None || self != ESelfActionType.None || squad != ESquadDecision.None;
 
             if (hasDecision)
@@ -330,6 +356,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             _candidateSquad = squad;
             _candidateSince = time;
         }
+
         float held = time - _candidateSince;
         bool waited = held >= CANDIDATE_STABLE_TIME && time - ChangeDecisionTime >= GetCommitTime();
         // A plan the rules ask for tick after tick is no flicker. Going straight back to the decision just left still waits.
@@ -338,6 +365,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
         {
             return false;
         }
+
         _candidateSince = -1f;
         return true;
     }
@@ -349,6 +377,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
         {
             return true;
         }
+
         return CurrentSquadDecision == ESquadDecision.None
             && CurrentCombatDecision
                 is ECombatDecision.None
@@ -363,19 +392,23 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
         {
             return true;
         }
+
         // Starting or ending a heal or reload is decided by the self action rules, which have their own timers
         if (self != CurrentSelfDecision)
         {
             return true;
         }
+
         if (squad != ESquadDecision.None)
         {
             return squad is ESquadDecision.CoverSquadThrow or ESquadDecision.WatchBuildingExit;
         }
+
         if (BaseClass.EnemyDecisions.ProposesManeuver)
         {
             return true;
         }
+
         switch (solo)
         {
             case ECombatDecision.AvoidGrenade:
@@ -414,6 +447,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
         {
             return COMMIT_TIME;
         }
+
         switch (CurrentCombatDecision)
         {
             case ECombatDecision.StandAndShoot:

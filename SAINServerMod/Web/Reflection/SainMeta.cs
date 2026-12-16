@@ -36,6 +36,7 @@ public sealed class SainMeta
         {
             return value;
         }
+
         return System.Math.Max(Min, System.Math.Min(Max, value));
     }
 
@@ -76,6 +77,7 @@ public sealed class SainMeta
         {
             return raw;
         }
+
         return char.ToUpperInvariant(spaced[0]) + spaced[1..];
     }
 }

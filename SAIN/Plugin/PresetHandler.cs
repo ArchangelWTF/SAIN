@@ -34,6 +34,7 @@ internal class PresetHandler
         {
             return;
         }
+
         var selection = $"SAIN '{LoadedPreset.Info.Name}', tactics '{ServerConfigClient.Tactics.Name}'";
         selection += LoadedPreset.GlobalSettings.CombatTacticsEnabled
             ? $", corner prefire {LoadedPreset.GlobalSettings.General.TacticalDifficulty.PrefireChance}%."
@@ -42,6 +43,7 @@ internal class PresetHandler
         {
             return;
         }
+
         _lastSelection = selection;
         _selectionLog.LogInfo(selection);
     }
@@ -56,10 +58,12 @@ internal class PresetHandler
             {
                 return false;
             }
+
             if (ServerConfigClient.ForcedActive)
             {
                 return LoadedPreset?.Info?.IsCustom == true;
             }
+
             return true;
         }
     }
@@ -112,6 +116,7 @@ internal class PresetHandler
                 return def;
             }
         }
+
         foreach (var def in DefaultPresetOptions())
         {
             if (string.Equals(def.Name, name, StringComparison.Ordinal))
@@ -119,6 +124,7 @@ internal class PresetHandler
                 return def;
             }
         }
+
         return null;
     }
 
@@ -200,6 +206,7 @@ internal class PresetHandler
                 return new SAINPresetClass(bundle);
             }
         }
+
         foreach (var bundle in PresetSync.CustomBundles)
         {
             if (bundle?.Info != null)
@@ -207,6 +214,7 @@ internal class PresetHandler
                 return new SAINPresetClass(bundle);
             }
         }
+
         return null;
     }
 
@@ -219,6 +227,7 @@ internal class PresetHandler
                 return true;
             }
         }
+
         return false;
     }
 
@@ -232,6 +241,7 @@ internal class PresetHandler
             {
                 continue;
             }
+
             int distance = Math.Abs((int)bundle.Info.BaseSAINDifficulty - (int)target);
             if (distance < bestDistance)
             {
@@ -239,6 +249,7 @@ internal class PresetHandler
                 best = bundle.Info;
             }
         }
+
         return best;
     }
 
@@ -248,6 +259,7 @@ internal class PresetHandler
         {
             EditorDefaults.SelectedDefaultPreset = def.BaseSAINDifficulty;
         }
+
         InitPresetFromDefinition(def);
     }
 
@@ -293,6 +305,7 @@ internal class PresetHandler
             Logger.LogError(ex);
             loadDefault();
         }
+
         UpdateExistingBots();
         ExportEditorDefaults();
     }

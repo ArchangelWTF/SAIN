@@ -63,6 +63,7 @@ namespace SAIN.BurstBuild
             {
                 throw new BuildFailedException($"[SAIN.Burst] Missing build output {from}");
             }
+
             File.Copy(from, to, true);
         }
     }

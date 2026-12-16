@@ -13,6 +13,7 @@ public static class SettingsContainers
         {
             Containers.Add(containerType, new SettingsContainer(containerType, name));
         }
+
         return Containers[containerType];
     }
 }

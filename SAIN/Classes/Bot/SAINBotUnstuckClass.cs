@@ -84,6 +84,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
                 break;
             }
         }
+
         return closeHuman;
     }
 
@@ -95,11 +96,13 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         {
             return false;
         }
+
         if (Bot.Mover.TryVault())
         {
             _botVaultedTime = Time.time;
             return true;
         }
+
         return false;
     }
 
@@ -126,6 +129,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         {
             return;
         }
+
         if (_nextVaultCheckTime < Time.time && (BotOwner?.Mover?.IsMoving == true || Bot.Mover.Moving))
         {
             float timeAdd;
@@ -140,6 +144,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
             {
                 timeAdd = 0.5f;
             }
+
             _nextVaultCheckTime = Time.time + timeAdd;
         }
     }
@@ -154,8 +159,10 @@ public class SAINBotUnstuckClass : BotComponentClassBase
             {
                 Bot.DoorOpener?.ReconcileNativeInteraction(now);
             }
+
             SampleRecovery(now);
         }
+
         base.ManualUpdate();
     }
 
@@ -178,6 +185,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
             _recovery = null;
             return;
         }
+
         bool ownsPath = Bot.SAINLayersActive;
         bool orbit = Bot.TacticalOwner == "orbit";
         bool intent = ownsPath ? path?.Moving == true : orbit && BotOwner.Mover.IsMoving && BotOwner.Mover.HasPathAndNoComplete;
@@ -185,6 +193,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         {
             return;
         }
+
         var f = _recoveryFrame;
         var position = Bot.Position;
         f.Now = now;
@@ -205,6 +214,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         {
             return;
         }
+
         bool applied = false;
         string reason = null;
         switch (step)
@@ -227,6 +237,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
                 applied = true;
                 break;
         }
+
         _recovery.Result(applied);
         Bot.OnTacticalManeuver("C06", step + (applied ? " requested" : " declined"));
     }
@@ -281,6 +292,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
                     teleportDestination = new Vector3?(corner);
                     break;
                 }
+
                 yield return null;
             }
         }
@@ -352,6 +364,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         {
             return false;
         }
+
         return Player.HealthController.IsAlive == true && Player.AIData.IsAI == false;
     }
 
@@ -374,6 +387,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         {
             _pathToPlayer = new NavMeshPath();
         }
+
         if (NavMesh.SamplePosition(end, out NavMeshHit hit, 1f, -1))
         {
             _pathToPlayer.ClearCorners();
@@ -383,6 +397,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
                 return _pathToPlayer;
             }
         }
+
         pathLength = 0f;
         return null;
     }
@@ -393,6 +408,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         {
             return false;
         }
+
         if (path.status == NavMeshPathStatus.PathPartial)
         {
             Vector3[] corners = path.corners;
@@ -404,10 +420,12 @@ public class SAINBotUnstuckClass : BotComponentClassBase
                 return false;
             }
         }
+
         if (path.status == NavMeshPathStatus.PathComplete && pathLength < _minDistancePathLength)
         {
             return false;
         }
+
         return path.status != NavMeshPathStatus.PathInvalid;
     }
 
@@ -425,6 +443,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
                 }
             }
         }
+
         return _humanPlayers;
     }
 

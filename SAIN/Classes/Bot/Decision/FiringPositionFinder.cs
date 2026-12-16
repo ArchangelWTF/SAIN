@@ -40,6 +40,7 @@ public class FiringPositionFinder(BotComponent bot) : BotBase(bot)
         {
             return false;
         }
+
         _nextSearchTime = Time.time + SEARCH_INTERVAL;
 
         Position = Search(lastKnown);
@@ -58,10 +59,12 @@ public class FiringPositionFinder(BotComponent bot) : BotBase(bot)
         {
             return false;
         }
+
         if (Time.time - _positionSetTime > POSITION_LIFETIME)
         {
             return false;
         }
+
         return (Position.Value - Bot.Position).sqrMagnitude > ARRIVE_DISTANCE * ARRIVE_DISTANCE;
     }
 

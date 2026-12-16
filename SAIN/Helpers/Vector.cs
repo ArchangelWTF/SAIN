@@ -42,6 +42,7 @@ public static class Vector
         {
             return forwardPoint = first;
         }
+
         Vector3 remaining = end - middle;
         forwardPoint = TrySegment(middle, remaining, out var forward) ? forward : end;
         return TrySegment(middle, -remaining, out var legacy) ? legacy : end;
@@ -87,6 +88,7 @@ public static class Vector
         {
             return false;
         }
+
         bool flag = false;
         Vector3 vector = shootToPoint.Point - firePos;
         Ray ray = new(firePos, vector);
@@ -105,6 +107,7 @@ public static class Vector
                 flag = true;
             }
         }
+
         return flag;
     }
 

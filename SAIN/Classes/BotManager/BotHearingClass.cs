@@ -15,6 +15,7 @@ public class BotHearingClass : BotManagerBase
     public event Action<SAINSoundType, Vector3, PlayerComponent, float, float> AISoundPlayed;
 
     public event Action<Shot> BulletImpact;
+
     internal readonly SAIN.Layers.AfterContactSounds RecoverySounds = new();
 
     public BotHearingClass(BotManagerComponent botController)
@@ -33,6 +34,7 @@ public class BotHearingClass : BotManagerBase
         {
             return;
         }
+
         if (player == null || !player.HealthController.IsAlive)
         {
             return;
@@ -80,10 +82,12 @@ public class BotHearingClass : BotManagerBase
 #endif
             return;
         }
+
         if (!playerComponent.IsActive)
         {
             return;
         }
+
         if (!playerComponent.AIData.AISoundPlayer.ShallPlayAISound())
         {
             return;
@@ -144,6 +148,7 @@ public class BotHearingClass : BotManagerBase
                 baseSoundType = AISoundType.step;
                 break;
         }
+
         return baseSoundType;
     }
 }

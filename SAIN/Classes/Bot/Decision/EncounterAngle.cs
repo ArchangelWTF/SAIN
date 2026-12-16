@@ -34,6 +34,7 @@ internal sealed class EncounterAngle
     private float _hiddenSince = -1;
     private bool _armed = true;
     private bool _wasVisible;
+
     internal float LastSeen { get; private set; } = -1;
     internal float Bonus { get; private set; }
 
@@ -91,23 +92,27 @@ internal sealed class EncounterAngle
             _visibleSince = _hiddenSince = -1;
             _armed = false;
         }
+
         _last = now;
         int expired = 0;
         while (expired < _count && now - _appearances[expired] > s.Window)
         {
             expired++;
         }
+
         if (expired > 0)
         {
             Array.Copy(_appearances, expired, _appearances, 0, _count - expired);
             _count -= expired;
         }
+
         if (!watching)
         {
             _visibleSince = _hiddenSince = -1;
             _wasVisible = _armed = false;
             return;
         }
+
         if (visible)
         {
             LastSeen = now;
@@ -117,8 +122,10 @@ internal sealed class EncounterAngle
                 {
                     _armed = true;
                 }
+
                 _visibleSince = now;
             }
+
             _hiddenSince = -1;
             if (evidence.Surface != 0 && now - _visibleSince >= s.SightConfirmation)
             {
@@ -127,6 +134,7 @@ internal sealed class EncounterAngle
                     _count = 0;
                     _armed = false;
                 }
+
                 if (_armed)
                 {
                     if (_count == 0)
@@ -135,11 +143,13 @@ internal sealed class EncounterAngle
                         _anchor = seen;
                         _vantage = eye;
                     }
+
                     if (_count == _appearances.Length)
                     {
                         _count--;
                         Array.Copy(_appearances, 1, _appearances, 0, _count);
                     }
+
                     _appearances[_count++] = now;
                     _armed = false;
                 }
@@ -151,6 +161,7 @@ internal sealed class EncounterAngle
             {
                 _hiddenSince = now;
             }
+
             _visibleSince = -1;
             if (
                 personalLatest
@@ -164,6 +175,7 @@ internal sealed class EncounterAngle
                 Bonus = s.ScoreCap;
             }
         }
+
         _wasVisible = visible;
     }
 }

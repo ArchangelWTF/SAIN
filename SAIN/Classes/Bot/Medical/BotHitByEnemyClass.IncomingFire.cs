@@ -68,15 +68,18 @@ public partial class BotHitByEnemyClass
         {
             return false;
         }
+
         if (!IsIndependentHostileContact(shooter))
         {
             return false;
         }
+
         var enemy = Bot.EnemyController.CheckAddEnemy(shooter);
         if (enemy == null || PersonallySpotted(enemy))
         {
             return false;
         }
+
         float now = Time.time;
         if (!enemy.LastKnownPosition.HasValue)
         {
@@ -86,6 +89,7 @@ public partial class BotHitByEnemyClass
             {
                 return false;
             }
+
             float yaw = sector.Value * Mathf.Deg2Rad;
             enemy.KnownPlaces.UpdatePersonalHeardPosition(
                 new SAINHearingReport
@@ -99,6 +103,7 @@ public partial class BotHitByEnemyClass
                 now
             );
         }
+
         LastIncomingFireShooterId = enemy.EnemyProfileId;
         _incomingFire.Remember(enemy.EnemyProfileId, now);
         return true;
@@ -127,6 +132,7 @@ public partial class BotHitByEnemyClass
         {
             return false;
         }
+
         var other = shooter.AIData?.BotOwner;
         return other == null || (!ReferenceEquals(group, other.BotsGroup) && !group.Contains(other));
     }
@@ -137,6 +143,7 @@ public partial class BotHitByEnemyClass
         {
             return false;
         }
+
         try
         {
             return EvaluateIncomingFireCover(enemy, squadDecision);
@@ -149,6 +156,7 @@ public partial class BotHitByEnemyClass
                 _reportedIncomingFireDecisionError = true;
                 Logger.LogWarning($"Additional cover decision failed. {ex}");
             }
+
             return false;
         }
     }
@@ -160,15 +168,18 @@ public partial class BotHitByEnemyClass
             _incomingFire = default;
             return false;
         }
+
         if (enemy == null || enemy.EnemyProfileId != LastIncomingFireShooterId)
         {
             return false;
         }
+
         if (!TacticalRoleScope.AllowsOpponent(Bot, enemy.EnemyPlayer) || !IsIndependentHostileContact(enemy.EnemyPlayer))
         {
             _incomingFire = default;
             return false;
         }
+
         if (
             squadDecision != ESquadDecision.None
             && (
@@ -182,6 +193,7 @@ public partial class BotHitByEnemyClass
         {
             return false;
         }
+
         var cover = Bot.Cover;
         if (
             !_incomingFire.WantsCover(
@@ -195,6 +207,7 @@ public partial class BotHitByEnemyClass
         {
             return false;
         }
+
         var weapon = BotOwner.WeaponManager;
         var hands = Player.HandsController;
         if (
@@ -213,15 +226,18 @@ public partial class BotHitByEnemyClass
         {
             return false;
         }
+
         if (!UsableCover(cover.CoverPoint_MovingTo) && !UsableCover(cover.CoverInUse) && !cover.CoverPoints.Exists(UsableCover))
         {
             return false;
         }
+
         if (!_incomingFire.Selected)
         {
             LastIncomingFireSelectionTime = Time.time;
             _incomingFire.Selected = true;
         }
+
         return true;
     }
 

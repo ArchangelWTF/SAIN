@@ -44,11 +44,13 @@ public class BotFlashedClass : BotComponentClassBase
         {
             return false;
         }
+
         float end = Time.time + GetDuration(baseTime);
         if (!float.IsFinite(end) || end <= _flashEndTime)
         {
             return false;
         }
+
         _flashEndTime = end;
         return true;
     }
@@ -61,6 +63,7 @@ public class BotFlashedClass : BotComponentClassBase
         {
             duration *= settings.NightVisionMultiplier;
         }
+
         return Mathf.Min(duration, settings.MaxDuration);
     }
 
@@ -136,6 +139,7 @@ public class BotFlashedClass : BotComponentClassBase
             BotOwner.Settings.Current.Dismiss(_firstStage.Modifiers);
             _firstStage = null;
         }
+
         if (_secondStage != null)
         {
             BotOwner.Settings.Current.Dismiss(_secondStage.Modifiers);
@@ -150,6 +154,7 @@ public class BotFlashedClass : BotComponentClassBase
             Dismiss();
             LastSeenEnemyPoint = null;
         }
+
         base.ManualUpdate();
     }
 

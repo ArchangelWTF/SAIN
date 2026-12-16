@@ -65,11 +65,13 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             PathFinder.PathSteeringTicked(currentCorner, CurrentIndex, PathCorners.Count);
             return;
         }
+
         if (Bot.DoorOpener.UpdateTransit(this, CurrentTime))
         {
             Stop(false, "door remained blocked");
             return;
         }
+
         if (InteractWithDoor())
         {
             //Logger.LogDebug($"[{Bot.name}] door interaction");
@@ -139,6 +141,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                 Stop(true, "complete");
                 return;
             }
+
             StartCorner(CurrentIndex);
         }
         else if (CheckStuck(true, currentCorner))
@@ -157,6 +160,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
         {
             return true;
         }
+
         if (currentDist < 1f && CurrentIndex + 1 < PathCorners.Count)
         {
             BotPathCorner nextCorner = PathCorners[CurrentIndex + 1];
@@ -165,6 +169,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                 return true;
             }
         }
+
         return false;
     }
 
@@ -175,11 +180,13 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             Stop(false, "canceled");
             return false;
         }
+
         if ((Destination - botPosition).sqrMagnitude < DestinationReachDistance * DestinationReachDistance)
         {
             Stop(true, "arrived");
             return false;
         }
+
         return true;
     }
 
@@ -321,6 +328,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                     || !carver.CrossesNewCut(this, Bot.Position, Time.time);
             }
         }
+
         return false;
     }
 
@@ -440,17 +448,20 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             {
                 return false;
             }
+
             PrepareForDoor();
             if (!doors.Interacting && !doors.TryInteractWithDoor(type, Time.time, data) && !doors.WaitingForSwing)
             {
                 return false;
             }
         }
+
         // A swinging leaf is waited out where the bot stands
         if (doors.StepOutTarget is Vector3 clear)
         {
             Bot.PlayerComponent.CharacterController.SetTargetMoveDirection(clear - Bot.Position, clear, Bot.PlayerComponent, 0.33f, 1.33f);
         }
+
         return true;
     }
 
@@ -479,6 +490,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                 return true;
             }
         }
+
         return false;
     }
 
@@ -489,6 +501,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
         {
             return false;
         }
+
         _lastCheckStuckTime = Time.time;
         Vector3 position = BotPosition();
         bool stationary = (position - _lastStuckPosition).sqrMagnitude < STATIONARY_DISTANCE * STATIONARY_DISTANCE;
@@ -503,6 +516,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                 {
                     return true;
                 }
+
                 //Logger.LogDebug($"[{Bot.name}]:[{Id}]: recalc from Dot MoveData: " +
                 //    $"{currentMoveData.CornerDirectionFromBot}:" +
                 //    $"{currentMoveData.CornerDirectionFromBotNormal}:" +
@@ -520,6 +534,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             {
                 _timeNotMoving = Time.time;
             }
+
             _lastCheckedMoveData = currentMoveData;
             if (_timeNotMoving > 0f)
             {
@@ -528,6 +543,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                     _timeNotMoving = -1f;
                     return true;
                 }
+
                 if (CheckObjectInWay(position, CurrentCornerMoveData.CornerDirectionFromBot, 1f, 0.2f, 1f))
                 {
                     //Logger.LogDebug($"[{Bot.name}]:[{Id}]: recalc from object in way: " +
@@ -538,6 +554,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                     PathRecalcRequested = true;
                     return true;
                 }
+
                 float timeSinceNoMove = Time.time - _timeNotMoving;
                 if (timeSinceNoMove > movement.BOT_NOMOVE_RECALC_TIME)
                 {
@@ -559,6 +576,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                 }
             }
         }
+
         return false;
     }
 
@@ -586,6 +604,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
 #endif
             return true;
         }
+
         return false;
     }
 
@@ -657,10 +676,12 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             {
                 return EBotSprintStatus.Canceling;
             }
+
             if (PausedRequested)
             {
                 return EBotSprintStatus.Pausing;
             }
+
             // I cant sprint :(
             if (!Bot.Player.MovementContext.CanSprint)
             {
@@ -674,6 +695,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             {
                 return EBotSprintStatus.NoStamina;
             }
+
             // If we are not looking in the direction of the corner we are moving toward, dont sprint.
             Vector3 lookDir = Bot.PlayerComponent.CharacterController.CurrentControlLookDirection;
             lookDir.y = 0;
@@ -684,10 +706,12 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             {
                 return EBotSprintStatus.Turning;
             }
+
             if (sprintingNow)
             {
                 return EBotSprintStatus.Running;
             }
+
             //if (CurrentCornerDistance >= START_SPRINT_CORNER_MIN_DIST && Util.ShallStartSprintStamina(stamina, SprintUrgency))
             if (Util.ShallStartSprintStamina(stamina, SprintUrgency))
             {
@@ -695,6 +719,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                 return EBotSprintStatus.Running;
             }
         }
+
         return EBotSprintStatus.None;
     }
 
@@ -719,6 +744,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                     {
                         Bot.Steering.LookToFloorPoint(corner.Position);
                     }
+
                     Bot.Steering.TickPlayerSteering();
                     return true;
 
@@ -729,12 +755,14 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                         Bot.Steering.TickPlayerSteering();
                         return true;
                     }
+
                     break;
 
                 default:
                     break;
             }
         }
+
         return false;
     }
 
@@ -784,6 +812,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             {
                 return;
             }
+
             // Make sure the vanilla path finder is NOT active
             if (botOwnerMover.IsMoving || botOwnerMover.HasPathAndNoComplete)
             {

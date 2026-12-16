@@ -42,17 +42,20 @@ public class SearchPathFinder : BotSubClass<SearchClass>
         {
             return;
         }
+
         var lastKnown = enemy.KnownPlaces.LastKnownPlace;
         if (lastKnown == null)
         {
             Reset();
             return;
         }
+
         if (lastKnown.HasArrivedPersonal || lastKnown.HasArrivedSquad)
         {
             Reset();
             return;
         }
+
         EnemyPlace targetPlace = TargetPlace;
         if (targetPlace == null || targetPlace != lastKnown)
         {
@@ -80,11 +83,13 @@ public class SearchPathFinder : BotSubClass<SearchClass>
         {
             return false;
         }
+
         int cornerCount = enemy.Path.PathCornerCount;
         if (cornerCount < 1)
         {
             return false;
         }
+
         Vector3 pathEnd = enemy.Path.PathCorners[cornerCount - 1];
         return (pathEnd - Bot.Position).sqrMagnitude <= ARRIVE_DISTANCE * ARRIVE_DISTANCE;
     }
@@ -105,12 +110,14 @@ public class SearchPathFinder : BotSubClass<SearchClass>
             failReason = "lastKnown null";
             return false;
         }
+
         NavMeshPath path = enemy.Path.PathToEnemy;
         if (path == null || path.status == NavMeshPathStatus.PathInvalid)
         {
             failReason = "path Invalid";
             return false;
         }
+
         Vector3[] corners = enemy.Path.PathCorners;
         int length = enemy.Path.PathCornerCount;
         if (length < 2)
@@ -118,6 +125,7 @@ public class SearchPathFinder : BotSubClass<SearchClass>
             failReason = "path Invalid corner length";
             return false;
         }
+
         Vector3 destination = corners[length - 1];
         if ((destination - Bot.Position).sqrMagnitude <= 0.33f)
         {

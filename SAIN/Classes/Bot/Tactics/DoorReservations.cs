@@ -34,10 +34,12 @@ internal sealed class DoorReservations
         {
             return null;
         }
+
         if (now < lease.Until)
         {
             return lease;
         }
+
         _claims.Remove(door);
         return null;
     }
@@ -57,6 +59,7 @@ internal sealed class DoorReservations
         {
             return false;
         }
+
         lease = new Lease(door, owner, deadline) { Until = Math.Min(now + duration, deadline) };
         _claims.Add(door, lease);
         return true;
@@ -74,6 +77,7 @@ internal sealed class DoorReservations
         {
             return false;
         }
+
         lease.Until = Math.Min(now + duration, lease.Deadline);
         return true;
     }

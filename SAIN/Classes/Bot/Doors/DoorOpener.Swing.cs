@@ -66,6 +66,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         float target = door.GetAngle(InteractionType == EInteractionType.Close ? EDoorState.Shut : EDoorState.Open);
         return Mathf.Abs(Mathf.DeltaAngle(door.CurrentAngle, target)) > SWING_DONE_ANGLE;
     }
@@ -92,15 +93,18 @@ public partial class DoorOpener
         {
             return true;
         }
+
         if (type != EInteractionType.Open)
         {
             return false;
         }
+
         if (_waitDoor != door || time - _waitSeen > SWING_WAIT_MEMORY)
         {
             _waitDoor = door;
             _waitStart = time;
         }
+
         _waitSeen = time;
         WaitingForSwing = time - _waitStart < SWING_WAIT_LIMIT;
         return !WaitingForSwing;
@@ -113,6 +117,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         foreach (var player in players)
         {
             if (player != null && player != Player && swing.Contains(PointOf(player.Position)))
@@ -120,6 +125,7 @@ public partial class DoorOpener
                 return true;
             }
         }
+
         return false;
     }
 
@@ -135,6 +141,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         Vector3 position = Bot.Position;
         Vector3 corner = path.GetCurrentCorner().Position;
         Vector3 direction = corner - position;
@@ -152,16 +159,19 @@ public partial class DoorOpener
         {
             return false;
         }
+
         if (time - _detourStart > DETOUR_MEMORY || (position - _trapPosition).sqrMagnitude > TRAPPED_RANGE * TRAPPED_RANGE)
         {
             _trapPosition = position;
             _trapStart = time;
             _detours = 0;
         }
+
         if (_detours >= MAX_DETOURS)
         {
             return time - _trapStart > TRAPPED_TIME && TryShutLeaf(door, time);
         }
+
         _detours++;
         _detourStart = time;
         _detourAction = Bot.CurrentAction;
@@ -179,6 +189,7 @@ public partial class DoorOpener
             _detourNext = null;
             BeginDetourLeg(VectorOf(swing.StepOut(PointOf(position))), time);
         }
+
         return true;
     }
 
@@ -193,13 +204,16 @@ public partial class DoorOpener
             {
                 continue;
             }
+
             if (!CanClosePhysicalLeaf(door, data.Link) || DoorBusy(door, data.Id, false))
             {
                 return false;
             }
+
             _interactionDoorIndex = i;
             return TryUseDoor(EInteractionType.Close, time, data);
         }
+
         return false;
     }
 
@@ -210,6 +224,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         if (MayMakeRoom && ReferenceEquals(_detourAction, Bot.CurrentAction))
         {
             Vector3 left = _detourTarget - Bot.Position;
@@ -219,6 +234,7 @@ public partial class DoorOpener
                 StepOutTarget = _detourTarget;
                 return true;
             }
+
             if (_detourNext is Vector3 next)
             {
                 _detourNext = null;
@@ -226,6 +242,7 @@ public partial class DoorOpener
                 return true;
             }
         }
+
         _detourEnd = 0f;
         return false;
     }

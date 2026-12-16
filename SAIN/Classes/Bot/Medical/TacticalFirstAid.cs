@@ -48,6 +48,7 @@ internal sealed class TacticalFirstAid
     private int _effectsBefore;
     private float _retryAfter;
     private float _nextThreatCheck;
+
     internal bool Pending { get; private set; }
     internal bool Interrupted { get; private set; }
 
@@ -59,11 +60,13 @@ internal sealed class TacticalFirstAid
         {
             return null;
         }
+
         var goal = enemies.GoalEnemy;
         if (Immediate(goal))
         {
             return goal;
         }
+
         foreach (var other in enemies.VisibleEnemies)
         {
             if (other != goal && Immediate(other))
@@ -71,6 +74,7 @@ internal sealed class TacticalFirstAid
                 return other;
             }
         }
+
         return null;
 
         bool Immediate(Enemy enemy)
@@ -87,6 +91,7 @@ internal sealed class TacticalFirstAid
         {
             return false;
         }
+
         _nextThreatCheck = now + .1f;
         var med = bot.BotOwner.Medecine;
         if (
@@ -156,6 +161,7 @@ internal sealed class TacticalFirstAid
         {
             _attempted = null;
         }
+
         return useful;
     }
 
@@ -165,6 +171,7 @@ internal sealed class TacticalFirstAid
         {
             return false;
         }
+
         int effects = Effects(bot, part);
         return (effects & 6) == 0
             && effects == _effectsBefore
@@ -179,15 +186,18 @@ internal sealed class TacticalFirstAid
         {
             return false;
         }
+
         if (first.Using)
         {
             return true;
         }
+
         if (!Scoped(bot))
         {
             first.FindDamagedPart();
             return first.Damaged && first.HaveSmth2Use;
         }
+
         var health = bot.Player.HealthController;
         try
         {
@@ -203,6 +213,7 @@ internal sealed class TacticalFirstAid
                     }
                 }
             }
+
             return false;
         }
         finally
@@ -218,28 +229,34 @@ internal sealed class TacticalFirstAid
         {
             return false;
         }
+
         bool native = first.ShallStartUse();
         if (!Scoped(bot))
         {
             return native;
         }
+
         if (!native)
         {
             return TryFracture(bot, true, now);
         }
+
         if (first._bodyPartToHeal is not EBodyPart part || first.CurUsingMeds is not Meds selected)
         {
             return native;
         }
+
         var controller = bot.Player.HealthController;
         if (controller.IsBodyPartDestroyed(part) || controller.GetBodyPartHealth(part, false).Current <= 0f)
         {
             return Alternative(bot, now);
         }
+
         if (!first.IsBleeding)
         {
             return !Blocked(bot, selected, part, now) && Useful(bot, selected, part) || TryFracture(bot, true, now);
         }
+
         var health = bot.Player.HealthController;
         var effect =
             health.FindActiveEffect<IHeavyBleeding>(part) != null ? EDamageEffectType.HeavyBleeding : EDamageEffectType.LightBleeding;
@@ -247,6 +264,7 @@ internal sealed class TacticalFirstAid
         {
             return !Blocked(bot, selected, part, now) && Useful(bot, selected, part);
         }
+
         var hp = health.GetBodyPartHealth(part, false);
         float deficit = health.IsBodyPartDestroyed(part) ? 0f : Math.Max(0f, hp.Maximum - hp.Current);
 
@@ -260,15 +278,18 @@ internal sealed class TacticalFirstAid
             {
                 return 0;
             }
+
             var kit = med.MedKitComponent;
             if (kit == null)
             {
                 return 2;
             }
+
             if (kit.HpResource < spec.Cost)
             {
                 return 0;
             }
+
             return kit.HpResource - Math.Min(deficit, Math.Max(0f, kit.HpResourceRate)) >= spec.Cost ? 2 : 1;
         }
 
@@ -277,6 +298,7 @@ internal sealed class TacticalFirstAid
         {
             return true;
         }
+
         try
         {
             var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? _secure : _carried;
@@ -288,6 +310,7 @@ internal sealed class TacticalFirstAid
                 {
                     continue;
                 }
+
                 first.CurUsingMeds = med;
                 best = rank;
                 if (best == 2)
@@ -295,6 +318,7 @@ internal sealed class TacticalFirstAid
                     break;
                 }
             }
+
             return best > 0;
         }
         finally
@@ -324,6 +348,7 @@ internal sealed class TacticalFirstAid
                     {
                         continue;
                     }
+
                     bool handlesHeavy =
                         heavy && med.HealthEffectsComponent?.DamageEffects.ContainsKey(EDamageEffectType.HeavyBleeding) == true;
                     bool handlesLight =
@@ -336,6 +361,7 @@ internal sealed class TacticalFirstAid
                     {
                         continue;
                     }
+
                     first.CurUsingMeds = med;
                     first._bodyPartToHeal = part;
                     best = priority;
@@ -345,6 +371,7 @@ internal sealed class TacticalFirstAid
                     }
                 }
             }
+
             return best > 0;
         }
         finally
@@ -374,6 +401,7 @@ internal sealed class TacticalFirstAid
                 return true;
             }
         }
+
         return false;
     }
 
@@ -390,11 +418,13 @@ internal sealed class TacticalFirstAid
         {
             return false;
         }
+
         var health = bot.Player.HealthController;
         if (health.FindActiveEffect<IFracture>() == null)
         {
             return false;
         }
+
         try
         {
             var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? _secure : _carried;
@@ -406,6 +436,7 @@ internal sealed class TacticalFirstAid
                 {
                     continue;
                 }
+
                 var hp = health.GetBodyPartHealth(part, false);
                 double missing = Math.Max(0, hp.Maximum - hp.Current);
                 foreach (var med in _items)
@@ -421,14 +452,17 @@ internal sealed class TacticalFirstAid
                     {
                         continue;
                     }
+
                     if (select)
                     {
                         first.CurUsingMeds = med;
                         first._bodyPartToHeal = part;
                     }
+
                     return true;
                 }
             }
+
             return false;
         }
         finally
@@ -452,6 +486,7 @@ internal sealed class TacticalFirstAid
         {
             return false;
         }
+
         var fraction = hp.Normalized;
         return med.MedKitComponent?.HpResource > 0
                 && med.MedKitComponent.HpResourceRate > 0

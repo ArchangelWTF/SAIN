@@ -47,6 +47,7 @@ public class HearingDispersion(HearingSensor hearingSensor) : BotSubClass<Hearin
                 lastKnownDistCoef = Mathf.Lerp(MIN_COEF_LASTKNOWN_REDUCE_RANDOM, 1f, ratio);
             }
         }
+
         float baseDispersion = GetBaseDispersion(Sound.PlayerDistance, Sound.SoundType);
         float dispersionMod = GetDispersionModifier(Sound.Enemy) * addDispersion;
         float finalDispersion = baseDispersion * dispersionMod * lastKnownDistCoef;
@@ -66,6 +67,7 @@ public class HearingDispersion(HearingSensor hearingSensor) : BotSubClass<Hearin
 #endif
             return result;
         }
+
         if (enemyLastKnown != null)
         {
 #if DEBUG
@@ -109,6 +111,7 @@ public class HearingDispersion(HearingSensor hearingSensor) : BotSubClass<Hearin
 #endif
                 continue; // No valid point found
             }
+
             _randomNavMeshPath.ClearCorners();
             if (!NavMesh.CalculatePath(origin, hit.position, -1, _randomNavMeshPath))
             {
@@ -117,6 +120,7 @@ public class HearingDispersion(HearingSensor hearingSensor) : BotSubClass<Hearin
 #endif
                 continue;
             }
+
             Vector3[] corners = _randomNavMeshPath.corners;
             int length = corners.Length;
             if (length > 1)
@@ -138,6 +142,7 @@ public class HearingDispersion(HearingSensor hearingSensor) : BotSubClass<Hearin
             dispersionValue = 12.5f;
             //Logger.LogWarning($"Could not find [{soundType}] in Hearing Dispersion Dictionary!");
         }
+
         return enemyDistance / dispersionValue;
     }
 

@@ -39,20 +39,24 @@ internal struct CoverCircuit
             };
             return false;
         }
+
         _last = now;
         if (offset >= 8f * 8f)
         {
             _away = true;
         }
+
         if (offset > 4f * 4f)
         {
             return false;
         }
+
         if (_away)
         {
             _returns++;
             _away = false;
         }
+
         return _returns >= 2 && now - _since >= 45f && now - _stamp >= 90f;
     }
 }
@@ -88,6 +92,7 @@ internal struct TacticalContactWatch
             Clear();
             return 0f;
         }
+
         if (
             !_observing
             || !ReferenceEquals(target, _subject)
@@ -105,6 +110,7 @@ internal struct TacticalContactWatch
             _origin = position;
             _destination = knownPoint;
         }
+
         _lastTick = now;
         return now - _started;
     }
@@ -120,16 +126,19 @@ internal struct TacticalContactWatch
         {
             return null;
         }
+
         if (searching && range >= 15f && silence >= 30f && stationary >= 20f)
         {
             return "scav-search-no-progress";
         }
+
         // Preserve close ambushes. An unconfirmed sound does not justify the
         // same radius as a contact the bot actually saw.
         if (!searching && range >= (seen ? 40f : 25f) && range < 150f && silence >= 40f && stationary >= 30f)
         {
             return "scav-cover-no-progress";
         }
+
         return !searching && DistantHold(range, silence, stationary) ? "distant-stale-scav-cover" : null;
     }
 
@@ -139,10 +148,12 @@ internal struct TacticalContactWatch
         {
             return null;
         }
+
         if (visited)
         {
             return "search-check-position-empty";
         }
+
         return unstarted >= 45f ? "search-stalled-before-first-move" : null;
     }
 }

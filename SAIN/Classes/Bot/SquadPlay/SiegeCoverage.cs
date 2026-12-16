@@ -40,6 +40,7 @@ internal static class SiegeCoverage
         {
             return null;
         }
+
         var memberExit = new int[members];
         Array.Fill(memberExit, -1);
 
@@ -51,14 +52,17 @@ internal static class SiegeCoverage
                 {
                     continue;
                 }
+
                 visited[member] = true;
                 if (memberExit[member] >= 0 && !Match(memberExit[member], visited))
                 {
                     continue;
                 }
+
                 memberExit[member] = exit;
                 return true;
             }
+
             return false;
         }
 
@@ -70,10 +74,12 @@ internal static class SiegeCoverage
                 covered++;
             }
         }
+
         if (covered < 2 || covered * 2 < exits)
         {
             return null;
         }
+
         var watchers = new int[exits];
         Array.Fill(watchers, -1);
         for (int member = 0; member < members; member++)
@@ -83,6 +89,7 @@ internal static class SiegeCoverage
                 watchers[memberExit[member]] = member;
             }
         }
+
         for (int exit = 0; exit < exits; exit++)
         {
             if (watchers[exit] < 0 && tolerate?.Invoke(exit) != true)
@@ -90,6 +97,7 @@ internal static class SiegeCoverage
                 return null;
             }
         }
+
         return watchers;
     }
 }

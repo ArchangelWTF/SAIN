@@ -39,11 +39,13 @@ public static partial class SAINExternal
         {
             return string.Empty;
         }
+
         var component = GetBotComponent(bot);
         if (component == null || component.Info is not { } info)
         {
             return string.Empty;
         }
+
         return info.Personality.ToString();
     }
 
@@ -53,6 +55,7 @@ public static partial class SAINExternal
         {
             return botComponent;
         }
+
         return bot.GetComponent<BotComponent>();
     }
 
@@ -79,6 +82,7 @@ public static partial class SAINExternal
 #endif
             return;
         }
+
         var extractedBots = botController.BotExtractManager?.ExtractedBots;
         if (extractedBots == null)
         {
@@ -87,6 +91,7 @@ public static partial class SAINExternal
 #endif
             return;
         }
+
         list.Clear();
         list.AddRange(extractedBots);
     }
@@ -101,6 +106,7 @@ public static partial class SAINExternal
 #endif
             return;
         }
+
         var extractedBots = botController.BotExtractManager?.BotExtractionInfos;
         if (extractedBots == null)
         {
@@ -109,6 +115,7 @@ public static partial class SAINExternal
 #endif
             return;
         }
+
         list.Clear();
         list.AddRange(extractedBots);
     }
@@ -188,6 +195,7 @@ public static partial class SAINExternal
         {
             return false;
         }
+
         if (IsBotInCombat(component, out var reason))
         {
             if (DebugExternal)
@@ -197,6 +205,7 @@ public static partial class SAINExternal
 
             return false;
         }
+
         if (IsBotSearching(component))
         {
             if (DebugExternal)
@@ -206,6 +215,7 @@ public static partial class SAINExternal
 
             return false;
         }
+
         return true;
     }
 
@@ -233,6 +243,7 @@ public static partial class SAINExternal
         {
             return !component.Search.PathFinder.SearchedTargetPosition;
         }
+
         return false;
     }
 
@@ -248,32 +259,38 @@ public static partial class SAINExternal
         {
             return false;
         }
+
         if (enemy.IsVisible)
         {
             reason = ECombatReason.EnemyVisible;
             return true;
         }
+
         if (enemy.TimeSinceSeen < TimeSinceSeenThreshold)
         {
             reason = ECombatReason.EnemySeenRecently;
             return true;
         }
+
         if (enemy.TimeSinceHeard < TimeSinceHeardThreshold)
         {
             reason = ECombatReason.EnemyHeardRecently;
             return true;
         }
+
         BotMemory memory = component.BotOwner.Memory;
         if (memory.IsUnderFire)
         {
             reason = ECombatReason.UnderFireNow;
             return true;
         }
+
         if (memory.UnderFireTime + TimeSinceUnderFireThreshold < Time.time)
         {
             reason = ECombatReason.UnderFireRecently;
             return true;
         }
+
         return false;
     }
 

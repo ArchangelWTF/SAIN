@@ -100,6 +100,7 @@ public class BotDifficultyClass : BotBase
         {
             return;
         }
+
         var mods = LocationDifficultyModifiers.Modifiers;
 
         mods.AccuratySpeedCoef = locationSettings.ACCURACY_SPEED_COEF;

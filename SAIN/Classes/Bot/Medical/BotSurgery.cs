@@ -19,6 +19,7 @@ public class BotSurgery : BotBase
             {
                 SurgeryStartTime = Time.time;
             }
+
             _surgeryStarted = value;
         }
     }
@@ -56,6 +57,7 @@ public class BotSurgery : BotBase
         {
             return;
         }
+
         _nextSafetyCheck = UnityEngine.Time.time + .2f;
         var kit = BotOwner.Medecine?.SurgicalKit;
         // CancelCurrent clears the public Using flag immediately. The native operation
@@ -85,6 +87,7 @@ public class BotSurgery : BotBase
         {
             _cancelledReturn = default;
         }
+
         if (kit?.Using != true || !Tactical)
         {
             _interrupted = false;
@@ -93,6 +96,7 @@ public class BotSurgery : BotBase
             _operationPart = null;
             return;
         }
+
         if (_operationPart != kit._bodyPartToHeal || !ReferenceEquals(_operationItem, kit.CurUsingMeds))
         {
             _interrupted = false;
@@ -100,6 +104,7 @@ public class BotSurgery : BotBase
             _operationItem = kit.CurUsingMeds;
             _operationPart = kit._bodyPartToHeal;
         }
+
         if (
             _interrupted
             || kit._lastIsCanceled
@@ -109,6 +114,7 @@ public class BotSurgery : BotBase
         {
             return;
         }
+
         // The hands can finish a forced transition without firing the kit callback.
         // Release only an observed, abandoned operation. Never award HP or consume a kit.
         var hands = Bot.Player.HandsController;
@@ -129,6 +135,7 @@ public class BotSurgery : BotBase
             Bot.OnTacticalManeuver("H02", "released interrupted surgery after hands changed");
             return;
         }
+
         if (BotOwner.Memory.IsUnderFire || Bot.Medical.TimeSinceShot < 1f || NearestPath(0f, out _) < 12f)
         {
             _interrupted = true;
@@ -145,10 +152,12 @@ public class BotSurgery : BotBase
         {
             return false;
         }
+
         if (med.FirstAid.IsBleeding && (!Tactical || TacticalFirstAid.BleedingOnLivePart(Bot)))
         {
             return false;
         }
+
         return Tactical && kit.Using || kit.ShallStartUse();
     }
 
@@ -177,23 +186,28 @@ public class BotSurgery : BotBase
             {
                 _relaxedActive = false;
             }
+
             return keep;
         }
+
         _relaxedActive = false;
         var cover = Bot.Cover.MedicalCoverAtFeet();
         if (cover == null || NearestPath(quiet, out bool quietOk) < dist || !quietOk)
         {
             return false;
         }
+
         if (Time.time >= _relaxedRollUntil)
         {
             _relaxedRollUntil = Time.time + 20f;
             _relaxedRollHit = Random.value * 100f < chance;
         }
+
         if (!_relaxedRollHit)
         {
             return false;
         }
+
         _relaxedActive = true;
         return true;
     }
@@ -210,12 +224,15 @@ public class BotSurgery : BotBase
                 quietOk = false;
                 return 0f;
             }
+
             if ((enemy.Seen && enemy.TimeSinceSeen < quiet) || enemy.TimeSinceLastKnownUpdated < quiet)
             {
                 quietOk = false;
             }
+
             nearest = Mathf.Min(nearest, enemy.Path.PathLength);
         }
+
         return nearest;
     }
 
@@ -241,16 +258,19 @@ public class BotSurgery : BotBase
                     _allClear = false;
                     break;
                 }
+
                 if (enemy.Seen && enemy.TimeSinceSeen < minTimeSinceSeen)
                 {
                     _allClear = false;
                     break;
                 }
+
                 if (enemy.TimeSinceLastKnownUpdated < minTimeSinceLastKnown)
                 {
                     _allClear = false;
                     break;
                 }
+
                 if (enemy.Path.PathLength < minPathDist)
                 {
                     _allClear = false;
@@ -258,6 +278,7 @@ public class BotSurgery : BotBase
                 }
             }
         }
+
         return _allClear;
     }
 
@@ -273,6 +294,7 @@ public class BotSurgery : BotBase
                 break;
             }
         }
+
         return allClear;
     }
 
@@ -284,15 +306,18 @@ public class BotSurgery : BotBase
             {
                 return false;
             }
+
             if (enemy.TimeSinceLastKnownUpdated < minTimeSinceLastKnown)
             {
                 return false;
             }
+
             if (enemy.Path.PathLength < minPathDist)
             {
                 return false;
             }
         }
+
         return true;
     }
 

@@ -65,10 +65,12 @@ public class Firerate(BotWeaponInfoClass weaponInfoClass)
         {
             return perMeter;
         }
+
         if (PERMETER_SETTINGS.TryGetValue(EWeaponClass.Default, out perMeter))
         {
             return perMeter;
         }
+
         return 80f;
     }
 }

@@ -27,6 +27,7 @@ public abstract class SAINLayer : CustomLayer
                 Bot.Decision.DecisionManager.OnDecisionMade += BotDecisionMade;
             }
         }
+
         return Bot != null;
     }
 
@@ -37,6 +38,7 @@ public abstract class SAINLayer : CustomLayer
             _actionReset = false;
             return true;
         }
+
         return false;
     }
 
@@ -51,6 +53,7 @@ public abstract class SAINLayer : CustomLayer
         {
             SetLayer(false);
         }
+
         _wasActive = isActiveNow;
     }
 

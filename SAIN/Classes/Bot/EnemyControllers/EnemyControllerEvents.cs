@@ -78,11 +78,13 @@ public class EnemyControllerEvents : BotSubClass<SAINEnemyController>, IBotClass
             {
                 enemy.EnemyPlayer.OnPlayerDead -= enemyKilled;
             }
+
             enemy.Events.OnEnemyHeard -= enemyHeard;
             enemy.Events.OnEnemyKnownChanged.OnToggle -= enemyKnownChanged;
             enemy.Events.OnEnemyShot -= enemyHit;
             enemy.Events.OnHealthStatusChanged -= enemyHealthChanged;
         }
+
         OnEnemyRemoved?.Invoke(profileID, enemy);
     }
 

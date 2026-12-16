@@ -39,6 +39,7 @@ internal readonly struct DoorSwing
         {
             return false;
         }
+
         swing = new DoorSwing(hinge, Vector3.Normalize(shutLeaf), Vector3.Normalize(openLeaf), length + BodyRadius);
         return true;
     }
@@ -50,6 +51,7 @@ internal readonly struct DoorSwing
         {
             return false;
         }
+
         offset.Y = 0f;
         return offset.LengthSquared() < _reach * _reach
             && Vector3.Dot(offset, _shut) > -SideMargin
@@ -64,6 +66,7 @@ internal readonly struct DoorSwing
         {
             outward = _shut + _open;
         }
+
         var target = _hinge + Vector3.Normalize(outward) * (_reach + StepOutExtra);
         target.Y = position.Y;
         return target;
@@ -80,6 +83,7 @@ internal readonly struct DoorSwing
         {
             return false;
         }
+
         var end = _hinge + _open * (_reach + StepOutExtra);
         end.Y = position.Y;
         var offset = side * (Math.Sign(ownSide) * BodyRadius);

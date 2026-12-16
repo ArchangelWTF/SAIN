@@ -53,12 +53,14 @@ internal struct ThreatContact
         {
             return 0;
         }
+
         float flankRange = other.Distance * .6f;
         bool immediate = Distance < settings.ImmediateDistance;
         if (Visible)
         {
             return Distance <= settings.CloseDistance && (immediate || Distance < flankRange) ? 1.2f + (immediate ? .5f : 0) : 0;
         }
+
         return Footsteps && HeardAge <= settings.FootstepMemory && HeardDistance <= settings.FootstepDistance && HeardDistance <= flankRange
             ? 1f + (immediate ? .5f : 0)
             : 0;
@@ -83,10 +85,12 @@ internal sealed class ThreatPriority
             Reset();
             return -1;
         }
+
         if (contacts.Count < 2)
         {
             return -1;
         }
+
         ThreatContact goal = current >= 0 ? contacts[current] : default;
         int best = -1;
         float bestScore = float.NegativeInfinity;
@@ -97,6 +101,7 @@ internal sealed class ThreatPriority
             {
                 continue;
             }
+
             float flank = other.FlankBonus(goal, settings);
             float hit = other.HitAge(now);
             float shot = other.FireAge(now);
@@ -104,10 +109,12 @@ internal sealed class ThreatPriority
             {
                 continue;
             }
+
             if (goal.Visible && !other.Visible && hit > settings.HitMemory && flank == 0)
             {
                 continue;
             }
+
             float score = other.Score(now, settings) + flank;
             if (score > bestScore)
             {
@@ -115,6 +122,7 @@ internal sealed class ThreatPriority
                 bestScore = score;
             }
         }
+
         float currentScore = float.NegativeInfinity;
         if (goal.Id != null)
         {
@@ -124,23 +132,27 @@ internal sealed class ThreatPriority
                 currentScore += goal.FlankBonus(contacts[best], settings);
             }
         }
+
         if (best >= 0 && bestScore > currentScore)
         {
             _held = contacts[best].Id;
             _holdUntil = now + settings.Commitment;
             return best;
         }
+
         if (goal.Id != null && _held == goal.Id)
         {
             if (goal.HitAge(now) < settings.HitMemory || goal.FireAge(now) < settings.ShotMemory)
             {
                 _holdUntil = Math.Max(_holdUntil, now + 1);
             }
+
             if (now < _holdUntil)
             {
                 return current;
             }
         }
+
         Reset();
         return -1;
     }

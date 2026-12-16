@@ -45,6 +45,7 @@ internal class RegroupAction(BotOwner bot) : BotAction(bot, nameof(RegroupAction
         {
             Bot.Suppression.TrySuppressAnyEnemy(enemy, Bot.EnemyController.KnownEnemies);
         }
+
         if (!Bot.Steering.SteerByPriority(enemy))
         {
             Bot.Steering.LookToMovingDirection();

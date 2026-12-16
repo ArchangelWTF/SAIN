@@ -65,6 +65,7 @@ internal class ComponentHelpers
         {
             methodInfo = DisposeMethods[type];
         }
+
         return methodInfo != null;
     }
 

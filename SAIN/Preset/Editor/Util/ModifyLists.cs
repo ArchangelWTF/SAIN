@@ -38,6 +38,7 @@ public static class ModifyLists
 
                 i = ListSpacing(i, optionsPerLine);
             }
+
             EndListEdit();
         }
     }
@@ -152,6 +153,7 @@ public static class ModifyLists
 
             i = ListSpacing(i, optionsPerLine);
         }
+
         EndListEdit();
     }
 
@@ -171,6 +173,7 @@ public static class ModifyLists
 
             i = ListSpacing(i, optionsPerLine);
         }
+
         EndListEdit();
     }
 
@@ -233,6 +236,7 @@ public static class ModifyLists
             EndHorizontal();
             BeginHorizontal();
         }
+
         return i;
     }
 

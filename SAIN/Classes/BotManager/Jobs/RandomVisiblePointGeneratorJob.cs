@@ -42,6 +42,7 @@ public class RandomVisiblePointGeneratorJob : SainJobTemplate, IDisposable
                 );
             }
         }
+
         int Total = RaycastJobs.Count;
         if (Total > 0)
         {
@@ -70,6 +71,7 @@ public class RandomVisiblePointGeneratorJob : SainJobTemplate, IDisposable
                                 DebugGizmos.DrawSphere(Point, 0.025f, RandomColor, 0.05f);
                                 //DebugGizmos.Line(Command.from, Point, RandomColor, 0.01f, true, 0.05f);
                             }
+
                             if (Command.distance > 3)
                             {
                                 if (NavMesh.SamplePosition(Point, out NavMeshHit NavHit, 1.5f, -1))
@@ -91,6 +93,7 @@ public class RandomVisiblePointGeneratorJob : SainJobTemplate, IDisposable
                     }
                 }
             }
+
             Dispose();
             // Logger.LogDebug($"Completed {Total}");
         }
@@ -111,6 +114,7 @@ public class RandomVisiblePointGeneratorJob : SainJobTemplate, IDisposable
         {
             Result[i] = new RandomDir(LengthMin, LengthMax);
         }
+
         return Result;
     }
 
@@ -131,6 +135,7 @@ public class RandomVisiblePointGeneratorJob : SainJobTemplate, IDisposable
 
                 JobsComplete = true;
             }
+
             yield return null;
             FramesWaited++;
             DeltaTimeWaited += Time.deltaTime;
@@ -156,6 +161,7 @@ public class RandomVisiblePointGeneratorJob : SainJobTemplate, IDisposable
         {
             Job.Dispose();
         }
+
         RaycastJobs.Clear();
     }
 }

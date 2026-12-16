@@ -67,6 +67,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             _chaseConfig.Chances[value.Key.ToString()] = value.Value;
         }
+
         _peekConfig.Chance = settings.PeekChance;
         _leanConfig.Chance = settings.LeanChance;
         _feintConfig.PeekChance = settings.FeintPeekChance;
@@ -176,6 +177,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             _sight.Sample(_frame.Target, true, _frame.Known, Now);
         }
+
         return _frame;
     }
 
@@ -192,6 +194,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             return false;
         }
+
         end = h.position;
         return true;
     }
@@ -202,6 +205,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             return false;
         }
+
         _closeRoute = path;
         return true;
     }
@@ -222,6 +226,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             bot.Mover.Lean.FastLean(next);
         }
+
         _appliedLean = next;
     }
 
@@ -232,6 +237,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             ResetAction();
             return false;
         }
+
         var f = Capture(e, action);
         var side = Vector3.Cross(Vector3.up, Flat(V(f.Known) - bot.Position).normalized);
         if (Environment.CombatSteps && !_peek.Active && !_step.Active && Now >= _nextStepAttempt)
@@ -248,15 +254,18 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 }
             }
         }
+
         if (_peek.Active && Corner(f, side))
         {
             return true;
         }
+
         Head(f, side);
         if (!_step.Active)
         {
             return false;
         }
+
         var w = (Weapon)bot.Player.HandsController.Item;
         if (
             _step.Trace.MovementObserved
@@ -269,12 +278,14 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             _observedStep = _step.Trace.Episode;
             Report("M01", "displaced on owned route");
         }
+
         if (!_step.Observe(f, _stepConfig, _pause.Pausing))
         {
             StopPath();
             _pause.End("movement-ended");
             return false;
         }
+
         var pf = _fireFrame;
         pf.Now = Now;
         pf.SequenceDeadline = _step.Deadline;
@@ -299,6 +310,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 _step.End(Now);
                 return false;
             }
+
             bool settled = _pause.Trace.StopObserved;
             if (_pause.Observe(pf, _pauseConfig))
             {
@@ -306,11 +318,14 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 {
                     Report("M02", "stop observed");
                 }
+
                 ApplyFiringPauseInput();
                 return true;
             }
+
             _step.ResumeAfterPause(Now);
         }
+
         if (Environment.FirePauses && _pause.TryStart(pf, _pauseConfig))
         {
             if (!bot.Mover.TryStopForFiringPause(_closeRoute))
@@ -320,12 +335,14 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 _closeRoute = null;
                 return false;
             }
+
             _closeRoute = null;
             _pause.ConfirmRequest();
             ApplyFiringPauseInput();
             Report("M02", "stopped");
             return true;
         }
+
         if (Now >= _nextPath && Now >= _step.StepDeadline)
         {
             _nextPath = Now + .06f;
@@ -347,15 +364,19 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                     Report("M01", "walk");
                     return true;
                 }
+
                 StopPath();
             }
+
             if (++_stepCandidate < 6 && direction.Length > 0)
             {
                 return true;
             }
+
             _step.End(Now);
             return false;
         }
+
         return true;
     }
 
@@ -387,12 +408,14 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                     break;
                 }
             }
+
             if (!found)
             {
                 _peek.End("corner-no-concealed-step", Now);
                 return false;
             }
         }
+
         var goal = V(_peek.Goal);
         bool clear = !Physics.Linecast(bot.Transform.EyePosition, known, Mask);
         var state = new CornerPeekFrame
@@ -412,10 +435,12 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             StopPath();
             return false;
         }
+
         if (measuringStep && _peek.Holding && _peek.Trace.Arrived)
         {
             Report("M03", clear ? "reached firing opening" : "reached cover");
         }
+
         if (_peek.WantsRoute)
         {
             goal = V(_peek.Goal);
@@ -425,12 +450,15 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 StopPath();
                 return false;
             }
+
             Report("M03", _peek.Trace.State);
         }
+
         if (_peek.Moving && _peek.MayJump(Now, Speed, (goal - bot.Position).magnitude, Ground, bot.Player.MovementContext.CanJump, Stamina))
         {
             _peek.JumpAccepted(TryJump("M03", "peek", goal, 1.1f));
         }
+
         return true;
     }
 
@@ -444,16 +472,20 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             {
                 _lean.End(Now);
             }
+
             if (_appliedLean != LeanSetting.None)
             {
                 SetLean(0);
             }
+
             return;
         }
+
         if (!_lean.Active && Now < _nextLean)
         {
             return;
         }
+
         var eye = bot.Transform.EyePosition;
         var lf = _leanFrame ??= new CombatLeanFrame(f);
         lf.NativeLeanEnabled = bot.Mover.Lean.CanLeanByState;
@@ -467,6 +499,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             _leftClear = !Physics.Raycast(eye, -side, .35f, Mask);
             _rightClear = !Physics.Raycast(eye, side, .35f, Mask);
         }
+
         lf.LeftSafe = _leftClear;
         lf.RightSafe = _rightClear;
         lf.NativeTilt = bot.Player.MovementContext.Tilt;
@@ -486,6 +519,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             head = sphere.transform.TransformPoint(sphere.center);
             lf.HeadSource = "collider";
         }
+
         lf.HeadLateral = Vector3.Dot(head - bot.Position, bot.Player.Transform.right);
         if (!_lean.Active)
         {
@@ -495,11 +529,13 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 return;
             }
         }
+
         if (!_lean.Observe(lf, _leanConfig, _draw(), _draw()))
         {
             SetLean(0);
             return;
         }
+
         if (
             _lean.Trace.HeadMotionObserved
             && _appliedLean != LeanSetting.None
@@ -511,6 +547,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             _observedLean = _lean.Trace.Episode;
             Report("M04", "tilt observed");
         }
+
         int sign = _lean.Trace.Side;
         if ((sign < 0 && lf.LeftSafe || sign > 0 && lf.RightSafe) && !lf.NativeLeanOwned)
         {
@@ -536,14 +573,17 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             return TryNativeJump(feature, landing);
         }
+
         if (_jump.Active)
         {
             _jump.Observe(Ground, Now, P(bot.Position), Speed, Stamina, _jumpConfig);
         }
+
         if (!ClearWalk(bot.Position, landing, out var sampled) || HasLowCeiling())
         {
             return false;
         }
+
         var f = new TacticalJumpFrame
         {
             Now = Now,
@@ -565,12 +605,14 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             return false;
         }
+
         bool accepted = bot.Mover.TryJump();
         _jump.Result(accepted, Now);
         if (accepted)
         {
             Report("M12", "jump accepted");
         }
+
         return accepted;
     }
 
@@ -580,6 +622,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             return false;
         }
+
         return bot.Mover.TryJump();
     }
 
@@ -594,6 +637,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             return false;
         }
+
         _jump.Observe(Ground, Now, P(bot.Position), Speed, Stamina, _jumpConfig);
         return _jump.HoldFire;
     }
@@ -609,10 +653,12 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 Report("M02", "shot");
             }
         }
+
         if (_peek.Active)
         {
             _peek.Shot(Now, bot.GoalEnemy?.CanShoot == true);
         }
+
         if (_jump.Active)
         {
             int before = _jump.Trace.AirShots;
@@ -622,6 +668,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 Report("M12", "air shot");
             }
         }
+
         if (_prefire.Active && _prefireFrame != null)
         {
             int before = _prefire.Trace.ActualShots;
@@ -632,6 +679,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
                 {
                     bot.ReplayExecution("M06", "first shot");
                 }
+
                 Report("M06", "shot");
             }
         }
@@ -646,31 +694,38 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             _step.End(Now);
         }
+
         if (_peek.Active)
         {
             _peek.End("action-ended", Now);
         }
+
         if (_pause.Pausing || _pause.Waiting)
         {
             _pause.End("action-ended");
         }
+
         if (_lean.Active)
         {
             _lean.End(Now);
         }
+
         EndChase("action-ended");
         if (_appliedLean != LeanSetting.None)
         {
             SetLean(0);
         }
+
         if (_watch.Active)
         {
             _watch.End();
         }
+
         if (_hold.Active)
         {
             _hold.End();
         }
+
         _peekSpot?.Reset();
         StopPath();
         _previousEnemy = null;

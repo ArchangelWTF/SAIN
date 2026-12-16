@@ -68,6 +68,7 @@ public static class BotSettingsEditor
                 category.SelectedList.Clear();
             }
         }
+
         EndHorizontal();
         return container.Open;
     }

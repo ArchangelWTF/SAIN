@@ -72,6 +72,7 @@ public sealed class CombatLean
 
     public double NextAttempt { get; private set; }
     public double Deadline { get; private set; }
+
     private double _last;
     private double _phaseEnd;
     private double _cooldown;
@@ -88,14 +89,17 @@ public sealed class CombatLean
         {
             return "lean-out-of-scope";
         }
+
         if (b.Action != "StandAndShoot" && b.Action != "DogFight")
         {
             return "lean-native-action-changed";
         }
+
         if ((!b.Visible && b.ContactAge >= 1) || string.IsNullOrEmpty(b.Target))
         {
             return "lean-no-personal-vision";
         }
+
         if (
             !Finite(b.Now)
             || b.Now < 0
@@ -109,6 +113,7 @@ public sealed class CombatLean
         {
             return "lean-invalid-observation";
         }
+
         return "";
     }
 
@@ -120,26 +125,32 @@ public sealed class CombatLean
         {
             return contact;
         }
+
         if (!Finite(f.HeadLateral) || !Finite(f.SmoothedTilt))
         {
             return "lean-invalid-observation";
         }
+
         if (!f.NativeLeanEnabled)
         {
             return "lean-native-lean-priority";
         }
+
         if (f.CornerPeek)
         {
             return "lean-preserve-corner-peek";
         }
+
         if (b.Busy)
         {
             return "lean-native-priority";
         }
+
         if (b.Immobile)
         {
             return "lean-mobility-unavailable";
         }
+
         return "";
     }
 
@@ -169,6 +180,7 @@ public sealed class CombatLean
         {
             return false;
         }
+
         double now = f.Combat.Now;
         _cooldown = 0;
         NextAttempt = now + _cooldown;
@@ -185,6 +197,7 @@ public sealed class CombatLean
             End(now);
             return false;
         }
+
         Trace.Selected = true;
         _last = now;
         Deadline = double.PositiveInfinity;
@@ -194,6 +207,7 @@ public sealed class CombatLean
         {
             preferred = -preferred;
         }
+
         Command(preferred, now, Mix(c.HoldMin, c.HoldMax, timingRoll), f);
         return true;
     }
@@ -204,6 +218,7 @@ public sealed class CombatLean
         {
             return false;
         }
+
         double now = f.Combat.Now;
         string why = Gate(f, c);
         if (why.Length > 0)
@@ -211,21 +226,25 @@ public sealed class CombatLean
             End(now);
             return false;
         }
+
         if (now < _last || !Unit(timingRoll) || !Unit(sideRoll))
         {
             End(now);
             return false;
         }
+
         if (f.Combat.Target != Trace!.Target)
         {
             End(now);
             return false;
         }
+
         if (now >= Deadline)
         {
             End(now);
             return false;
         }
+
         _last = now;
         // A desired side is never reported as a physical head displacement.
         _headMin = Math.Min(_headMin, f.HeadLateral);
@@ -238,6 +257,7 @@ public sealed class CombatLean
         {
             Trace.HeadMotionObserved = true;
         }
+
         if (now >= _phaseEnd)
         {
             if (Trace.State == "burst")
@@ -280,6 +300,7 @@ public sealed class CombatLean
                 }
             }
         }
+
         return true;
     }
 
@@ -301,6 +322,7 @@ public sealed class CombatLean
         {
             return;
         }
+
         Trace.State = "ended";
         if (Finite(now))
         {

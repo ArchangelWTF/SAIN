@@ -38,6 +38,7 @@ internal class FollowSearchParty(BotOwner bot) : BotAction(bot, nameof(FollowSea
         {
             Bot.Suppression.TrySuppressAnyEnemy(_enemy, Bot.EnemyController.KnownEnemies);
         }
+
         if (!Bot.Steering.SteerByPriority(_enemy, false))
         {
             Bot.Steering.LookToMovingDirection();
@@ -52,11 +53,13 @@ internal class FollowSearchParty(BotOwner bot) : BotAction(bot, nameof(FollowSea
             nextUpdateTime = 1f;
             return;
         }
+
         if ((_LastLeadPos - leader.Position).sqrMagnitude < 1f)
         {
             nextUpdateTime = 1f;
             return;
         }
+
         Vector3? movePosition = GetPosNearLead(leader.Position);
         if (movePosition == null)
         {
@@ -77,11 +80,13 @@ internal class FollowSearchParty(BotOwner bot) : BotAction(bot, nameof(FollowSea
             nextUpdateTime = 2f;
             return;
         }
+
         if (Bot.Mover.Running)
         {
             nextUpdateTime = 2f;
             return;
         }
+
         nextUpdateTime = 1f;
         Bot.Mover.WalkToPoint(movePosition.Value, false);
     }
@@ -103,6 +108,7 @@ internal class FollowSearchParty(BotOwner bot) : BotAction(bot, nameof(FollowSea
                 result = leadDir + leadHit.position;
             }
         }
+
         return result;
     }
 

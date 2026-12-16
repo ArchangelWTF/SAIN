@@ -52,6 +52,7 @@ public class RaycastResult
         {
             return null;
         }
+
         return collider.transform.TransformPoint(_lastSuccessLocalPoint);
     }
 }

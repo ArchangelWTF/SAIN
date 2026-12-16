@@ -66,6 +66,7 @@ internal sealed class WeaponDeviceController
         {
             return;
         }
+
         InventoryChanged();
         TurnOffActive(bot, hand, held, Time.time, settings, true);
         _transition.Reset();
@@ -110,8 +111,10 @@ internal sealed class WeaponDeviceController
             {
                 Release();
             }
+
             return false;
         }
+
         var owner = bot.BotOwner;
         if (
             bot.Player.HandsController is not Player.FirearmController hand
@@ -123,8 +126,10 @@ internal sealed class WeaponDeviceController
             {
                 Release();
             }
+
             return settings.Enabled && (bot.SAINLayersActive || bot.HasEnemy);
         }
+
         float now = Time.time;
         if (!ReferenceEquals(_weapon, held) || now < _lastTick)
         {
@@ -136,6 +141,7 @@ internal sealed class WeaponDeviceController
                 _commandOwner = held.Id.ToString();
             }
         }
+
         _lastTick = now;
         var enemy = bot.GoalEnemy;
         bool resting = !bot.SAINLayersActive && enemy?.IsVisible != true;
@@ -159,19 +165,24 @@ internal sealed class WeaponDeviceController
                 {
                     _nextAmbushRequest = now + .5f;
                 }
+
                 TurnOffActive(bot, hand, held, now, settings);
             }
+
             return true;
         }
+
         if (!settings.Enabled || !bot.SAINLayersActive && !bot.HasEnemy)
         {
             SuspendCommands();
             return false;
         }
+
         if (now < _nextPoll && _wanted == desired)
         {
             return true;
         }
+
         _wanted = desired;
         _nextPoll = now + .05f;
         var flash = SAINPlugin.LoadedPreset.GlobalSettings.General.Flashlight;
@@ -185,16 +196,19 @@ internal sealed class WeaponDeviceController
             SuspendCommands();
             return true;
         }
+
         try
         {
             if (now >= _nextScan)
             {
                 Scan(held, now);
             }
+
             if (_unsupported || !_transition.Allow(desired, now))
             {
                 return true;
             }
+
             _commands.Clear();
             foreach (var e in _current)
             {
@@ -203,6 +217,7 @@ internal sealed class WeaponDeviceController
                 {
                     continue;
                 }
+
                 _commands.Add(
                     new LightsState
                     {
@@ -213,6 +228,7 @@ internal sealed class WeaponDeviceController
                 );
                 e.Clock.Sent(now, settings);
             }
+
             ApplyCommands(bot, hand, desired);
             return true;
         }
@@ -238,16 +254,19 @@ internal sealed class WeaponDeviceController
         {
             return;
         }
+
         try
         {
             if (now >= _nextScan)
             {
                 Scan(held, now);
             }
+
             if (_unsupported)
             {
                 return;
             }
+
             _commands.Clear();
             foreach (var e in _current)
             {
@@ -255,6 +274,7 @@ internal sealed class WeaponDeviceController
                 {
                     continue;
                 }
+
                 _commands.Add(
                     new LightsState
                     {
@@ -265,6 +285,7 @@ internal sealed class WeaponDeviceController
                 );
                 e.Clock.Sent(now, settings);
             }
+
             ApplyCommands(bot, hand, false);
         }
         catch (Exception ex)
@@ -281,6 +302,7 @@ internal sealed class WeaponDeviceController
         {
             return;
         }
+
         _transition.Sent(active, Time.time);
         hand.SetLightsState(_commands.ToArray());
         bool confirmed = true;
@@ -291,6 +313,7 @@ internal sealed class WeaponDeviceController
                 confirmed = false;
                 continue;
             }
+
             foreach (var command in _commands)
             {
                 if (command.Id == device.Light.Item.Id)
@@ -300,10 +323,12 @@ internal sealed class WeaponDeviceController
                 }
             }
         }
+
         if (!confirmed)
         {
             return;
         }
+
         bot.ReplayExecution("W08", active ? "devices on" : "devices dark");
     }
 
@@ -319,11 +344,13 @@ internal sealed class WeaponDeviceController
             {
                 continue;
             }
+
             if (_refreshed.Count >= 16)
             {
                 _unsupported = true;
                 break;
             }
+
             Entry existing = null;
             foreach (var e in _refreshed)
             {
@@ -333,10 +360,12 @@ internal sealed class WeaponDeviceController
                     break;
                 }
             }
+
             if (_unsupported)
             {
                 break;
             }
+
             foreach (var e in _current)
             {
                 if (ReferenceEquals(e.Light, light))
@@ -345,13 +374,16 @@ internal sealed class WeaponDeviceController
                     break;
                 }
             }
+
             _refreshed.Add(existing ?? new Entry(light));
         }
+
         _current.Clear();
         if (!_unsupported)
         {
             _current.AddRange(_refreshed);
         }
+
         _refreshed.Clear();
     }
 }

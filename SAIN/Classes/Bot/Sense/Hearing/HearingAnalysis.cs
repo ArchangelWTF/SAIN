@@ -29,6 +29,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
             {
                 return false;
             }
+
             if (sound.Sound.UseGaitRange)
             {
                 return movement.GaitBasedRange && DetectGaitSound(sound);
@@ -91,6 +92,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
                 return sound.PlayerDistance <= range;
             }
         }
+
         return true;
     }
 
@@ -105,6 +107,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
         {
             return false;
         }
+
         var listener = Bot.PlayerComponent.AIData.PlayerLocation;
         var source = sound.HeardPlayerComponent.AIData.PlayerLocation;
         float environment = FootstepAudibility.Environment(
@@ -137,6 +140,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
                 false
             );
         }
+
         float chance = FootstepAudibility.Chance(sound.PlayerDistance, range, gear.HasEarPiece);
         float? roll = chance is > 0f and < 1f ? UnityEngine.Random.value : null;
         bool heard = chance >= 1f || roll < chance;
@@ -154,6 +158,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
         {
             return _settings.BUNKER_REDUCTION_COEF;
         }
+
         if (botinBunker)
         {
             float diff = Mathf.Abs(botLocation.BunkerDepth - enemyLocation.BunkerDepth);
@@ -162,6 +167,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
                 return _settings.BUNKER_ELEV_DIFF_COEF;
             }
         }
+
         return 1f;
     }
 
@@ -194,6 +200,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
             {
                 minimumChance += _settings.HEAR_CHANCE_LONGRANGE_MINCHANCE_HEADPHONES;
             }
+
             if (sound.SoundType != SAINSoundType.FootStep)
             {
                 minimumChance += _settings.HEAR_CHANCE_HEADPHONES_OTHERSOUNDS;
@@ -229,6 +236,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
         {
             return 1f;
         }
+
         switch (SoundType)
         {
             case SAINSoundType.Shot:
@@ -245,6 +253,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
                 {
                     return _settings.FOOTSTEP_OCCLUSION_MOD_SPRINT;
                 }
+
                 return _settings.FOOTSTEP_OCCLUSION_MOD;
 
             default:
@@ -258,6 +267,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
         {
             return 1f;
         }
+
         float envMod = sound.IsGunShot ? _settings.GUNSHOT_ENVIR_MOD : _settings.FOOTSTEP_ENVIR_MOD;
         float bunkerMod = CalcBunkerVolumeReduction(sound);
         float result = envMod * bunkerMod;
@@ -283,18 +293,22 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
             {
                 modifier *= _settings.HEAR_MODIFIER_NO_EARS;
             }
+
             if (Bot.PlayerComponent.Equipment.GearInfo.HasHeavyHelmet)
             {
                 modifier *= _settings.HEAR_MODIFIER_HEAVY_HELMET;
             }
+
             if (Bot.Memory.Health.Dying && !Bot.Memory.Health.OnPainKillers)
             {
                 modifier *= _settings.HEAR_MODIFIER_DYING;
             }
+
             if (Player.IsSprintEnabled)
             {
                 modifier *= _settings.HEAR_MODIFIER_SPRINT;
             }
+
             if (Player.HeavyBreath)
             {
                 modifier *= _settings.HEAR_MODIFIER_HEAVYBREATH;
@@ -336,6 +350,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
             {
                 return false;
             }
+
             maxRange = GetMaxRange(Bot.CurrentAILimit);
         }
         else
@@ -344,6 +359,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
             {
                 return false;
             }
+
             maxRange = GetMaxRange(enemyBot.CurrentAILimit);
         }
 
@@ -351,6 +367,7 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
         {
             return false;
         }
+
         return true;
     }
 

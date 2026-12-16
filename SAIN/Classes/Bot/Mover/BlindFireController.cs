@@ -72,8 +72,10 @@ public class BlindFireController : BotBase, IBotClass
                     TryShoot(Bot.GoalEnemy);
                 }
             }
+
             return;
         }
+
         _nextBlindFireCheck = Time.time + 0.2f;
 
         if (!CheckAllowBlindFire())
@@ -113,6 +115,7 @@ public class BlindFireController : BotBase, IBotClass
             _changeBlindFireTime = Time.time + 1f;
             SetBlindFire(_blindFire);
         }
+
         if (noLastBlindFire || _nextUpdateAimTargetTime < Time.time || BlindFireTargetPos == Vector3.zero)
         {
             _nextUpdateAimTargetTime = Time.time + 1.5f;
@@ -125,6 +128,7 @@ public class BlindFireController : BotBase, IBotClass
             );
             BlindFireTargetPos = blindFireDirection + start;
         }
+
         TryShoot(Bot.GoalEnemy);
     }
 
@@ -148,11 +152,13 @@ public class BlindFireController : BotBase, IBotClass
         {
             Player.MovementContext.SetBlindFire(0);
         }
+
         if (_manualShooting)
         {
             _manualShooting = false;
             Bot.ManualShoot.Reset();
         }
+
         _blindFire = 0;
         BlindFireTargetPos = Vector3.zero;
     }
@@ -195,6 +201,7 @@ public class BlindFireController : BotBase, IBotClass
                 return -1;
             }
         }
+
         return 0;
     }
 

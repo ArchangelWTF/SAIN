@@ -108,6 +108,7 @@ public sealed class TacticalOutcomes
     private double _last = -1;
     private double _detachedSince = -1;
     private double _lastResultAt = -1;
+
     public OutcomeTrace Trace { get; private set; } = new();
 
     public int HistoryCount
@@ -205,6 +206,7 @@ public sealed class TacticalOutcomes
         {
             return;
         }
+
         _history.Clear();
         _active = null;
         _latch = null;
@@ -226,6 +228,7 @@ public sealed class TacticalOutcomes
                 _history.RemoveAt(i);
             }
         }
+
         if (_active != null && !known.Contains(_active.Start.Target))
         {
             Clear("outcome-native-forgetting");
@@ -246,6 +249,7 @@ public sealed class TacticalOutcomes
         {
             return;
         }
+
         if (recognizedTarget == _active.Start.Target && instance == _active.Start.Instance)
         {
             _active.Damage += damage;
@@ -263,6 +267,7 @@ public sealed class TacticalOutcomes
             Clear("outcome-out-of-scope");
             return Trace;
         }
+
         if (
             !Finite(f.Now)
             || !Finite(f.ContactAge)
@@ -284,6 +289,7 @@ public sealed class TacticalOutcomes
             Clear("outcome-contact-ended-or-invalid");
             return Trace;
         }
+
         for (int i = _history.Count - 1; i >= 0; i--)
         {
             if (
@@ -294,17 +300,20 @@ public sealed class TacticalOutcomes
                 _history.RemoveAt(i);
             }
         }
+
         bool gap = _last >= 0 && (f.Now < _last || f.Now - _last > .35);
         _last = f.Now;
         if (_active != null && (gap || !SameEnemy(_active.Start, f)))
         {
             Resolve(f, c, "neutral", gap ? "outcome-sampling-gap" : "outcome-target-changed");
         }
+
         if (gap)
         {
             _latch = Copy(f);
             _detachedSince = -1;
         }
+
         if (_active != null)
         {
             var a = _active;
@@ -347,6 +356,7 @@ public sealed class TacticalOutcomes
                 {
                     a.ProtectedSince = f.Now;
                 }
+
                 if (a.ProtectedSince >= 0 && f.Now - a.ProtectedSince >= 1)
                 {
                     Resolve(f, c, "favorable", "outcome-protection-confirmed");
@@ -361,6 +371,7 @@ public sealed class TacticalOutcomes
                 }
             }
         }
+
         // Once evaluated, a continuous action never becomes a new trial just because its timer elapsed.
         if (_latch != null)
         {
@@ -370,6 +381,7 @@ public sealed class TacticalOutcomes
                 {
                     _detachedSince = f.Now;
                 }
+
                 if (f.Now - _detachedSince >= .5)
                 {
                     _latch = null;
@@ -381,6 +393,7 @@ public sealed class TacticalOutcomes
                 _detachedSince = -1;
             }
         }
+
         if (_active == null && _latch == null && f.Owned && !f.Paused && Supported(f.Action))
         {
             _active = new Attempt
@@ -392,11 +405,13 @@ public sealed class TacticalOutcomes
             };
             Trace = Snapshot(_active, f, c);
         }
+
         if (_active == null && _lastResultAt >= 0)
         {
             Trace.Age = Math.Max(0, f.Now - _lastResultAt);
             Trace.Remaining = Math.Max(0, c.Retention - Trace.Age);
         }
+
         return Trace;
     }
 
@@ -426,6 +441,7 @@ public sealed class TacticalOutcomes
             {
                 _history.RemoveAt(0);
             }
+
             _history.Add(
                 new Result
                 {
@@ -435,6 +451,7 @@ public sealed class TacticalOutcomes
                 }
             );
         }
+
         _latch = a.Start;
         _active = null;
     }
@@ -464,6 +481,7 @@ public sealed class TacticalOutcomes
             t.Remaining = 0;
             return t;
         }
+
         var effects = new List<OutcomeEffect>(7);
         var q = Copy(f);
         int count = 0;
@@ -473,6 +491,7 @@ public sealed class TacticalOutcomes
             {
                 break;
             }
+
             q.Action = option.Action;
             q.HasDestination = option.Destination.HasValue;
             q.Destination = option.Destination ?? default;
@@ -492,6 +511,7 @@ public sealed class TacticalOutcomes
                     }
                 }
             }
+
             int matches = good + bad;
             double delta = matches >= c.MinimumResults ? (good * c.BonusCap - bad * c.PenaltyCap) / matches : 0;
             effects.Add(
@@ -503,6 +523,7 @@ public sealed class TacticalOutcomes
                 }
             );
         }
+
         t.Effects = effects.ToArray();
         return t;
     }

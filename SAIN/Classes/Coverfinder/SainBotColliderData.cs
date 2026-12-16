@@ -68,10 +68,12 @@ public struct SainBotColliderData(Collider collider)
         {
             return this == other;
         }
+
         if (obj is Collider collider)
         {
             return this == collider;
         }
+
         return false;
     }
 

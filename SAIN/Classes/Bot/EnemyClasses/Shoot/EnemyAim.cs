@@ -23,6 +23,7 @@ public class EnemyAim : EnemyBase
                 _getModTime = Time.time + (Enemy.IsAI ? CALC_SCATTER_FREQ_AI : CALC_SCATTER_FREQ);
                 _modifier = PoseFactor * VisibilityFactor * OpticFactor * InjuryFactor * VelocityFactor;
             }
+
             return _modifier;
         }
     }
@@ -90,6 +91,7 @@ public class EnemyAim : EnemyBase
                 {
                     return multi;
                 }
+
                 float num = max - min;
                 float num2 = enemyDistance - min;
                 float scaled = 1f - num2 / num;
@@ -97,6 +99,7 @@ public class EnemyAim : EnemyBase
                 //Logger.LogInfo($"{result} : Dist: {enemyDistance}");
                 return result;
             }
+
             return 1f;
         }
     }
@@ -132,6 +135,7 @@ public class EnemyAim : EnemyBase
                 _checkVisTime = Time.time + _checkVisFreq;
                 _visFactor = CalcVisFactor();
             }
+
             return _visFactor;
         }
     }
@@ -144,6 +148,7 @@ public class EnemyAim : EnemyBase
             {
                 return AimSettings.EnemySprintingScatterMulti;
             }
+
             return Mathf.Lerp(
                 AimSettings.EnemyVelocityMaxDebuff,
                 AimSettings.EnemyVelocityMaxBuff,

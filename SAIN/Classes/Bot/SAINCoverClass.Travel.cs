@@ -39,6 +39,7 @@ public partial class SAINCoverClass
             {
                 return false;
             }
+
             var velocity = Player.Velocity;
             var look = Bot.LookDirection;
             var contact = _facingPosition - Bot.Position;
@@ -81,6 +82,7 @@ public partial class SAINCoverClass
             ReleaseTravelFacing(enemy);
             return;
         }
+
         var toCover = cover.Position - Bot.Position;
         toCover.y = 0;
         if (!config.FaceContact(enemy.TimeSinceSeen, (sight.Position - Bot.Position).sqrMagnitude, toCover.sqrMagnitude))
@@ -88,14 +90,17 @@ public partial class SAINCoverClass
             ReleaseTravelFacing(enemy);
             return;
         }
+
         if (path.SprintReason != FacingReason)
         {
             path.RequestEndSprint(ESprintUrgency.High, FacingReason);
         }
+
         if (!ReferenceEquals(_facingPath, path) || !ReferenceEquals(_facingEnemy, enemy))
         {
             _travelFacing = default;
         }
+
         _facingPath = path;
         _facingEnemy = enemy;
         _facingPosition = sight.Position;
@@ -120,6 +125,7 @@ public partial class SAINCoverClass
         {
             return;
         }
+
         if (CheckStartRun(enemy, out var reason))
         {
             prior.RequestStartSprint(ESprintUrgency.High, reason);
@@ -136,11 +142,13 @@ public partial class SAINCoverClass
         {
             return false;
         }
+
         var cover = CoverInUse ?? CoverPoint_MovingTo;
         if (cover != null && (cover.BotInThisCover || (cover.Position - Bot.Position).sqrMagnitude < 9))
         {
             return false;
         }
+
         if (
             ReferenceEquals(enemy, _facingEnemy)
             && WantsContactFacing
@@ -152,16 +160,19 @@ public partial class SAINCoverClass
             Bot.Steering.LookToPoint(_facingPosition + Vector3.up * 1.3f);
             return true;
         }
+
         if (busy)
         {
             if (cover == null)
             {
                 return false;
             }
+
             Bot.Aim.LoseAimTarget();
             Bot.Steering.LookToMovingDirection();
             return true;
         }
+
         float fire = BotOwner.Memory.UnderFireTime;
         if (
             fire > 0 && Time.time - fire < 3
@@ -174,6 +185,7 @@ public partial class SAINCoverClass
         {
             return false;
         }
+
         Bot.Steering.LookToMovingDirection();
         return true;
     }

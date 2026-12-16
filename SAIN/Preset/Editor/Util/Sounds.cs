@@ -28,6 +28,7 @@ internal class Sounds
         {
             getWrapper();
         }
+
         if (SoundLimiter < Time.time)
         {
             SoundLimiter = Time.time + 0.05f;
@@ -51,6 +52,7 @@ internal class Sounds
             {
                 return;
             }
+
             _audioSource.PlayOneShot(clip, volume);
         }
 #if DEBUG

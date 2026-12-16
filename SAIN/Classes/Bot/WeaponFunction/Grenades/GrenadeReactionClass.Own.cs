@@ -54,6 +54,7 @@ public partial class GrenadeReactionClass
         {
             return;
         }
+
         foreach (var projectile in _ownProjectiles)
         {
             if (ReferenceEquals(projectile.Tracker.Grenade, grenade))
@@ -61,10 +62,12 @@ public partial class GrenadeReactionClass
                 return;
             }
         }
+
         if (_ownProjectiles.Count == 4)
         {
             ForgetOwnProjectile(0, "capacity");
         }
+
         _ownProjectiles.Add(new OwnProjectile { Tracker = new GrenadeTrackerClass(Bot, grenade, grenade.transform.position, 0f, true) });
         grenade.DestroyEvent += OwnProjectileDestroyed;
         _nextOwnSample = 0f;
@@ -79,6 +82,7 @@ public partial class GrenadeReactionClass
         {
             return;
         }
+
         for (int i = _ownProjectiles.Count - 1; i >= 0; i--)
         {
             if (_ownProjectiles[i].Tracker.Grenade is { } grenade && grenade.Id == projectileId)
@@ -108,10 +112,12 @@ public partial class GrenadeReactionClass
             tracker.Grenade.DestroyEvent -= OwnProjectileDestroyed;
             RecordOwn(tracker.Grenade.Id, reason);
         }
+
         if (ReferenceEquals(tracker, _ownDanger))
         {
             _ownDanger = null;
         }
+
         if (ReferenceEquals(tracker, DangerGrenade))
         {
             DangerGrenade = null;
@@ -138,16 +144,19 @@ public partial class GrenadeReactionClass
         {
             return;
         }
+
         if (!CanTrackOwn)
         {
             ClearOwnProjectiles();
             return;
         }
+
         float now = Time.time;
         if (now < _nextOwnSample)
         {
             return;
         }
+
         var settings = GlobalSettings.General;
         _nextOwnSample = now + settings.OwnGrenadeRefresh;
         _ownDanger = null;
@@ -161,6 +170,7 @@ public partial class GrenadeReactionClass
                 ForgetOwnProjectile(i, "expired");
                 continue;
             }
+
             tracker.DangerPoint = tracker.Grenade.transform.position;
             float distance = (Bot.Position - tracker.DangerPoint).sqrMagnitude;
             float radius = OwnDangerRadius + (projectile.Escaping ? settings.OwnGrenadeExitPadding : 0f);
@@ -183,6 +193,7 @@ public partial class GrenadeReactionClass
         {
             return;
         }
+
         float distance = (Bot.Position - _ownDanger.DangerPoint).sqrMagnitude;
         if (
             DangerGrenade != null
@@ -192,6 +203,7 @@ public partial class GrenadeReactionClass
         {
             return;
         }
+
         DangerGrenade = _ownDanger;
         SetReaction(EGrenadeReaction.Scatter, distance);
     }
@@ -221,6 +233,7 @@ public partial class GrenadeReactionClass
                 return true;
             }
         }
+
         return false;
     }
 }

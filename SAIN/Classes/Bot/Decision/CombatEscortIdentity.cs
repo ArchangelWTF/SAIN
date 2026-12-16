@@ -52,15 +52,18 @@ internal readonly struct EnemyIdentity
         {
             return default;
         }
+
         if (role is "assault" or "assaultGroup" or "marksman" or "cursedAssault" or "crazyAssaultEvent")
         {
             return new(ContactRole.Scav);
         }
+
         var faction = FactionOf(role);
         if (faction == ContactFaction.None && !string.IsNullOrEmpty(section))
         {
             faction = FactionOf(section!);
         }
+
         string registered = null;
         if (memberships != null)
         {
@@ -70,6 +73,7 @@ internal readonly struct EnemyIdentity
                 {
                     continue;
                 }
+
                 registered ??= name;
                 var named = FactionOf(name);
                 if (named != ContactFaction.None && (faction == ContactFaction.None || faction == named))
@@ -79,11 +83,13 @@ internal readonly struct EnemyIdentity
                     break;
                 }
             }
+
             if (registered != null && faction == ContactFaction.None)
             {
                 faction = ContactFaction.OtherFaction;
             }
         }
+
         ContactRole rank = role switch
         {
             "bossBoarSniper" or "tagillaHelperAgro" or "wedgeguard" or "sectantWarrior" => ContactRole.Guard,
@@ -104,30 +110,37 @@ internal readonly struct EnemyIdentity
         {
             return ContactFaction.RUAF;
         }
+
         if (Starts(role, "untar") || Starts(role, "bossuntar") || Starts(role, "followeruntar"))
         {
             return ContactFaction.UNTAR;
         }
+
         if (Starts(role, "ISB"))
         {
             return ContactFaction.ISB;
         }
+
         if (Starts(role, "blackDiv") || Starts(role, "Black Division"))
         {
             return ContactFaction.BlackDivision;
         }
+
         if (Starts(role, "Combine"))
         {
             return ContactFaction.Combine;
         }
+
         if (Starts(role, "sectant"))
         {
             return ContactFaction.Cultist;
         }
+
         if (Starts(role, "chaosInsurgency") || Starts(role, "Chaos Insurgency"))
         {
             return ContactFaction.ChaosInsurgency;
         }
+
         return role switch
         {
             "exUsec" => ContactFaction.Rogue,
@@ -164,6 +177,7 @@ internal struct EscortSighting
         {
             return;
         }
+
         _identity = observed;
         _position = point;
         _lastSeen = at;
@@ -211,6 +225,7 @@ internal readonly struct EnemyRoleAssessment
         {
             return 0;
         }
+
         double support = Math.Max(ExpectedSupport, Math.Min(2, OtherContacts) * .5);
         double danger = GroupCue.Role == ContactRole.Boss ? .16 + .84 * support : .08 + .85 * support;
         return danger * (1 - .55 * CombatUtilityScores.Unit(aggression)) * (1 - .15 * Math.Min(2, NearbyAllies));

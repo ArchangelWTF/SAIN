@@ -30,6 +30,7 @@ public class PathData
             PathLength = float.MaxValue;
             RoundedPathLength = int.MaxValue;
         }
+
         TimeLastUpdated = Time.time;
     }
 }

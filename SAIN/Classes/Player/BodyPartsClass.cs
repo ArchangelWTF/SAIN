@@ -82,6 +82,7 @@ public class BodyPartsClass : PlayerComponentBase
             Logger.LogWarning($"No Colliders for {bodyPartType}!");
 #endif
         }
+
         return new SAINBodyPart(bodyPartType, transform, colliders);
     }
 
@@ -95,6 +96,7 @@ public class BodyPartsClass : PlayerComponentBase
 #endif
             return colliderList;
         }
+
         if (colliderTypes == null)
         {
 #if DEBUG
@@ -102,6 +104,7 @@ public class BodyPartsClass : PlayerComponentBase
 #endif
             return colliderList;
         }
+
         var bodyParts = playerBones.BodyPartCollidersDictionary;
         foreach (var type in colliderTypes)
         {
@@ -134,6 +137,7 @@ public class BodyPartsClass : PlayerComponentBase
                 colliderList.Add(collider);
             }
         }
+
         return colliderList;
     }
 

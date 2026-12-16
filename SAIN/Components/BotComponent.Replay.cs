@@ -19,6 +19,7 @@ public partial class BotComponent
             StopReplay();
             return;
         }
+
         _replay ??= new ReplayObserver(this);
     }
 
@@ -75,11 +76,13 @@ public partial class BotComponent
             {
                 bot.Decision.EnemyDecisions.UtilityEvaluated += Utility;
             }
+
             _prone = bot.Player.MovementContext.IsInPronePose;
             if (bot.DoorTactic != null)
             {
                 bot.DoorTactic.ActionObserved += Door;
             }
+
             if (bot.Search?.Decider != null)
             {
                 bot.Search.Decider.TacticalSearchObserved += Search;
@@ -99,6 +102,7 @@ public partial class BotComponent
             {
                 return;
             }
+
             float now = Time.realtimeSinceStartup;
             bool visible = _bot.Decision.EnemyDecisions.ReplayVisibleChoice;
             if (result == "accepted")
@@ -107,6 +111,7 @@ public partial class BotComponent
                 {
                     return;
                 }
+
                 _lastChoice = choice;
                 _choiceTarget = target;
                 _visibleChoice = visible;
@@ -122,11 +127,13 @@ public partial class BotComponent
                 {
                     return;
                 }
+
                 _lastRefusal = choice;
                 _refusedTarget = target;
                 _refusal = result;
                 _nextRefusal = now + 5f;
             }
+
             string detail = FormattableString.Invariant($"{(visible ? "visible" : "hidden")}|{score:0.##}|{result}");
             TacticalReplayFeed.Publish(_bot.ProfileId, _bot.Player?.Profile?.Nickname, "decision", choice.ToString(), detail, now);
         }
@@ -137,14 +144,17 @@ public partial class BotComponent
             {
                 _bot.Decision.EnemyDecisions.UtilityEvaluated -= Utility;
             }
+
             if (_bot.DoorTactic != null)
             {
                 _bot.DoorTactic.ActionObserved -= Door;
             }
+
             if (_bot.Search?.Decider != null)
             {
                 _bot.Search.Decider.TacticalSearchObserved -= Search;
             }
+
             _timeline.Close();
         }
 
@@ -154,10 +164,12 @@ public partial class BotComponent
             {
                 ArmJump("TacticalJump");
             }
+
             if (feature == "H02" && stage == "interrupted unsafe surgery")
             {
                 _interruption = _bot.Medical.TimeSinceShot < 1f ? "hit" : "threat";
             }
+
             _timeline.Maneuver(feature, stage);
         }
 
@@ -167,6 +179,7 @@ public partial class BotComponent
             {
                 return;
             }
+
             switch (_bot.SquadCombat.DisplayAction())
             {
                 case "SAIN:Action:Crossfire:In position":
@@ -187,6 +200,7 @@ public partial class BotComponent
             {
                 ArmJump("DoorwayJump");
             }
+
             _timeline.Door(receipt, plan, step);
         }
 
@@ -196,10 +210,12 @@ public partial class BotComponent
             {
                 _timeline.Gesture("StartedQuietApproach");
             }
+
             if (phase == "silent-search")
             {
                 _timeline.Gesture("SearchedAfterSilence");
             }
+
             if (phase == "search-check-position-empty")
             {
                 _timeline.Gesture("EndedEmptySearch");
@@ -212,6 +228,7 @@ public partial class BotComponent
             {
                 _timeline.Gesture(action);
             }
+
             last = current;
         }
 
@@ -233,9 +250,11 @@ public partial class BotComponent
                     {
                         _timeline.Maneuver("M12", "takeoff observed");
                     }
+
                     _pendingJump = null;
                 }
             }
+
             var grenades = _bot.Grenade?.GrenadeReactionClass;
             _timeline.Activity(TacticalReplayTimeline.Gas, grenades?.GasVariant != null ? "InsideGas" : null);
             _timeline.Activity(TacticalReplayTimeline.Flash, _bot.Flashed?.IsFlashed == true ? "FlashAffected" : null);
@@ -244,6 +263,7 @@ public partial class BotComponent
             {
                 moving = "SAIN:Action:Grenade reaction:Moving away from grenade";
             }
+
             if (moving != _escape)
             {
                 _timeline.Gesture(
@@ -255,6 +275,7 @@ public partial class BotComponent
                     }
                 );
             }
+
             _escape = moving;
             Rising(
                 ref _flank,
@@ -268,6 +289,7 @@ public partial class BotComponent
             {
                 _timeline.Gesture("DroppedProneGrenade");
             }
+
             _prone = nowProne;
             Rising(ref _facing, _bot.Cover?.FacingContactWhileWalking == true, "FacedThreatToCover");
             Rising(ref _lowered, _bot.AimDownSightsController?.SightsLoweredWhileMoving == true, "LoweredSightsMoving");
@@ -290,6 +312,7 @@ public partial class BotComponent
                     _timeline.Gesture(avoid, reason);
                 }
             }
+
             _avoidance = avoid;
             _avoidanceTarget = target;
             SampleMedicine();
@@ -317,6 +340,7 @@ public partial class BotComponent
             {
                 return false;
             }
+
             var health = _bot.Player.HealthController;
             return action switch
             {
@@ -366,6 +390,7 @@ public partial class BotComponent
                     _timeline.Gesture(result);
                 }
             }
+
             _treatment =
                 operating ? "PerformingSurgery"
                 : !dressing ? null
@@ -377,6 +402,7 @@ public partial class BotComponent
             {
                 _pendingSurgeryResult = null;
             }
+
             _medicalPart = part;
             _injured = Affected(_treatment, part);
             _interruption = null;

@@ -46,6 +46,7 @@ public class VisionRaycastJob : BotManagerBase
                 yield return null;
                 continue;
             }
+
             // An exception that leaves the coroutine ends vision for every bot until the raid is over
             bool scheduled = false;
             try
@@ -65,6 +66,7 @@ public class VisionRaycastJob : BotManagerBase
                 {
                     yield break;
                 }
+
                 try
                 {
                     ReadBatch();
@@ -84,6 +86,7 @@ public class VisionRaycastJob : BotManagerBase
         {
             return false;
         }
+
         int totalParts = FindEnemies(bots, _enemies, sweepTime);
         if (totalParts == 0)
         {
@@ -131,6 +134,7 @@ public class VisionRaycastJob : BotManagerBase
                     bot.Vision.BotLook.UpdateLook(currentTime);
                 }
             }
+
             yield return null;
 
             yield return waitForFixedUpdate;
@@ -143,6 +147,7 @@ public class VisionRaycastJob : BotManagerBase
                     bot.Vision.BotLook.UpdateLook(currentTime);
                 }
             }
+
             yield return null;
         }
     }
@@ -174,6 +179,7 @@ public class VisionRaycastJob : BotManagerBase
         {
             return;
         }
+
         ReleaseBatch();
         int capacity = Mathf.NextPowerOfTwo(parts);
         _samples = new SAINBodyPartRaycast[capacity];
@@ -197,6 +203,7 @@ public class VisionRaycastJob : BotManagerBase
         {
             _commands.Dispose();
         }
+
         if (_hits.IsCreated)
         {
             _hits.Dispose();
@@ -314,6 +321,7 @@ public class VisionRaycastJob : BotManagerBase
                 }
             }
         }
+
         return totalParts;
     }
 }

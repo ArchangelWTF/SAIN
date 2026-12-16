@@ -30,11 +30,13 @@ public class TimeClass : BotManagerBase
             {
                 return;
             }
+
             var gameDateTime = gameWorld.GameDateTime;
             if (gameDateTime == null)
             {
                 return;
             }
+
             _visUpdateTime = currentTime + TIME_CALC_FREQ;
 
             DateTime = gameDateTime.Calculate();
@@ -96,6 +98,7 @@ public class TimeClass : BotManagerBase
                 visibilityRatio = 1f - current / difference;
                 break;
         }
+
         return Mathf.Lerp(min, max, visibilityRatio);
     }
 
@@ -106,14 +109,17 @@ public class TimeClass : BotManagerBase
         {
             return ETimeOfDay.Day;
         }
+
         if (time >= nightSettings.HourDuskEnd || time <= nightSettings.HourDawnStart)
         {
             return ETimeOfDay.Night;
         }
+
         if (time < nightSettings.HourDawnEnd)
         {
             return ETimeOfDay.Dawn;
         }
+
         return ETimeOfDay.Dusk;
     }
 

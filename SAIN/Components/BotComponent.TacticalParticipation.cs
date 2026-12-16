@@ -33,6 +33,7 @@ public partial class BotComponent
         {
             return;
         }
+
         _nextParticipationSample = now + .25f;
         AfterContact.Sample(this);
         if (!TacticalRoleScope.Supports(this))
@@ -41,8 +42,10 @@ public partial class BotComponent
             {
                 ChangeTacticalOwner("inactive");
             }
+
             return;
         }
+
         if (_detachLayer == null)
         {
             var brain = BotOwner?.Brain?.BaseBrain;
@@ -50,10 +53,12 @@ public partial class BotComponent
             {
                 return;
             }
+
             brain.OnLayerChangedTo += OnTacticalLayer;
             _detachLayer = () => brain.OnLayerChangedTo -= OnTacticalLayer;
             _tacticalLayer = BotOwner.Brain.ActiveLayerName();
         }
+
         ChangeTacticalOwner(TacticalParticipation.OwnerFor(TacticalIntegration.Read(this), _tacticalLayer));
     }
 
@@ -72,11 +77,13 @@ public partial class BotComponent
         {
             return;
         }
+
         // A fight can start and leave scope between two owner samples.
         if (_participation.Owner != "combat")
         {
             ReleaseTacticalActions();
         }
+
         ChangeTacticalOwner("inactive");
     }
 
@@ -107,6 +114,7 @@ public partial class BotComponent
         {
             return;
         }
+
         RecentTactic.Clear();
         float now = UnityEngine.Time.time;
         GameWorldComponent.Instance?.TacticalJournal.Record(
@@ -121,15 +129,18 @@ public partial class BotComponent
         {
             Info?.WeaponInfo?.DiscardedMagazine?.Abandon();
         }
+
         if (release || owner is "downed" or "dead" or "removed" or "sleep")
         {
             ReleaseTacticalActions();
         }
+
         var observers = TacticalOwnerChanged;
         if (observers == null)
         {
             return;
         }
+
         foreach (Action<string, int> notify in observers.GetInvocationList())
         {
             try
@@ -142,6 +153,7 @@ public partial class BotComponent
                 {
                     Logger.LogWarning($"Tactical ownership observer failed for {ProfileId}: {ex.Message}");
                 }
+
                 _observerWarned = true;
             }
         }

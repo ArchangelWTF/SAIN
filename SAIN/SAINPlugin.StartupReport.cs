@@ -11,6 +11,7 @@ public partial class SAINPlugin
 {
     private string _startupStep;
     private bool _startupReported;
+
     internal TacticalStartupReport AcknowledgedStartup { get; private set; }
 
     private async void ReportStartup(string provider, string error)
@@ -19,6 +20,7 @@ public partial class SAINPlugin
         {
             return;
         }
+
         _startupReported = true;
         try
         {

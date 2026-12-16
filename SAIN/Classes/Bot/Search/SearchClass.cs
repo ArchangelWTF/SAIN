@@ -55,22 +55,27 @@ public class SearchClass : BotComponentClassBase
                     SearchActive = true;
                     return;
                 }
+
                 SearchTarget.Events.OnSearch.CheckToggle(false, currentTime);
                 SearchTarget = null;
             }
+
             if (target != null)
             {
                 target.Events.OnSearch.CheckToggle(true, currentTime);
                 SearchTarget = target;
             }
+
             SearchActive = true;
             return;
         }
+
         if (SearchTarget != null)
         {
             SearchTarget.Events.OnSearch.CheckToggle(false, currentTime);
             SearchTarget = null;
         }
+
         SearchActive = false;
         Reset();
     }
@@ -91,12 +96,14 @@ public class SearchClass : BotComponentClassBase
             _waitAtPointTimer = Time.time + waitTime;
             Bot.Mover.ActivePath?.Pause(waitTime);
         }
+
         if (_waitAtPointTimer < Time.time)
         {
             Bot.Mover.ActivePath?.UnPause();
             _waitAtPointTimer = -1;
             return false;
         }
+
         return true;
     }
 
@@ -112,11 +119,13 @@ public class SearchClass : BotComponentClassBase
             _timeLastMoved = Time.time;
             return true;
         }
+
         if (Bot.Mover.WalkToPointByWay(enemy.Path.PathToEnemy, false, 1f))
         {
             _timeLastMoved = Time.time;
             return true;
         }
+
         return false;
     }
 
@@ -126,11 +135,13 @@ public class SearchClass : BotComponentClassBase
         {
             return;
         }
+
         if (stealthy || _searchSettings.Sneaky)
         {
             Bot.BotLight.ToggleLight(false);
             return;
         }
+
         if (Bot.Mover.Moving)
         {
             Bot.BotLight.HandleLightForSearch(Bot.Mover.ActivePath.CurrentCornerDistanceSqr);
@@ -158,6 +169,7 @@ public class SearchClass : BotComponentClassBase
         {
             return;
         }
+
         bool solo = Bot.CurrentAction is SAIN.Layers.Combat.Solo.SearchAction;
         bool quiet = false;
         if (solo && Decider.TryQuietApproach(enemy, out float quietSpeed, out float quietPose))
@@ -166,6 +178,7 @@ public class SearchClass : BotComponentClassBase
             pose = Mathf.Min(pose, quietPose);
             quiet = true;
         }
+
         bool quietContact = solo && Decider.QuietHeardSearch(enemy);
         if (quiet || quietContact)
         {
@@ -175,12 +188,14 @@ public class SearchClass : BotComponentClassBase
                 Bot.Mover.ActivePath?.RequestEndSprint(ESprintUrgency.None, "quiet search");
             }
         }
+
         HandleLight(shallBeStealthy);
 
         if (CheckShallWaitandReload())
         {
             shallSprint = false;
         }
+
         if (shallSprint && Bot.Mover.RunToPointByWay(enemy.Path.PathToEnemy, true, -1, ESprintUrgency.Middle, true))
         {
             LastState = CurrentState;
@@ -225,10 +240,12 @@ public class SearchClass : BotComponentClassBase
                 {
                     Decider.ReportTacticalSearch(enemy, "silent-search", speed, pose);
                 }
+
                 if (quiet)
                 {
                     Decider.ReportTacticalSearch(enemy, "quiet-search", speed, pose);
                 }
+
                 break;
 
             case ESearchMove.Advance:
@@ -237,6 +254,7 @@ public class SearchClass : BotComponentClassBase
                 {
                     _advanceTime = Time.time + 5f;
                 }
+
                 if (_advanceTime < Time.time)
                 {
                     _advanceTime = -1f;
@@ -256,6 +274,7 @@ public class SearchClass : BotComponentClassBase
                     Bot.Mover.SetTargetPose(0.75f);
                     break;
                 }
+
                 Bot.Mover.SetTargetMoveSpeed(speed);
                 Bot.Mover.SetTargetPose(pose);
                 CurrentState = NextState;
@@ -283,6 +302,7 @@ public class SearchClass : BotComponentClassBase
                 {
                     return true;
                 }
+
                 return false;
         }
     }
@@ -328,6 +348,7 @@ public class SearchClass : BotComponentClassBase
         {
             return false;
         }
+
         var searchSettings = _searchSettings;
         if (searchSettings.Sneaky)
         {
@@ -339,6 +360,7 @@ public class SearchClass : BotComponentClassBase
             speed = 0.33f;
             pose = 1f;
         }
+
         return true;
     }
 
@@ -350,6 +372,7 @@ public class SearchClass : BotComponentClassBase
             CurrentState = ESearchMove.Wait;
             return true;
         }
+
         return false;
     }
 

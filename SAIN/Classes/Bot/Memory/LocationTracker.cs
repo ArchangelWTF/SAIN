@@ -29,6 +29,7 @@ public partial class LocationTracker : BotBase
             IsIndoors = Player.AIData.EnvironmentId != 0;
             ObserveTacticalEnvironment();
         }
+
         base.ManualUpdate();
     }
 

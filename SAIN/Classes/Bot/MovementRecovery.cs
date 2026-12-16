@@ -48,6 +48,7 @@ internal sealed class MovementRecoveryPolicy
     private bool _teleported;
     private int _steps;
     private int _incident;
+
     public MovementRecoveryTrace Trace { get; private set; } = new();
 
     public string Observe(MovementRecoveryFrame f, MovementRecoveryConfig c)
@@ -57,10 +58,12 @@ internal sealed class MovementRecoveryPolicy
             End();
             return "";
         }
+
         if (Finite(_last) && f.Now < _last)
         {
             End();
         }
+
         double dt = Finite(_last) && f.Now - _last <= Math.Max(1.5, c.SampleInterval * 3) ? f.Now - _last : 0;
         _last = f.Now;
         double moved = _anchored ? Math.Sqrt((f.X - _anchorX) * (f.X - _anchorX) + (f.Z - _anchorZ) * (f.Z - _anchorZ)) : 0;
@@ -71,6 +74,7 @@ internal sealed class MovementRecoveryPolicy
             Trace.State = recovered ? "recovered" : "tracking";
             return "";
         }
+
         if (_teleported)
         {
             _anchorX = f.X;
@@ -84,20 +88,24 @@ internal sealed class MovementRecoveryPolicy
             Trace.State = _exhausted ? "exhausted" : "paused";
             return "";
         }
+
         if (!_anchored)
         {
             Anchor(f);
         }
+
         if (_eligible)
         {
             _stall += dt;
         }
+
         _eligible = true;
         if (_exhausted)
         {
             Trace.State = "exhausted";
             return "";
         }
+
         Trace.State = "tracking";
         for (int i = 0; i < 5; i++)
         {
@@ -110,19 +118,23 @@ internal sealed class MovementRecoveryPolicy
                     Trace.State = "skipped";
                     return "";
                 }
+
                 if (i == 3 && !c.Teleport)
                 {
                     Trace.State = "skipped";
                     return "";
                 }
+
                 Trace.State = "requested";
                 if (i == 4)
                 {
                     _exhausted = true;
                 }
+
                 return _commands[i];
             }
         }
+
         return "";
     }
 

@@ -90,6 +90,7 @@ internal class ExtractAction(BotOwner bot) : BotAction(bot, "Extract"), IBotActi
             {
                 SetStatus(EExtractStatus.MovingTo);
             }
+
             MoveToExtract(distance, point);
             Bot.Mover.SetTargetPose(1f);
             Bot.Mover.SetTargetMoveSpeed(1f);
@@ -173,6 +174,7 @@ internal class ExtractAction(BotOwner bot) : BotAction(bot, "Extract"), IBotActi
         {
             ExtractStarted = false;
         }
+
         if (distance < MinDistanceToStartExtract)
         {
             ExtractStarted = true;

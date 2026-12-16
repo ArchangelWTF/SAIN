@@ -21,6 +21,7 @@ internal static class CornerSightline
             var lateral = new Vector3(-approach.z, 0f, approach.x).normalized;
             aim += lateral * Mathf.Sign(side) * Mathf.Clamp(approach.magnitude * .3f, .6f, 1.5f);
         }
+
         return ClampPitch(root, aim + Vector3.up * 1.3f, forward);
     }
 
@@ -35,6 +36,7 @@ internal static class CornerSightline
             Vector3 f = new(forward.x, 0f, forward.z);
             return from + (f.sqrMagnitude > 0.001f ? f.normalized : Vector3.forward) * 2f;
         }
+
         float maxRise = Mathf.Max(h, 1.5f) * Mathf.Tan(maxDeg * Mathf.Deg2Rad);
         return new Vector3(target.x, from.y + Mathf.Clamp(d.y, -maxRise, maxRise), target.z);
     }

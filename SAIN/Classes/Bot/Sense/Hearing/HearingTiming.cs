@@ -18,12 +18,14 @@ internal static class HearingTiming
         {
             return 0f;
         }
+
         float low = Bound(delay.RandomizationMin, 3f, 1f);
         float high = Bound(delay.RandomizationMax, 3f, 1f);
         if (low > high)
         {
             (low, high) = (high, low);
         }
+
         return seconds * (low == high ? low : sample(low, high));
     }
 

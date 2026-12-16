@@ -40,6 +40,7 @@ public static class GUITabs
             default:
                 break;
         }
+
         EditTabsClass.EndScrollView();
     }
 
@@ -213,6 +214,7 @@ public static class GUITabs
                     }
                 }
             }
+
             Space(5);
             _withGroupDelay = Toggle(_withGroupDelay, "With Group Delay?");
             Space(5);

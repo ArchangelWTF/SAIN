@@ -50,6 +50,7 @@ public class DirectionDataJob : BotManagerBase
                 _handle.Complete();
                 ApplyResults(count);
             }
+
             yield return null;
         }
     }
@@ -72,6 +73,7 @@ public class DirectionDataJob : BotManagerBase
         {
             _positions[i] = _players[i].Position;
         }
+
         return count;
     }
 
@@ -108,6 +110,7 @@ public class DirectionDataJob : BotManagerBase
                 }
             }
         }
+
         _players.Clear();
     }
 

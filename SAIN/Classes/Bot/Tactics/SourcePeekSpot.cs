@@ -53,6 +53,7 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
         {
             _bot.Mover.SetTargetMoveSpeed(1f);
         }
+
         _spot = null;
         _tries = 0;
         _nextCheck = Time.time + 0.3f;
@@ -79,10 +80,12 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
         {
             return Walk();
         }
+
         if (_tries >= 3 || Time.time < _nextCheck)
         {
             return false;
         }
+
         _nextCheck = Time.time + 1.5f;
         Vector3 gun = _bot.Transform.WeaponRoot;
         int mask = LayersMaskController.HighPolyWithTerrainMask;
@@ -92,6 +95,7 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
         {
             return false;
         }
+
         _tries++;
 
         // zzap: crouched behind low cover - standing up here is the smallest change that opens the angle.
@@ -100,6 +104,7 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
             StandToSee = true;
             return false;
         }
+
         if (StandToSee)
         {
             gunUp = Mathf.Max(gunUp, STAND_GUN_HEIGHT);
@@ -126,16 +131,19 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
                 Search(from, (toward1 - side).normalized, maxStep, gunUp, aim, mask, ref best, ref bestStep, STEP * 0.5f);
             }
         }
+
         if (side != Vector3.zero)
         {
             // Sideways only wins when clearly shorter than the way toward the corner/door (0.3m penalty).
             Search(from, side, maxStep, gunUp, aim, mask, ref best, ref bestStep, STEP);
             Search(from, -side, maxStep, gunUp, aim, mask, ref best, ref bestStep, STEP);
         }
+
         if (best == null)
         {
             return false;
         }
+
         _spot = best;
         _moveUntil = Time.time + 4f;
         return Walk();
@@ -159,21 +167,25 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
             {
                 continue;
             }
+
             Vector3 spot = hit.position;
             if (NavMesh.Raycast(from, spot, out _, -1))
             {
                 return;
             }
+
             if (!Sees(spot, gunUp, aim, mask))
             {
                 continue;
             }
+
             // Off the knife edge: a little further out if that is walkable and still sees the angle.
             Vector3 past = spot + dir * EDGE_MARGIN;
             if (!NavMesh.Raycast(spot, past, out NavMeshHit pastHit, -1) && Sees(pastHit.position, gunUp, aim, mask))
             {
                 spot = pastHit.position;
             }
+
             best = spot;
             bestStep = step + penalty;
             return;
@@ -200,6 +212,7 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
             _nextCheck = Time.time + 1f;
             return false;
         }
+
         _bot.Mover.SetTargetMoveSpeed(0.45f);
         return true;
     }

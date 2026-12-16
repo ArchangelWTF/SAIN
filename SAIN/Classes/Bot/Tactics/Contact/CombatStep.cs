@@ -75,6 +75,7 @@ public sealed class CombatStep
     public double Deadline { get; private set; }
     public double StepDeadline { get; private set; }
     public ContactPoint Anchor { get; private set; }
+
     private ContactPoint _previous;
     private ContactPoint _progress;
     private double _last;
@@ -89,18 +90,22 @@ public sealed class CombatStep
         {
             return "movement-out-of-scope";
         }
+
         if (!f.NativeRouteValid)
         {
             return "movement-route-replaced";
         }
+
         if (f.Action != "StandAndShoot" && f.Action != "DogFight")
         {
             return "movement-native-action-changed";
         }
+
         if ((!f.Visible && f.ContactAge >= 1) || string.IsNullOrEmpty(f.Target))
         {
             return "movement-no-visible-contact";
         }
+
         if (
             !Finite(f.Position)
             || !Finite(f.Known)
@@ -115,14 +120,17 @@ public sealed class CombatStep
         {
             return "movement-contact-out-of-range";
         }
+
         if (f.Busy)
         {
             return "movement-native-priority";
         }
+
         if (f.Immobile)
         {
             return "movement-mobility-unavailable";
         }
+
         return "";
     }
 
@@ -132,6 +140,7 @@ public sealed class CombatStep
         {
             return false;
         }
+
         _cooldown = 0;
         NextAttempt = f.Now;
         string gate = Gate(f, c);
@@ -142,11 +151,13 @@ public sealed class CombatStep
             End(f.Now);
             return false;
         }
+
         if (roll * 100 >= chance)
         {
             End(f.Now);
             return false;
         }
+
         Anchor = _previous = _progress = f.Position;
         _last = f.Now;
         // DiamondStepper runs for the engagement, not short COMET sequences.
@@ -161,17 +172,20 @@ public sealed class CombatStep
         {
             return false;
         }
+
         string gate = Gate(f, c);
         if (gate.Length > 0)
         {
             End(f.Now);
             return false;
         }
+
         if (f.Target != Trace!.Target)
         {
             End(f.Now);
             return false;
         }
+
         if (f.Now < _last)
         {
             End(f.Now);
@@ -183,15 +197,18 @@ public sealed class CombatStep
         {
             Trace.ActualDistance += delta;
         }
+
         if (Trace.Requested && !firingPause)
         {
             _stepTravel += delta;
         }
+
         if (Trace.Requested && !_stepCounted && !firingPause && f.Now >= StepDeadline)
         {
             Trace.CompletedSteps++;
             _stepCounted = true;
         }
+
         Trace.MovementObserved |= Trace.Requested && Trace.ActualDistance >= .1;
         _previous = f.Position;
         _last = f.Now;
@@ -199,11 +216,13 @@ public sealed class CombatStep
         {
             _progress = f.Position;
         }
+
         if (f.Now >= Deadline)
         {
             End(f.Now);
             return false;
         }
+
         return true;
     }
 
@@ -221,6 +240,7 @@ public sealed class CombatStep
         {
             return false;
         }
+
         Trace!.State = "moving";
         _stepTravel = 0;
         _stepCounted = false;
@@ -236,6 +256,7 @@ public sealed class CombatStep
         {
             return;
         }
+
         Trace.State = "ended";
         if (TacticValue.Finite(now))
         {
@@ -249,6 +270,7 @@ public sealed class CombatStep
         {
             return;
         }
+
         _progress = _previous;
         StepDeadline = now;
         _stepTravel = 0;
@@ -271,6 +293,7 @@ public sealed class CombatStep
             direction = "";
             return position;
         }
+
         forward *= 1 / forward.Length;
         var side = new ContactPoint(forward.Z, 0, -forward.X) * (index % 2 == 0 ? sign : -sign);
         var axis =
@@ -286,6 +309,7 @@ public sealed class CombatStep
             axis = anchor - position;
             direction = "toward-anchor";
         }
+
         return position + axis * (Math.Min(.85, radius * .75) / axis.Length);
     }
 
@@ -295,6 +319,7 @@ public sealed class CombatStep
         {
             return false;
         }
+
         foreach (var point in route)
         {
             if (!Finite(point))
@@ -302,6 +327,7 @@ public sealed class CombatStep
                 return false;
             }
         }
+
         return true;
     }
 

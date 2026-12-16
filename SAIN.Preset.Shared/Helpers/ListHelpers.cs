@@ -27,6 +27,7 @@ public static class ListHelpers
             {
                 continue;
             }
+
             dictionary.Add(item, defaultVal);
         }
     }
@@ -39,6 +40,7 @@ public static class ListHelpers
             {
                 continue;
             }
+
             dictionary.Add(key, defaultVal);
         }
     }
@@ -51,6 +53,7 @@ public static class ListHelpers
             {
                 continue;
             }
+
             destination.Add(kvp.Key, kvp.Value);
         }
     }

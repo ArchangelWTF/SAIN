@@ -31,6 +31,7 @@ internal sealed partial class ContactManeuvers
         {
             return;
         }
+
         long start = Stopwatch.GetTimestamp();
         try
         {
@@ -46,6 +47,7 @@ internal sealed partial class ContactManeuvers
                 {
                     return;
                 }
+
                 _relocation.Trace.Samples++;
                 float angle = (index % bearings * 30 + radius * 7) * Mathf.Deg2Rad;
                 var guess = origin + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
@@ -57,6 +59,7 @@ internal sealed partial class ContactManeuvers
                 {
                     return;
                 }
+
                 var from = Flat(origin - known);
                 var to = Flat(hit.position - known);
                 if (
@@ -67,20 +70,24 @@ internal sealed partial class ContactManeuvers
                 {
                     return;
                 }
+
                 _relocationPoints.Add((hit.position, Flat(hit.position - origin).sqrMagnitude));
                 _relocation.Trace.ConcealedPoints++;
                 return;
             }
+
             int rank = index - radialCount;
             if (rank == 0)
             {
                 _relocationPoints.Sort((a, b) => a.distance.CompareTo(b.distance));
             }
+
             if (rank >= Math.Min(8, _relocationPoints.Count))
             {
                 EndCover("relocate-no-usable-source-candidate");
                 return;
             }
+
             var goal = _relocationPoints[rank].point;
             var path = new PathData();
             var candidate = new RelocationCandidate
@@ -103,6 +110,7 @@ internal sealed partial class ContactManeuvers
                     candidate.Refusal = "relocate-no-complete-bounded-route";
                 }
             }
+
             _relocation.Candidate(candidate, _relocateConfig);
             if (_relocation.Select(candidate, _relocateConfig))
             {
@@ -126,11 +134,13 @@ internal sealed partial class ContactManeuvers
         {
             return false;
         }
+
         wall = hit.collider;
         if (wall.GetComponentInParent<Door>() != null)
         {
             return false;
         }
+
         var season = SeasonsController.Controller?.Season;
         if (
             season is ESeason.Autumn or ESeason.AutumnLate or ESeason.Winter
@@ -146,6 +156,7 @@ internal sealed partial class ContactManeuvers
                 QueryTriggerInteraction.Ignore
             );
         }
+
         return true;
     }
 }

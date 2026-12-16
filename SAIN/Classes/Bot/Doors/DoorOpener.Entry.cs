@@ -35,6 +35,7 @@ public partial class DoorOpener
             _breachWait = BreachWait.Idle;
             return false;
         }
+
         if (_breachWait == BreachWait.Released)
         {
             return false;
@@ -58,11 +59,13 @@ public partial class DoorOpener
             _breachStarted = now;
             _breachWait = BreachWait.Waiting;
         }
+
         if (now < _breachStarted || now - _breachStarted >= BreachWatchdog)
         {
             _breachWait = breaching ? BreachWait.Released : BreachWait.Idle;
             return false;
         }
+
         if (
             breaching
             || state is EPlayerState.Approach or EPlayerState.DoorInteraction or EPlayerState.Open

@@ -68,6 +68,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         foreach (Action<string, string, string, string> read in readers.GetInvocationList())
         {
             try
@@ -88,6 +89,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         foreach (Action<string, string, CombatPlanSample> read in readers.GetInvocationList())
         {
             try
@@ -109,6 +111,7 @@ public partial class EnemyDecisionClass
         {
             EndObservedRequest();
         }
+
         _tacticalEnemy = _observationEnemy = enemy;
         _tacticalChoice = action;
         _observationFeature = feature;
@@ -141,12 +144,14 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         var position = Bot.Position;
         float reach = Mathf.Max(.25f, path.DestinationReachDistance);
         if ((position - path.Destination).sqrMagnitude > reach * reach)
         {
             return;
         }
+
         float now = Time.time;
         _arrivalUntil = now + .35f;
         _progress.Observe(now, position.x, position.y, position.z, true, true, false, true, false, "");
@@ -160,6 +165,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         bool requested =
             _requestFrame == Time.frameCount
             && ReferenceEquals(_observationEnemy, enemy)
@@ -188,6 +194,7 @@ public partial class EnemyDecisionClass
             {
                 EndObservedRequest();
             }
+
             _yielded = true;
             _tacticalEnemy = null;
             _confirmedChoice = solo;
@@ -199,6 +206,7 @@ public partial class EnemyDecisionClass
             {
                 NotifyAction(target, "A13", "returned", _observationFeature);
             }
+
             if (ObservingActions)
             {
                 NotifyAction(target, "A13", "native-decision", solo.ToString());
@@ -217,6 +225,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         bool matches = Bot.ActiveLayer switch
         {
             ESAINLayer.Squad when _yielded && _nativeSelf == ESelfActionType.None && _nativeSquad == Bot.Decision.CurrentSquadDecision =>
@@ -251,6 +260,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         _actualObserved = true;
         NotifyAction(_observationEnemy.EnemyProfileId, _yielded ? "A13" : _observationFeature, "started", action.Name);
     }
@@ -263,11 +273,13 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         if (!ReferenceEquals(enemy, Bot.GoalEnemy))
         {
             ClearTacticalObservation();
             return;
         }
+
         _nextProgress = Time.time + .1f;
         bool owned = TacticalDecisionOwnsMovement && Bot.SAINLayersActive;
         ObserveNativeCover(owned, enemy);
@@ -337,22 +349,26 @@ public partial class EnemyDecisionClass
             _lastReportedCover = null;
             return;
         }
+
         var journal = SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
         if (journal?.Recording != true)
         {
             return;
         }
+
         var cover = Bot.Cover.CoverPoint_MovingTo ?? Bot.Cover.CoverInUse;
         if (cover == null || cover.CoverData.IsBad)
         {
             _lastReportedCover = null;
             return;
         }
+
         var position = cover.Position;
         if (ReferenceEquals(_lastReportedCover, cover) && (position - _lastReportedCoverPosition).sqrMagnitude < .01f)
         {
             return;
         }
+
         _lastReportedCover = cover;
         _lastReportedCoverPosition = position;
         journal.Record(
@@ -371,6 +387,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         NotifyAction(
             _observationEnemy.EnemyProfileId,
             _observationFeature,

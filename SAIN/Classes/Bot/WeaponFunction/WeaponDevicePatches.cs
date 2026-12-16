@@ -39,6 +39,7 @@ internal sealed class WeaponDeviceHolsterPatch : ModulePatch
         {
             return;
         }
+
         try
         {
             if (SAINEnableClass.GetSAIN(player.ProfileId, out var bot))

@@ -27,14 +27,17 @@ public class BodyPartStatus
             {
                 return EInjurySeverity.None;
             }
+
             if (health > 0.4f)
             {
                 return EInjurySeverity.Injury;
             }
+
             if (health > 0.01f)
             {
                 return EInjurySeverity.HeavyInjury;
             }
+
             return EInjurySeverity.Destroyed;
         }
     }

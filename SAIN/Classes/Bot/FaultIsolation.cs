@@ -67,33 +67,40 @@ internal sealed class FaultIsolation
         {
             return true;
         }
+
         if (b.Disabled)
         {
             return false;
         }
+
         if (!b.Modules.TryGetValue(module, out var m))
         {
             return true;
         }
+
         if (m.Disabled)
         {
             return false;
         }
+
         if (now < m.Last)
         {
             m.RetryAt = now + Math.Max(0, m.RetryAt - m.Last);
             m.Errors.Clear();
         }
+
         m.Last = now;
         if (now < m.RetryAt)
         {
             return false;
         }
+
         if (m.Waiting)
         {
             m.Waiting = false;
             retry = Trace(module, m, "retrying", "fault-retry-fresh-state", now);
         }
+
         return true;
     }
 
@@ -111,18 +118,22 @@ internal sealed class FaultIsolation
         {
             _bots.Add(bot, b = new());
         }
+
         if (!b.Modules.TryGetValue(module, out var m))
         {
             b.Modules.Add(module, m = new());
         }
+
         if (now < m.Last)
         {
             m.Errors.Clear();
         }
+
         while (m.Errors.Count > 0 && now - m.Errors.Peek() >= c.WindowSeconds)
         {
             m.Errors.Dequeue();
         }
+
         m.Errors.Enqueue(now);
         m.Total++;
         m.Last = now;
@@ -132,6 +143,7 @@ internal sealed class FaultIsolation
         {
             m.Error = m.Error.Substring(0, 512);
         }
+
         m.RetryAt = now + c.RetrySeconds;
         m.Waiting = true;
         m.Disabled |= m.Errors.Count >= c.ErrorLimit;
@@ -173,6 +185,7 @@ internal sealed class FaultIsolation
         {
             _bots.Add(bot, b = new());
         }
+
         b.Disabled = true;
     }
 

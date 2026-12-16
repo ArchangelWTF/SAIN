@@ -65,6 +65,7 @@ public class EnemyPartDataClass
             TimeSeen = -1f;
             return;
         }
+
         float visionSuccessTime = _raycastResults[(int)ERaycastCheck.Vision].TimeLastSuccess;
         CanBeSeen = currentTime - visionSuccessTime <= SUCCESS_PERIOD;
         if (!CanBeSeen)
@@ -72,6 +73,7 @@ public class EnemyPartDataClass
             TimeSeen = -1f;
             return;
         }
+
         if (TimeSeen <= 0f)
         {
             TimeSeen = Time.time;
@@ -102,12 +104,14 @@ public class EnemyPartDataClass
             {
                 return true;
             }
+
             int slot = (id ^ (id >> 8)) & 255;
             if (_ids[slot] != id)
             {
                 _clear[slot] = hit.collider == null;
                 _ids[slot] = id;
             }
+
             return _clear[slot];
         }
     }
@@ -175,6 +179,7 @@ public class EnemyPartDataClass
         {
             _index = 0;
         }
+
         return collider;
     }
 
@@ -197,6 +202,7 @@ public class EnemyPartDataClass
             {
                 size = bounds.y;
             }
+
             if (bounds.z < size)
             {
                 size = bounds.z;

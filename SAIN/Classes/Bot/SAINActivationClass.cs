@@ -135,6 +135,7 @@ public class SAINActivationClass(BotComponent botComponent) : BotComponentClassB
         {
             return false;
         }
+
         _nextCheckEnemiesTime = Time.time + _activate_standby_check_freq;
 
         var enemies = Bot.EnemyController.Enemies.Values;

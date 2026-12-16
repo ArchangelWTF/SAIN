@@ -29,6 +29,7 @@ public class PersonalityGeneralSettings : SAINSettingsBase<PersonalityGeneralSet
         {
             return ContactTacticAggression;
         }
+
         return personality switch
         {
             EPersonality.Wreckless or EPersonality.GigaChad => 1,

@@ -57,6 +57,7 @@ internal static class TacticalPerception
         {
             adjusted = Math.Min(1d, adjusted);
         }
+
         return (float)(native + (adjusted - native) * (settings.ReductionPercent / 100d));
     }
 

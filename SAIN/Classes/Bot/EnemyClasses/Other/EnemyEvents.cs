@@ -92,6 +92,7 @@ public partial class EnemyEvents
         {
             PersonalOpportunity.Hear(type, UnityEngine.Time.time, settings);
         }
+
         RecordHeardInjury(type, place);
         OnEnemyHeard?.Invoke(Enemy, type, gunFire, place);
     }
@@ -103,6 +104,7 @@ public partial class EnemyEvents
         {
             return;
         }
+
         if (damageSource.ProfileId == Enemy.Bot.ProfileId)
         {
             RecordSeenImpact(part);

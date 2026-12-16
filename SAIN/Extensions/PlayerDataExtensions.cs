@@ -58,6 +58,7 @@ public static class PlayerDataExtensions
             weaponData.FirePort = weaponData.WeaponRoot;
             weaponData.PointDirection = player.LookDirection;
         }
+
         return weaponData;
     }
 
@@ -86,6 +87,7 @@ public static class PlayerDataExtensions
             float num2 = mag - TRANSFORM_MIN_VELOCITY;
             playerVelocityData.VelocityMagnitudeNormal = num2 / num;
         }
+
         return playerVelocityData;
     }
 
@@ -102,6 +104,7 @@ public static class PlayerDataExtensions
             {
                 sampled = NavMesh.SamplePosition(playerPosition, out hit, NAV_SAME_FLOOR_SAMPLE_RANGE, -1);
             }
+
             if (sampled)
             {
                 playerNavData.LastValidHit = hit;
@@ -123,11 +126,13 @@ public static class PlayerDataExtensions
                 playerNavData.TimeLastOnNavMesh = time;
                 playerNavData.LastOnNavMeshPosition = playerNavData.Position;
             }
+
             //if (DebugSettings.Instance.Gizmos.DrawNavMeshSamplingGizmos)
             //{
             DrawDebugGizmos(playerNavData, playerPosition, delay);
             //}
         }
+
         playerNavData.IsOnNavMesh = time - playerNavData.TimeLastOnNavMesh < ON_NAVMESH_BUFFER_INTERVAL;
         return playerNavData;
     }
@@ -149,6 +154,7 @@ public static class PlayerDataExtensions
                 _ => Color.red,
             };
         }
+
         DebugGizmos.DrawSphere(playerNavData.Position, 0.1f, color, expireTime);
         DebugGizmos.DrawSphere(playerPosition, 0.1f, Color.white, expireTime);
         DebugGizmos.DrawLine(playerNavData.Position, playerPosition, color, 0.1f, expireTime);
@@ -161,14 +167,17 @@ public static class PlayerDataExtensions
         {
             return EPlayerNavMeshDistance.OnNavMesh;
         }
+
         if (sqrMag < NAVMESH_DISTANCE_CLOSE * NAVMESH_DISTANCE_CLOSE)
         {
             return EPlayerNavMeshDistance.CloseToNavMesh;
         }
+
         if (sqrMag < NAVMESH_DISTANCE_FAR * NAVMESH_DISTANCE_FAR)
         {
             return EPlayerNavMeshDistance.FarFromNavMesh;
         }
+
         return EPlayerNavMeshDistance.OffNavMesh;
     }
 }

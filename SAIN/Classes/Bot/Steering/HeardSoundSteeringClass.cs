@@ -74,6 +74,7 @@ public class HeardSoundSteeringClass : BotSubClass<SAINSteeringClass>, IBotClass
             {
                 clearPlace(LastHeardDanger.Value.Place);
             }
+
             if (LastHeardVisibleDanger?.ShallClear == true)
             {
                 clearPlace(LastHeardVisibleDanger.Value.Place);
@@ -90,11 +91,13 @@ public class HeardSoundSteeringClass : BotSubClass<SAINSteeringClass>, IBotClass
         {
             return;
         }
+
         if (LastHeardDanger?.Place == place)
         {
             LastHeardDanger.Value.Place.OnDispose -= clearPlace;
             LastHeardDanger = null;
         }
+
         if (LastHeardVisibleDanger?.Place == place)
         {
             LastHeardVisibleDanger.Value.Place.OnDispose -= clearPlace;
@@ -118,14 +121,17 @@ public class HeardSoundSteeringClass : BotSubClass<SAINSteeringClass>, IBotClass
                 BaseClass.LookToFloorPoint(visibleDanger.Value.Position);
                 return;
             }
+
             if (visibleDanger.Value.Enemy.GetVisibilePathPoint(out Vector3 point))
             {
                 BaseClass.LookToPoint(point);
                 return;
             }
+
             BaseClass.LookToFloorPoint(visibleDanger.Value.Position);
             return;
         }
+
         var heardSound = LastHeardDanger;
         if (heardSound?.ShallLook == true)
         {
@@ -134,14 +140,17 @@ public class HeardSoundSteeringClass : BotSubClass<SAINSteeringClass>, IBotClass
                 BaseClass.LookToFloorPoint(heardSound.Value.Position);
                 return;
             }
+
             if (heardSound.Value.Enemy.GetVisibilePathPoint(out Vector3 point))
             {
                 BaseClass.LookToPoint(point);
                 return;
             }
+
             BaseClass.LookToFloorPoint(heardSound.Value.Position);
             return;
         }
+
         BaseClass.LookToRandomPosition();
     }
 
@@ -151,24 +160,29 @@ public class HeardSoundSteeringClass : BotSubClass<SAINSteeringClass>, IBotClass
         {
             return;
         }
+
         if (!place.Visible)
         {
             return;
         }
+
         if (!isDanger)
         {
             return;
         }
+
         if (place.PlaceData.OwnerID == Bot.ProfileId)
         {
             setLastVisSound(place, enemy);
             return;
         }
+
         var myEnemy = Bot.EnemyController.GetEnemy(enemy.EnemyProfileId, true);
         if (myEnemy == null)
         {
             return;
         }
+
         if (myEnemy.InLineOfSight)
         {
             setLastVisSound(place, myEnemy);
@@ -183,6 +197,7 @@ public class HeardSoundSteeringClass : BotSubClass<SAINSteeringClass>, IBotClass
             LastHeardVisibleDanger = new SoundStruct(enemy, place);
             return;
         }
+
         var activeEnemy = Bot.GoalEnemy;
         if (activeEnemy == null || enemy != activeEnemy)
         {

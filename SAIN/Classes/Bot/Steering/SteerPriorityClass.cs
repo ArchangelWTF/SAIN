@@ -61,6 +61,7 @@ public class SteerPriorityClass(SAINSteeringClass steering) : BotSubClass<SAINSt
         {
             return ESteerPriority.RandomLook;
         }
+
         return ESteerPriority.None;
     }
 
@@ -131,14 +132,17 @@ public class SteerPriorityClass(SAINSteeringClass steering) : BotSubClass<SAINSt
         {
             return true;
         }
+
         if (Bot.Search.SearchActive)
         {
             return false;
         }
+
         if (BaseClass.HeardSoundSteering.LastHeardDanger?.ShallLook == true)
         {
             return true;
         }
+
         return false;
     }
 
@@ -157,6 +161,7 @@ public class SteerPriorityClass(SAINSteeringClass steering) : BotSubClass<SAINSt
             EnemyWhoLastShotMe = enemy;
             return true;
         }
+
         EnemyWhoLastShotMe = null;
         return false;
     }
@@ -185,6 +190,7 @@ public class SteerPriorityClass(SAINSteeringClass steering) : BotSubClass<SAINSt
                 return true;
             }
         }
+
         return false;
     }
 }

@@ -19,6 +19,7 @@ public class SpottedCoverPoint(CoverPoint coverPoint)
     }
 
     private readonly float ExpireTime = SPOTTED_PERIOD;
+
     public bool IsValidAgain
     {
         get { return TimeSinceCreated > ExpireTime; }

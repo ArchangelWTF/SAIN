@@ -86,12 +86,14 @@ public class SAINBotSuppressClass : BotComponentClassBase
             ResetSuppressing();
             return;
         }
+
         var suppressionTarget = enemy.SuppressionTarget;
         if (suppressionTarget == null)
         {
             ResetSuppressing();
             return;
         }
+
         Bot.ManualShoot.ShootPosition = suppressionTarget.Value;
     }
 
@@ -120,6 +122,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
 
             return false;
         }
+
         if (!Bot.Info.PersonalitySettings.General.TARGET_SUPPRESS_TOGGLE)
         {
             if (SuppressingTarget)
@@ -129,6 +132,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
 
             return false;
         }
+
         if (Bot.Decision.CurrentSelfDecision == ESelfActionType.Reload)
         {
             if (SuppressingTarget)
@@ -138,6 +142,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
 
             return false;
         }
+
         if (
             Bot.Mover.Running
             && (
@@ -159,6 +164,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
         {
             minimumAmmoRatio = Mathf.Max(.6f, minimumAmmoRatio);
         }
+
         bool ammoGoodForSupp = ratio >= minimumAmmoRatio && currentAmmo >= minimumBullets;
         if (!ammoGoodForSupp)
         {
@@ -213,6 +219,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
                 return true;
             }
         }
+
         ResetSuppressing();
         return false;
     }
@@ -234,6 +241,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
             currentAmmoCount = 0;
             return 0f;
         }
+
         // eft code lacks a null ref check
         var item = weaponManager.ShootController?.Item;
         if (item == null)
@@ -241,6 +249,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
             currentAmmoCount = 0;
             return 0f;
         }
+
         currentAmmoCount = weaponManager.Reload.BulletCount;
         // EFT's native count includes the chamber. MaxBulletCount dereferences the magazine during a swap.
         capacity =
@@ -273,6 +282,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
             {
                 return false;
             }
+
             Vector3? suppressTarget = Enemy.SuppressionTarget;
             if (suppressTarget != null)
             {
@@ -280,9 +290,11 @@ public class SAINBotSuppressClass : BotComponentClassBase
                 {
                     return false;
                 }
+
                 return Bot.Suppression.SuppressPosition(suppressTarget.Value, Enemy);
             }
         }
+
         return false;
     }
 
@@ -298,6 +310,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
         {
             return check.InTheWay;
         }
+
         bool inTheWay = FindFoliage(target);
         _foliageChecks[enemy.EnemyProfileId] = (time + FOLIAGE_CHECK_INTERVAL, inTheWay);
         return inTheWay;
@@ -314,12 +327,14 @@ public class SAINBotSuppressClass : BotComponentClassBase
         {
             return false;
         }
+
         Vector3 direction = toTarget / distance;
         LayerMask foliage = LayersMaskController.Foliage;
         if (Physics.Raycast(muzzle, direction, distance, foliage, QueryTriggerInteraction.Collide))
         {
             return true;
         }
+
         return Physics.CheckSphere(muzzle, MUZZLE_FOLIAGE_RADIUS, foliage, QueryTriggerInteraction.Collide)
             && Physics.Raycast(target, -direction, out RaycastHit exit, distance, foliage, QueryTriggerInteraction.Collide)
             && distance - exit.distance > OWN_FOLIAGE_MAX_DEPTH;
@@ -332,15 +347,18 @@ public class SAINBotSuppressClass : BotComponentClassBase
         {
             return true;
         }
+
         var status = Enemy.Status;
         if (status.ShotAtMe && Time.time - status.TimeLastShotAtMe <= Mathf.Min(cap, TimeSinceShotAtToSuppress))
         {
             return true;
         }
+
         if (status.ShotMe && Time.time - status.TimeLastShotMe <= Mathf.Min(cap, TimeSinceShotToSuppress))
         {
             return true;
         }
+
         return false;
     }
 
@@ -366,6 +384,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
             timeAdd = isMachineGun ? 0.1f : 0.25f;
             _suppressTime = Time.time + timeAdd * UnityEngine.Random.Range(0.66f, 1.33f);
         }
+
         return true;
     }
 
@@ -379,6 +398,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
             LastSuppressedEnemy = EnemyBeingSuppressed;
             EnemyBeingSuppressed = null;
         }
+
         SuppressingTarget = false;
         Bot.ManualShoot.Reset();
         _suppressTime = 0;
@@ -409,16 +429,19 @@ public class SAINBotSuppressClass : BotComponentClassBase
         {
             return;
         }
+
         float now = Time.time;
         if (now - _lastSuppressionShot > 1.5f)
         {
             _suppressionRounds = 0;
         }
+
         _lastSuppressionShot = now;
         if (++_suppressionRounds < 5)
         {
             return;
         }
+
         _suppressionRounds = 0;
         _suppressionPauseUntil = now + UnityEngine.Random.Range(2.1f, 3.9f);
         ResetSuppressing();
@@ -433,6 +456,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
         {
             return;
         }
+
         float resistance = getResistance();
         if (resistance >= 1)
         {
@@ -462,6 +486,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
         {
             return suppNum * settings.SUPP_DISTANCE_AMP_AMOUNT;
         }
+
         float max = settings.SUPP_DISTANCE_SCALE_END;
         float min = settings.SUPP_DISTANCE_SCALE_START;
         float ratio = (distance - min) / (max - min);
@@ -539,6 +564,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
                 {
                     applyNewState(ESuppressionState.None, null);
                 }
+
                 return;
             }
 
@@ -547,6 +573,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
             {
                 return;
             }
+
             applyNewState(newState, config);
         }
     }
@@ -589,6 +616,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
             {
                 BotOwner.Settings.Current.Dismiss(_temporaryStatModifiers.Modifiers);
             }
+
             _temporaryStatModifiers = null;
         }
     }
@@ -613,6 +641,7 @@ public class SAINBotSuppressClass : BotComponentClassBase
         {
             return 1f;
         }
+
         resistance = Mathf.Clamp01(resistance);
         return Mathf.Lerp(value, 0f, resistance);
     }

@@ -67,6 +67,7 @@ public class EFTCoreSettings
                 Logger.LogError("[SAIN] Server returned no core overrides.");
                 return false;
             }
+
             _overrides = JsonConvert.DeserializeObject<CoreOverrides>(json);
 
             if (_overrides == null)
@@ -74,6 +75,7 @@ public class EFTCoreSettings
                 Logger.LogError("[SAIN] Could not deserialize the core overrides sent by the server.");
                 return false;
             }
+
             return true;
         }
         catch (Exception ex)

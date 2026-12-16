@@ -52,6 +52,7 @@ public static class TacticalPresetImport
         {
             _legacy.Add("DoorJumpPeek.Chances." + pair.Key, DoorPrefix + pair.Value);
         }
+
         foreach (var field in TacticalCatalog.Settings)
         {
             if (field.LegacyPath != null)
@@ -59,6 +60,7 @@ public static class TacticalPresetImport
                 _legacy.Add(field.LegacyPath, field.Path);
             }
         }
+
         SourceNames = _legacy.ToLookup(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
     }
 
@@ -81,6 +83,7 @@ public static class TacticalPresetImport
         {
             throw new InvalidDataException("Unsupported profile version.");
         }
+
         if (format == "SAIN.Tactics")
         {
             if (
@@ -92,20 +95,24 @@ public static class TacticalPresetImport
             {
                 throw new InvalidDataException("Missing profile name, base, or values.");
             }
+
             var profile = root.Deserialize<TacticalProfile>()!;
             TacticalCatalog.Validate(profile);
             return new(profile);
         }
+
         bool wrapped = format == "COMET preset";
         if (!wrapped && (format != null || !root.TryGetProperty("EnablePmcs", out _) || !root.TryGetProperty("DoorTransit", out _)))
         {
             throw new InvalidDataException("Expected a SAIN tactical profile, COMET preset v1, or COMET configuration.");
         }
+
         var settings = wrapped ? root.GetProperty("Settings") : root;
         if (settings.ValueKind != JsonValueKind.Object)
         {
             throw new InvalidDataException("Invalid COMET settings.");
         }
+
         var result = TacticalCatalog.BuiltIn(text(settings, "DifficultyPreset") ?? "Hard");
         result.Name = wrapped ? text(root, "Name") ?? throw new InvalidDataException("Missing COMET preset name.") : "Imported COMET";
         ReadValues(settings, "");
@@ -113,6 +120,7 @@ public static class TacticalPresetImport
         {
             ImportAbsoluteDoorChances(result);
         }
+
         TacticalCatalog.Validate(result);
         return new(result);
 
@@ -127,6 +135,7 @@ public static class TacticalPresetImport
                     {
                         throw new InvalidDataException("Invalid COMET setting: " + path);
                     }
+
                     result.Values.Add(dest, pair.Value.GetRawText());
                 }
                 else if (pair.Value.ValueKind == JsonValueKind.Object && pair.Value.EnumerateObject().Any())
@@ -157,6 +166,7 @@ public static class TacticalPresetImport
                 profile.Values[path] = (decimal.Parse(fields[path].HardValue, culture) * scale).ToString(culture);
             }
         }
+
         profile.Values[multiplier] = "1";
     }
 }

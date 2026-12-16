@@ -27,6 +27,7 @@ public partial class AimDownSightsController
         {
             return;
         }
+
         _travel.Release(now);
         RestoreTravelAim();
     }
@@ -44,6 +45,7 @@ public partial class AimDownSightsController
         {
             return;
         }
+
         var enemy = Bot.GoalEnemy;
         _nativeTravelWish = ShallAimDownSights(enemy?.KnownPlaces.LastKnownPosition, enemy);
         SetADS(_nativeTravelWish, true);
@@ -58,6 +60,7 @@ public partial class AimDownSightsController
         {
             return false;
         }
+
         _nextTravel = now + config.Refresh;
         var decision = Bot.Decision.CurrentCombatDecision;
         var route = Bot.CurrentAction switch
@@ -72,6 +75,7 @@ public partial class AimDownSightsController
         {
             return false;
         }
+
         var path = Bot.Mover.ActivePath;
         bool safe =
             Bot.SAINLayersActive
@@ -112,14 +116,17 @@ public partial class AimDownSightsController
             {
                 RestoreTravelAim();
             }
+
             return false;
         }
+
         // Preserve the most recent native wish. Another action may update it while sights are down.
         _nativeTravelWish = true;
         if (!owned || AimingDownSights || BotOwner.WeaponManager.ShootController?.IsAiming == true)
         {
             SetADS(false, true);
         }
+
         return true;
     }
 }

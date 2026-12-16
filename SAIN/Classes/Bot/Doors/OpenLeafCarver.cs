@@ -80,6 +80,7 @@ internal sealed class OpenLeafCarver
         {
             return;
         }
+
         _nextCheck = now + CheckInterval;
         bool firstDiscovery = _registered.Count == 0;
         Discover(now);
@@ -95,6 +96,7 @@ internal sealed class OpenLeafCarver
                 _gone.Add(link!); // Destroyed Unity objects still have a dictionary key.
             }
         }
+
         foreach (var link in _gone)
         {
             Close(link);
@@ -103,6 +105,7 @@ internal sealed class OpenLeafCarver
                 _waiting.Add(link);
             }
         }
+
         _gone.Clear();
         CheckRoom(now);
         // Cuts are chronological. A path only counts as stale once its cut is in the navmesh.
@@ -111,6 +114,7 @@ internal sealed class OpenLeafCarver
         {
             expired++;
         }
+
         if (expired != 0)
         {
             _cuts.RemoveRange(0, expired);
@@ -125,16 +129,19 @@ internal sealed class OpenLeafCarver
                 _waiting.RemoveAt(i);
                 continue;
             }
+
             var door = link.Door;
             if (!Live(door))
             {
                 continue;
             }
+
             _waiting.RemoveAt(i);
             if (_withoutRoom.Contains(link) || !TryFindObstacle(link, out var obstacle))
             {
                 continue;
             }
+
             _carved.Add(link, obstacle);
             Acquire(obstacle);
             _roomChecks.Add((link, now + RoomCheckDelay));
@@ -150,6 +157,7 @@ internal sealed class OpenLeafCarver
         {
             return;
         }
+
         _nextDiscovery = now + (now - _started >= LateDiscovery || _registered.Count != 0 ? RetryInterval : CheckInterval);
         if (Singleton<IBotGame>.Instance != null)
         {
@@ -157,6 +165,7 @@ internal sealed class OpenLeafCarver
             {
                 _controller = _resolveController();
             }
+
             if (_controller != null && _controller._navMeshDoorLinks is { } links)
             {
                 if (!ReferenceEquals(_source, links) || links.Count < _sourceCount)
@@ -165,6 +174,7 @@ internal sealed class OpenLeafCarver
                     _sourceCount = 0;
                     _unresolved.Clear();
                 }
+
                 int before = _registered.Count;
                 for (int i = _unresolved.Count - 1; i >= 0; i--)
                 {
@@ -173,6 +183,7 @@ internal sealed class OpenLeafCarver
                         _unresolved.RemoveAt(i);
                     }
                 }
+
                 for (; _sourceCount < links.Count; _sourceCount++)
                 {
                     if (!Register(links[_sourceCount]))
@@ -180,6 +191,7 @@ internal sealed class OpenLeafCarver
                         _unresolved.Add(_sourceCount);
                     }
                 }
+
                 if (_registered.Count != before)
                 {
                     _log(
@@ -188,6 +200,7 @@ internal sealed class OpenLeafCarver
                 }
             }
         }
+
         if (_registered.Count == 0 && !_waitingReported && now - _started >= LateDiscovery)
         {
             _waitingReported = true;
@@ -201,6 +214,7 @@ internal sealed class OpenLeafCarver
         {
             return false;
         }
+
         if (_registered.Add(link))
         {
             var door = link.Door;
@@ -213,12 +227,14 @@ internal sealed class OpenLeafCarver
                     _enabledAtStart.Add(door);
                 }
             }
+
             group.Add(link);
             if (door.DoorState == EDoorState.Open)
             {
                 _waiting.Add(link);
             }
         }
+
         return true;
     }
 
@@ -236,6 +252,7 @@ internal sealed class OpenLeafCarver
         {
             return false;
         }
+
         var middle = door.transform.position + door.transform.rotation * local;
         float nearest = float.MaxValue;
         Consider(link.Carver_Opened, middle, ref nearest, ref obstacle);
@@ -250,6 +267,7 @@ internal sealed class OpenLeafCarver
         {
             return;
         }
+
         var offset = candidate.transform.position - middle;
         offset.y = 0f;
         if (offset.sqrMagnitude < nearest)
@@ -269,6 +287,7 @@ internal sealed class OpenLeafCarver
             {
                 continue;
             }
+
             _roomChecks.RemoveAt(i);
             if (link != null && link.Door != null && _carved.ContainsKey(link) && !HasRoom(link.Door))
             {
@@ -284,12 +303,14 @@ internal sealed class OpenLeafCarver
         {
             return true;
         }
+
         var normal = open.normalized;
         var doorway = hinge + shut * .5f;
         if (!IsShortWalk(doorway + normal * DoorwayProbeDistance, doorway - normal * DoorwayProbeDistance))
         {
             return false;
         }
+
         // Along the wall on the side the leaf opened to, from in front of the doorway to past the hinge
         var offWall = normal * ProbeOffWall;
         return IsShortWalk(hinge + shut + offWall, hinge - shut + offWall);
@@ -305,6 +326,7 @@ internal sealed class OpenLeafCarver
         {
             return true;
         }
+
         if (
             !NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, _probePath)
             || _probePath.status != NavMeshPathStatus.PathComplete
@@ -312,12 +334,14 @@ internal sealed class OpenLeafCarver
         {
             return false;
         }
+
         float length = 0f;
         var corners = _probePath.corners;
         for (int i = 1; i < corners.Length; i++)
         {
             length += Vector3.Distance(corners[i - 1], corners[i]);
         }
+
         return length <= Vector3.Distance(start.position, end.position) + MaxExtraWalk;
     }
 
@@ -327,6 +351,7 @@ internal sealed class OpenLeafCarver
         {
             return;
         }
+
         foreach (var link in links)
         {
             if (next == EDoorState.Open)
@@ -350,6 +375,7 @@ internal sealed class OpenLeafCarver
         {
             return;
         }
+
         Release(obstacle);
         _closed++;
     }
@@ -362,6 +388,7 @@ internal sealed class OpenLeafCarver
             _owned[obstacle] = state;
             return;
         }
+
         _owned.Add(obstacle, (obstacle.enabled, obstacle.carving, obstacle.center, obstacle.size, 1));
         // The game puts the obstacle at handle height, where it does not reach the floor it has to cut
         obstacle.center = new Vector3(0f, -.5f, 0f);
@@ -376,12 +403,14 @@ internal sealed class OpenLeafCarver
         {
             return;
         }
+
         if (state.links > 1)
         {
             state.links--;
             _owned[obstacle] = state;
             return;
         }
+
         _owned.Remove(obstacle);
         if (obstacle != null)
         {
@@ -403,6 +432,7 @@ internal sealed class OpenLeafCarver
         {
             return false;
         }
+
         // A path created while configuration was loading predates the first cut.
         float madeAt = _pathTimes.TryGetValue(path, out var stamp) ? stamp.Time : float.NegativeInfinity;
         for (int c = _cuts.Count - 1; c >= 0; c--)
@@ -412,10 +442,12 @@ internal sealed class OpenLeafCarver
             {
                 break;
             }
+
             if (cut.time >= now)
             {
                 continue;
             }
+
             var from = position;
             for (int i = Math.Max(0, path.CurrentIndex); i < path.PathCorners.Count; i++)
             {
@@ -428,9 +460,11 @@ internal sealed class OpenLeafCarver
                     _repaths++;
                     return true;
                 }
+
                 from = to;
             }
         }
+
         return false;
     }
 
@@ -443,6 +477,7 @@ internal sealed class OpenLeafCarver
                 door.OnDoorStateChanged -= DoorChanged;
             }
         }
+
         foreach (var pair in _owned)
         {
             if (pair.Key != null)
@@ -453,6 +488,7 @@ internal sealed class OpenLeafCarver
                 pair.Key.size = pair.Value.size;
             }
         }
+
         _owned.Clear();
         _linksByDoor.Clear();
         _waiting.Clear();

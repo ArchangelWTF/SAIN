@@ -103,6 +103,7 @@ internal class AvoidGrenadeAction(BotOwner bot) : BotAction(bot, "Avoid Grenade"
                 {
                     reactions.RecordEscape(point.Position, _nextRepathTime);
                 }
+
                 return;
             }
         }
@@ -131,11 +132,13 @@ internal class AvoidGrenadeAction(BotOwner bot) : BotAction(bot, "Avoid Grenade"
                 {
                     continue;
                 }
+
                 if (separate && reactions.SharesDestination(sampled.Value))
                 {
                     sharedExit ??= sampled.Value;
                     continue;
                 }
+
                 if (Move(sampled.Value))
                 {
                     _destination = sampled.Value;
@@ -143,6 +146,7 @@ internal class AvoidGrenadeAction(BotOwner bot) : BotAction(bot, "Avoid Grenade"
                     {
                         reactions.RecordEscape(sampled.Value, _nextRepathTime);
                     }
+
                     return;
                 }
             }
@@ -155,6 +159,7 @@ internal class AvoidGrenadeAction(BotOwner bot) : BotAction(bot, "Avoid Grenade"
             reactions.RecordEscape(sharedExit.Value, _nextRepathTime);
             return;
         }
+
         _destination = null;
         _nextRepathTime = Time.time + FAILED_RETRY_INTERVAL;
 #if DEBUG
@@ -172,10 +177,12 @@ internal class AvoidGrenadeAction(BotOwner bot) : BotAction(bot, "Avoid Grenade"
         {
             return true;
         }
+
         if (_destination.HasValue && (Bot.Position - _destination.Value).sqrMagnitude < ARRIVED_DISTANCE * ARRIVED_DISTANCE)
         {
             return true;
         }
+
         return _nextRepathTime < Time.time;
     }
 

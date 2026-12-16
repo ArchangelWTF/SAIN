@@ -148,7 +148,9 @@ public sealed class CoverFeintPolicy
     private double _lastTime;
     private double _fireAt;
     private double _heardAt;
+
     public CoverFeintTrace? Trace { get; private set; }
+
     public ContactPoint Home;
     public ContactPoint Known;
     public ContactPoint Goal;
@@ -244,10 +246,12 @@ public sealed class CoverFeintPolicy
         {
             return "feint-disabled";
         }
+
         if (f.Block.Length > 0)
         {
             return f.Block;
         }
+
         if (
             !OutdoorRelocation.Valid(f.Now)
             || !OutdoorRelocation.Valid(f.Age)
@@ -266,6 +270,7 @@ public sealed class CoverFeintPolicy
         {
             return "feint-invalid-context";
         }
+
         if (
             !f.Cover
             || f.Visible
@@ -277,6 +282,7 @@ public sealed class CoverFeintPolicy
         {
             return "feint-wait-for-covered-known-contact";
         }
+
         return "";
     }
 
@@ -301,16 +307,19 @@ public sealed class CoverFeintPolicy
         {
             return false;
         }
+
         if (f.Now < _nextRoll)
         {
             return false;
         }
+
         bool peek = CanPeek(f, c);
         bool mag = CanCheckMagazine(f, c);
         if (!peek && !mag)
         {
             return false;
         }
+
         _nextRoll = f.Now + c.RetryDelay;
         double order = random();
         double pr = random();
@@ -323,6 +332,7 @@ public sealed class CoverFeintPolicy
                 return false;
             }
         }
+
         bool recentShotAtMe = f.Fire > 0 && f.Now - f.Fire < 10;
         double pw = (1 + (recentShotAtMe ? 1 : 0)) * (f.Healthy ? 1 : .4) + (f.Mates ? .7 : 0);
         double mw = (1 + (f.Coming ? 1.5 : 0) + (f.Distance < 20 ? .5 : 0)) * (f.Distance > 30 ? .4 : 1);
@@ -367,6 +377,7 @@ public sealed class CoverFeintPolicy
             End("feint-chose-to-stay");
             return false;
         }
+
         Set("planning", "feint-selected", f.Now);
         return true;
     }
@@ -387,11 +398,13 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         if (!accepted && standAndShoot && Trace!.PeekPointSelected)
         {
             EndOnSight("feint-stand-and-shoot", now);
             return;
         }
+
         Trace!.Accepted = accepted;
         if (!accepted)
         {
@@ -405,12 +418,14 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         Trace!.SafetyDeferrals++;
         if (!TacticValue.Finite(f.Now) || f.Now < _started || !TacticValue.Finite(lastSafety))
         {
             End("feint-invalid-safety-clock");
             return;
         }
+
         Trace.Reason = "feint-waiting-for-safety-budget";
     }
 
@@ -420,6 +435,7 @@ public sealed class CoverFeintPolicy
         {
             return false;
         }
+
         SetGoal(goal);
         _exposedThisLeg = false;
         Trace.PeekPointSelected = Trace.Kind == "peek";
@@ -429,6 +445,7 @@ public sealed class CoverFeintPolicy
             Trace.FirstPeekCrouched = _unitRoll() < .4;
             _alternatePending = false;
         }
+
         Set(Trace.Kind == "peek" ? "out-pending" : "mag-pending", "feint-plan-ready", now);
         return true;
     }
@@ -439,6 +456,7 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         t.UsedOppositePoint = sampled.HasValue;
         SetGoal(sampled ?? first);
         AdvancePeekPause(now);
@@ -474,6 +492,7 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         var t = Trace!;
         t.MoveRequests++;
         t.LastMoveLeg = t.State is "out-pending" or "out" ? "out" : "back";
@@ -482,12 +501,14 @@ public sealed class CoverFeintPolicy
             End("feint-no-path", now);
             return;
         }
+
         _nextMoveOrder = (float)now + .6f;
         if (t.State == "back-pending")
         {
             // Landing and path acquisition precede the walk home. Renewals share this deadline.
             _returnDeadline = now + Math.Max(1.2, Math.Min(3, .6 + t.DistanceMoved));
         }
+
         // A renewed order belongs to the same leg and keeps its original phase clock.
         t.State = t.LastMoveLeg;
         t.Reason = "feint-native-move-requested";
@@ -517,6 +538,7 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         _alternatePending = false;
         bool tryMagazine = t.Kind == "peek";
         if (tryMagazine ? !CanCheckMagazine(f, c) || t.MagazineRoll >= c.MagazineChance : !CanPeek(f, c) || t.PeekRoll >= c.PeekChance)
@@ -546,6 +568,7 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         Trace.MagazineRequested = true;
         Trace.MagazineAccepted = accepted;
         Trace.AnimationObserved = accepted && operation;
@@ -554,6 +577,7 @@ public sealed class CoverFeintPolicy
             PreparationFailed("feint-magazine-refused", f, c);
             return;
         }
+
         _alternatePending = false;
         Set("mag-check", "feint-waiting-for-actual-animation", f.Now);
     }
@@ -564,6 +588,7 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         Trace.AnimationObserved |= operation;
         Trace.WeaponReady = ready;
         if (now - _phaseAt >= 1.8)
@@ -578,6 +603,7 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         if (playback)
         {
             Trace.PlaybackSubmissions++;
@@ -594,6 +620,7 @@ public sealed class CoverFeintPolicy
         {
             return null;
         }
+
         return Trace switch
         {
             { State: "out" or "out-pending", JumpedOut: false } => "bait-out",
@@ -608,17 +635,20 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         var t = Trace!;
         bool outward = t.State is "out" or "out-pending";
         if (outward ? t.JumpedOut : t.JumpedBack)
         {
             return;
         }
+
         t.JumpRequests++;
         if (!accepted)
         {
             return;
         }
+
         if (outward)
         {
             t.JumpedOut = true;
@@ -627,6 +657,7 @@ public sealed class CoverFeintPolicy
         {
             t.JumpedBack = true;
         }
+
         t.JumpsAccepted++;
     }
 
@@ -641,6 +672,7 @@ public sealed class CoverFeintPolicy
         {
             return false;
         }
+
         var t = Trace!;
         _lastTime = f.Now;
         t.Elapsed = f.Now - _started;
@@ -651,11 +683,13 @@ public sealed class CoverFeintPolicy
             End(f.Block.Length > 0 ? f.Block : "feint-session-ended");
             return false;
         }
+
         if (f.Visible)
         {
             EndOnSight("feint-enemy-spotted", f.Now);
             return false;
         }
+
         t.DrewFire |= f.Fire > _fireAt + .01;
         t.ApproachObserved |= f.Coming && f.Heard > _heardAt + .01;
         if (t.Kind == "magazine")
@@ -664,8 +698,10 @@ public sealed class CoverFeintPolicy
             {
                 End("feint-hold-finished");
             }
+
             return Active;
         }
+
         if (Moving || WantsRoute)
         {
             t.MovementObserved |= t.DistanceMoved > .15;
@@ -694,10 +730,12 @@ public sealed class CoverFeintPolicy
                 AdvancePeekPause(f.Now);
             }
         }
+
         if (t.State == "final-hold" && f.Now - _phaseAt >= 2.5)
         {
             End("feint-hold-finished");
         }
+
         return Active;
     }
 
@@ -719,6 +757,7 @@ public sealed class CoverFeintPolicy
                     End("feint-opening-occluded", f.Now);
                     return;
                 }
+
                 back.LastReturnPosition = f.Position;
                 back.LastReturnAt = f.Now;
                 back.ReturnedObserved = true;
@@ -729,12 +768,15 @@ public sealed class CoverFeintPolicy
             {
                 End("feint-return-timeout", f.Now);
             }
+
             return;
         }
+
         if (Trace is not { State: "out" or "out-pending" } outward)
         {
             return;
         }
+
         var offset = f.Position - Home;
         if (f.Exposed && offset.X * offset.X + offset.Z * offset.Z > .15 * .15)
         {
@@ -770,6 +812,7 @@ public sealed class CoverFeintPolicy
             t.PullBackFrom = (float)now + .9f;
             t.PullBackUntil = t.PullBackFrom + 1.6f;
         }
+
         End(why, now);
     }
 
@@ -784,10 +827,12 @@ public sealed class CoverFeintPolicy
         {
             return;
         }
+
         if (Active && (Trace.PeekPointSelected || (Trace.Kind == "magazine" && Trace.MagazineRequested)))
         {
             Trace.SharedCooldownUntil = _cooldown.AfterSession(now);
         }
+
         Trace.State = "ended";
         Trace.Reason = why;
     }
@@ -808,10 +853,12 @@ public sealed class CoverFeintPolicy
         {
             End(why, now);
         }
+
         if (!preservePullBack && Trace != null)
         {
             Trace.PullBackUntil = Trace.PullBackFrom = 0;
         }
+
         _nextRoll = 0;
     }
 }

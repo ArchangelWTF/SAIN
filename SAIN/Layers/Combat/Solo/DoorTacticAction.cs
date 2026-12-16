@@ -34,6 +34,7 @@ internal class DoorTacticAction(BotOwner bot) : BotAction(bot, nameof(DoorTactic
             Bot.Steering.SteerByPriority(enemy, false);
             return;
         }
+
         var lookTarget = Bot.DoorTactic.LookTarget;
         if (lookTarget != null)
         {
@@ -43,6 +44,7 @@ internal class DoorTacticAction(BotOwner bot) : BotAction(bot, nameof(DoorTactic
             );
             return;
         }
+
         Bot.Steering.SteerByPriority(enemy);
     }
 

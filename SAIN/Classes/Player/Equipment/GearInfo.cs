@@ -76,6 +76,7 @@ public class GearInfo
                         break;
                     }
                 }
+
                 _faceShieldComponents.Clear();
             }
 
@@ -94,6 +95,7 @@ public class GearInfo
                     break;
                 }
             }
+
             _armorList.Clear();
 
             yield return null;
@@ -146,6 +148,7 @@ public class GearInfo
                 result = armor.ArmorClass;
             }
         }
+
         return result;
     }
 

@@ -13,6 +13,7 @@ internal static class IndoorRifleSupply
                 return true;
             }
         }
+
         return false;
     }
 
@@ -30,6 +31,7 @@ internal static class IndoorRifleSupply
         {
             return true;
         }
+
         if (
             includePacking
             && inventory != null
@@ -48,8 +50,10 @@ internal static class IndoorRifleSupply
                     }
                 }
             }
+
             return false;
         }
+
         if (inventory == null || rifle.GetMagazineSlot() is not { } slot || rifle.Chambers.Length == 0)
         {
             return false;
@@ -64,14 +68,17 @@ internal static class IndoorRifleSupply
             {
                 continue;
             }
+
             int feed = ReloadMagazineGain.Feedable(rifle, mag);
             rounds += feed;
             if (rounds >= minimum)
             {
                 return true;
             }
+
             canPack |= feed == mag.Count && mag.Count < mag.MaxCount;
         }
+
         bool topLoad =
             rifle.ReloadMode == Weapon.EReloadMode.ExternalMagazineWithInternalReloadSupport
             || includePacking
@@ -82,12 +89,14 @@ internal static class IndoorRifleSupply
         {
             return false;
         }
+
         foreach (var stack in resources.AmmoStacks(inventory))
         {
             if (stack.IsUsed || stack.StackObjectsCount <= 0 || !FitsChamber(rifle, stack))
             {
                 continue;
             }
+
             if (!(topLoad && current != null && current.CheckCompatibility(stack)))
             {
                 bool fits = false;
@@ -105,17 +114,20 @@ internal static class IndoorRifleSupply
                         break;
                     }
                 }
+
                 if (!fits)
                 {
                     continue;
                 }
             }
+
             rounds += stack.StackObjectsCount;
             if (rounds >= minimum)
             {
                 return true;
             }
         }
+
         return false;
     }
 }

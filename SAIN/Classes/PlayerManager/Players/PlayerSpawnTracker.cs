@@ -9,6 +9,7 @@ public class PlayerSpawnTracker
 {
     public event Action<PlayerComponent> OnPlayerAdded;
     public event Action<string, PlayerComponent> OnPlayerRemoved;
+
     public readonly HashSet<PlayerComponent> AlivePlayerArray = [];
     public readonly Dictionary<string, PlayerComponent> AlivePlayersDictionary = [];
     public readonly List<IPlayer> DeadPlayers = [];
@@ -19,6 +20,7 @@ public class PlayerSpawnTracker
         {
             return component;
         }
+
         return null;
     }
 
@@ -28,6 +30,7 @@ public class PlayerSpawnTracker
         {
             return component;
         }
+
         return null;
     }
 
@@ -50,6 +53,7 @@ public class PlayerSpawnTracker
                 }
             }
         }
+
         return closestPlayer;
     }
 
@@ -67,6 +71,7 @@ public class PlayerSpawnTracker
                 return otherPlayer.OtherPlayerComponent;
             }
         }
+
         distance = float.MaxValue;
         player = null;
         return null;
@@ -78,6 +83,7 @@ public class PlayerSpawnTracker
         {
             return null;
         }
+
         //Logger.LogDebug($"Manually trying to recreate Player Component for [{player.Profile?.Nickname} : {player.ProfileId}]");
         AddPlayer(player);
         if (AlivePlayersDictionary.TryGetValue(player.ProfileId, out var component))
@@ -87,6 +93,7 @@ public class PlayerSpawnTracker
 #endif
             return component;
         }
+
         return null;
     }
 
@@ -112,6 +119,7 @@ public class PlayerSpawnTracker
             }
 #endif
         }
+
         if (TryAddPlayerComponent(player))
         {
 #if DEBUG
@@ -129,6 +137,7 @@ public class PlayerSpawnTracker
 #endif
             return;
         }
+
         if (
             AlivePlayersDictionary.TryGetValue(player.ProfileId, out var current)
             && ReferenceEquals(current.Player, player)
@@ -145,6 +154,7 @@ public class PlayerSpawnTracker
             Logger.LogWarning($"Could not find player [{player.Profile.Nickname}] in Player Component Dictionary!");
 #endif
         }
+
         player.OnIPlayerDeadOrUnspawn -= RemovePerson;
     }
 
@@ -160,11 +170,13 @@ public class PlayerSpawnTracker
         {
             return;
         }
+
         var gameWorld = _sainGameWorld.GameWorld;
         if (gameWorld != null)
         {
             gameWorld.OnPersonAdd -= AddPlayer;
         }
+
         foreach (var (_, player) in AlivePlayersDictionary)
         {
             if (player != null)
@@ -173,9 +185,11 @@ public class PlayerSpawnTracker
                 {
                     player.Player.OnIPlayerDeadOrUnspawn -= RemovePerson;
                 }
+
                 player.Dispose();
             }
         }
+
         AlivePlayersDictionary.Clear();
         AlivePlayerArray.Clear();
         DeadPlayers.Clear();
@@ -211,6 +225,7 @@ public class PlayerSpawnTracker
             ClearNullPlayers();
             return false;
         }
+
         if (AlivePlayersDictionary.TryGetValue(profileId, out PlayerComponent playerComponent))
         {
             AlivePlayersDictionary.Remove(profileId);
@@ -223,10 +238,13 @@ public class PlayerSpawnTracker
                 {
                     playerComponent.Player.OnIPlayerDeadOrUnspawn -= RemovePerson;
                 }
+
                 playerComponent.Dispose();
             }
+
             return true;
         }
+
         return false;
     }
 
@@ -245,6 +263,7 @@ public class PlayerSpawnTracker
 #endif
             }
         }
+
         if (_ids.Count > 0)
         {
 #if DEBUG
@@ -254,6 +273,7 @@ public class PlayerSpawnTracker
             {
                 TryRemove(id, out _);
             }
+
             _ids.Clear();
         }
     }

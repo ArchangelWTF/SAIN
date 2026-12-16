@@ -18,6 +18,7 @@ internal static class GasIntegration
         {
             return;
         }
+
         try
         {
             _hooks = new Harmony("me.sol.sain.manimal-integration");
@@ -47,11 +48,13 @@ internal static class GasIntegration
         {
             return;
         }
+
         if (!ReferenceEquals(current, _owner))
         {
             Provider.Clear();
             _owner = current;
         }
+
         try
         {
             Provider.Add(component, volume, grenade);
@@ -68,6 +71,7 @@ internal static class GasIntegration
         {
             return false;
         }
+
         try
         {
             return Provider.Owns(grenade);
@@ -92,6 +96,7 @@ internal static class GasIntegration
         {
             return;
         }
+
         Provider.Clear();
         _owner = null;
     }
@@ -104,6 +109,7 @@ internal static class GasIntegration
         {
             _hooks.UnpatchSelf();
         }
+
         _hooks = null;
     }
 }

@@ -91,6 +91,7 @@ public class EnemyPathVisibilityRaycastJob : SainJobTemplate, IDisposable
                             enemy.SetLastCornerAsVisiblePathPoint(enemy.EnemyPosition);
                             continue;
                         }
+
                         if (enemy.Path.ShallCheckPathVision(currentTime, neutralViewPosition))
                         {
                             int nodeCount = enemy.Path.AllPathNodeCount;
@@ -99,6 +100,7 @@ public class EnemyPathVisibilityRaycastJob : SainJobTemplate, IDisposable
                                 VisionJobs.Add(new(enemy.Path.AllPathNodes, nodeCount, neutralViewPosition, enemy, queryParams));
                                 continue;
                             }
+
                             //if (enemy.Path.PathCorners.Length > 1)
                             //{
                             //    enemy.SetLastCornerAsVisiblePathPoint(enemy.Path.PathCorners[1], 1);
@@ -142,8 +144,10 @@ public class EnemyPathVisibilityRaycastJob : SainJobTemplate, IDisposable
                     {
                         node.Visible = false;
                     }
+
                     nodes[j] = node;
                 }
+
                 if (visibleNodes.Count == 0)
                 {
                     if (enemy.Path.PathCornerCount > 1)
@@ -161,9 +165,11 @@ public class EnemyPathVisibilityRaycastJob : SainJobTemplate, IDisposable
                     ShootJobs.Add(new(visibleNodes, enemy.Bot.Transform.WeaponRoot, enemy, queryParams));
                 }
             }
+
             job.Hits.Dispose();
             job.Commands.Dispose();
         }
+
         VisionJobs.Clear();
     }
 
@@ -194,6 +200,7 @@ public class EnemyPathVisibilityRaycastJob : SainJobTemplate, IDisposable
                         break;
                     }
                 }
+
                 if (!pointFound)
                 {
 #if DEBUG
@@ -211,9 +218,11 @@ public class EnemyPathVisibilityRaycastJob : SainJobTemplate, IDisposable
                     //}
                 }
             }
+
             job.Hits.Dispose();
             job.Commands.Dispose();
         }
+
         VisionJobs.Clear();
     }
 
@@ -243,6 +252,7 @@ public class EnemyPathVisibilityRaycastJob : SainJobTemplate, IDisposable
                         break;
                     }
                 }
+
                 if (!PointFound)
                 {
                     if (visibleNodes.Count > 0)
@@ -256,9 +266,11 @@ public class EnemyPathVisibilityRaycastJob : SainJobTemplate, IDisposable
                     }
                 }
             }
+
             job.Hits.Dispose();
             job.Commands.Dispose();
         }
+
         ShootJobs.Clear();
     }
 

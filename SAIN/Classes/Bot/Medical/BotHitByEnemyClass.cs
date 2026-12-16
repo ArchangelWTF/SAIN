@@ -8,6 +8,7 @@ namespace SAIN.SAINComponent.Classes;
 public partial class BotHitByEnemyClass : BotBase
 {
     public Enemy EnemyWhoLastShotMe { get; private set; }
+
     private static bool _reportedImpactError;
 
     public BotHitByEnemyClass(BotComponent bot)
@@ -27,10 +28,12 @@ public partial class BotHitByEnemyClass : BotBase
         {
             journal.Record(Bot, "combat", "hit", bodyPart.ToString(), floatVal, player?.ProfileId ?? "");
         }
+
         if (player == null)
         {
             return;
         }
+
         try
         {
             if (TacticalIntegration.Allows(Bot) && !TryRememberDistantHit(DamageInfo))
@@ -46,11 +49,13 @@ public partial class BotHitByEnemyClass : BotBase
                 Logger.LogWarning($"Additional injury response failed. {ex}");
             }
         }
+
         Enemy enemy = Bot.EnemyController.GetEnemy(player.ProfileId, true);
         if (enemy == null)
         {
             return;
         }
+
         EnemyWhoLastShotMe = enemy;
         enemy.Status.GetHit(DamageInfo);
     }

@@ -8,6 +8,7 @@ namespace SAIN.SAINComponent.Classes;
 public class SAINAILimit : BotComponentClassBase
 {
     public event Action<AILimitSetting> OnAILimitChanged;
+
     public AILimitSetting CurrentAILimit { get; private set; }
     internal bool IsNearHuman { get; private set; }
     public float ClosestPlayerDistanceSqr { get; private set; }
@@ -51,17 +52,20 @@ public class SAINAILimit : BotComponentClassBase
             {
                 Bot.LeaveTacticalContact();
             }
+
             if (!knowsHuman && foundHuman)
             {
                 CurrentAILimit = tier;
                 ClosestPlayerDistanceSqr = distance;
             }
         }
+
         if (knowsHuman)
         {
             CurrentAILimit = AILimitSetting.None;
             ClosestPlayerDistanceSqr = -1f;
         }
+
         if (lastLimit != CurrentAILimit)
         {
             OnAILimitChanged?.Invoke(CurrentAILimit);
@@ -75,14 +79,17 @@ public class SAINAILimit : BotComponentClassBase
         {
             return AILimitSetting.None;
         }
+
         if (closestPlayerDist < aiLimit.AILimitRanges[AILimitSetting.VeryFar])
         {
             return AILimitSetting.Far;
         }
+
         if (closestPlayerDist < aiLimit.AILimitRanges[AILimitSetting.Narnia])
         {
             return AILimitSetting.VeryFar;
         }
+
         return AILimitSetting.Narnia;
     }
 

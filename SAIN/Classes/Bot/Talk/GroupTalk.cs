@@ -36,6 +36,7 @@ public class GroupTalk : BotBase
             {
                 return false;
             }
+
             if (_nextCheckFriendsTime > Time.time)
             {
                 return _friendIsClose;
@@ -54,6 +55,7 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (
             !BotSquad.BotInGroup
             || !Bot.Info.FileSettings.Mind.SquadTalk
@@ -93,23 +95,28 @@ public class GroupTalk : BotBase
                 {
                     return;
                 }
+
                 Enemy botEnemy = Bot.GoalEnemy;
                 if (CheckEnemyContact(botEnemy))
                 {
                     return;
                 }
+
                 if (TalkEnemyLocation(botEnemy))
                 {
                     return;
                 }
+
                 if (ShallReportLostVisual(botEnemy))
                 {
                     return;
                 }
+
                 if (ShallReportNeedHelp(botEnemy))
                 {
                     return;
                 }
+
                 randomTalk();
             }
         }
@@ -133,19 +140,23 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (Bot.Talk.IsSpeaking)
         {
             return;
         }
+
         bool imLeader = Bot.Squad.IAmLeader;
         if (imLeader && _leaderCommandTime < Time.time && LeaderMadeDecision(solo, squad))
         {
             return;
         }
+
         if (TalkSelfDecision(self))
         {
             return;
         }
+
         if (TalkSoloDecision(solo, enemy))
         {
             return;
@@ -164,10 +175,12 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (!Bot.Talk.CanTalk)
         {
             return;
         }
+
         if (Bot.Talk.IsSpeaking)
         {
             return;
@@ -194,6 +207,7 @@ public class GroupTalk : BotBase
                     commandTrigger = EFTMath.RandomBool() ? EPhraseTrigger.GetInCover : EPhraseTrigger.GetBack;
                     memberTrigger = EPhraseTrigger.Roger;
                 }
+
                 break;
 
             case ECombatDecision.RushEnemy:
@@ -255,6 +269,7 @@ public class GroupTalk : BotBase
                     _nextReportReloadTime = Time.time + _reportReloadingFreq;
                     return true;
                 }
+
                 break;
 
             case ESelfActionType.FirstAid:
@@ -264,11 +279,13 @@ public class GroupTalk : BotBase
                 {
                     return true;
                 }
+
                 break;
 
             default:
                 break;
         }
+
         return false;
     }
 
@@ -278,6 +295,7 @@ public class GroupTalk : BotBase
         {
             return false;
         }
+
         switch (solo)
         {
             case ECombatDecision.Retreat:
@@ -292,11 +310,13 @@ public class GroupTalk : BotBase
                     _nextCheckTalkRetreatTime = Time.time + _talkRetreatFreq;
                     return true;
                 }
+
                 break;
 
             default:
                 break;
         }
+
         return false;
     }
 
@@ -341,6 +361,7 @@ public class GroupTalk : BotBase
                     commandTrigger = EPhraseTrigger.HoldPosition;
                     trigger = EPhraseTrigger.Roger;
                 }
+
                 break;
 
             case ECombatDecision.Retreat:
@@ -357,10 +378,12 @@ public class GroupTalk : BotBase
             default:
                 break;
         }
+
         if (commandTrigger != EPhraseTrigger.PhraseNone && checkLeaderTalk(gesture, commandTrigger, trigger))
         {
             return true;
         }
+
         return false;
     }
 
@@ -382,6 +405,7 @@ public class GroupTalk : BotBase
                 }
             }
         }
+
         return false;
     }
 
@@ -391,23 +415,28 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (Bot.Talk.IsSpeaking)
         {
             return;
         }
+
         if (Bot.HasEnemy || !FriendIsClose)
         {
             return;
         }
+
         Enemy enemy = Bot.EnemyController.GetEnemy(player.ProfileId, true);
         if (enemy == null)
         {
             return;
         }
+
         if (enemy.RealDistance > _reportEnemyMaxDist)
         {
             return;
         }
+
         Bot.Talk.GroupSay(EPhraseTrigger.OnEnemyConversation, null, false, _reportEnemyConversationChance);
     }
 
@@ -443,6 +472,7 @@ public class GroupTalk : BotBase
             {
                 _talkSource.PlayerTalk -= EnemyConversation;
             }
+
             _talkSource = null;
 
             if (Bot.EnemyController != null)
@@ -488,26 +518,32 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (Bot.Talk.IsSpeaking)
         {
             return;
         }
+
         if (enemy == null)
         {
             return;
         }
+
         if (!enemy.IsCurrentEnemy)
         {
             return;
         }
+
         if (health != ETagStatus.Dying && health != ETagStatus.BadlyInjured)
         {
             return;
         }
+
         if (!EFTMath.RandomBool(_reportEnemyHealthChance))
         {
             return;
         }
+
         if (_nextCheckEnemyHPTime < Time.time)
         {
             _nextCheckEnemyHPTime = Time.time + _reportEnemyHealthFreq;
@@ -528,6 +564,7 @@ public class GroupTalk : BotBase
                     return Bot.Talk.GroupSay(EPhraseTrigger.OnFirstContact, mask, true, 100);
                 }
             }
+
             if (enemy.Vision.ShallReportRepeatContact)
             {
                 enemy.Vision.ShallReportRepeatContact = false;
@@ -538,6 +575,7 @@ public class GroupTalk : BotBase
                 }
             }
         }
+
         return false;
     }
 
@@ -547,6 +585,7 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (!_reportEnemyKilledToxicSquadLeader)
         {
             var settings = player?.Profile?.Info?.Settings;
@@ -555,6 +594,7 @@ public class GroupTalk : BotBase
                 return;
             }
         }
+
         if (!FriendIsClose || !PersonIsClose(player))
         {
             return;
@@ -604,6 +644,7 @@ public class GroupTalk : BotBase
                 break;
             }
         }
+
         if (!_friendIsClose && Bot.Squad.HumanFriendClose)
         {
             _friendIsClose = true;
@@ -616,10 +657,12 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (Bot.Talk.IsSpeaking)
         {
             return;
         }
+
         if (BotOwner.IsDead || !Bot.BotActive || !EFTMath.RandomBool(_reportFriendKilledChance))
         {
             return;
@@ -630,6 +673,7 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         Bot.Talk.TalkAfterDelay(EPhraseTrigger.OnFriendlyDown, ETagStatus.Combat, UnityEngine.Random.Range(0.33f, 0.66f));
     }
 
@@ -639,10 +683,12 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (Bot.Talk.IsSpeaking)
         {
             return;
         }
+
         if (!FriendIsClose)
         {
             return;
@@ -689,6 +735,7 @@ public class GroupTalk : BotBase
                             myTrigger = EPhraseTrigger.Negative;
                             break;
                         }
+
                         switch (member.Decision.CurrentCombatDecision)
                         {
                             case ECombatDecision.Search:
@@ -706,6 +753,7 @@ public class GroupTalk : BotBase
                             default:
                                 break;
                         }
+
                         break;
 
                     case EPhraseTrigger.Gogogo:
@@ -715,6 +763,7 @@ public class GroupTalk : BotBase
                             myTrigger = EFTMath.RandomBool() ? EPhraseTrigger.Ready : EPhraseTrigger.Going;
                             break;
                         }
+
                         switch (member.Decision.CurrentCombatDecision)
                         {
                             case ECombatDecision.Search:
@@ -732,6 +781,7 @@ public class GroupTalk : BotBase
                             default:
                                 break;
                         }
+
                         break;
 
                     default:
@@ -754,10 +804,12 @@ public class GroupTalk : BotBase
         {
             return false;
         }
+
         if (!BotSquad.IAmLeader)
         {
             return false;
         }
+
         if (_leadTime >= Time.time)
         {
             return false;
@@ -777,6 +829,7 @@ public class GroupTalk : BotBase
             allMembersSay(EPhraseTrigger.Roger, mask, trigger, Random.Range(0.65f, 1.25f), 50f);
             return true;
         }
+
         return false;
     }
 
@@ -786,14 +839,17 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (Bot.Talk.IsSpeaking)
         {
             return;
         }
+
         if (Bot.HasEnemy && Bot.GoalEnemy.RealDistance < 30f)
         {
             return;
         }
+
         if (!FriendIsClose)
         {
             return;
@@ -856,6 +912,7 @@ public class GroupTalk : BotBase
         {
             return false;
         }
+
         if (
             _underFireNeedHelpTime < Time.time
             && EFTMath.RandomBool(_underFireNeedHelpChance)
@@ -866,6 +923,7 @@ public class GroupTalk : BotBase
             _underFireNeedHelpTime = Time.time + _underFireNeedHelpFreq;
             return Bot.Talk.Say(_underFireNeedHelpTrigger, _underFireNeedHelpMask, _underFireNeedHelpGroupDelay);
         }
+
         return false;
     }
 
@@ -875,35 +933,43 @@ public class GroupTalk : BotBase
         {
             return;
         }
+
         if (Bot.Talk.IsSpeaking)
         {
             return;
         }
+
         float time = Time.time;
         if (!Bot.BotActive || _hearNoiseTime > time)
         {
             return;
         }
+
         if (Bot.HasEnemy && Bot.GoalEnemy.TimeSinceSeen < 120f)
         {
             return;
         }
+
         if (!Bot.Talk.GroupTalk.FriendIsClose)
         {
             return;
         }
+
         if (place == null || soundType.IsGunShot())
         {
             return;
         }
+
         if (enemy.RealDistance > _hearNoiseMaxDist)
         {
             return;
         }
+
         if (!EFTMath.RandomBool(_hearNoiseChance))
         {
             return;
         }
+
         _hearNoiseTime = time + _hearNoiseFreq;
         EPhraseTrigger trigger = soundType == SAINSoundType.Conversation ? EPhraseTrigger.OnEnemyConversation : EPhraseTrigger.NoisePhrase;
         Bot.Talk.TalkAfterDelay(trigger, ETagStatus.Aware, 0.33f);
@@ -922,6 +988,7 @@ public class GroupTalk : BotBase
                 _leaderCommandTime = Time.time + Bot.Info.FileSettings.Mind.SquadLeadTalkFreq;
                 return true;
             }
+
             if (
                 _nextsayNeedSniperTime < Time.time
                 && Bot.GoalEnemy?.IsSniper == true
@@ -935,6 +1002,7 @@ public class GroupTalk : BotBase
                 }
             }
         }
+
         return false;
     }
 
@@ -963,6 +1031,7 @@ public class GroupTalk : BotBase
         {
             Player.HandsController.ShowGesture(gesture);
         }
+
         return false;
     }
 
@@ -1054,6 +1123,7 @@ public class GroupTalk : BotBase
             trigger = EPhraseTrigger.Regroup;
             return true;
         }
+
         return false;
     }
 

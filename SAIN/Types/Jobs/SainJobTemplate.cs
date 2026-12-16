@@ -44,6 +44,7 @@ public abstract class SainJobTemplate(string InName, MonoBehaviour InOwner, bool
                 yield return Wait;
                 continue;
             }
+
             yield return PrimaryFunction();
             yield return Wait;
         }
@@ -156,6 +157,7 @@ public abstract class SainJobTemplate(string InName, MonoBehaviour InOwner, bool
             {
                 return GameStatus.Stopped;
             }
+
             return BotGame.Status;
         }
     }

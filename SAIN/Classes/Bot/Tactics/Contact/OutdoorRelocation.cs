@@ -34,6 +34,7 @@ public sealed class RelocationHistory
         {
             return;
         }
+
         _canRoll.Add(id, incoming && !(seen && seenAge > .5));
     }
 
@@ -139,6 +140,7 @@ public sealed class OutdoorRelocation
     }
 
     public readonly RelocationHistory History = new();
+
     public RelocationTrace? Trace { get; private set; }
 
     public bool Holding
@@ -175,34 +177,42 @@ public sealed class OutdoorRelocation
         {
             return "relocate-disabled";
         }
+
         if (f.Block.Length > 0)
         {
             return f.Block;
         }
+
         if (!Valid(f.Now) || !Valid(f.ContactAge) || !Valid(f.SightAge) || !f.Position.Finite || !f.Known.Finite || !Valid(f.Speed))
         {
             return "relocate-invalid-context";
         }
+
         if (f.Target.Length == 0 || !active && (f.Source.Length == 0 || f.ContactAge > 30))
         {
             return "relocate-no-fresh-known-contact";
         }
+
         if (!active && f.OtherTactic)
         {
             return "relocate-other-tactic";
         }
+
         if (!active && !f.Outdoor)
         {
             return "relocate-outdoor-context-required";
         }
+
         if (f.Visible && !(active && f.Distance > 20))
         {
             return "relocate-visible-threat";
         }
+
         if (!active && (!f.InCover || f.SightAge < c.SightLoss))
         {
             return "relocate-wait-for-cover-and-quiet";
         }
+
         return "";
     }
 
@@ -220,11 +230,13 @@ public sealed class OutdoorRelocation
         {
             return false;
         }
+
         var roll = random();
         if (!Valid(roll) || roll >= 1)
         {
             return false;
         }
+
         History.Attempt(f.Key.Length > 0 ? f.Key : f.Target);
         Origin = f.Position;
         Known = f.Known;
@@ -243,6 +255,7 @@ public sealed class OutdoorRelocation
             End("relocate-chose-to-stay");
             return false;
         }
+
         Trace.Reason = "relocate-searching-better-cover";
         _holdRoll = random;
         Trace.ValidFor = .3;
@@ -255,6 +268,7 @@ public sealed class OutdoorRelocation
         {
             return v.Refusal.Length > 0 ? v.Refusal : "relocate-unsafe-candidate";
         }
+
         if (
             !v.Position.Finite
             || !Valid(v.Distance)
@@ -271,15 +285,18 @@ public sealed class OutdoorRelocation
         {
             return "relocate-invalid-candidate";
         }
+
         // Radius limits apply to the search rings. NavMesh projection can shift a valid point.
         if (v.PathLength > c.MaxPath)
         {
             return "relocate-route-too-long-or-close";
         }
+
         if (v.Angle < c.PreferredAngle)
         {
             return "relocate-bearing-too-small";
         }
+
         return "";
     }
 
@@ -289,6 +306,7 @@ public sealed class OutdoorRelocation
         {
             return;
         }
+
         var t = Trace!;
         t.Candidates++;
         if (Reject(v, c).Length > 0)
@@ -303,6 +321,7 @@ public sealed class OutdoorRelocation
         {
             return false;
         }
+
         Goal = v.Position;
         var t = Trace;
         t.State = "ready";
@@ -326,6 +345,7 @@ public sealed class OutdoorRelocation
         {
             return;
         }
+
         Trace.ThrowAccepted = accepted;
         if (accepted)
         {
@@ -367,6 +387,7 @@ public sealed class OutdoorRelocation
         {
             return RelocationRoute.Replaced;
         }
+
         return active.HasValue && activeComplete && SameMoveDestination(active.Value)
             ? RelocationRoute.ToSelectedCover
             : RelocationRoute.AwaitingPath;
@@ -378,10 +399,12 @@ public sealed class OutdoorRelocation
         {
             return false;
         }
+
         if (Trace.MoveOrders > 0 && route == RelocationRoute.AwaitingPath)
         {
             Trace.OrdersAwaitingPath++;
         }
+
         Trace.MoveOrders++;
         _nextMoveOrder = now + .6;
         return true;
@@ -399,6 +422,7 @@ public sealed class OutdoorRelocation
         {
             return;
         }
+
         Trace!.State = "moving";
         Trace.MoveRequested = true;
         Trace.Accepted = false;
@@ -415,6 +439,7 @@ public sealed class OutdoorRelocation
         {
             return false;
         }
+
         var t = Trace!;
         // Capture the last movement sample even if this tick also reveals a threat.
         if (t.State == "moving" && f.Route == RelocationRoute.ToSelectedCover && f.Position.Finite)
@@ -422,15 +447,18 @@ public sealed class OutdoorRelocation
             t.DistanceMoved = (f.Position - _moveOrigin).Length;
             t.MovementObserved |= f.NativeMoveStarted && t.DistanceMoved > .5;
         }
+
         string why = Gate(f, c, true);
         if (why.Length == 0 && f.Visible && t.State != "moving")
         {
             why = "relocate-visible-threat";
         }
+
         if (why.Length == 0 && (f.Now < _lastTime || f.Target != t.Target))
         {
             why = "relocate-contact-changed";
         }
+
         if (why.Length == 0 && f.Now - _started >= c.SessionTimeout)
         {
             why = "relocate-session-timeout";
@@ -462,6 +490,7 @@ public sealed class OutdoorRelocation
                 }
             }
         }
+
         t.Elapsed = Math.Max(0, f.Now - _started);
         if (Holding)
         {
@@ -472,12 +501,14 @@ public sealed class OutdoorRelocation
                 why = "relocate-hold-complete";
             }
         }
+
         _lastTime = f.Now;
         if (why.Length > 0)
         {
             End(why);
             return false;
         }
+
         return true;
     }
 
@@ -495,6 +526,7 @@ public sealed class OutdoorRelocation
             {
                 _cooldown.AfterSession(now);
             }
+
             Trace.State = Trace.Arrived ? "arrived" : "ended";
             Trace.Reason = reason;
             Trace.ValidFor = 0;

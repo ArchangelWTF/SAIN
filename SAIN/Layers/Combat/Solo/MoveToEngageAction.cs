@@ -19,6 +19,7 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
         {
             return;
         }
+
         Enemy enemy = Bot.GoalEnemy;
         if (enemy == null)
         {
@@ -33,6 +34,7 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
         {
             Bot.Search.Decider.ReportTacticalSearch(enemy, "quiet-engage", speed, pose);
         }
+
         if (quiet && Bot.Mover.Running)
         {
             Bot.Mover.ActivePath?.RequestEndSprint(ESprintUrgency.None, "quiet approach");
@@ -49,6 +51,7 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
             {
                 Bot.Mover.Stop();
             }
+
             Bot.Steering.SteerByPriority(enemy);
             return;
         }
@@ -64,6 +67,7 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
         {
             return;
         }
+
         _recalcPathTime = Time.time + RECALC_PATH_INTERVAL;
 
         Vector3 destination = firingPosition.Value;
@@ -72,6 +76,7 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
         {
             return;
         }
+
         Bot.Mover.WalkToPoint(destination, true);
     }
 
@@ -89,11 +94,13 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
             Bot.Steering.SteerByPriority(enemy, false);
             return;
         }
+
         // Face where the shot is expected to come from once in position, otherwise watch the route.
         if (Bot.Mover.Moving && Bot.Steering.LookToMovingDirection())
         {
             return;
         }
+
         Bot.Steering.LookToLastKnownEnemyPosition(enemy);
     }
 }

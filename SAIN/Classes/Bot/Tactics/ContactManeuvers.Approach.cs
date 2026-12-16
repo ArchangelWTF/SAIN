@@ -53,6 +53,7 @@ internal sealed partial class ContactManeuvers
         {
             EndChase("contact-reacquired");
         }
+
         if (e?.IsVisible == true && e.KnownPlaces.LastSeenPlace is { } place)
         {
             _sight.Sample(e.EnemyProfileId, true, P(place.Position), Now);
@@ -65,15 +66,18 @@ internal sealed partial class ContactManeuvers
         {
             _chase.End(Now);
         }
+
         if (_prefire.Active)
         {
             _prefire.End(reason);
         }
+
         ReleasePrefire();
         if (_chaseRoute != null)
         {
             bot.Mover.CancelTacticalRoute(_chaseRoute);
         }
+
         _chaseRoute = null;
         if (_appliedLean != LeanSetting.None)
         {
@@ -87,6 +91,7 @@ internal sealed partial class ContactManeuvers
         {
             bot.ManualShoot.Reset();
         }
+
         _ownsPrefire = false;
     }
 
@@ -97,16 +102,19 @@ internal sealed partial class ContactManeuvers
             EndChase("native-priority");
             return false;
         }
+
         var f = Capture(e, "RushEnemy");
         if (e.IsVisible)
         {
             ObserveChaseSight(e);
             return false;
         }
+
         if (_chase.Active && _chase.Trace.Target != e.EnemyProfileId)
         {
             EndChase("contact-replaced");
         }
+
         if (
             e.Seen
             && e.KnownPlaces.LastSeenPlace is { } remembered
@@ -115,11 +123,13 @@ internal sealed partial class ContactManeuvers
         {
             _sight.Sample(e.EnemyProfileId, true, P(remembered.Position), Now - e.TimeSinceSeen);
         }
+
         _sight.Sample(e.EnemyProfileId, false, default, Now);
         if (!_sight.Lost || Now < _nextChase && !_chase.Active)
         {
             return false;
         }
+
         var cf = _chaseFrame;
         cf.Combat = f;
         cf.ObservationEpisode = _sight.Episode;
@@ -133,6 +143,7 @@ internal sealed partial class ContactManeuvers
             {
                 return false;
             }
+
             var visibleCorner = e.VisiblePathPoint;
             _chaseCorner = visibleCorner ?? known;
             _chaseExit = known;
@@ -162,6 +173,7 @@ internal sealed partial class ContactManeuvers
             {
                 return false;
             }
+
             _chaseAim = V(_chase.Known) + Vector3.up * 1.3f;
             _chasingWide = _chase.Trace.Style == "pie" && TryWideChaseLeg();
             if (!_chasingWide)
@@ -170,6 +182,7 @@ internal sealed partial class ContactManeuvers
                 {
                     _chase.Fallback();
                 }
+
                 if (!RequestChaseLeg(_chaseExit))
                 {
                     EndChase("native-route-refused");
@@ -177,16 +190,19 @@ internal sealed partial class ContactManeuvers
                 }
             }
         }
+
         bool hadMoved = _chase.Trace.MovementObserved;
         if (!_chase.Observe(cf, _chaseConfig))
         {
             EndChase("observation-ended");
             return false;
         }
+
         if (!hadMoved && _chase.Trace.Requested && _chase.Trace.MovementObserved)
         {
             bot.ReplayExecution("M05", "pursuit observed");
         }
+
         if ((bot.Position - _chaseGoal).sqrMagnitude <= .25f * .25f)
         {
             bot.Mover.CancelTacticalRoute(_chaseRoute);
@@ -196,6 +212,7 @@ internal sealed partial class ContactManeuvers
                 EndChase("chase-leg-ended");
                 return false;
             }
+
             _chasingWide = false;
         }
         else if (bot.Mover.FindTacticalRoute(_chaseRoute) == null)
@@ -203,10 +220,12 @@ internal sealed partial class ContactManeuvers
             EndChase("route-replaced");
             return false;
         }
+
         if (_chase.Trace.Style == "lean-in")
         {
             SetLean(_chase.Trace.Side);
         }
+
         if (
             _chase.Trace.Style == "jump"
             && _chase.MayJump(Now, Speed, (_chaseCorner - bot.Position).magnitude, Ground, cf.CanJump, Stamina, _chaseConfig)
@@ -214,10 +233,12 @@ internal sealed partial class ContactManeuvers
         {
             _chase.JumpResult(TryJump("M05", "chase", _chaseExit, (float)_chaseConfig.JumpMinSpeed));
         }
+
         if (_chase.Trace.Style == "prefire" && Environment.CornerPrefire)
         {
             PrefireCorner(e, cf, _chaseCorner);
         }
+
         return true;
     }
 
@@ -237,6 +258,7 @@ internal sealed partial class ContactManeuvers
                 return true;
             }
         }
+
         return false;
     }
 
@@ -246,6 +268,7 @@ internal sealed partial class ContactManeuvers
         {
             return false;
         }
+
         var points = plan.corners;
         if (
             points.Length < 2
@@ -255,6 +278,7 @@ internal sealed partial class ContactManeuvers
         {
             return false;
         }
+
         bool accepted =
             _chase.Trace.Style == "jump"
                 ? bot.Mover.RunToPointByWay(plan, true, .1f, ESprintUrgency.High, false)
@@ -263,6 +287,7 @@ internal sealed partial class ContactManeuvers
         {
             return false;
         }
+
         _chaseRoute = plan;
         _chaseGoal = points[points.Length - 1];
         _chase.Request();
@@ -276,6 +301,7 @@ internal sealed partial class ContactManeuvers
         {
             return false;
         }
+
         bot.Steering.LookToPoint(_chaseAim);
         return true;
     }
@@ -309,15 +335,18 @@ internal sealed partial class ContactManeuvers
             ReleasePrefire();
             return;
         }
+
         if (!f.Clear || !f.Aligned)
         {
             ReleasePrefire();
             return;
         }
+
         if (!_prefire.Observe(f, _prefireConfig) || !_prefire.Request(f, _prefireConfig) || !_prefire.AuthorizeRequest(f, _prefireConfig))
         {
             return;
         }
+
         bool accepted = bot.ManualShoot.TryShoot(e, _chaseAim, true, EShootReason.Suppress);
         _prefire.Result(accepted);
         if (accepted)
@@ -335,8 +364,10 @@ internal sealed partial class ContactManeuvers
             {
                 ResetAction();
             }
+
             return false;
         }
+
         var seen = e.KnownPlaces.LastSeenPlace;
         var heard = e.KnownPlaces.LastHeardPlace;
         var place = seen == null || heard != null && heard.TimeSincePositionUpdated < seen.TimeSincePositionUpdated ? heard : seen;
@@ -344,6 +375,7 @@ internal sealed partial class ContactManeuvers
         {
             return false;
         }
+
         if (_previousEnemy != e)
         {
             ResetAction();
@@ -352,6 +384,7 @@ internal sealed partial class ContactManeuvers
             _nextWatch = 0;
             _nextExposureCheck = 0;
         }
+
         var eye = bot.Transform.EyePosition;
         var pos = bot.Position;
         var aim = place.Position + Vector3.up * 1.2f;
@@ -389,6 +422,7 @@ internal sealed partial class ContactManeuvers
             {
                 newWatchSample = _watch.Tick(wf, _watchConfig);
             }
+
             var hf = _holdFrame ??= new();
             hf.Now = Now;
             hf.ObservedAt = wf.ObservedAt;
@@ -403,6 +437,7 @@ internal sealed partial class ContactManeuvers
                 _hold.Begin(hf, _holdConfig);
             }
         }
+
         if (Environment.OpenAngles && _hold.Active && e.VisiblePathPoint is Vector3 corner)
         {
             var aimPastCorner = CornerSightline.PastCorner(bot.Transform.WeaponRoot, corner, place.Position, bot.LookDirection);
@@ -411,6 +446,7 @@ internal sealed partial class ContactManeuvers
                 _nextExposureCheck = Now + .5f;
                 _exposedToOtherContact = AnotherContactCanSeeBot(e);
             }
+
             var spot = _peekSpot ??= new SourcePeekSpot(bot, "hold-angle");
             bool moving = (!_exposedToOtherContact || spot.Moving) && spot.Tick(aimPastCorner, corner, (float)_holdConfig.MaxStep);
             bool standing = spot.StandToSee && _holdConfig.AdjustPose;
@@ -418,6 +454,7 @@ internal sealed partial class ContactManeuvers
             {
                 bot.Mover.SetTargetPose(1f);
             }
+
             _hold.SourceObservation(moving, standing, spot.Attempts);
             _hold.Requested(standing, moving);
             if (
@@ -432,26 +469,32 @@ internal sealed partial class ContactManeuvers
                 _lastReplayPeek = destination;
                 bot.ReplayExecution("M08", "step observed");
             }
+
             if (!moving)
             {
                 _lastReplayPeek = null;
             }
+
             if (moving || standing)
             {
                 Report("M08", moving ? "step" : "stand");
             }
+
             bot.Steering.LookToPoint(aimPastCorner);
             return true;
         }
+
         if (!_watch.Active || !Environment.WatchApproach)
         {
             return false;
         }
+
         bot.Steering.LookToPoint(V(_watch.Aim));
         if (newWatchSample)
         {
             Report("M07", _watch.Trace.Kind);
         }
+
         return true;
     }
 
@@ -463,10 +506,12 @@ internal sealed partial class ContactManeuvers
             {
                 continue;
             }
+
             if (other.IsVisible || other.InLineOfSight)
             {
                 return true;
             }
+
             bool recent =
                 other.Seen && other.TimeSinceSeen < 15f && other.RealDistance < 80f
                 || other.Heard && other.TimeSinceHeard < 6f && other.RealDistance < 25f;
@@ -479,6 +524,7 @@ internal sealed partial class ContactManeuvers
                 return true;
             }
         }
+
         return false;
     }
 
@@ -497,23 +543,28 @@ internal sealed partial class ContactManeuvers
             {
                 _weave.End();
             }
+
             return null;
         }
+
         var f = _retreat ??= new();
         var heading = Flat(direction).normalized;
         if (heading == Vector3.zero)
         {
             return null;
         }
+
         if (_weave.Active && !_weave.Fresh(Now))
         {
             _weave.End();
         }
+
         var context = _weave.RouteContext(e.EnemyProfileId, P(destination));
         if (context != f.Context)
         {
             _nextRetreatCheck = 0;
         }
+
         if (Now >= _nextRetreatCheck)
         {
             _nextRetreatCheck = Now + (float)_weaveConfig.Refresh;
@@ -524,6 +575,7 @@ internal sealed partial class ContactManeuvers
             f.Straight = ClearWalk(bot.Position, bot.Position + heading, out _);
             f.LandingSafe = f.JumpSafe = f.Straight && !Physics.Raycast(bot.Transform.EyePosition, Vector3.up, .75f, Mask);
         }
+
         f.Now = Now;
         f.GeometryAge = Math.Max(0, Now - _nextRetreatCheck + (float)_weaveConfig.Refresh);
         f.VisionAge = e.IsVisible ? 0 : e.TimeSinceSeen;
@@ -550,12 +602,14 @@ internal sealed partial class ContactManeuvers
         {
             return null;
         }
+
         var t = _weave.Trace;
         bool moved = t.Yaw != 0;
         if (moved)
         {
             direction = Quaternion.Euler(0, (float)t.Yaw, 0) * direction;
         }
+
         Vector3? lookPoint = null;
         if (moved || t.Pitch != 0)
         {
@@ -565,11 +619,13 @@ internal sealed partial class ContactManeuvers
             var lower = Quaternion.AngleAxis((float)t.Pitch, Vector3.Cross(Vector3.up, leg)) * leg;
             lookPoint = bot.Transform.EyePosition + lower * 5f;
         }
+
         _weave.Requested(moved, t.Pitch != 0, _weaveConfig);
         if (t.Jump is "switch" or "landing")
         {
             _weave.JumpResult(TryJump("M11", t.Jump, bot.Position + heading * 3, (float)_weaveConfig.JumpMinSpeed), Now);
         }
+
         if (_weave.ObserveMovement(P(heading)))
         {
             _confirmedWeaveUntil = Now + 2f;
@@ -578,6 +634,7 @@ internal sealed partial class ContactManeuvers
             Report("M11", "weave");
             bot.ReplayExecution("M11", "direction changed");
         }
+
         return lookPoint;
     }
 }

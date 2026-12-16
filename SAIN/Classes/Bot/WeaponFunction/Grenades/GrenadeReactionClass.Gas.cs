@@ -15,6 +15,7 @@ public partial class GrenadeReactionClass
     private int _gasStep;
     private bool _hearingAffected;
     private TemporaryStatModifiers _gasModifiers;
+
     internal string GasVariant { get; private set; }
 
     private bool AccountsForGas(Grenade grenade)
@@ -32,10 +33,12 @@ public partial class GrenadeReactionClass
         {
             return false;
         }
+
         if (AccountsForGas(grenade))
         {
             return age >= 5f;
         }
+
         return UsesPersonalContact
             || GlobalSettings.General.ReactToGas
                 && GasIntegration.Provider.Ready
@@ -52,23 +55,28 @@ public partial class GrenadeReactionClass
             {
                 ClearGasExposure();
             }
+
             return;
         }
+
         if (!source.HasTrackedVolumes && _lastGasSample < 0)
         {
             return;
         }
+
         float now = Time.time;
         var settings = GlobalSettings.General;
         if (_lastGasSample >= 0 && now - _lastGasSample < Mathf.Clamp(settings.GasSampleInterval, .1f, .5f) && now >= _lastGasSample)
         {
             return;
         }
+
         if (!TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
         {
             ClearGasExposure();
             return;
         }
+
         try
         {
             float delta = _lastGasSample < 0 ? 0f : Mathf.Clamp(now - _lastGasSample, 0f, .5f);
@@ -91,11 +99,13 @@ public partial class GrenadeReactionClass
                 _nextCough = now + Mathf.Clamp(settings.GasCoughInterval, 1f, 15f);
                 Bot.Talk.Say(EPhraseTrigger.OnBreath, ETagStatus.Dying, false, false);
             }
+
             if (exposed && _gasIntensity >= .35f && now >= _nextGasFlash)
             {
                 _nextGasFlash = now + 2f;
                 Bot.Flashed.ApplyGasFlash(3f, center);
             }
+
             if (!inside && _gasIntensity == 0 && !source.HasTrackedVolumes)
             {
                 ClearGasExposure();
@@ -116,6 +126,7 @@ public partial class GrenadeReactionClass
         {
             return;
         }
+
         RemoveGasModifiers();
         _gasStep = step;
         _hearingAffected = affectHearing;
@@ -123,6 +134,7 @@ public partial class GrenadeReactionClass
         {
             return;
         }
+
         var effect = BotOwner.Settings.FileSettings.Change;
 
         float Lerp(float multiplier)
@@ -148,6 +160,7 @@ public partial class GrenadeReactionClass
         {
             return;
         }
+
         BotOwner.Settings.Current.Dismiss(_gasModifiers.Modifiers);
         _gasModifiers = null;
     }

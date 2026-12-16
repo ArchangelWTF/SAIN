@@ -8,6 +8,7 @@ internal sealed class HiddenCombatMovement
 {
     private float _since = -1;
     private Vector3 _origin;
+
     internal float MoveBanUntil { get; private set; }
     internal float FallBackBanUntil { get; private set; }
 
@@ -25,12 +26,14 @@ internal sealed class HiddenCombatMovement
             _since = -1f;
             return false;
         }
+
         if (_since < 0f || now < _since || Vector3.DistanceSquared(_origin, position) > .25f)
         {
             _since = now;
             _origin = position;
             return false;
         }
+
         float limit =
             fallingBack ? 5f
             : action == ECombatDecision.Search && distanceToContact < 2f ? 2f
@@ -39,12 +42,14 @@ internal sealed class HiddenCombatMovement
         {
             return false;
         }
+
         _since = -1f;
         FallBackBanUntil = now + 15f;
         if (fallingBack)
         {
             return false;
         }
+
         MoveBanUntil = now + 12f;
         return true;
     }

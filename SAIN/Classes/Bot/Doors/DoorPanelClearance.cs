@@ -15,16 +15,19 @@ internal static class DoorPanelClearance
         {
             return false;
         }
+
         var colliders = DoorSwingSpace.LivePanels(door);
         if (colliders.Count > 16)
         {
             return false;
         }
+
         float bottom = float.PositiveInfinity;
         foreach (var panel in colliders)
         {
             bottom = Math.Min(bottom, panel.bounds.min.y);
         }
+
         return Math.Abs(feet.y - bottom) <= .6f && IsClear(feet);
     }
 
@@ -34,11 +37,13 @@ internal static class DoorPanelClearance
         {
             return false;
         }
+
         var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.Doors;
         if (!settings.CheckLiveDoorPanels)
         {
             return true;
         }
+
         int count = 0;
         try
         {
@@ -54,6 +59,7 @@ internal static class DoorPanelClearance
             {
                 return false;
             }
+
             for (int i = 0; i < count; i++)
             {
                 if (_panels[i] != null && _panels[i].GetComponentInParent<Door>() != null)
@@ -61,6 +67,7 @@ internal static class DoorPanelClearance
                     return false;
                 }
             }
+
             return true;
         }
         catch (UnityException)

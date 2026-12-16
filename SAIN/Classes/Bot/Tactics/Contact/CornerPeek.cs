@@ -79,6 +79,7 @@ public sealed class CornerPeek
     public ContactPoint Exposed { get; private set; }
     public ContactPoint HiddenPoint { get; private set; }
     public ContactPoint Goal { get; private set; }
+
     private double _last;
     private double _lastVisible;
     private double _phaseEnd;
@@ -112,6 +113,7 @@ public sealed class CornerPeek
         {
             return false;
         }
+
         _cooldown = 0;
         NextAttempt = f.Now;
         Trace = new() { Target = f.Target, Action = f.Action };
@@ -120,11 +122,13 @@ public sealed class CornerPeek
             End(!c.Enabled ? "corner-disabled" : "corner-roll-declined", f.Now);
             return false;
         }
+
         if (Scope(f).Length > 0 || !f.Visible || f.Source != "personal-vision" || !Point(f.Known) || !Point(f.Position) || !Distance(f, c))
         {
             End("corner-no-visible-opportunity", f.Now);
             return false;
         }
+
         Trace.Selected = true;
         Trace.Style = Trace.RequestedStyle = bold
             ? (
@@ -149,11 +153,13 @@ public sealed class CornerPeek
         {
             return false;
         }
+
         if (!Point(position) || !Finite(speed) || speed < 0 || !Finite(now) || now < _last)
         {
             End("corner-invalid-planning-origin", now);
             return false;
         }
+
         Exposed = position;
         Trace.Reason = "corner-planning-origin-settled";
         return true;
@@ -173,6 +179,7 @@ public sealed class CornerPeek
         {
             return false;
         }
+
         HiddenPoint = hidden;
         Trace.Style = style;
         Trace.State = "exposed";
@@ -188,6 +195,7 @@ public sealed class CornerPeek
         {
             return false;
         }
+
         string phase = Trace!.State;
         Trace.State =
             phase == "peek-pending" ? "peek"
@@ -200,6 +208,7 @@ public sealed class CornerPeek
         {
             _jumpWindow = now + .45;
         }
+
         _progress = _previous;
         _last = now;
         _phaseEnd =
@@ -219,17 +228,20 @@ public sealed class CornerPeek
         {
             return false;
         }
+
         var b = f.Combat;
         double now = b.Now;
         if (gate.Length == 0)
         {
             gate = Scope(b, Trace!.State == "peek" && Trace.Jumps == 1, Trace.State == "crossing");
         }
+
         if (gate.Length > 0)
         {
             End(gate, now);
             return false;
         }
+
         if (
             !c.Enabled
             || !Finite(now)
@@ -244,21 +256,25 @@ public sealed class CornerPeek
             End("corner-invalid-or-stale-observation", now);
             return false;
         }
+
         if (b.Target != Trace!.Target || b.Action != Trace.Action || !f.RouteValid)
         {
             End("corner-owner-or-contact-changed", now);
             return false;
         }
+
         if (now >= Deadline)
         {
             End("corner-sequence-time-limit", now);
             return false;
         }
+
         if (!Distance(b, c))
         {
             End("corner-range-or-recent-hit", now);
             return false;
         }
+
         if (b.Visible)
         {
             _lastVisible = now;
@@ -268,21 +284,25 @@ public sealed class CornerPeek
             End("corner-personal-contact-expired", now);
             return false;
         }
+
         double delta = (b.Position - _previous).Length;
         if (Moving)
         {
             Trace.Travel += delta;
         }
+
         if ((b.Position - _progress).Length >= .06)
         {
             _progress = b.Position;
         }
+
         _previous = b.Position;
         _last = now;
         if (Trace.State == "planning")
         {
             return Active;
         }
+
         if (Moving)
         {
             bool arrived = f.AtGoal;
@@ -295,6 +315,7 @@ public sealed class CornerPeek
                     return false;
                 }
             }
+
             if (arrived || now >= _phaseEnd)
             {
                 Trace.Arrived = f.AtGoal;
@@ -305,6 +326,7 @@ public sealed class CornerPeek
                     {
                         Trace.OpenObserved = true;
                     }
+
                     Trace.State = "exposed";
                     Trace.Reason = f.AtGoal ? "corner-exposure-arrived" : "corner-exposure-timer";
                     _phaseEnd = now + _exposedDuration;
@@ -317,6 +339,7 @@ public sealed class CornerPeek
                         End(f.AtGoal ? "corner-crossing-arrived" : "corner-crossing-timer", now);
                         return false;
                     }
+
                     Trace.State = "hidden";
                     Trace.Reason = f.AtGoal ? "corner-cover-arrived" : "corner-cover-timer";
                     _phaseEnd = now + _hiddenDuration;
@@ -329,6 +352,7 @@ public sealed class CornerPeek
             {
                 Trace.OpenObserved = true;
             }
+
             if (now >= _phaseEnd)
             {
                 Trace.State = Trace.Style == "run-by" ? "crossing-pending" : "retreat-pending";
@@ -345,6 +369,7 @@ public sealed class CornerPeek
                 Trace.Reason = "corner-next-peek";
             }
         }
+
         return Active;
     }
 
@@ -392,6 +417,7 @@ public sealed class CornerPeek
         {
             return;
         }
+
         Trace.Style = "step";
     }
 
@@ -401,6 +427,7 @@ public sealed class CornerPeek
         {
             return;
         }
+
         Trace.Shots++;
         if (canShoot && Trace.State == "exposed" && Trace.OpenObserved)
         {
@@ -414,6 +441,7 @@ public sealed class CornerPeek
         {
             return;
         }
+
         Trace.State = "ended";
         Trace.Reason = why;
         if (Finite(now))
@@ -428,14 +456,17 @@ public sealed class CornerPeek
         {
             return "corner-out-of-scope";
         }
+
         if (f.Action != "StandAndShoot" && f.Action != "DogFight" || !f.NativeRouteValid)
         {
             return "corner-native-owner-changed";
         }
+
         if (f.Busy || f.Immobile)
         {
             return "corner-native-priority";
         }
+
         return "";
     }
 

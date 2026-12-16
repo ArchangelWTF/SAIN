@@ -20,14 +20,17 @@ internal sealed class CombatFearHistory
             {
                 _deaths.RemoveAt(0);
             }
+
             _deaths.Add((group, position, now));
         }
+
         if (humanKill)
         {
             if (_humanKills.Count == 32)
             {
                 _humanKills.RemoveAt(0);
             }
+
             _humanKills.Add(now);
         }
     }
@@ -43,6 +46,7 @@ internal sealed class CombatFearHistory
                 return age < memory;
             }
         }
+
         return false;
     }
 
@@ -52,6 +56,7 @@ internal sealed class CombatFearHistory
         {
             return 0;
         }
+
         int count = 0;
         foreach (double time in _humanKills)
         {
@@ -60,6 +65,7 @@ internal sealed class CombatFearHistory
                 break;
             }
         }
+
         return count * .05;
     }
 }
@@ -80,14 +86,17 @@ internal static class CombatFear
         {
             return 0;
         }
+
         if (!settings.Base.TryGetValue(personality, out double baseline))
         {
             baseline = settings.Base[EPersonality.Normal];
         }
+
         if (!settings.Sensitivity.TryGetValue(personality, out double sensitivity))
         {
             sensitivity = settings.Sensitivity[EPersonality.Normal];
         }
+
         double pressure =
             settings.Injury * (1 - health)
             + (loss ? settings.AllyDeath : 0)

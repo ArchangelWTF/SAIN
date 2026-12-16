@@ -74,6 +74,7 @@ public sealed class CornerPrefire
     }
 
     public double Deadline { get; private set; }
+
     private int _consumed = -1;
     private double _seenAt;
     private double _last;
@@ -86,6 +87,7 @@ public sealed class CornerPrefire
         {
             return false;
         }
+
         _consumed = f.ParentEpisode;
         _seenAt = f.SeenAt;
         _last = f.Now;
@@ -104,12 +106,14 @@ public sealed class CornerPrefire
         {
             gate = "prefire-start-ammo";
         }
+
         // Style has already been drawn by CornerChase; no second independent roll.
         if (gate.Length > 0)
         {
             End(gate);
             return false;
         }
+
         Trace.Selected = true;
         return true;
     }
@@ -120,22 +124,27 @@ public sealed class CornerPrefire
         {
             return "prefire-disabled";
         }
+
         if (!f.ParentActive || f.ParentEpisode != Trace!.ParentEpisode)
         {
             return "prefire-parent-ended";
         }
+
         if (f.ParentStyle != "prefire")
         {
             return "prefire-other-style";
         }
+
         if (f.Block.Length > 0)
         {
             return f.Block;
         }
+
         if (f.Target != Trace.Target || f.Weapon != Trace.Weapon || f.Mode != Trace.Mode)
         {
             return "prefire-contact-or-weapon-changed";
         }
+
         if (
             f.Target.Length == 0
             || f.Weapon.Length == 0
@@ -159,11 +168,13 @@ public sealed class CornerPrefire
         {
             return "prefire-ammo-reserve";
         }
+
         // ManualShoot performs the source friendly-fire check.
         if (f.Now >= Deadline)
         {
             return "prefire-window-expired";
         }
+
         return "";
     }
 
@@ -173,6 +184,7 @@ public sealed class CornerPrefire
         {
             return false;
         }
+
         string gate = Gate(f, c);
         if (gate.Length == 0 && f.Now < _last)
         {
@@ -184,6 +196,7 @@ public sealed class CornerPrefire
             End(gate);
             return false;
         }
+
         _last = f.Now;
         if (!Trace!.Requested)
         {
@@ -194,6 +207,7 @@ public sealed class CornerPrefire
                 : !f.Aligned ? "prefire-aiming"
                 : "prefire-ready";
         }
+
         return true;
     }
 
@@ -203,11 +217,13 @@ public sealed class CornerPrefire
         {
             return false;
         }
+
         if (_fireAt < 0 && f.Ammo < c.Start(f.Capacity))
         {
             End("prefire-start-ammo");
             return false;
         }
+
         Trace!.Requested = true;
         Trace.State = "firing";
         Trace.Reason = "prefire-shot-requested";
@@ -222,6 +238,7 @@ public sealed class CornerPrefire
         {
             return false;
         }
+
         return Observe(f, c);
     }
 
@@ -231,6 +248,7 @@ public sealed class CornerPrefire
         {
             return;
         }
+
         if (accepted)
         {
             if (_fireAt < 0)
@@ -253,6 +271,7 @@ public sealed class CornerPrefire
         {
             return;
         }
+
         Trace.ActualShots++;
         if (f.Ammo <= Trace.Reserve)
         {
@@ -270,6 +289,7 @@ public sealed class CornerPrefire
         {
             return;
         }
+
         Trace.State = "ended";
         Trace.Reason = reason;
     }

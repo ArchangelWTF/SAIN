@@ -29,10 +29,12 @@ internal static class JournalMaintenance
             {
                 _pendingDirectory = writtenDirectory;
             }
+
             if (--_worlds != 0)
             {
                 return;
             }
+
             StartIfIdle();
         }
     }
@@ -43,6 +45,7 @@ internal static class JournalMaintenance
         {
             return;
         }
+
         var directory = _pendingDirectory;
         _pendingDirectory = null;
         var source = _running = new CancellationTokenSource();
@@ -71,6 +74,7 @@ internal static class JournalMaintenance
                     {
                         _pendingDirectory ??= directory;
                     }
+
                     _running = null;
                     source.Dispose();
                     StartIfIdle();

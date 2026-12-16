@@ -43,6 +43,7 @@ public sealed class HoldAngle
     }
 
     public double Pose { get; private set; }
+
     private double _basePose;
 
     public static string Gate(HoldAngleFrame f, HoldAngleConfig c)
@@ -51,14 +52,17 @@ public sealed class HoldAngle
         {
             return "hold-angle-disabled";
         }
+
         if (f.Block.Length > 0)
         {
             return f.Block;
         }
+
         if (f.Target.Length == 0)
         {
             return "hold-angle-no-personal-evidence";
         }
+
         if (
             !TacticValue.Finite(f.Now)
             || !TacticValue.Finite(f.HoldStarted)
@@ -78,6 +82,7 @@ public sealed class HoldAngle
         {
             return "hold-angle-invalid-evidence";
         }
+
         return "";
     }
 
@@ -87,6 +92,7 @@ public sealed class HoldAngle
         {
             return false;
         }
+
         Pose = _basePose = f.Pose;
         Trace = new();
         return true;
@@ -98,6 +104,7 @@ public sealed class HoldAngle
         {
             return;
         }
+
         Pose = standing ? 1 : _basePose;
         Trace!.State = moving ? "adjusting" : "watching";
         Trace.MoveRequested = moving;
@@ -112,6 +119,7 @@ public sealed class HoldAngle
         {
             return;
         }
+
         Trace!.PoseRequested |= pose;
         Trace.MoveRequested |= move;
     }
@@ -122,6 +130,7 @@ public sealed class HoldAngle
         {
             return;
         }
+
         Trace!.State = "ended";
     }
 }

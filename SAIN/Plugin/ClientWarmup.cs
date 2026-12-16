@@ -41,14 +41,17 @@ internal static class ClientWarmup
                     {
                         yield return iterator.Current;
                     }
+
                     continue;
                 }
+
                 try
                 {
                     if (member is not MethodBase method || !IsCandidate(method))
                     {
                         continue;
                     }
+
                     _ = method.MethodHandle.GetFunctionPointer();
                 }
                 catch (Exception ex)
@@ -61,6 +64,7 @@ internal static class ClientWarmup
                 {
                     continue;
                 }
+
                 yield return null;
                 start = Stopwatch.GetTimestamp();
             }

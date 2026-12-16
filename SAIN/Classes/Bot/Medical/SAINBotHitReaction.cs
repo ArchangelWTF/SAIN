@@ -80,6 +80,7 @@ public class SAINBotHitReaction : BotBase
             {
                 _isStunned = false;
             }
+
             return _isStunned;
         }
         set
@@ -89,6 +90,7 @@ public class SAINBotHitReaction : BotBase
                 TimeStunHappened = Time.time;
                 StunTime = Time.time + BaseStunTime * UnityEngine.Random.Range(0.75f, 1.25f);
             }
+
             _isStunned = value;
         }
     }

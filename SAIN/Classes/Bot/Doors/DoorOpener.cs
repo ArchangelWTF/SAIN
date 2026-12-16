@@ -30,14 +30,17 @@ public partial class DoorOpener : BotComponentClassBase
             _orphanedInteractionSince = -1f;
             return;
         }
+
         if (_orphanedInteractionSince < 0f)
         {
             _orphanedInteractionSince = now;
         }
+
         if (now - _orphanedInteractionSince < 3f)
         {
             return;
         }
+
         _orphanedInteractionSince = -1f;
         native.UpdateDoorInteractionStatus();
     }
@@ -63,6 +66,7 @@ public partial class DoorOpener : BotComponentClassBase
         {
             CheckClosingRequest(data, ref allowed);
         }
+
         return allowed && TryUseDoor(interactionType, time, data);
     }
 
@@ -72,6 +76,7 @@ public partial class DoorOpener : BotComponentClassBase
         {
             return false;
         }
+
         if (!InteractWithDoor(ref data, interactionType))
         {
 #if DEBUG
@@ -80,6 +85,7 @@ public partial class DoorOpener : BotComponentClassBase
             Clear();
             return false;
         }
+
         _interactionDoors[_interactionDoorIndex] = data;
         RememberTransitInteraction(data, time);
         Interacting = true;
@@ -95,6 +101,7 @@ public partial class DoorOpener : BotComponentClassBase
         {
             return _interactionDoors[_interactionDoorIndex];
         }
+
         return ActiveDoor;
     }
 
@@ -145,15 +152,18 @@ public partial class DoorOpener : BotComponentClassBase
         {
             selected = SelectTransitDoor(selected, ref interactionType, ref data, ref index, time);
         }
+
         if (selected && interactionType == EInteractionType.Close)
         {
             CheckClosingSelection(data, pathData, ref selected);
         }
+
         if (!selected)
         {
             currentDoor = ActiveDoor;
             return false;
         }
+
         _interactionDoorIndex = index;
         _interactionDoors[index] = data;
         if (TrySelectTacticalEntry(data, interactionType, pathData))
@@ -161,6 +171,7 @@ public partial class DoorOpener : BotComponentClassBase
             currentDoor = default;
             return false;
         }
+
         //bool value = TryInteractWithDoor(interactionType, time, ref data);
         currentDoor = data;
         return true;
@@ -195,6 +206,7 @@ public partial class DoorOpener : BotComponentClassBase
                 {
                     _interactionDoors.Add(door);
                 }
+
                 _allDoors[i] = door;
             }
         }
@@ -207,12 +219,14 @@ public partial class DoorOpener : BotComponentClassBase
         {
             return;
         }
+
         CurrentVoxel = voxel;
         _allDoors.Clear();
         if (voxel == null)
         {
             return;
         }
+
         foreach (var link in voxel.DoorLinks)
         {
             if (link?.Door != null && IsDoorOpenable(link.Door))
@@ -230,6 +244,7 @@ public partial class DoorOpener : BotComponentClassBase
             index = -1;
             return false;
         }
+
         data = default;
         var physicalDoor = collider.GetComponentInParent<Door>();
         var hitLink = collider.GetComponent<NavMeshDoorLink>();
@@ -240,12 +255,14 @@ public partial class DoorOpener : BotComponentClassBase
             {
                 return true;
             }
+
             if (hitLink != null && hitLink == data.Link)
             {
                 Logger.LogDebug($"Found NavMeshDoorLink from collider");
                 return true;
             }
         }
+
         return false;
     }
 
@@ -275,6 +292,7 @@ public partial class DoorOpener : BotComponentClassBase
                     interactionType = EInteractionType.Close;
                     return true;
                 }
+
                 if (data.Door.DoorState == EDoorState.Shut)
                 {
                     interactionType = EInteractionType.Open;
@@ -286,6 +304,7 @@ public partial class DoorOpener : BotComponentClassBase
                 //Logger.LogDebug($"Failed to find door, but we hit something on [PlayerStaticDoorMask] [{hit.collider.name}]");
             }
         }
+
         if (Physics.SphereCast(ray, SPHERECAST_RADIUS, out hit, SPHERECAST_DISTANCE, 1 << LayersMaskController.DoorLayer))
         {
             DebugGizmos.DrawLine(ray.origin, hit.point, Color.red, 0.25f, 30f, true);
@@ -299,6 +318,7 @@ public partial class DoorOpener : BotComponentClassBase
                     interactionType = EInteractionType.Close;
                     return true;
                 }
+
                 if (data.Door.DoorState == EDoorState.Shut)
                 {
                     interactionType = EInteractionType.Open;
@@ -310,6 +330,7 @@ public partial class DoorOpener : BotComponentClassBase
                 //Logger.LogDebug($"Failed to find door, but we hit something on [DoorLayer] [{hit.collider.name}]");
             }
         }
+
         for (index = 0; index < doors.Count; index++)
         {
             data = doors[index];
@@ -340,6 +361,7 @@ public partial class DoorOpener : BotComponentClassBase
                     interactionType = EInteractionType.Close;
                     return true;
                 }
+
                 if (data.Door.DoorState == EDoorState.Shut)
                 {
                     interactionType = EInteractionType.Open;
@@ -347,6 +369,7 @@ public partial class DoorOpener : BotComponentClassBase
                 }
             }
         }
+
         interactionType = EInteractionType.Open; // Default to open if no doors found
         return false;
     }
@@ -357,6 +380,7 @@ public partial class DoorOpener : BotComponentClassBase
         {
             return false;
         }
+
         //if (!ModDetection.ProjectFikaLoaded &&
         //    GlobalSettingsClass.Instance.General.Doors.DisableAllDoors &&
         //    GameWorldComponent.Instance.Doors.DisableDoor(door))
@@ -374,10 +398,12 @@ public partial class DoorOpener : BotComponentClassBase
         {
             return false;
         }
+
         if (!link.Door.enabled || !link.Door.gameObject.activeInHierarchy || !link.Door.Operatable)
         {
             return false;
         }
+
         return true;
     }
 
@@ -401,6 +427,7 @@ public partial class DoorOpener : BotComponentClassBase
             default:
                 return false;
         }
+
         data.LastInteractTime = Time.time;
         Player.MovementContext.ResetCanUsePropState();
         var interactionResult = Door.Interact(Player, type);
@@ -417,9 +444,11 @@ public partial class DoorOpener : BotComponentClassBase
                     Player.ExecuteInteraction(data.Door, interactionResult.Value);
                     break;
             }
+
             RecordSuccessfulDoorRequest(data, type);
             return true;
         }
+
         return false;
     }
 
@@ -429,10 +458,12 @@ public partial class DoorOpener : BotComponentClassBase
         {
             return false;
         }
+
         if (!WantToKick())
         {
             return false;
         }
+
         var breakInParameters = door.GetBreakInParameters(Bot.Position);
         return door.BreachSuccessRoll(breakInParameters.InteractionPosition);
     }
@@ -446,10 +477,12 @@ public partial class DoorOpener : BotComponentClassBase
             {
                 return true;
             }
+
             if (BotOwner.Memory.IsUnderFire)
             {
                 return true;
             }
+
             float? timeSinceSeen = enemy.TimeSinceSeen;
             if (timeSinceSeen != null)
             {
@@ -457,12 +490,14 @@ public partial class DoorOpener : BotComponentClassBase
                 {
                     return true;
                 }
+
                 if (timeSinceSeen.Value < 5f && enemy.InLineOfSight)
                 {
                     return true;
                 }
             }
         }
+
         return false;
     }
 

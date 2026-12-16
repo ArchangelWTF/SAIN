@@ -79,6 +79,7 @@ public sealed class FirePause
         {
             throw new ArgumentException("Firing pause: invalid sample.");
         }
+
         _durationRoll = durationSample;
         _last = now;
         _tapsAtLastPlant = 0;
@@ -100,24 +101,29 @@ public sealed class FirePause
         {
             return false;
         }
+
         string why = Gate(f, c);
         if (why != "pause-invalid-observation")
         {
             Update(f);
         }
+
         if (why.Length == 0 && !f.Shooting)
         {
             why = "pause-waiting-for-fire";
         }
+
         if (why.Length == 0 && f.CompletedSteps - _tapsAtLastPlant < c.StepsBeforePause)
         {
             why = "pause-waiting-for-two-steps";
         }
+
         if (why.Length > 0)
         {
             Trace!.Reason = why;
             return false;
         }
+
         double min = f.Mode == "single" ? c.SingleMin : c.AutomaticMin;
         double max = f.Mode == "single" ? c.SingleMax : c.AutomaticMax;
         double duration = min + (max - min) * _durationRoll;
@@ -147,20 +153,24 @@ public sealed class FirePause
         {
             return false;
         }
+
         string why = Gate(f, c);
         if (why.Length == 0 && !f.RouteFree)
         {
             why = "pause-route-replaced";
         }
+
         if (why.Length == 0 && (f.Weapon != Trace!.Weapon || f.Mode != Trace.Mode))
         {
             why = "pause-weapon-changed";
         }
+
         if (why.Length > 0)
         {
             End(why);
             return false;
         }
+
         _last = f.Now;
         Update(f);
         Trace!.StopObserved |= f.Speed <= StationarySpeed;
@@ -169,6 +179,7 @@ public sealed class FirePause
             End(Trace.Shots > 0 ? "pause-completed" : "pause-completed-without-shot", true);
             return false;
         }
+
         return true;
     }
 
@@ -178,6 +189,7 @@ public sealed class FirePause
         {
             return;
         }
+
         Trace.Shots++;
         if (Trace.State == "settled" && Trace.Speed <= StationarySpeed)
         {
@@ -191,10 +203,12 @@ public sealed class FirePause
         {
             return "pause-disabled";
         }
+
         if (f.Gate.Length > 0)
         {
             return f.Gate;
         }
+
         if (
             !TacticValue.Finite(f.Now)
             || !TacticValue.Finite(f.SequenceDeadline)
@@ -211,26 +225,32 @@ public sealed class FirePause
         {
             return "pause-invalid-observation";
         }
+
         if (f.Target != Trace!.Target)
         {
             return "pause-contact-replaced";
         }
+
         if (f.Action != "StandAndShoot" && f.Action != "DogFight")
         {
             return "pause-native-action-changed";
         }
+
         if (f.Distance < c.MinDistance)
         {
             return "pause-too-close";
         }
+
         if (f.SinceHit < c.HitDelay)
         {
             return "pause-recent-hit";
         }
+
         if (!f.CanFire || f.Weapon.Length == 0 || f.Mode != "automatic" && f.Mode != "single")
         {
             return "pause-weapon-not-ready";
         }
+
         return "";
     }
 
@@ -246,6 +266,7 @@ public sealed class FirePause
         {
             return;
         }
+
         Trace.State = completed ? "resumed" : "ended";
         Trace.Reason = why;
     }

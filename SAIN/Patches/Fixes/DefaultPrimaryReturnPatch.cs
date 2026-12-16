@@ -33,6 +33,7 @@ internal sealed class MedicalReturnPatch : ModulePatch
         {
             return true;
         }
+
         __result = true;
         return false;
     }

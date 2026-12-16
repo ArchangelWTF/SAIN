@@ -24,20 +24,24 @@ public partial class SearchDecider
         {
             return;
         }
+
         var id = enemy.EnemyProfileId;
         if (phase == "silent-search" && !_silence.Enter(id, Time.timeAsDouble))
         {
             return;
         }
+
         if (phase == "quiet-search" && !_approach.Enter(id, Time.timeAsDouble))
         {
             return;
         }
+
         if (phase == "search-check-position-empty")
         {
             _silence.Finish(id);
             _approach.Finish(id);
         }
+
         TacticalSearchObserved?.Invoke(id, phase, speed, pose);
     }
 
@@ -58,6 +62,7 @@ public partial class SearchDecider
         {
             return false;
         }
+
         var settings = Bot.Info.PersonalitySettings.Search;
         return TacticalSearchRules.HeardWentQuiet(
             enemy.Heard && enemy.KnownPlaces.LastHeardPlace != null,
@@ -93,6 +98,7 @@ public partial class SearchDecider
         {
             return false;
         }
+
         var settings = Bot.Info.PersonalitySettings.Search;
         var chance =
             settings.QuietApproachChance < 0f ? TacticalSearchRules.DefaultChance(Bot.Info.Personality) : settings.QuietApproachChance;

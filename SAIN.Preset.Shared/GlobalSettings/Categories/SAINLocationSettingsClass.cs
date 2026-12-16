@@ -27,6 +27,7 @@ public class SAINLocationSettingsClass : SAINSettingsBase<SAINLocationSettingsCl
             {
                 continue;
             }
+
             LocationSettings.Add(type, new DifficultySettings());
         }
     }

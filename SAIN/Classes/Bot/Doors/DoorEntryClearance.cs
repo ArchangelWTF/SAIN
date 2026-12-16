@@ -32,6 +32,7 @@ internal static class DoorEntryClearance
         {
             return blocked;
         }
+
         var hinge = door.transform.position;
         hinge.y = frame.Center.Y + 1f;
         // EFT applies each absolute door angle to the fixed parent. Using the
@@ -41,6 +42,7 @@ internal static class DoorEntryClearance
         {
             return "entry-swing-blocked";
         }
+
         var forward = WorldInteractiveObject.GetRotationAxis(door.DoorForward, parent);
         for (int i = 1; i <= 6; i++)
         {
@@ -51,6 +53,7 @@ internal static class DoorEntryClearance
                 return "entry-swing-blocked";
             }
         }
+
         return null;
     }
 
@@ -64,11 +67,13 @@ internal static class DoorEntryClearance
             {
                 return "entry-approach-or-exit-blocked";
             }
+
             if (i + 1 < corners.Length && !Clear(bottom, top, .25f, corners[i + 1] - corners[i], owner, door))
             {
                 return "entry-corridor-blocked";
             }
         }
+
         return null;
     }
 
@@ -78,6 +83,7 @@ internal static class DoorEntryClearance
         {
             return false;
         }
+
         var low = Vector3.up * .4f;
         var high = Vector3.up * 1.45f;
         return Clear(end + low, end + high, .25f, Vector3.zero, owner, null)
@@ -90,6 +96,7 @@ internal static class DoorEntryClearance
         {
             return false;
         }
+
         bool sweep = travel.sqrMagnitude > .0001f;
         for (int retry = 0; retry < 2; retry++)
         {
@@ -122,6 +129,7 @@ internal static class DoorEntryClearance
                         return false;
                     }
                 }
+
                 if (count < contacts.Length)
                 {
                     return true;
@@ -139,6 +147,7 @@ internal static class DoorEntryClearance
                 }
             }
         }
+
         return false;
     }
 

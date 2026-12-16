@@ -10,6 +10,7 @@ internal static class CoverTravelObservation
         {
             return false;
         }
+
         float dot = gazeX * contactX + gazeZ * contactZ;
         float lengths = (gazeX * gazeX + gazeZ * gazeZ) * (contactX * contactX + contactZ * contactZ);
         // Positive dot rejects the opposite cone. cos(45 degrees) squared is 0.5.
@@ -30,6 +31,7 @@ internal struct FacingWindow
         {
             _start = now;
         }
+
         _last = now;
         _facing = aligned;
     }

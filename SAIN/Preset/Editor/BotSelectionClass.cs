@@ -43,6 +43,7 @@ public static class BotSelectionClass
         {
             SAINPresetClass.ExportAll(SAINPlugin.LoadedPreset);
         }
+
         FlexibleSpace();
         EndHorizontal();
         BeginHorizontal();
@@ -63,6 +64,7 @@ public static class BotSelectionClass
                     fontStyle = FontStyle.Bold,
                 };
             }
+
             string section = Sections[i];
             SectionOpens[i] = Toggle(
                 SectionOpens[i],
@@ -76,8 +78,10 @@ public static class BotSelectionClass
             {
                 ModifyLists.AddOrRemove(SelectedBotTypes, section, 27.5f, sectionWidth);
             }
+
             EndVertical();
         }
+
         FlexibleSpace();
         EndHorizontal();
         Space(3f);
@@ -85,6 +89,7 @@ public static class BotSelectionClass
         {
             SelectedBotTypes.Clear();
         }
+
         Space(3f);
         BeginHorizontal();
         Label("Difficulties", "Select which difficulties you wish to modify.", Height(25));
@@ -95,6 +100,7 @@ public static class BotSelectionClass
         {
             SelectedDifficulties.Clear();
         }
+
         EndHorizontal();
         Space(5);
         SelectProperties();
@@ -129,6 +135,7 @@ public static class BotSelectionClass
             {
                 Box("No Bot Difficulties Selected, please select at least one above.");
             }
+
             return;
         }
 
@@ -153,6 +160,7 @@ public static class BotSelectionClass
                 {
                     continue;
                 }
+
                 // Get the fields in this category
                 for (int i = 0; i < category.FieldAttributesList.Count; i++)
                 {
@@ -162,6 +170,7 @@ public static class BotSelectionClass
                     {
                         continue;
                     }
+
                     BeginHorizontal();
                     Space(30f);
                     toggleStyle.alignment = TextAnchor.MiddleLeft;
@@ -179,6 +188,7 @@ public static class BotSelectionClass
                     {
                         continue;
                     }
+
                     for (int k = 0; k < SelectedBotTypes.Count; k++)
                     {
                         var bot = SelectedBotTypes[k];

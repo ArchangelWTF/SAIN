@@ -51,6 +51,7 @@ public class GrenadeTrackerClass
         {
             return;
         }
+
         maxRange *= 0.75f;
         if (GrenadeDistance < maxRange)
         {
@@ -59,6 +60,7 @@ public class GrenadeTrackerClass
     }
 
     private readonly BotComponent _bot;
+
     private BotOwner BotOwner
     {
         get { return _bot.BotOwner; }

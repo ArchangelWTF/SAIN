@@ -39,6 +39,7 @@ public static class GearStealthGenerator
             list = new List<ItemStealthValue>();
             dict.Add(type, list);
         }
+
         return list;
     }
 

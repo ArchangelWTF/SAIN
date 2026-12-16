@@ -40,6 +40,7 @@ public partial class SAINCoverClass
         {
             return false;
         }
+
         var cover = Bot.AfterContact.TreatmentCover(path.NavMeshPath) ?? CoverPoint_MovingTo;
         if (
             cover?.Collider == null
@@ -52,6 +53,7 @@ public partial class SAINCoverClass
         {
             return false;
         }
+
         // A queued path, a stationary turn and vertical motion alone do not count as a walk.
         var velocity = Bot.Player.Velocity;
         return velocity.x * velocity.x + velocity.z * velocity.z >= .04f;
@@ -63,10 +65,12 @@ public partial class SAINCoverClass
         {
             return true;
         }
+
         if (Bot.BotOwner.Memory.IsUnderFire || Bot.Medical.TimeSinceShot < 0.5f)
         {
             return false;
         }
+
         if (firstAid && WalkingToMedicalCover())
         {
             return true;
@@ -77,6 +81,7 @@ public partial class SAINCoverClass
         {
             return false;
         }
+
         var goal = Bot.GoalEnemy;
         Vector3? primary = goal?.LastKnownPosition ?? lastContact;
         if (goal?.IsVisible == true || (primary.HasValue && !ShelteredFrom(primary.Value)))
@@ -91,25 +96,31 @@ public partial class SAINCoverClass
             {
                 continue;
             }
+
             if (other.IsVisible)
             {
                 return false;
             }
+
             if (other.TimeSinceLastKnownUpdated >= 30f || other.LastKnownPosition is not Vector3 known)
             {
                 continue;
             }
+
             if (!ShelteredFrom(known))
             {
                 return false;
             }
+
             checkedThreat = true;
         }
+
         // During the handoff the last contact can differ from a newly selected enemy.
         if (lastContact.HasValue && goal?.LastKnownPosition is Vector3 current && current != lastContact.Value)
         {
             return ShelteredFrom(lastContact.Value);
         }
+
         return checkedThreat || atFeet != null || goal == null;
     }
 
@@ -142,6 +153,7 @@ public partial class SAINCoverClass
         {
             _medicalHandoff = null;
         }
+
         var point = current ?? CoverPoint_MovingTo ?? _medicalHandoff;
         if (
             point == null
@@ -155,6 +167,7 @@ public partial class SAINCoverClass
             _medicalHandoff = null;
             return null;
         }
+
         return point;
     }
 }

@@ -15,6 +15,7 @@ public class SmoothDampenedFloat(float smoothing, float maxVelocity = 50)
             _velocity = 0;
             return LastSmoothedValue;
         }
+
         LastSmoothedValue = Mathf.SmoothDamp(LastSmoothedValue, TargetValue, ref _velocity, _smoothingValue, _maxVelocity, deltaTime);
         return LastSmoothedValue;
     }

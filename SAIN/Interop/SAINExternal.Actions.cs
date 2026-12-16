@@ -20,6 +20,7 @@ public static partial class SAINExternal
         {
             return 0;
         }
+
         var settings = SAINPlugin.LoadedPreset.GlobalSettings.General;
         return (settings.TacticalEnvironment.AvoidConflicts ? 1 : 0)
             | (settings.UseTacticalFirstAid || settings.RecoverAfterContact ? 2 : 0)
@@ -40,6 +41,7 @@ public static partial class SAINExternal
         {
             return null;
         }
+
         var assault = bot.Squad?.SquadInfo?.ObservedAssault;
         return assault?.Display(bot) != null ? assault.Reason : null;
     }
@@ -64,6 +66,7 @@ public static partial class SAINExternal
         {
             return null;
         }
+
         contact = bot.GoalEnemy?.EnemyProfileId;
         if (bot.SquadCombat?.DisplayAction() is { } move)
         {
@@ -71,23 +74,28 @@ public static partial class SAINExternal
             mate = bot.SquadCombat.ReplayMate;
             return move;
         }
+
         var squad = bot.Squad?.SquadInfo;
         if (squad?.Siege.Display(bot) is { } siege)
         {
             return siege;
         }
+
         if (squad?.ObservedAssault.Display(bot) is { } assault)
         {
             return assault;
         }
+
         if (squad?.CoordinatedThrow.Display(bot) is { } grenade)
         {
             return grenade;
         }
+
         if (bot.AfterContact.DisplayAction == "SAIN:Action:Squad support:Covering teammate")
         {
             return "SAIN:Action:Squad support:Covering teammate";
         }
+
         var recent = bot.RecentTactic.Read(Time.time);
         return recent?.StartsWith("SAIN:Action:Squadmate down:", System.StringComparison.Ordinal) == true ? recent : null;
     }
@@ -110,6 +118,7 @@ public static partial class SAINExternal
         {
             return null;
         }
+
         return bot;
     }
 
@@ -149,10 +158,12 @@ public static partial class SAINExternal
         {
             return door;
         }
+
         if (bot.FriendlyFire?.HoldingForSquadmate == true)
         {
             return "SAIN:Action:Friendly fire:Holding fire for squadmate";
         }
+
         if (bot.Grenade?.GrenadeReactionClass?.GasVariant is { } gas)
         {
             return gas switch
@@ -163,43 +174,53 @@ public static partial class SAINExternal
                 _ => "SAIN:Action:Gas exposure:In gas cloud",
             };
         }
+
         if (bot.Grenade?.GrenadeReactionClass?.MovingFromGrenade() is { } escape)
         {
             return escape;
         }
+
         var meds = bot.BotOwner.Medecine;
         if (meds?.SurgicalKit?.Using == true)
         {
             return "SAIN:Action:Surgery:Operating";
         }
+
         if (meds?.FirstAid?.Using == true)
         {
             return "SAIN:Action:First aid:Treating injury";
         }
+
         if (meds?.Stimulators?.Using == true)
         {
             return "SAIN:Action:First aid:Using a stim";
         }
+
         if (bot.AfterContact.DisplayAction is { } support)
         {
             return support;
         }
+
         if (bot.Squad?.SquadInfo?.ObservedAssault.Display(bot) is { } assault)
         {
             return assault;
         }
+
         if (bot.Squad?.SquadInfo?.Siege.Display(bot) is { } siege)
         {
             return siege;
         }
+
         if (bot.Squad?.SquadInfo?.CoordinatedThrow.Display(bot) is { } squadThrow)
         {
             return squadThrow;
         }
+
         if (bot.SquadCombat?.DisplayAction() is { } positioning)
         {
             return positioning;
         }
+
         if (
             bot.BotActivation.CurrentAction is SAIN.Layers.Combat.Solo.RushEnemyAction
             && bot.Decision.EnemyDecisions?.ReplayPush is { } push
@@ -207,30 +228,37 @@ public static partial class SAINExternal
         {
             return push;
         }
+
         if (bot.RecentTactic.Read(Time.time) is { } recent)
         {
             return recent;
         }
+
         if (bot.Suppression?.SuppressingTarget == true && bot.ManualShoot?.Shooting == true)
         {
             return "SAIN:Action:Suppression:Firing";
         }
+
         if (bot.Decision?.EnemyDecisions?.ExecutedAvoidance == true)
         {
             return "SAIN:Action:Breaking contact:Withdrawing";
         }
+
         if (bot.Mover?.HoldingPostCombatReady == true && bot.GoalEnemy == null && !bot.Player.MovementContext._isInPatrol)
         {
             return "SAIN:Action:After combat:Weapon ready";
         }
+
         if (bot.Cover?.FacingContactWhileWalking == true)
         {
             return "SAIN:Action:Moving to cover:Facing the threat";
         }
+
         if (bot.AimDownSightsController?.SightsLoweredWhileMoving == true)
         {
             return "SAIN:Action:Moving:Lowered sights";
         }
+
         return null;
     }
 }

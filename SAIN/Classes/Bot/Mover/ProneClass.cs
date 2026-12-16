@@ -28,6 +28,7 @@ public class ProneClass : BotBase
         {
             return false;
         }
+
         if (Player.MovementContext.CanProne)
         {
             var enemy = Bot.GoalEnemy;
@@ -40,10 +41,12 @@ public class ProneClass : BotBase
                     {
                         return CanShootFromProne(enemy.EnemyPosition);
                     }
+
                     return true;
                 }
             }
         }
+
         return false;
     }
 
@@ -53,10 +56,12 @@ public class ProneClass : BotBase
         {
             return false;
         }
+
         if (!Bot.Info.FileSettings.Move.PRONE_TOGGLE || !GlobalSettingsClass.Instance.Move.PRONE_TOGGLE)
         {
             return false;
         }
+
         if (_nextChangeProneTime > Time.time)
         {
             return Player.IsInPronePose;
@@ -71,14 +76,17 @@ public class ProneClass : BotBase
         {
             return false;
         }
+
         if (enemy.KnownPlaces.BotDistanceFromLastKnown < mindist)
         {
             return false;
         }
+
         if (enemy.IsVisible)
         {
             return true;
         }
+
         return Player.IsInPronePose;
 
         //Vector3? lastKnownPos = enemy.LastKnownPosition;

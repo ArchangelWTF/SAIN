@@ -55,6 +55,7 @@ public static class ColorsClass
         {
             RandomColors.Add(key, CreateRandom());
         }
+
         return RandomColors[key];
     }
 
@@ -82,6 +83,7 @@ public static class ColorsClass
         {
             return ColorSchemeDictionary[name];
         }
+
         return Color.green;
     }
 
@@ -91,6 +93,7 @@ public static class ColorsClass
         {
             return GrayColorScheme[level];
         }
+
         return Color.green;
     }
 

@@ -18,6 +18,7 @@ internal sealed class DeviceCommandClock
     private int _repeatedOverrides;
     private double _matchingSince = double.NaN;
     private double _overriddenUntil = double.NegativeInfinity;
+
     internal bool Yielding { get; private set; }
 
     internal void Confirmed(double now)
@@ -49,6 +50,7 @@ internal sealed class DeviceCommandClock
         {
             _overriddenUntil = double.NegativeInfinity;
         }
+
         if (!_initialized || _target != desired || now < _lastConfirmed)
         {
             _initialized = true;
@@ -61,16 +63,19 @@ internal sealed class DeviceCommandClock
             _failures = _pauses = 0;
             _retryAt = 0;
         }
+
         if (desired == observed)
         {
             if (_pending)
             {
                 Confirmed(now);
             }
+
             if (double.IsNaN(_matchingSince))
             {
                 _matchingSince = now;
             }
+
             if (now - _matchingSince >= 8)
             {
                 _repeatedOverrides = 0;
@@ -78,13 +83,16 @@ internal sealed class DeviceCommandClock
                 {
                     _overriddenUntil = double.NegativeInfinity;
                 }
+
                 Yielding = false;
             }
+
             _pending = false;
             _failures = _pauses = 0;
             _retryAt = 0;
             return false;
         }
+
         _matchingSince = double.NaN;
         // A confirmed ON can be undone by another controller between two
         // samples. Do not click again immediately. OFF and new devices stay independent.
@@ -92,25 +100,30 @@ internal sealed class DeviceCommandClock
         {
             return false;
         }
+
         if (desired && (_repeatedOverrides >= 2 || now < _overriddenUntil))
         {
             if (!Yielding && _repeatedOverrides >= 2)
             {
                 _overriddenUntil = now + 90;
             }
+
             Yielding = true;
             return false;
         }
+
         if (_repeatedOverrides >= 1 && now >= _lastConfirmed && now - _lastConfirmed < 12)
         {
             return false;
         }
+
         if (_pending)
         {
             if (now - _requestedAt < settings.ConfirmationTimeout)
             {
                 return false;
             }
+
             _pending = false;
             if (++_failures >= settings.AttemptsBeforePause)
             {
@@ -118,6 +131,7 @@ internal sealed class DeviceCommandClock
                 _failures = 0;
             }
         }
+
         return now >= _nextCommand && now >= _retryAt;
     }
 
@@ -143,12 +157,14 @@ internal sealed class DeviceTransition
         {
             Reset();
         }
+
         // Prefer darkness when two controllers alternate. Same-state retries and
         // new mounts still use their own confirmation and failure clocks.
         if (active && now < _darkUntil)
         {
             return false;
         }
+
         return now - _last >= (active != _previous ? 1.5 : .5);
     }
 
@@ -158,14 +174,17 @@ internal sealed class DeviceTransition
         {
             Reset();
         }
+
         if (active && !_previous && now - _lastOn <= 8)
         {
             _darkUntil = now + 12;
         }
+
         if (active)
         {
             _lastOn = now;
         }
+
         _previous = active;
         _last = now;
     }

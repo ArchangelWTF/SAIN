@@ -23,10 +23,12 @@ public partial class BotWeaponInfoClass
                 $"Kept {held.ShortName} for {Bot.Player.Profile.Nickname} ({Bot.ProfileId}), skipped {other.ShortName} ({reason})."
             );
         }
+
         if (GameWorldComponent.Instance?.TacticalJournal.Recording != true || Time.time < _nextBlockedRecord)
         {
             return;
         }
+
         _nextBlockedRecord = Time.time + 5f;
         RecordRifle("blocked", reason + " held=" + Describe(held) + " target=" + Describe(other));
     }
@@ -38,6 +40,7 @@ public partial class BotWeaponInfoClass
         {
             return;
         }
+
         string detail = slot + " target=" + Describe(target);
         RecordRifle("accepted", detail);
     }
@@ -49,16 +52,19 @@ public partial class BotWeaponInfoClass
             _lastObservedRifle = null;
             return;
         }
+
         if (gun.Item is not Weapon held || held == _lastObservedRifle || BotOwner.WeaponManager?.Selector?.IsWeaponReady != true)
         {
             return;
         }
+
         _lastObservedRifle = held;
         var equipment = Bot.Player.Inventory?.Equipment;
         if (equipment == null || !HasAlternative(equipment, held))
         {
             return;
         }
+
         EquipmentSlot slot;
         if (equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem == held)
         {
@@ -76,6 +82,7 @@ public partial class BotWeaponInfoClass
         {
             return;
         }
+
         RecordRifle("in-hands", slot + " held=" + Describe(held));
     }
 

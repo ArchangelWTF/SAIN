@@ -36,10 +36,12 @@ public static class BotPersonalityEditor
         {
             _options.AddRange(SAINPresetClass.Instance.PersonalityManager.PersonalityDictionary.Keys);
         }
+
         return BuilderClass.SelectionGrid(selected, height, optionsPerLine, _options);
     }
 
     private static EPersonality _selected = EPersonality.None;
+
     public static bool PersonalitiesWereEdited
     {
         get { return ConfigEditingTracker.UnsavedChanges; }

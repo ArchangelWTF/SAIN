@@ -16,6 +16,7 @@ internal sealed class DoorMaintenanceObservers
         {
             return;
         }
+
         lock (_subscriptions)
         {
             _handlers += handler;
@@ -29,6 +30,7 @@ internal sealed class DoorMaintenanceObservers
         {
             return;
         }
+
         lock (_subscriptions)
         {
             _handlers -= handler;

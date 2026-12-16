@@ -64,6 +64,7 @@ public class SquadDecisionClass : BotBase
         {
             return true;
         }
+
         if (Squad.SquadInfo.Siege.TryHold(Bot))
         {
             Decision = ESquadDecision.WatchBuildingExit;
@@ -75,6 +76,7 @@ public class SquadDecisionClass : BotBase
             Decision = ESquadDecision.PushSuppressedEnemy;
             return true;
         }
+
         if (myEnemy != null)
         {
             if (myEnemy.IsVisible || myEnemy.TimeSinceSeen < SquadDecision_MyEnemySeenRecentTime)
@@ -82,6 +84,7 @@ public class SquadDecisionClass : BotBase
                 return false;
             }
         }
+
         if (Bot.Squad.LeaderComponent != null && shallGroupSearch())
         {
             Decision = ESquadDecision.GroupSearch;
@@ -94,10 +97,12 @@ public class SquadDecisionClass : BotBase
             {
                 continue;
             }
+
             if (!HasRadioComms && (Bot.Transform.Position - member.Transform.Position).sqrMagnitude > SquaDecision_RadioCom_MaxDistSq)
             {
                 continue;
             }
+
             if (myEnemy != null && member.HasEnemy)
             {
                 if (myEnemy.EnemyPlayer == member.GoalEnemy.EnemyPlayer)
@@ -107,6 +112,7 @@ public class SquadDecisionClass : BotBase
                         Decision = ESquadDecision.Suppress;
                         return true;
                     }
+
                     if (shallHelp(member))
                     {
                         Decision = ESquadDecision.Help;
@@ -139,6 +145,7 @@ public class SquadDecisionClass : BotBase
         {
             return true;
         }
+
         double caution = Bot.Decision.EnemyDecisions.AssaultCaution(enemy);
         bool accept = _assault.Accept(enemy.EnemyProfileId, Time.time, 1, caution, _rollAssault);
         _committedAssaultTarget = accept ? enemy : null;
@@ -182,6 +189,7 @@ public class SquadDecisionClass : BotBase
                 return opportunity && CommitAssault(enemy);
             }
         }
+
         return false;
     }
 
@@ -199,10 +207,12 @@ public class SquadDecisionClass : BotBase
         {
             return false;
         }
+
         if (Bot.GoalEnemy?.IsVisible == true)
         {
             return false;
         }
+
         if (member.Decision.CurrentCombatDecision != ECombatDecision.Retreat)
         {
             return false;
@@ -215,6 +225,7 @@ public class SquadDecisionClass : BotBase
         {
             return memberDistance <= SquadDecision_SuppressFriendlyDistEnd && ammo >= 0.1f;
         }
+
         return memberDistance <= SquadDecision_SuppressFriendlyDistStart && ammo >= 0.5f;
     }
 
@@ -227,6 +238,7 @@ public class SquadDecisionClass : BotBase
         {
             return true;
         }
+
         return false;
     }
 
@@ -236,6 +248,7 @@ public class SquadDecisionClass : BotBase
         {
             return false;
         }
+
         if (TacticalRoleScope.OwnsNativeCorrections(Bot))
         {
             var leader = Bot.Squad.SquadInfo?.LeaderComponent;
@@ -253,6 +266,7 @@ public class SquadDecisionClass : BotBase
                 return true;
             }
         }
+
         return false;
     }
 
@@ -280,6 +294,7 @@ public class SquadDecisionClass : BotBase
             return distance < SquadDecision_EndHelpFriendDist
                 && member.GoalEnemy.TimeSinceSeen < SquadDecision_EndHelp_FriendsEnemySeenRecentTime;
         }
+
         return distance < SquadDecision_StartHelpFriendDist && visible && !Bot.Decision.SelfActionDecisions.WantsFirstAid;
     }
 
@@ -307,6 +322,7 @@ public class SquadDecisionClass : BotBase
             {
                 return false;
             }
+
             maxDist = SquadDecision_Regroup_Enemy_StartDist;
             minDist = SquadDecision_Regroup_Enemy_EndDistance;
         }
@@ -331,6 +347,7 @@ public class SquadDecisionClass : BotBase
                     }
                 }
             }
+
             if (Bot.Decision.CurrentSquadDecision == ESquadDecision.Regroup)
             {
                 return leadDistance > minDist;
@@ -340,6 +357,7 @@ public class SquadDecisionClass : BotBase
                 return leadDistance > maxDist;
             }
         }
+
         return false;
     }
 }

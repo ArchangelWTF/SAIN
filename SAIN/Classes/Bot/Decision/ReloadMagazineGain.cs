@@ -30,16 +30,19 @@ internal static class ReloadMagazineGain
         {
             return false;
         }
+
         loaded = Feedable(weapon, current);
         if (loaded == 0)
         {
             return false;
         }
+
         replacement = Feedable(weapon, candidate);
         if (replacement > loaded)
         {
             return false;
         }
+
         // EFT ranks spares by total rounds. A mixed mag can hide a shorter spare that actually feeds longer.
         if (replacement < candidate.Count && BetterMixedAlternative(weapon, inventory, current, loaded, spareBuffer) is { } better)
         {
@@ -74,6 +77,7 @@ internal static class ReloadMagazineGain
                 ammoBuffer.Clear();
             }
         }
+
         candidate = null!;
         return true;
     }
@@ -92,6 +96,7 @@ internal static class ReloadMagazineGain
             {
                 return null;
             }
+
             Magazine? best = null;
             foreach (var mag in buffer)
             {
@@ -99,14 +104,17 @@ internal static class ReloadMagazineGain
                 {
                     continue;
                 }
+
                 int feed = Feedable(weapon, mag);
                 if (feed <= loaded || !ItemManipulator.CheckMoveIgnoringTargetItem(mag, slot, inventory).Succeeded)
                 {
                     continue;
                 }
+
                 best = mag;
                 loaded = feed;
             }
+
             return best;
         }
         finally
@@ -131,6 +139,7 @@ internal static class ReloadMagazineGain
                 rounds++;
             }
         }
+
         return rounds;
     }
 
@@ -145,11 +154,13 @@ internal static class ReloadMagazineGain
         {
             return 0;
         }
+
         var stacks = magazine.Cartridges._items;
         if (stacks.Count <= 1 || weapon.Chambers.Length == 0)
         {
             return magazine.Count;
         }
+
         // EFT feeds from Last. Count only the consecutive compatible stacks before a bad cartridge.
         int count = stacks[stacks.Count - 1].StackObjectsCount;
         for (int i = stacks.Count - 2; i >= 0; i--)
@@ -163,12 +174,15 @@ internal static class ReloadMagazineGain
                     break;
                 }
             }
+
             if (!accepted)
             {
                 break;
             }
+
             count += stacks[i].StackObjectsCount;
         }
+
         return count;
     }
 
@@ -191,11 +205,13 @@ internal static class ReloadMagazineGain
         {
             return false;
         }
+
         var belt = WornBelt(controller);
         if (belt == null)
         {
             return true;
         }
+
         int visited = 0;
         // Direct contents only, just like the native pocket/vest query. No nested
         // container, backpack, secure container or loose weapon is made reachable.
@@ -207,17 +223,21 @@ internal static class ReloadMagazineGain
                 {
                     return false;
                 }
+
                 if (item is not Magazine magazine || items.Contains(magazine))
                 {
                     continue;
                 }
+
                 if (items.Count >= Limit)
                 {
                     return false;
                 }
+
                 items.Add(magazine);
             }
         }
+
         return true;
     }
 }

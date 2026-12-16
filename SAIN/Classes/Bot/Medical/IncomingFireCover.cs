@@ -39,6 +39,7 @@ internal struct IncomingFireCover
         {
             return null;
         }
+
         double angle = Math.Atan2(-x, -z) * 180d / Math.PI;
         return ((int)Math.Floor((angle + 45d) / 90d) * 90 + 360) % 360;
     }
@@ -50,6 +51,7 @@ internal struct IncomingFireCover
             Selected = false;
             Accepted = false;
         }
+
         _shooter = shooter;
         _expires = now + 3f;
     }
@@ -76,6 +78,7 @@ internal struct IncomingFireCover
         {
             this = default;
         }
+
         return Pending && _shooter == shooter;
     }
 }

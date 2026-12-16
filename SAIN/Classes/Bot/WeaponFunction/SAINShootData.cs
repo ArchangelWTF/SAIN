@@ -50,12 +50,14 @@ public partial class SAINShootData : BotComponentClassBase
             EndShoot();
             return;
         }
+
         if (LastShotEnemy?.EnemyPlayer?.HealthController?.IsAlive != true)
         {
             EndShoot();
             LastShotEnemy = null;
             return;
         }
+
         if (!BotOwner.ShootData.Shooting)
         {
             EndShoot();
@@ -87,12 +89,14 @@ public partial class SAINShootData : BotComponentClassBase
             UpdateADS(priorityEnemy);
             return priorityEnemy;
         }
+
         Enemy targetEnemy = CheckEnemiesForShootableTargets(Bot.EnemyController.VisibleEnemies);
         if (targetEnemy != null)
         {
             UpdateADS(targetEnemy);
             return targetEnemy;
         }
+
         UpdateADS(priorityEnemy);
         Bot.Aim.LoseAimTarget();
         return null;
@@ -104,6 +108,7 @@ public partial class SAINShootData : BotComponentClassBase
         {
             return false;
         }
+
         if (
             Bot.Mover.Running
             && (
@@ -114,6 +119,7 @@ public partial class SAINShootData : BotComponentClassBase
         {
             return false;
         }
+
         var target = GetEnemyToShoot(priorityEnemy);
         return target != null;
     }
@@ -142,10 +148,12 @@ public partial class SAINShootData : BotComponentClassBase
         {
             return false;
         }
+
         if (Enemy?.IsVisible == true && Enemy.CanShoot)
         {
             bot.AimDownSightsController.GivePriorityToFire();
         }
+
         if (Enemy == null)
         {
             return false;
@@ -199,6 +207,7 @@ public partial class SAINShootData : BotComponentClassBase
                 return true;
             }
         }
+
         return false;
     }
 
@@ -209,6 +218,7 @@ public partial class SAINShootData : BotComponentClassBase
         {
             return;
         }
+
         if (AimComplete)
         {
             var shootData = bot.BotOwner.ShootData;
@@ -334,6 +344,7 @@ public partial class SAINShootData : BotComponentClassBase
         {
             return enemy.AimTarget.GetPointToShoot() ?? GetEnemyPartToShoot(enemy.EnemyInfo);
         }
+
         return null;
     }
 
@@ -350,6 +361,7 @@ public partial class SAINShootData : BotComponentClassBase
                 return enemy.GetPartToShoot();
             }
         }
+
         return null;
     }
 

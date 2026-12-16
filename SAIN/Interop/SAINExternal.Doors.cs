@@ -88,6 +88,7 @@ public static partial class SAINExternal
                     return "SAIN:Door:GroundPeek:PeekBack";
             }
         }
+
         return DoorTacticNames.Get(tactic.Plan, tactic.Step);
     }
 
@@ -104,6 +105,7 @@ public static partial class SAINExternal
             {
                 return null;
             }
+
             return _names[(int)plan, (int)step] ??= $"SAIN:Door:{plan}:{step}";
         }
     }

@@ -91,6 +91,7 @@ public sealed class TacticalRaidJournal : IDisposable
             {
                 return;
             }
+
             Array.Resize(ref _observers, _observers.Length + 1);
             _observers[_observers.Length - 1] = value;
         }
@@ -101,6 +102,7 @@ public sealed class TacticalRaidJournal : IDisposable
             {
                 return;
             }
+
             var next = new Action<Entry>[_observers.Length - 1];
             Array.Copy(_observers, next, index);
             Array.Copy(_observers, index + 1, next, index, next.Length - index);
@@ -109,6 +111,7 @@ public sealed class TacticalRaidJournal : IDisposable
     }
 
     public string Raid { get; } = Guid.NewGuid().ToString("N");
+
     private readonly Dictionary<(string Actor, string Action, string Phase), int> _counts = new();
     private StreamWriter _output;
     private string _writtenDirectory;
@@ -149,20 +152,24 @@ public sealed class TacticalRaidJournal : IDisposable
         {
             return;
         }
+
         if (LocalProfile == null && !string.IsNullOrWhiteSpace(playerProfileId))
         {
             LocalProfile = playerProfileId;
         }
+
         bool known = !string.IsNullOrWhiteSpace(location) && !string.Equals(location, "unknown", StringComparison.OrdinalIgnoreCase);
         bool changed = known && !string.Equals(location, _map, StringComparison.Ordinal);
         if (changed)
         {
             _map = location;
         }
+
         if (!DiskEnabled)
         {
             return;
         }
+
         if (
             _output != null
             && !changed
@@ -174,6 +181,7 @@ public sealed class TacticalRaidJournal : IDisposable
         {
             return;
         }
+
         try
         {
             bool opened = EnsureWriter();
@@ -181,6 +189,7 @@ public sealed class TacticalRaidJournal : IDisposable
             {
                 WriteConfigurationIfChanged();
             }
+
             if (changed && !opened)
             {
                 WriteBoundary("raid-location", ++_sequence);
@@ -198,6 +207,7 @@ public sealed class TacticalRaidJournal : IDisposable
         {
             return false;
         }
+
         var directory = Path.Combine(BepInEx.Paths.BepInExRootPath, "SAIN", "TacticalJournal");
         Directory.CreateDirectory(directory);
         _output = new StreamWriter(
@@ -243,6 +253,7 @@ public sealed class TacticalRaidJournal : IDisposable
         {
             return;
         }
+
         _output.WriteLine(
             JsonConvert.SerializeObject(
                 new
@@ -312,11 +323,13 @@ public sealed class TacticalRaidJournal : IDisposable
         {
             return;
         }
+
         // A victim's current opponent is not evidence of who killed them.
         if (target == null && (kind != "combat" || stage != "death"))
         {
             target = bot.GoalEnemy?.EnemyProfileId;
         }
+
         var entry = new Entry(Raid, ++_sequence, Time.time, bot.ProfileId, target, kind, stage, detail, value, feature, action, data);
         if (kind == "decision" || kind == "maneuver")
         {
@@ -324,6 +337,7 @@ public sealed class TacticalRaidJournal : IDisposable
             _counts.TryGetValue(key, out int n);
             _counts[key] = n + 1;
         }
+
         foreach (var observer in _observers)
         {
             try
@@ -336,13 +350,16 @@ public sealed class TacticalRaidJournal : IDisposable
                 {
                     Logger.LogWarning("SAIN tactical journal observer: " + ex.Message);
                 }
+
                 _observerFailed = true;
             }
         }
+
         if (!WritesActions || (!WritesDebug && kind == "decision" && stage is ("considered" or "eligible" or "rejected")))
         {
             return;
         }
+
         WriteEntry(entry);
     }
 
@@ -370,8 +387,10 @@ public sealed class TacticalRaidJournal : IDisposable
                 {
                     Logger.LogWarning("SAIN skipped an invalid tactical journal entry: " + ex.Message);
                 }
+
                 return;
             }
+
             _output.WriteLine(line);
             _writtenKinds.TryGetValue(entry.Feature ?? entry.Kind, out int n);
             _writtenKinds[entry.Feature ?? entry.Kind] = n + 1;
@@ -393,6 +412,7 @@ public sealed class TacticalRaidJournal : IDisposable
         {
             return;
         }
+
         _closed = true;
         _observers = Array.Empty<Action<Entry>>();
         _counts.Clear();

@@ -20,6 +20,7 @@ public class SAINEquipmentClass : PlayerComponentBase
 
     public InventoryEquipment EquipmentClass { get; private set; }
     public Action<float> OnPowerRecalced { get; set; }
+
     private bool _inventoryDirty;
     private float _nextSlotCheck;
 
@@ -43,6 +44,7 @@ public class SAINEquipmentClass : PlayerComponentBase
         {
             WeaponInfo.Value?.Dispose();
         }
+
         WeaponInfos.Clear();
         PlayerComponent.OnWeaponEquipped -= OnWeaponEquiped;
     }
@@ -57,6 +59,7 @@ public class SAINEquipmentClass : PlayerComponentBase
                 return;
             }
         }
+
         getAllWeapons();
         foreach (var WeaponInfo in WeaponInfos)
         {
@@ -75,6 +78,7 @@ public class SAINEquipmentClass : PlayerComponentBase
             CurrentWeaponInfo = null;
             return;
         }
+
         getAllWeapons();
         GetCurrentWeaponInfo(weapon);
     }
@@ -107,14 +111,17 @@ public class SAINEquipmentClass : PlayerComponentBase
                         info.RefreshIfContentsChanged(Player);
                     }
                 }
+
                 _inventoryDirty = false;
             }
             else
             {
                 _inventoryDirty = false;
             }
+
             _nextSlotCheck = now + 5f;
         }
+
         var weapon = Player.HandsController?.Item as Weapon;
         if (weapon != CurrentWeaponInfo?.Weapon)
         {
@@ -140,9 +147,11 @@ public class SAINEquipmentClass : PlayerComponentBase
                 {
                     CurrentWeaponInfo = null;
                 }
+
                 previous.Dispose();
                 WeaponInfos.Remove(slot);
             }
+
             if (item is Weapon weapon)
             {
                 if (!WeaponInfos.ContainsKey(slot))
@@ -184,6 +193,7 @@ public class SAINEquipmentClass : PlayerComponentBase
                 return;
             }
         }
+
         CurrentWeaponInfo = null;
     }
 

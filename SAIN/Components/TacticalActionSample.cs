@@ -22,6 +22,7 @@ internal sealed class TacticalActionSample
         {
             return;
         }
+
         var next = (feature, stage) switch
         {
             ("G01", "projectile released") => "SAIN:Action:Grenade throw:Left hand",

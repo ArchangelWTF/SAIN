@@ -18,6 +18,7 @@ internal sealed class TeammateCoverClaim
         {
             return false;
         }
+
         _guard = id;
         _refreshedAt = now;
         return true;

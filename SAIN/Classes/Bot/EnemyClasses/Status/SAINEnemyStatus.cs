@@ -20,22 +20,27 @@ public class SAINEnemyStatus(EnemyData enemyData) : EnemyBase(enemyData, enemyDa
             {
                 return EEnemyAction.UsingSurgery;
             }
+
             if (EnemyIsReloading)
             {
                 return EEnemyAction.Reloading;
             }
+
             if (EnemyHasGrenadeOut)
             {
                 return EEnemyAction.HasGrenade;
             }
+
             if (EnemyIsHealing)
             {
                 return EEnemyAction.Healing;
             }
+
             if (EnemyIsLooting)
             {
                 return EEnemyAction.Looting;
             }
+
             return EEnemyAction.None;
         }
     }
@@ -62,6 +67,7 @@ public class SAINEnemyStatus(EnemyData enemyData) : EnemyBase(enemyData, enemyDa
                     && Vector3.Dot((Bot.Position - EnemyTransform.WeaponData.FirePort).normalized, EnemyTransform.WeaponData.PointDirection)
                         >= DOT_THRESHOLD_POINTWEAPON_AT_ME;
             }
+
             updateHealthStatus();
         }
     }
@@ -72,6 +78,7 @@ public class SAINEnemyStatus(EnemyData enemyData) : EnemyBase(enemyData, enemyDa
         {
             return;
         }
+
         _nextCheckHealthTime = Time.time + 0.5f;
 
         ETagStatus lastStatus = EnemyHealthStatus;
@@ -165,6 +172,7 @@ public class SAINEnemyStatus(EnemyData enemyData) : EnemyBase(enemyData, enemyDa
                     TimeFirstShot = Time.time;
                 }
             }
+
             _shotByEnemy.Value = value;
         }
     }
@@ -248,6 +256,7 @@ public class SAINEnemyStatus(EnemyData enemyData) : EnemyBase(enemyData, enemyDa
                 ShotMe = true;
                 TimeFirstShot = Time.time;
             }
+
             TimeLastShotMe = Time.time;
             ShotMeRecently = true;
             Enemy.Events.ShotByEnemy();
@@ -271,6 +280,7 @@ public class SAINEnemyStatus(EnemyData enemyData) : EnemyBase(enemyData, enemyDa
             TimeFirstShotAtMe = time;
             ShotAtMe = true;
         }
+
         ShotAtMeRecently = true;
         TimeLastShotAtMe = time;
         OnEnemyShotAtMe?.Invoke(Enemy);

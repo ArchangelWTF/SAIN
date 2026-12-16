@@ -25,11 +25,13 @@ internal static partial class DoorSwingSpace
         {
             return false;
         }
+
         var panels = LivePanels(door);
         if (panels.Count > 16)
         {
             return false;
         }
+
         foreach (var panel in panels)
         {
             bounds = panel.bounds;
@@ -43,6 +45,7 @@ internal static partial class DoorSwingSpace
                 return true;
             }
         }
+
         return false;
     }
 
@@ -63,6 +66,7 @@ internal static partial class DoorSwingSpace
         {
             return false;
         }
+
         var parent = door.transform.parent.rotation;
         shut = door.GetDoorRotation(door.GetAngle(EDoorState.Shut)) * parent * (local * 2f);
         open = door.GetDoorRotation(door.GetAngle(EDoorState.Open)) * parent * (local * 2f);
@@ -93,11 +97,13 @@ internal static partial class DoorSwingSpace
         {
             return false;
         }
+
         var players = Singleton<GameWorld>.Instance?.AllAlivePlayersList;
         if (players == null || players.Count > 256)
         {
             return false;
         }
+
         var hinge = door.transform.position;
         float reach = half * 1.8f + .4f;
         Span<Vector3> nearby = stackalloc Vector3[32];
@@ -109,22 +115,27 @@ internal static partial class DoorSwingSpace
             {
                 continue;
             }
+
             var position = player.Position;
             var offset = position - hinge;
             if (position.y > bounds.max.y || position.y + 2f < bounds.min.y || offset.x * offset.x + offset.z * offset.z > reach * reach)
             {
                 continue;
             }
+
             if (nearbyCount == nearby.Length)
             {
                 return false;
             }
+
             if (player == owner.Player)
             {
                 ownerIndex = nearbyCount;
             }
+
             nearby[nearbyCount++] = position;
         }
+
         int steps = Math.Max(1, (int)Math.Ceiling(delta / 10));
         var q0 = door.transform.rotation;
         var baseRotation = door.transform.parent.rotation;
@@ -152,6 +163,7 @@ internal static partial class DoorSwingSpace
                     {
                         return false;
                     }
+
                     for (int k = 0; k < count; k++)
                     {
                         if (_swingHits[k] != null && _swingHits[k].GetComponentInParent<Door>() != door)
@@ -159,6 +171,7 @@ internal static partial class DoorSwingSpace
                             return false;
                         }
                     }
+
                     for (int k = 0; k < nearbyCount; k++)
                     {
                         var diff = nearby[k] - point;
@@ -173,11 +186,13 @@ internal static partial class DoorSwingSpace
                             {
                                 continue;
                             }
+
                             return false;
                         }
                     }
                 }
             }
+
             return true;
         }
         finally

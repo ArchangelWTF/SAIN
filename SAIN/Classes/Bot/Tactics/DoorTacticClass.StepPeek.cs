@@ -15,17 +15,20 @@ public partial class DoorTacticClass
             End("stepPeekBlocked");
             return;
         }
+
         // The previous jump can enter this phase before the character has landed.
         if (!Player.MovementContext.IsGrounded)
         {
             return;
         }
+
         if (!s.StepDeparted)
         {
             if (!MoveStep(s, s.Stack, false, stepTime, arrivalDistance: StepArrival))
             {
                 return;
             }
+
             s.StepDeparted = true;
             s.NextMoveOrderTime = 0;
             s.StepStartTime = Time.time;
@@ -39,17 +42,20 @@ public partial class DoorTacticClass
             s.StepObservedAt = -1f;
             return;
         }
+
         if (outward)
         {
             if (s.StepObservedAt < 0f)
             {
                 s.StepObservedAt = Time.time;
             }
+
             if (Time.time - s.StepObservedAt >= s.StepHoldTime)
             {
                 s.StepObservedAt = -1f;
                 SetStep(EStep.StepPeekBack, "stepOut");
             }
+
             return;
         }
 

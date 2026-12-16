@@ -21,6 +21,7 @@ public static class TexturesClass
                     ColorTextures.Add(color.Key.ToString(), NewTexture(color.Value));
                 }
             }
+
             foreach (var color in ColorsClass.GrayColorScheme)
             {
                 ColorTextures.Add(color.Key.ToString(), NewTexture(color.Value));
@@ -35,6 +36,7 @@ public static class TexturesClass
             var texture = NewTexture(ColorsClass.GetRandomColor(key));
             RandomColors.Add(key, texture);
         }
+
         return RandomColors[key];
     }
 
@@ -46,6 +48,7 @@ public static class TexturesClass
         {
             return texture;
         }
+
         return Texture2D.redTexture;
     }
 
@@ -55,6 +58,7 @@ public static class TexturesClass
         {
             return texture;
         }
+
         return Texture2D.redTexture;
     }
 
@@ -70,6 +74,7 @@ public static class TexturesClass
         {
             colorApply[i] = color;
         }
+
         texture.SetPixels(colorApply);
         texture.Apply();
         return texture;
@@ -105,6 +110,7 @@ public static class TexturesClass
         {
             thumbRect.x = lastRect.x + lastRect.width - thumbRect.width;
         }
+
         getThumbColor(mouseInsideSlider, thumbRect, out EGraynessLevel? gray, out ColorNames? color);
         drawTexture(thumbRect, gray, color);
     }
@@ -117,12 +123,14 @@ public static class TexturesClass
             gray = EGraynessLevel.VeryLight;
             return;
         }
+
         if (mouseInSlider)
         {
             color = null;
             gray = EGraynessLevel.BrightMid;
             return;
         }
+
         color = null;
         gray = EGraynessLevel.DarkMid;
         return;
@@ -145,6 +153,7 @@ public static class TexturesClass
             drawTexture(rect, color(gray.Value));
             return;
         }
+
         if (colorName != null)
         {
             drawTexture(rect, color(colorName.Value));

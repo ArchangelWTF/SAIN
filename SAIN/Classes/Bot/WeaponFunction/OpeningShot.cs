@@ -4,11 +4,14 @@ namespace SAIN.SAINComponent.Classes;
 internal sealed class OpeningShot
 {
     internal const float FreshSeconds = 1.5f;
+
     internal float SettleSeconds { get; }
+
     private readonly float _deadline;
     private readonly float _sightStart;
     private float _readySince = -1f;
     private float _authorizedAt = -1f;
+
     internal bool Finished { get; private set; }
     internal bool Head { get; }
 
@@ -32,6 +35,7 @@ internal sealed class OpeningShot
         {
             Finish();
         }
+
         return !Finished;
     }
 
@@ -41,19 +45,23 @@ internal sealed class OpeningShot
         {
             return nativeReady;
         }
+
         if (!nativeReady)
         {
             _readySince = -1f;
             return false;
         }
+
         if (_readySince < 0f)
         {
             _readySince = now;
         }
+
         if (!aligned || now - _readySince < SettleSeconds)
         {
             return false;
         }
+
         _authorizedAt = now;
         return true;
     }
@@ -71,6 +79,7 @@ internal sealed class OpeningShot
         {
             return false;
         }
+
         Finish();
         return true;
     }

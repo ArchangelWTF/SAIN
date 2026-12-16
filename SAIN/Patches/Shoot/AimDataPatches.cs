@@ -56,6 +56,7 @@ internal class HardAimDisablePatch1 : ModulePatch
             __instance.Status = AimStatus.NoTarget;
             return false;
         }
+
         return true;
     }
 }
@@ -109,6 +110,7 @@ internal class PlayerHitReactionDisablePatch : ModulePatch
         {
             return true;
         }
+
         return false;
     }
 }
@@ -127,11 +129,13 @@ internal class HitAffectApplyPatch : ModulePatch
         {
             return true;
         }
+
         if (SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out var bot))
         {
             __result = bot.Medical.HitReaction.AimHitEffect.ApplyEffect(dir);
             return false;
         }
+
         return true;
     }
 }
@@ -150,10 +154,12 @@ internal class DoHitAffectPatch : ModulePatch
         {
             return true;
         }
+
         if (SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out _))
         {
             return false;
         }
+
         return true;
     }
 }
@@ -258,6 +264,7 @@ public class AimTimePatch : ModulePatch
         {
             Logger.LogDebug(stringBuilder.ToString());
         }
+
         return timeToAimResult;
     }
 
@@ -286,6 +293,7 @@ public class AimTimePatch : ModulePatch
             baseAimTime *= fileSettings.Aiming.COEF_FROM_COVER;
             stringBuilder?.AppendLine($"In Cover: [{baseAimTime}] : COEF_FROM_COVER [{fileSettings.Aiming.COEF_FROM_COVER}]");
         }
+
         return baseAimTime;
     }
 
@@ -315,6 +323,7 @@ public class AimTimePatch : ModulePatch
             timeToAimResult *= fileSettings.Aiming.COEF_IF_MOVE;
             stringBuilder?.AppendLine($"Moving [{timeToAimResult}] : Moving Coef [{fileSettings.Aiming.COEF_IF_MOVE}]");
         }
+
         return timeToAimResult;
     }
 
@@ -326,6 +335,7 @@ public class AimTimePatch : ModulePatch
             timeToAimResult *= adsMulti;
             stringBuilder?.AppendLine($"Aiming Down Sights [{timeToAimResult}] : ADS Multiplier [{adsMulti}]");
         }
+
         return timeToAimResult;
     }
 
@@ -338,6 +348,7 @@ public class AimTimePatch : ModulePatch
         {
             stringBuilder?.AppendLine($"Clamped Aim Time [{clampedResult}] : MIN_AIM_TIME: {minAimTime} MAX_AIM_TIME [{maxAimTime}]");
         }
+
         return clampedResult;
     }
 
@@ -348,6 +359,7 @@ public class AimTimePatch : ModulePatch
             calculatedAimTime *= fileSettings.Aiming.PANIC_COEF;
             stringBuilder?.AppendLine($"Panicing [{calculatedAimTime}] : Panic Coef [{fileSettings.Aiming.PANIC_COEF}]");
         }
+
         return calculatedAimTime;
     }
 
@@ -357,6 +369,7 @@ public class AimTimePatch : ModulePatch
         {
             return aimTimeResult;
         }
+
         if (aimSettings?.FasterCQBReactions == true && distance <= aimSettings.FasterCQBReactionsDistance)
         {
             float ratio = distance / aimSettings.FasterCQBReactionsDistance;
@@ -367,6 +380,7 @@ public class AimTimePatch : ModulePatch
             );
             return fasterTime;
         }
+
         return aimTimeResult;
     }
 
@@ -381,6 +395,7 @@ public class AimTimePatch : ModulePatch
             );
             aimTimeResult /= modifier;
         }
+
         return aimTimeResult;
     }
 }
@@ -412,6 +427,7 @@ public class SmoothTurnPatch : ModulePatch
                 __instance._lookDirection = playerComponent.CharacterController.TurnData.CurrentLookDirection;
                 return false;
             }
+
             var turnData = playerComponent.CharacterController.TurnData;
             var steeringDir = __instance._lookDirection;
             turnData.CurrentLookDirection = steeringDir;
@@ -419,6 +435,7 @@ public class SmoothTurnPatch : ModulePatch
             turnData.LastTargetLookDirection = steeringDir;
             playerComponent.CharacterController.TurnData = turnData;
         }
+
         return true;
     }
 }

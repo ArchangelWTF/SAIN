@@ -84,6 +84,7 @@ public class ToggleEventForObject<T> : ToggleEventBase
             OnToggle?.Invoke(value, Object);
             return true;
         }
+
         return false;
     }
 

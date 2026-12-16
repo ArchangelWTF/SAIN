@@ -52,6 +52,7 @@ public static class SainSearch
                     {
                         hits.Add(new SainSearchHit(prefix, member));
                     }
+
                     break;
 
                 case SainFieldKind.Nested:
@@ -60,6 +61,7 @@ public static class SainSearch
                     {
                         Walk(value, tokens, adv, dev, Append(prefix, member.Meta.Name), depth + 1, hits, member.WriteBack);
                     }
+
                     break;
             }
         }
@@ -71,6 +73,7 @@ public static class SainSearch
         {
             return true;
         }
+
         var haystack = $"{meta.Name} {meta.Description} {meta.Category}".ToLowerInvariant();
         return tokens.All(haystack.Contains);
     }

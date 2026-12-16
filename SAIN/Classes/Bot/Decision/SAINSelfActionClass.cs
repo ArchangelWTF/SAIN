@@ -36,18 +36,22 @@ public class SAINSelfActionClass : BotComponentClassBase
                 _firstAidTimer = Mathf.Max(_firstAidTimer, Time.time + 3f);
             }
         }
+
         if (!Bot.SAINLayersActive)
         {
             return;
         }
+
         if (_nextCheckTime > Time.time)
         {
             return;
         }
+
         if (_nextHealTime > Time.time)
         {
             return;
         }
+
         var decision = Bot.Decision.CurrentSelfDecision;
         if (decision == ESelfActionType.None)
         {
@@ -55,36 +59,43 @@ public class SAINSelfActionClass : BotComponentClassBase
             _waitDecision = ESelfActionType.None;
             return;
         }
+
         if (decision != _waitDecision)
         {
             _waitDecision = decision;
             _waitStartTime = Time.time;
         }
+
         if (decision == ESelfActionType.Reload)
         {
             _nextCheckTime = Time.time + 1f;
             return;
         }
+
         if (UsingMeds)
         {
             _nextCheckTime = Time.time + 1f;
             return;
         }
+
         if (BotOwner.WeaponManager.Reload.Reloading)
         {
             _nextCheckTime = Time.time + 1f;
             return;
         }
+
         if (Bot.Medical.TimeSinceShot < 0.5f)
         {
             return;
         }
+
         _nextCheckTime = Time.time + 0.2f;
 
         if (_handsBusyTimer > Time.time)
         {
             return;
         }
+
         if (Player.HandsController.IsInInteractionStrictCheck())
         {
             _handsBusyTimer = Time.time + 0.5f;
@@ -127,11 +138,13 @@ public class SAINSelfActionClass : BotComponentClassBase
         {
             return true;
         }
+
         ECoverSeekingState state = Bot.Cover.CoverSeekingState;
         if (state == ECoverSeekingState.HoldInCover)
         {
             return true;
         }
+
         float waited = Time.time - _waitStartTime;
         return waited >= Bot.Decision.SelfActionDecisions.CoverWaitLimit || state == ECoverSeekingState.NoCover && waited > NO_COVER_GRACE;
     }
@@ -158,6 +171,7 @@ public class SAINSelfActionClass : BotComponentClassBase
         {
             return false;
         }
+
         if (
             _firstAidTimer < Time.time
             && Bot.Decision.SelfActionDecisions.CanUseFirstAid
@@ -169,15 +183,18 @@ public class SAINSelfActionClass : BotComponentClassBase
             {
                 return false;
             }
+
             _firstAidTimer = Time.time + 5f;
             if (scoped && heal._bodyPartToHeal is EBodyPart part && heal.CurUsingMeds is EFT.InventoryLogic.Meds med)
             {
                 Bot.Decision.SelfActionDecisions.AidReceipt.Begin(Bot, med, part);
             }
+
             heal.TryApplyToCurrentPart();
             // The game starts nothing when the item cannot be applied to the part or a reload is running
             return heal.Using || Player.HandsController is IMedsController;
         }
+
         return false;
     }
 
@@ -190,12 +207,14 @@ public class SAINSelfActionClass : BotComponentClassBase
         {
             return false;
         }
+
         if (_trySurgeryTime < Time.time && surgery.ShallStartUse() && Bot.Cover.CanStartTreatmentHere())
         {
             _trySurgeryTime = Time.time + 5f;
             surgery.ApplyToCurrentPart();
             return true;
         }
+
         return false;
     }
 
@@ -208,6 +227,7 @@ public class SAINSelfActionClass : BotComponentClassBase
         {
             return false;
         }
+
         if (_stimTimer < Time.time && stims.CanUseNow())
         {
             _stimTimer = Time.time + 3f;
@@ -218,6 +238,7 @@ public class SAINSelfActionClass : BotComponentClassBase
             catch { }
             return true;
         }
+
         return false;
     }
 

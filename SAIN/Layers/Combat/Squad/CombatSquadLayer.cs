@@ -33,6 +33,7 @@ internal class CombatSquadLayer(BotOwner botOwner, int priority) : SAINLayer(bot
                 {
                     return new Action(typeof(SearchAction), $"{LastActionDecision} : Lead Search Party");
                 }
+
                 return new Action(typeof(FollowSearchParty), $"{LastActionDecision} : Follow Squad Leader");
 
             case ESquadDecision.Help:
@@ -74,6 +75,7 @@ internal class CombatSquadLayer(BotOwner botOwner, int priority) : SAINLayer(bot
                 }
             }
         }
+
         CheckActiveChanged(false);
         return false;
     }
@@ -84,11 +86,13 @@ internal class CombatSquadLayer(BotOwner botOwner, int priority) : SAINLayer(bot
         {
             return true;
         }
+
         BotComponent bot = Bot;
         if (bot != null && bot.BotActive && bot.Decision.CurrentSquadDecision != LastActionDecision)
         {
             return true;
         }
+
         return false;
     }
 

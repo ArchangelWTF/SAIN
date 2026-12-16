@@ -76,6 +76,7 @@ public class SAINSteeringClass : BotComponentClassBase
                 {
                     LookToRandomPosition();
                 }
+
                 return true;
 
             case ESteerPriority.HeardThreat:
@@ -98,6 +99,7 @@ public class SAINSteeringClass : BotComponentClassBase
             LookToPoint(Position);
             return true;
         }
+
         return false;
     }
 
@@ -109,11 +111,13 @@ public class SAINSteeringClass : BotComponentClassBase
             LookToFloorPoint(pathFollower.ActivePath.GetCurrentCorner().Position);
             return true;
         }
+
         if (BotOwner?.Mover?.HasPathAndNoComplete == true)
         {
             LookToFloorPoint(BotOwner.Mover.CurrentCornerPoint);
             return true;
         }
+
         return false;
     }
 
@@ -188,12 +192,14 @@ public class SAINSteeringClass : BotComponentClassBase
             Result = Vector3.zero;
             return false;
         }
+
         if (enemy.FindLookPoint(out Vector3 Position, out EEnemySteerDir EnumValue))
         {
             EnemySteerDir = EnumValue;
             Result = Position;
             return true;
         }
+
         EnemySteerDir = EEnemySteerDir.None;
         Result = Vector3.zero;
         return false;
@@ -205,6 +211,7 @@ public class SAINSteeringClass : BotComponentClassBase
         {
             return;
         }
+
         LookToPoint(Bot.Memory.UnderFireFromPosition + WeaponRootOffset);
     }
 
@@ -215,6 +222,7 @@ public class SAINSteeringClass : BotComponentClassBase
         {
             return;
         }
+
         if (enemyWhoShotMe != null)
         {
             var lastShotPos = enemyWhoShotMe.Status.LastShotPosition;
@@ -224,6 +232,7 @@ public class SAINSteeringClass : BotComponentClassBase
                 return;
             }
         }
+
         LookToRandomPosition();
     }
 
@@ -243,6 +252,7 @@ public class SAINSteeringClass : BotComponentClassBase
     private Vector3 _targetLookDirection = Vector3.forward;
 
     public HeardSoundSteeringClass HeardSoundSteering { get; }
+
     private readonly RandomLookClass _randomLook;
     private readonly SteerPriorityClass _steerPriorityClass;
 

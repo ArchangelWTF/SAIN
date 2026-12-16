@@ -65,11 +65,13 @@ internal sealed class TacticalSearchRules
             _started = now;
             _quietRoll = roll() < (enemyLooting ? 1f : chance);
         }
+
         _lastApplied = now;
         if (!_quietRoll || now - _started > config.QuietBudget)
         {
             return false;
         }
+
         bool crouch = pathLength <= config.CrouchDistance;
         pose = crouch ? config.CrouchPose : 1f;
         speed = crouch ? config.CrouchSpeed : config.WalkSpeed;

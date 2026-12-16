@@ -14,6 +14,7 @@ internal struct MovementSampleClock
             _sampled = false;
             return 0f;
         }
+
         float elapsed = _sampled ? (float)Math.Min(.25, Math.Max(0, now - _last)) : 0f;
         _sampled = true;
         _last = now;

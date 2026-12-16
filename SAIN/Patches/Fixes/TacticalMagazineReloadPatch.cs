@@ -39,12 +39,14 @@ public sealed class TacticalMagazineReloadPatch : ModulePatch
                 matches++;
             }
         }
+
         if (matches != 1)
         {
             throw new InvalidOperationException(
                 "W04 expected one IFirearmHandsController.ReloadMag call in BotReload.ReloadMagazine; found " + matches
             );
         }
+
         foreach (var i in list)
         {
             if (!i.Calls(original))
@@ -52,6 +54,7 @@ public sealed class TacticalMagazineReloadPatch : ModulePatch
                 yield return i;
                 continue;
             }
+
             var owner = new CodeInstruction(i) { opcode = OpCodes.Ldarg_0, operand = null };
             yield return owner;
             yield return new CodeInstruction(
@@ -83,6 +86,7 @@ public sealed class TacticalMagazineReloadPatch : ModulePatch
             controller.ReloadMag(magazine, address, callback);
             return;
         }
+
         bool delivered = false;
         Callback complete = result =>
         {
@@ -90,6 +94,7 @@ public sealed class TacticalMagazineReloadPatch : ModulePatch
             {
                 return;
             }
+
             delivered = true;
             callback?.Invoke(result);
         };
@@ -103,6 +108,7 @@ public sealed class TacticalMagazineReloadPatch : ModulePatch
             {
                 complete.Fail(ex.Message);
             }
+
             Logger.LogWarning("Emergency magazine reload failed: " + ex.Message);
         }
     }

@@ -98,6 +98,7 @@ public static class BigBrainHandler
             _toggleAfterRaid = true;
             return;
         }
+
         BrainAssignment.ReapplyVanillaToggles();
     }
 
@@ -151,6 +152,7 @@ public static class BigBrainHandler
                     roles.Add(role);
                 }
             }
+
             return roles;
         }
 
@@ -555,6 +557,7 @@ public static class BigBrainHandler
             {
                 brainList.Add(brains[i].ToString());
             }
+
             return brainList;
         }
 

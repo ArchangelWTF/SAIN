@@ -16,6 +16,7 @@ public partial class SAINPlugin
         {
             return;
         }
+
         // Keep the original config key so players retain their custom binding.
         _webUiShortcut = Config.Bind(
             "SAIN Editor",
@@ -31,6 +32,7 @@ public partial class SAINPlugin
         {
             return;
         }
+
         try
         {
             if (
@@ -42,6 +44,7 @@ public partial class SAINPlugin
                 Logger.LogWarning("Cannot open the SAIN WebUI because the server address is unavailable.");
                 return;
             }
+
             Application.OpenURL(server.GetLeftPart(UriPartial.Path).TrimEnd('/') + "/sain/presets");
         }
         catch (Exception ex)

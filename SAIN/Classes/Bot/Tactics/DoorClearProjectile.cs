@@ -4,6 +4,7 @@ namespace SAIN.SAINComponent.Classes.Tactics;
 internal sealed class DoorClearProjectile(string owner, string item, float now, float fuse)
 {
     internal int? Id { get; private set; }
+
     private float? _explodedAt;
     private float _deadline = now + 8f;
 
@@ -13,6 +14,7 @@ internal sealed class DoorClearProjectile(string owner, string item, float now, 
         {
             return false;
         }
+
         Id = id;
         _deadline = at + System.Math.Max(8f, fuse + 1f);
         return true;
@@ -24,6 +26,7 @@ internal sealed class DoorClearProjectile(string owner, string item, float now, 
         {
             return false;
         }
+
         _explodedAt = at;
         return true;
     }

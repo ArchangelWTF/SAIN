@@ -34,6 +34,7 @@ public partial class SAINPlugin : BaseUnityPlugin
 {
     private PatchManager _patchManager;
     private bool _initialized;
+
     internal static bool NativeStartupComplete { get; private set; }
 
     public static DebugSettings DebugSettings
@@ -108,6 +109,7 @@ public partial class SAINPlugin : BaseUnityPlugin
             _startupStep = "core-settings";
             loaded = EFTCoreSettings.Load();
         }
+
         if (!loaded)
         {
             Logger.LogError(
@@ -117,6 +119,7 @@ public partial class SAINPlugin : BaseUnityPlugin
             ReportStartup("startup-incomplete", "Configuration unavailable");
             return;
         }
+
         _startupStep = "bot-exclusions";
         BotSpawnController.LoadExclusionList();
         _startupStep = "patches";
@@ -152,6 +155,7 @@ public partial class SAINPlugin : BaseUnityPlugin
         {
             Interop.GasIntegration.Start();
         }
+
         Logger.LogInfo($"[SAIN] Tactical provider: {provider}, module {typeof(SAINPlugin).Module.ModuleVersionId}");
         ReportStartup(provider, null);
         if (NativeStartupComplete)

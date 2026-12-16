@@ -134,6 +134,7 @@ public class EnemyPlaceRaycastJob : BotManagerBase
                     }
                 }
             }
+
             int Count = PlacesToCheck.Count;
             if (Count == 0)
             {
@@ -166,6 +167,7 @@ public class EnemyPlaceRaycastJob : BotManagerBase
             {
                 yield break;
             }
+
             RaycastJobHandle.Complete();
             _raycastPending = false;
 
@@ -195,6 +197,7 @@ public class EnemyPlaceRaycastJob : BotManagerBase
             RaycastJobHandle.Complete();
             _raycastPending = false;
         }
+
         PlacesToCheck.Clear();
         _distances.Clear();
         if (_commands.IsCreated)

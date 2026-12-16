@@ -34,6 +34,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         float now = Time.time;
         float rangeSquared = (contact - Bot.Position).sqrMagnitude;
         bool danger = BotOwner.Memory.IsUnderFire || Bot.Suppression.IsSuppressed;
@@ -55,6 +56,7 @@ public partial class EnemyDecisionClass
                 _reports?.Remove(id);
             }
         }
+
         return _passed == id && now - _releasedAt < 12f && !danger && rangeSquared > 100f;
     }
 
@@ -72,19 +74,23 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         if (!_withdrawal.Active(Time.time))
         {
             if (Time.time < _nextDryCheck || enemy.TimeSinceLastKnownUpdated < 4f)
             {
                 return false;
             }
+
             _nextDryCheck = Time.time + 2;
             if (!LeavingRaid && !LowUsableAmmunition(Bot, 1))
             {
                 return false;
             }
+
             _withdrawal.Begin(Time.time, "empty", 20f);
         }
+
         _avoiding = enemy;
         return true;
     }
@@ -101,6 +107,7 @@ public partial class EnemyDecisionClass
         {
             Bot.Mover.CancelTacticalRoute(_escape);
         }
+
         _escape = null;
         _withdrawingFrom = null;
     }
@@ -127,14 +134,17 @@ public partial class EnemyDecisionClass
                 {
                     Bot.Mover.CancelTacticalRoute(_escape);
                 }
+
                 _escape = null;
             }
             else
             {
                 StopWithdrawalRoute();
             }
+
             return false;
         }
+
         float now = Time.time;
         Vector3 here = Bot.Position;
         if (_withdrawingFrom != e || Range(known, _threat) > 5)
@@ -146,6 +156,7 @@ public partial class EnemyDecisionClass
             _nextRoute = now;
             _direction = 0;
         }
+
         float distance = Range(here, _threat);
         if (_escape != null)
         {
@@ -154,17 +165,21 @@ public partial class EnemyDecisionClass
                 _lastProgress = here;
                 _progressAt = now;
             }
+
             if (Bot.Mover.FindTacticalRoute(_escape) != null && now - _progressAt < 2f && distance < Mathf.Max(14, _startRange + 12))
             {
                 return true;
             }
+
             Bot.Mover.CancelTacticalRoute(_escape);
             _escape = null;
         }
+
         if (now < _nextRoute || distance >= Mathf.Max(12, _startRange + 8) && !e.IsVisible)
         {
             return false;
         }
+
         _nextRoute = now + .35f;
         Vector3 away = here - known;
         away.y = 0;
@@ -172,6 +187,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         int probe = _direction++ % (_exitAngles.Length * 2);
         var ray = Quaternion.Euler(0, _exitAngles[probe % _exitAngles.Length], 0) * away.normalized;
         var end = here + ray * (probe < _exitAngles.Length ? 13 : 6);
@@ -179,11 +195,13 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         var corners = path.corners;
         if (corners.Length < 2 || Range(corners[corners.Length - 1], _threat) < distance + 2f)
         {
             return false;
         }
+
         float length = 0;
         for (int i = 1; i < corners.Length; ++i)
         {
@@ -193,10 +211,12 @@ public partial class EnemyDecisionClass
                 return false;
             }
         }
+
         if (!Bot.Mover.WalkToPointByWay(path, checkSameWay: false))
         {
             return false;
         }
+
         _lastProgress = here;
         _progressAt = now;
         _escape = path;
@@ -210,6 +230,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         var places = e.KnownPlaces;
         bool shared = places.LastKnownPlace == places.LastSquadSeenPlace || places.LastKnownPlace == places.LastSquadHeardPlace;
         bool expiredReport = shared && e.TimeSinceLastKnownUpdated >= 8f;
@@ -217,10 +238,12 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         if (ImmediateDanger(e) || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
         {
             return false;
         }
+
         float quiet = Mathf.Min(e.Seen ? e.TimeSinceSeen : float.MaxValue, e.Heard ? e.TimeSinceHeard : float.MaxValue);
         float distance = Range(Bot.Position, known);
         bool personal =
@@ -229,6 +252,7 @@ public partial class EnemyDecisionClass
         {
             quiet = Mathf.Min(quiet, e.TimeSinceLastKnownUpdated);
         }
+
         // The squad may have split after receiving a legitimate local report. Do not let a
         // stale second-hand place keep an isolated member searching for the whole memory window.
         bool remote = expiredReport && ContactHandoff.RemoteReportExpired(distance, e.TimeSinceLastKnownUpdated, quiet);
@@ -236,6 +260,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         bool stale =
             distance > 75
             && quiet > 12
@@ -248,12 +273,14 @@ public partial class EnemyDecisionClass
             {
                 return false;
             }
+
             bool retreat = Bot.Decision.CurrentCombatDecision == ECombatDecision.SeekCover;
             if (retreat && _withdrawingFrom != e || !ContactHandoff.Safe(retreat, quiet, false, _startRange, distance))
             {
                 return false;
             }
         }
+
         _passed = e.EnemyProfileId;
         _releasedAt = Time.time;
         if (e == _avoiding)
@@ -264,8 +291,10 @@ public partial class EnemyDecisionClass
             {
                 choice.Stop();
             }
+
             _avoiding = null;
         }
+
         return true;
     }
 }

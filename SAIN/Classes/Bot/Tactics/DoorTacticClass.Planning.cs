@@ -36,6 +36,7 @@ public partial class DoorTacticClass
                     _reasonStep = Step;
                     _activeReason = $"active:{Plan}/{Step}";
                 }
+
                 return _activeReason;
             }
         }
@@ -132,6 +133,7 @@ public partial class DoorTacticClass
         {
             side = 1f;
         }
+
         Vector3 mouth = geo.Center + geo.BotSide * .65f + Vector3.up * 1.2f;
         bool retainHold = holdStance && CanHoldFromHere(geo, mouth);
         if (retainHold)
@@ -148,9 +150,11 @@ public partial class DoorTacticClass
                         + $"bottomY={geo.Data.Link.BottomY:0.00} width={geo.HalfWidth * 2f:0.00} nearestNav={(nav ? $"{(near.position - (geo.Center + geo.BotSide * STACK_DEPTH)).magnitude:0.00}m away" : "none within 3m")}"
                 );
             }
+
             reason = "noStackPointOnNavmesh";
             return null;
         }
+
         bool peekPointOk = SampleOnBotSide(geo.Center + geo.BotSide * PEEK_DEPTH, geo, out s.PeekPoint);
         s.PeekPointOk = peekPointOk;
 
@@ -181,12 +185,14 @@ public partial class DoorTacticClass
                 s.WantFakeHeal = holdTrick && CanFakeHeal() && (!holdNadeOk || Random.value * 100f < Settings.FakeMedicalPreference);
                 s.WantFakeNade = holdTrick && !s.WantFakeHeal && holdNadeOk;
             }
+
             s.HoldLook = mouth;
             if (retainHold)
             {
                 s.FirstStep = EStep.Hold;
                 s.HoldPose = Bot.Mover.Pose.PoseValue.TargetValue;
             }
+
             reason = string.Empty;
             return s;
         }
@@ -205,6 +211,7 @@ public partial class DoorTacticClass
         {
             pushPick = PickPushPlan(personality, enemy, geo, peekPointOk, haveNade);
         }
+
         bool clearPersonality =
             personality == EPersonality.Wreckless || (personality == EPersonality.Normal && !normalPeeker) || pushPick == EPlan.Clear;
         if (Settings.RoomClear && clearPersonality)
@@ -259,6 +266,7 @@ public partial class DoorTacticClass
                     reason = "tacticsDisabledForPersonality";
                     return null;
                 }
+
                 break;
 
             case EPersonality.SnappingTurtle:
@@ -267,6 +275,7 @@ public partial class DoorTacticClass
                     reason = "roomTrapDisabled";
                     return null;
                 }
+
                 BuildTrap(s);
                 s.HoldTime = Random.Range(45f, 90f);
                 s.HoldPose = 0.4f;
@@ -278,6 +287,7 @@ public partial class DoorTacticClass
                     reason = "roomTrapDisabled";
                     return null;
                 }
+
                 s.Plan = EPlan.Ambush;
                 s.FirstStep = EStep.MoveToStack;
                 s.HoldTime = Random.Range(60f, 120f);
@@ -318,12 +328,14 @@ public partial class DoorTacticClass
             wClear += 1.5f;
             why?.Append($"he's been quiet {quiet:0}s (stalemate) -> clear; ");
         }
+
         float weakness = EnemyWeakness.Score(Bot, enemy);
         if (weakness >= 0.5f && wClear > 0f)
         {
             wClear += 1f;
             why?.Append($"he's weak -> clear; ");
         }
+
         int mates = 0;
         var members = Bot.Squad?.Members;
         if (members != null)
@@ -336,11 +348,13 @@ public partial class DoorTacticClass
                 }
             }
         }
+
         if (mates > 0 && wClear > 0f)
         {
             wClear += 0.7f * mates;
             why?.Append($"{mates} mate(s) close to back it up -> clear; ");
         }
+
         if (health != ETagStatus.Healthy || ammo < 0.5f)
         {
             wClear *= 0.3f;
@@ -349,13 +363,16 @@ public partial class DoorTacticClass
             {
                 wTrap += 1.5f;
             }
+
             why?.Append("hurt/low ammo -> hold, don't push; ");
         }
+
         if (quiet >= 2f && quiet < 10f && geo.EnemyDepth < 3f && wPeek > 0f)
         {
             wPeek += 1f;
             why?.Append("not sure where he is -> peek first; ");
         }
+
         var hearing = enemy.KnownPlaces.LastHeardPlace;
         if (
             hearing != null
@@ -368,11 +385,13 @@ public partial class DoorTacticClass
             wTrap += 1.5f;
             why?.Append("he's moving by the door -> trap it; ");
         }
+
         float total = wClear + wPeek + wTrap;
         if (total <= 0f)
         {
             return EPlan.None;
         }
+
         float roll = Random.value * total;
         EPlan pick =
             roll < wClear ? EPlan.Clear
@@ -384,10 +403,12 @@ public partial class DoorTacticClass
                 $"{Who()} door plan {pick} (weights clear {wClear:0.0} / peek {wPeek:0.0} / trap {wTrap:0.0}) because: {(why.Length > 0 ? why.ToString() : "nothing special")}"
             );
         }
+
         if (ActionObserved != null)
         {
             Record($"door.pick.{pick}");
         }
+
         return pick;
     }
 
@@ -428,6 +449,7 @@ public partial class DoorTacticClass
         {
             Log($"{Who()} room clear: {(s.ClearReal ? "grenade then dash" : "dash")} after {s.ClearFakesLeft} fake(s). {why}");
         }
+
         s.HoldTime = Random.Range(2f, 4f);
         s.HoldPose = 1f;
         // Dash point: 3m into the room, stepped 1m away from the side the enemy was last known on so the bot doesn't
@@ -438,6 +460,7 @@ public partial class DoorTacticClass
         {
             away = -Mathf.Sign(Vector3.Dot(known.Value - geo.Center, geo.Axis));
         }
+
         Vector3 raw = geo.Center - geo.BotSide * 3f + geo.Axis * away;
         s.RushPoint = SampleNav(raw, out Vector3 point) ? point : geo.Center - geo.BotSide * 2f;
         s.RushLook = known != null ? known.Value + Vector3.up * 1.2f : s.InsidePoint;
@@ -476,6 +499,7 @@ public partial class DoorTacticClass
         {
             length += (corners[i] - corners[i - 1]).magnitude;
         }
+
         return length;
     }
 

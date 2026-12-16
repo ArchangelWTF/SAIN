@@ -28,6 +28,7 @@ internal sealed class ReturnInventoryRead : IDisposable
             inventory.GetReachableItemsOfTypeNonAlloc(_magazines);
             _readMagazines = true;
         }
+
         return _magazines;
     }
 
@@ -38,6 +39,7 @@ internal sealed class ReturnInventoryRead : IDisposable
             inventory.GetAcceptableItemsNonAlloc(BotReload._availableEquipmentSlots, _ammo);
             _readAmmo = true;
         }
+
         return _ammo;
     }
 

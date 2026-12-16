@@ -17,10 +17,12 @@ internal static class AcceptedWeaponReturn
         {
             return ReturnObservation.Ready;
         }
+
         if (!stillEquipped || thirdWeaponInHands && handsReady)
         {
             return ReturnObservation.Superseded;
         }
+
         return ReturnObservation.Pending;
     }
 }

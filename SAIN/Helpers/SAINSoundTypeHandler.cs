@@ -29,6 +29,7 @@ public class SAINSoundTypeHandler
                     soundType = SAINSoundType.GrenadePin;
                     soundDist = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.BaseSoundRange_GrenadePinDraw;
                 }
+
                 if (sound == "Draw")
                 {
                     soundType = SAINSoundType.GrenadeDraw;

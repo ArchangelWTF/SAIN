@@ -15,6 +15,7 @@ internal static class DoorRouteGeometry
         {
             return true;
         }
+
         return Math.Min(
                 Math.Min(Distance(ax, az, cx, cz, dx, dz), Distance(bx, bz, cx, cz, dx, dz)),
                 Math.Min(Distance(cx, cz, ax, az, bx, bz), Distance(dx, dz, ax, az, bx, bz))

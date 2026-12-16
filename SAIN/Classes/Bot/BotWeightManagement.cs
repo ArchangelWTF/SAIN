@@ -24,6 +24,7 @@ public class BotWeightManagement : BotComponentClassBase
             );
             Player.Physical.EncumberDisabled = false;
         }
+
         base.Init();
     }
 

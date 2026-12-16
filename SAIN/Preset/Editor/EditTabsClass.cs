@@ -54,6 +54,7 @@ internal class EditTabsClass
             names.Add(tab.Value.Name);
             tooltips.Add(tab.Value.ToolTip);
         }
+
         Tabs = names.ToArray();
         TabTooltips = tooltips.ToArray();
     }
@@ -87,6 +88,7 @@ internal class EditTabsClass
                 SelectedTab = tab.Key;
             }
         }
+
         return SelectedTab;
     }
 

@@ -75,12 +75,14 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         {
             return false;
         }
+
         var path = data.CoverPoint == null ? _scratchPathData : data.CoverPoint.PathData;
         if (!CheckPath(navMeshHit.position, path, Bot.Mover.PathOrigin(botPosition), targetPosition, true))
         {
             reason = "badPath";
             return false;
         }
+
         point = data.CoverPoint;
         if (point != null)
         {
@@ -91,6 +93,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             point = new CoverPoint(Bot, data.Collider, path, navMeshHit.position);
             _scratchPathData = new PathData();
         }
+
         reason = string.Empty;
         return true;
     }
@@ -117,6 +120,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             samplePoint = default;
             return false;
         }
+
         away /= flatDistance;
         float reach = ExtentAlong(bounds.extents, away) + STAND_OFF;
         samplePoint = new Vector3(center.x + away.x * reach, bounds.min.y, center.z + away.z * reach);
@@ -130,6 +134,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         {
             return true;
         }
+
         // The base of a collider can sit under the floor or hang over it, so the floor is looked for from above the base
         if (
             !Physics.Raycast(
@@ -144,11 +149,13 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             reason = "canFindGround";
             return false;
         }
+
         if (!NavMesh.SamplePosition(raycastHit.point, out navMeshHit, SAMPLE_RANGE, -1))
         {
             reason = "noNavMeshAtPosition";
             return false;
         }
+
         return true;
     }
 
@@ -168,6 +175,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             reason = "door-leaf-or-frame";
             return false;
         }
+
         bool seasonal = buffered ? SeasonalCover.FilterEnabled : SeasonalCover.Active(Bot);
         if (seasonal && SeasonalCover.FoliageCoverCollider(collider))
         {
@@ -175,6 +183,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             reason = "seasonal-foliage";
             return false;
         }
+
         Bounds bounds = collider.bounds;
         if (!FindSamplePoint(bounds, targetPosition, out Vector3 samplePoint))
         {
@@ -182,6 +191,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             reason = "targetOnCollider";
             return false;
         }
+
         // The floor is found within this distance of the sample point, so a point past it fails the same checks below
         float searchUp = Mathf.Clamp(bounds.size.y, FLOOR_SEARCH_UP_MIN, FLOOR_SEARCH_UP_MAX);
         float landingMargin = searchUp + 2f * SAMPLE_RANGE;
@@ -192,31 +202,37 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             reason = "tooCloseToTarget";
             return false;
         }
+
         if (Vector3.Dot(-targetDirectionNormal, targetToSample) < -landingMargin)
         {
             navMeshHit = default;
             reason = "coverBehindTarget";
             return false;
         }
+
         if (!FindFloor(samplePoint, searchUp, out reason, out navMeshHit))
         {
             return false;
         }
+
         if (seasonal && SeasonalCover.BareFoliageAt(navMeshHit.position, targetPosition))
         {
             reason = "unprotected-foliage";
             return false;
         }
+
         if (!checkDistToTarget(navMeshHit.position, targetPosition))
         {
             reason = "tooCloseToTarget";
             return false;
         }
+
         if (!CheckCoverDirectionvsTargetDirection(targetDirectionNormal, targetPosition, navMeshHit.position))
         {
             reason = "coverBehindTarget";
             return false;
         }
+
         // What counts is how far the collider rises above the floor the bot stands on, not its full size
         float protectedHeight = bounds.max.y - navMeshHit.position.y;
         if (protectedHeight < CoverFinderComponent.CoverMinHeight)
@@ -224,16 +240,19 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             reason = "tooLowFromHere";
             return false;
         }
+
         if (!CheckLineOfSightToTarget(navMeshHit.position, targetPosition, collider, Mathf.Min(protectedHeight, MAX_PROTECTED_HEIGHT), 5))
         {
             reason = "pointVisibleToTarget";
             return false;
         }
+
         if (!checkPositionVsOtherBots(navMeshHit.position))
         {
             reason = "tooCloseToAnotherBot";
             return false;
         }
+
         return true;
     }
 
@@ -245,6 +264,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         {
             return false; // Cover is behind target
         }
+
         return true;
     }
 
@@ -363,8 +383,10 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             {
                 return true;
             }
+
             foundCollider = collider;
         }
+
         if (count == 0)
         {
             return false;
@@ -375,10 +397,12 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         {
             return false;
         }
+
         if (player.ProfileId == botProfileId)
         {
             return false;
         }
+
         return true;
     }
 
@@ -417,6 +441,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
                 return false;
             }
         }
+
         return true;
     }
 }

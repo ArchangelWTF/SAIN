@@ -18,10 +18,12 @@ internal sealed class TreatmentStartWatch
         {
             return "hands";
         }
+
         if (!safe || surgery && !atCover)
         {
             return "shelter";
         }
+
         return surgery && !areaClear ? "unsafe area" : null;
     }
 
@@ -44,16 +46,19 @@ internal sealed class TreatmentStartWatch
         {
             return false;
         }
+
         if (hands || now < _started)
         {
             Started = hands;
             _pending = false;
             return false;
         }
+
         if (now - _started < (operation ? 4f : 2f))
         {
             return false;
         }
+
         _pending = false;
         if (operation)
         {
@@ -63,6 +68,7 @@ internal sealed class TreatmentStartWatch
         {
             _nextAid = now + 3f;
         }
+
         return true;
     }
 }

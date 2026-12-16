@@ -35,6 +35,7 @@ public partial class SAINCoverClass
         {
             return false;
         }
+
         foreach (var point in CoverPoints)
         {
             if (point != null && point.CoverHeight > CoverInUse.CoverHeight && (point.Position - CoverInUse.Position).sqrMagnitude > 5f)
@@ -42,6 +43,7 @@ public partial class SAINCoverClass
                 return false;
             }
         }
+
         return true;
     }
 
@@ -52,6 +54,7 @@ public partial class SAINCoverClass
         {
             return;
         }
+
         _shiftOrigin = CoverInUse;
         _shiftAction = seek;
         _shiftEnemy = Bot.GoalEnemy;
@@ -93,6 +96,7 @@ public partial class SAINCoverClass
                 Logger.LogDebug($"{Bot.ProfileId} ShiftCover used previous SeekCover origin {result.Position}");
             }
         }
+
         ClearShift();
         return result;
     }

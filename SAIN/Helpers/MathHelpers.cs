@@ -27,6 +27,7 @@ public static class MathHelpers
         {
             Logger.LogError($"Null!?");
         }
+
         return default;
     }
 }

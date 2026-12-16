@@ -131,6 +131,7 @@ public partial class SAINEnemyController : BotComponentClassBase
         {
             GoalEnemy = null;
         }
+
         if (LastGoalEnemy != null && LastGoalEnemy == enemy)
         {
             LastGoalEnemy = null;
@@ -147,6 +148,7 @@ public partial class SAINEnemyController : BotComponentClassBase
 #endif
             return;
         }
+
         bool searching = bot.Decision.CurrentCombatDecision == ECombatDecision.Search;
         float forgetEnemyTime = bot.Info.ForgetEnemyTime;
         foreach (Enemy Enemy in EnemiesArray)
@@ -156,6 +158,7 @@ public partial class SAINEnemyController : BotComponentClassBase
                 _invalidIdsToRemove.Add(Enemy.EnemyProfileId);
                 continue;
             }
+
             if (Allies.Contains(Enemy.EnemyPlayer))
             {
 #if DEBUG
@@ -170,6 +173,7 @@ public partial class SAINEnemyController : BotComponentClassBase
                 _allyIdsToRemove.Add(Enemy.EnemyProfileId);
                 continue;
             }
+
             Enemy.TickEnemy(currentTime, forgetEnemyTime, searching);
         }
 
@@ -210,6 +214,7 @@ public partial class SAINEnemyController : BotComponentClassBase
             {
                 return;
             }
+
             if (value != null)
             {
                 if (value.LastKnownPosition == null)
@@ -230,6 +235,7 @@ public partial class SAINEnemyController : BotComponentClassBase
             {
                 Bot.LeaveTacticalContact();
             }
+
             Events.EnemyChanged(value, LastGoalEnemy);
         }
     }
@@ -247,6 +253,7 @@ public partial class SAINEnemyController : BotComponentClassBase
             GoalEnemy = SelectEnemy();
             setGoalEnemy(GoalEnemy?.EnemyInfo);
         }
+
         return GoalEnemy;
     }
 
@@ -269,6 +276,7 @@ public partial class SAINEnemyController : BotComponentClassBase
             {
                 continue;
             }
+
             float distance = enemy.KnownDistance;
             bool threat = enemy.IsVisible
                 ? distance < ZOMBIE_THREAT_DISTANCE
@@ -281,6 +289,7 @@ public partial class SAINEnemyController : BotComponentClassBase
                 closestDistance = ranked;
             }
         }
+
         return closest;
     }
 
@@ -292,15 +301,18 @@ public partial class SAINEnemyController : BotComponentClassBase
             _chosenThreat = null;
             return closeZombie != null && closeZombie.KnownDistance < dogFightEnemy.KnownDistance ? closeZombie : dogFightEnemy;
         }
+
         if (closeZombie != null)
         {
             _chosenThreat = null;
             return closeZombie;
         }
+
         if (PrioritizeThreat() is { } tacticalEnemy)
         {
             return tacticalEnemy;
         }
+
         const float CHANGE_ENEMY_DIST_RATIO_SHOOTER = 0.75f;
         const float CHANGE_ENEMY_DIST_RATIO_NON_SHOOTER = 0.33f;
         const float CHANGE_ENEMY_KNOWN_KNOWN_DIST_RATIO = 0.5f;
@@ -333,6 +345,7 @@ public partial class SAINEnemyController : BotComponentClassBase
             {
                 return visible;
             }
+
             // A deferred post may still be visible while another contact is known.
             foreach (var other in VisibleEnemies)
             {
@@ -351,6 +364,7 @@ public partial class SAINEnemyController : BotComponentClassBase
                 return enemy;
             }
         }
+
         //
         //if (BotOwner.Memory.IsUnderFire)
         //{
@@ -367,6 +381,7 @@ public partial class SAINEnemyController : BotComponentClassBase
             {
                 return _goalEnemy;
             }
+
             var decision = Bot.Decision.CurrentCombatDecision;
             switch (decision)
             {
@@ -395,6 +410,7 @@ public partial class SAINEnemyController : BotComponentClassBase
                     return seenEnemy;
                 }
             }
+
             return seenEnemies[0];
         }
 
@@ -451,6 +467,7 @@ public partial class SAINEnemyController : BotComponentClassBase
                 }
             }
         }
+
         return closestKnownEnemy;
     }
 
@@ -478,6 +495,7 @@ public partial class SAINEnemyController : BotComponentClassBase
         {
             return closestVisibleEnemy;
         }
+
         return _goalEnemy;
     }
 
@@ -542,6 +560,7 @@ public partial class SAINEnemyController : BotComponentClassBase
                 return visibleEnemy;
             }
         }
+
         return closestVisibleEnemy;
     }
 
@@ -580,21 +599,25 @@ public partial class SAINEnemyController : BotComponentClassBase
                 //Logger.LogError("Bot's Goal Enemy Person is null");
                 return;
             }
+
             if (goalEnemy.ProfileId == Bot.ProfileId)
             {
                 //Logger.LogError("goalEnemy.ProfileId == SAINBot.ProfileId");
                 return;
             }
+
             if (goalEnemy.ProfileId == Bot.Player.ProfileId)
             {
                 //Logger.LogError("goalEnemy.ProfileId == SAINBot.Player.ProfileId");
                 return;
             }
+
             if (goalEnemy.ProfileId == Bot.BotOwner.ProfileId)
             {
                 //Logger.LogError("goalEnemy.ProfileId == SAINBot.Player.ProfileId");
                 return;
             }
+
             Bot.EnemyController.CheckAddEnemy(goalEnemy.Person);
             //}
         }

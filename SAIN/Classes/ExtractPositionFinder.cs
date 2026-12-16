@@ -227,6 +227,7 @@ public class ExtractPositionFinder
                     selectedDistance = distance;
                 }
             }
+
             chooseFirst = false;
 
             referencePoint = navMeshPoints[selected];
@@ -279,6 +280,7 @@ public class ExtractPositionFinder
             lastPointCount = colliderTestPoints.Count;
             navNeshTestPointDensityFactor /= 2;
         }
+
         navNeshTestPointDensityFactor *= 2;
 
         if (colliderTestPoints.Count == 0)

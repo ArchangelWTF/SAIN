@@ -16,6 +16,7 @@ internal struct CancelledSurgeryReturn
             this = default;
             return false;
         }
+
         if (!ReferenceEquals(current, _operation) || !ReferenceEquals(held, _originalItem))
         {
             this = default;
@@ -23,9 +24,11 @@ internal struct CancelledSurgeryReturn
             {
                 return false;
             }
+
             _operation = current;
             _originalItem = held;
         }
+
         // A gap in observation cannot count as time spent stuck. Allow native callbacks
         // to complete, then verify the hands again even if the first request was accepted.
         if (idle && (!_wasIdle || now < _last || now - _last > 1f))
@@ -36,12 +39,14 @@ internal struct CancelledSurgeryReturn
                 _retryAt = grace;
             }
         }
+
         _wasIdle = idle;
         _last = now;
         if (!idle || _attempts >= 2 || now < _retryAt)
         {
             return false;
         }
+
         _attempts++;
         _retryAt = now + 5f;
         return true;
@@ -61,15 +66,18 @@ internal struct SurgeryHandsWatch
         {
             _observed = true;
         }
+
         if (!_observed || medical || !restored)
         {
             _timing = false;
             return false;
         }
+
         if (!_timing || now < _last || now - _last > 1f)
         {
             _since = now;
         }
+
         _last = now;
         _timing = true;
         return now - _since >= 3f;

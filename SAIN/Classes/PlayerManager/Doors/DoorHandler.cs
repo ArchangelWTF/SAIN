@@ -27,6 +27,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         {
             return false;
         }
+
         if (_coverDoorParts.TryGetValue(collider, out bool cached))
         {
             return cached;
@@ -43,10 +44,12 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
                 {
                     continue;
                 }
+
                 isDoor = true;
                 break;
             }
         }
+
         _coverDoorParts.Add(collider, isDoor);
         return isDoor;
     }
@@ -68,6 +71,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         {
             return _controller;
         }
+
         _nextControllerSearch = Time.time + 5;
         return _controller = UnityEngine.Object.FindObjectOfType<BotDoorsController>();
     }
@@ -83,6 +87,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         {
             TacticalRooms.Refresh(ResolveController());
         }
+
         if (
             settings?.Doors.CarveOpenDoorLeaves == true
             && !settings.Doors.DisableAllDoors
@@ -114,8 +119,10 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
             {
                 GameObject.Destroy(collider);
             }
+
             GameObject.Destroy(door.Value);
         }
+
         _doorsWithTriggers.Clear();
     }
 
@@ -156,6 +163,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
             disableDoors();
             return;
         }
+
         if (_doorsDisabled && !shallDisable)
         {
             OnDoorsDisabled?.Invoke(false);
@@ -218,6 +226,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
             door.Value.enabled = true;
             doorCount++;
         }
+
         _disabledDoors.Clear();
         _doorsDisabled = false;
         Logger.LogDebug($"Enabled Doors: {doorCount}");

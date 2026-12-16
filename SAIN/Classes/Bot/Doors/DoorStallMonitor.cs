@@ -42,18 +42,22 @@ internal struct DoorStallMonitor
         {
             return DoorObservation.Ended;
         }
+
         if (coherent)
         {
             return _requested ? DoorObservation.Recovered : DoorObservation.Completed;
         }
+
         if (!enabled || _requested)
         {
             return DoorObservation.Ended;
         }
+
         if (!_sampled || now - _previous > sampleInterval * 2 + .05f || System.Math.Abs(DoorMotion.Delta(_angle, currentAngle)) > .1)
         {
             _stableSince = now;
         }
+
         _sampled = true;
         _previous = now;
         _angle = currentAngle;
@@ -61,6 +65,7 @@ internal struct DoorStallMonitor
         {
             return DoorObservation.Stalled;
         }
+
         return now - started >= uncertainty + (busy ? animationGrace : 0) ? DoorObservation.Replan : DoorObservation.Waiting;
     }
 }

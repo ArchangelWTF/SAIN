@@ -21,6 +21,7 @@ public class BotLightController : BotComponentClassBase
         {
             return;
         }
+
         updateLightToggle();
     }
 
@@ -30,6 +31,7 @@ public class BotLightController : BotComponentClassBase
         {
             return;
         }
+
         if ((Bot.SAINLayersActive || Bot.HasEnemy) && IsLightEnabled != wantLightOn && _nextLightChangeTime < Time.time)
         {
             _nextLightChangeTime = Time.time + _changelightFreq * UnityEngine.Random.Range(0.66f, 1.33f);
@@ -106,10 +108,12 @@ public class BotLightController : BotComponentClassBase
         {
             return;
         }
+
         if (BotOwner.ShootData.Shooting)
         {
             return;
         }
+
         if (enemy != null)
         {
             if (!enemy.Seen)
@@ -137,6 +141,7 @@ public class BotLightController : BotComponentClassBase
                 {
                     ToggleLight(false);
                 }
+
                 return;
             }
 
@@ -157,6 +162,7 @@ public class BotLightController : BotComponentClassBase
                 _nextRandomTime = Time.time + _randomFreq * UnityEngine.Random.Range(0.66f, 1.33f);
                 _randomTime = UnityEngine.Random.Range(_minRandom, _maxRandom);
             }
+
             return _randomTime;
         }
     }

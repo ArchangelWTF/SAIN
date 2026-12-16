@@ -27,6 +27,7 @@ public partial class SAINEnemyController
         {
             return;
         }
+
         var seen = enemy.KnownPlaces.LastSeenPlace;
         float distance = SAINPlugin.LoadedPreset.GlobalSettings.General.ThreatPriority.CloseDistance;
         if (seen == null || (seen.Position - Bot.Position).sqrMagnitude <= distance * distance)
@@ -54,6 +55,7 @@ public partial class SAINEnemyController
         {
             return false;
         }
+
         var group = BotOwner.BotsGroup;
         var other = enemy.EnemyPlayer.AIData?.BotOwner;
         return (group == null || other == null || !ReferenceEquals(group, other.BotsGroup) && !group.Contains(other))
@@ -70,6 +72,7 @@ public partial class SAINEnemyController
             _threatPriority?.Reset();
             return null;
         }
+
         if (KnownEnemies.Count < 2)
         {
             _chosenThreat = null;
@@ -77,6 +80,7 @@ public partial class SAINEnemyController
             _nearbyEnemyAppeared = false;
             return null;
         }
+
         bool valid = _chosenThreat != null && KnownEnemies.Contains(_chosenThreat) && UsableThreat(_chosenThreat);
         float now = Time.time;
         int frame = Time.frameCount;
@@ -92,15 +96,18 @@ public partial class SAINEnemyController
         {
             return valid ? _chosenThreat : null;
         }
+
         if (_threatFrame != frame)
         {
             _threatFrame = frame;
             _threatReviews = 0;
         }
+
         if (_threatReviews >= 4)
         {
             return valid ? _chosenThreat : null;
         }
+
         _threatReviews++;
         _lastThreatFrame = frame;
         _lastIncomingHit = Bot.Medical.TimeLastShot;
@@ -117,15 +124,18 @@ public partial class SAINEnemyController
             {
                 continue;
             }
+
             if (ReferenceEquals(enemy, GoalEnemy))
             {
                 current = _threatContacts.Count;
             }
+
             if (!UsableThreat(enemy))
             {
                 _threatContacts.Add(default);
                 continue;
             }
+
             var heard = enemy.KnownPlaces.LastHeardPlace;
             _threatContacts.Add(
                 new ThreatContact
@@ -144,6 +154,7 @@ public partial class SAINEnemyController
                 }
             );
         }
+
         int selected = (_threatPriority ??= new()).Choose(_threatContacts, current, now, settings);
         _chosenThreat = selected >= 0 ? _reviewedThreats[_threatContacts[selected].Id] : null;
         _reviewedGoal = _chosenThreat ?? GoalEnemy;

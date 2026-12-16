@@ -25,7 +25,9 @@ internal sealed class ObservedSquadAssault
     private readonly Dictionary<string, Participant> _participants = new(StringComparer.Ordinal);
     private string _target;
     private string _observer;
+
     internal string Reason { get; private set; }
+
     private float _expires;
     private float _nextEvaluation;
 
@@ -62,12 +64,14 @@ internal sealed class ObservedSquadAssault
         {
             return false;
         }
+
         var squad = bot.Squad.SquadInfo;
         float now = Time.time;
         if (_participants.Count > 0 && (now > _expires || !Viable(squad)))
         {
             _participants.Clear();
         }
+
         if (_participants.Count == 0 && now >= _nextEvaluation)
         {
             _nextEvaluation = now + .5f;
@@ -76,10 +80,12 @@ internal sealed class ObservedSquadAssault
                 _nextEvaluation = now + SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDifficulty.AssaultRetry;
             }
         }
+
         if (enemy.EnemyProfileId != _target || !CurrentMember(bot, out var role))
         {
             return false;
         }
+
         decision = role.Advances ? ESquadDecision.PushSuppressedEnemy : ESquadDecision.HoldPositions;
         return true;
     }
@@ -96,12 +102,14 @@ internal sealed class ObservedSquadAssault
             {
                 continue;
             }
+
             eligible++;
             var memory = m.GoalEnemy.Events;
             if (memory.PersonalOpportunity.IsInterrupted(now))
             {
                 continue;
             }
+
             float value = SquadAssaultEvidence.Score(memory.GetObservedOpponent(), now, memory.PersonalOpportunity.IsOpen(now));
             if (value > score)
             {
@@ -109,14 +117,17 @@ internal sealed class ObservedSquadAssault
                 witness = m;
             }
         }
+
         if (eligible < 2 || score <= 0 || witness == null)
         {
             return false;
         }
+
         if (eligible >= 3)
         {
             score += .15f;
         }
+
         bool alone = true;
         foreach (var known in witness.EnemyController.KnownEnemies)
         {
@@ -126,10 +137,12 @@ internal sealed class ObservedSquadAssault
                 break;
             }
         }
+
         if (score + (alone ? .1f : 0f) < SAINPlugin.LoadedPreset.GlobalSettings.General.SquadAssaultWeakness)
         {
             return false;
         }
+
         int attackers = 0;
         foreach (var m in squad.Members.Values)
         {
@@ -137,6 +150,7 @@ internal sealed class ObservedSquadAssault
             {
                 continue;
             }
+
             var decisions = m.Decision.SquadDecisions;
             double chance = Willingness(m.Info.Personality);
             bool advances = decisions.ChooseSquadRole(id, now, chance, m.Decision.EnemyDecisions.AssaultCaution(m.GoalEnemy));
@@ -146,11 +160,13 @@ internal sealed class ObservedSquadAssault
                 attackers++;
             }
         }
+
         if (attackers < 2)
         {
             _participants.Clear();
             return false;
         }
+
         _target = id;
         _observer = witness.ProfileId;
         var clues = witness.GoalEnemy.Events.GetObservedOpponent();
@@ -174,6 +190,7 @@ internal sealed class ObservedSquadAssault
         {
             return false;
         }
+
         int count = 0;
         foreach (var p in _participants)
         {
@@ -182,6 +199,7 @@ internal sealed class ObservedSquadAssault
                 return true;
             }
         }
+
         return false;
     }
 
@@ -222,6 +240,7 @@ internal sealed class ObservedSquadAssault
         {
             return null;
         }
+
         bool advances = role.Advances;
         if (
             advances
@@ -231,6 +250,7 @@ internal sealed class ObservedSquadAssault
         {
             return "SAIN:Action:Squad assault:Advancing";
         }
+
         if (
             !advances
             && bot.Decision.CurrentSquadDecision == ESquadDecision.HoldPositions
@@ -250,6 +270,7 @@ internal sealed class ObservedSquadAssault
                 }
             }
         }
+
         return null;
     }
 }

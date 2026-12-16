@@ -27,6 +27,7 @@ public class SprintLookDirPatch : ModulePatch
         {
             return true;
         }
+
         if (__instance.Sprinting == val || bot.SAINLayersActive)
         {
             return false;
@@ -37,6 +38,7 @@ public class SprintLookDirPatch : ModulePatch
             __instance._player.EnableSprint(false);
             return false;
         }
+
         if (val && botOwner.Mover.HasPathAndNoComplete)
         {
             Vector3 destinationDirection = botOwner.Mover.RealDestPoint - botOwner.Position;
@@ -50,11 +52,13 @@ public class SprintLookDirPatch : ModulePatch
                 val = false;
             }
         }
+
         __instance.Sprinting = val;
         if (val)
         {
             botOwner.SetTargetMoveSpeed(1f);
         }
+
         __instance._player.EnableSprint(val);
         return false;
     }
@@ -85,6 +89,7 @@ public class PlayerSetPosePatch : ModulePatch
                 __instance.MovementContext.SetPoseLevel(1f, true);
                 return false;
             }
+
             return true;
         }
         else
@@ -93,6 +98,7 @@ public class PlayerSetPosePatch : ModulePatch
             Logger.LogError("nope");
 #endif
         }
+
         return true;
     }
 }
@@ -114,6 +120,7 @@ public class MovementContextIsAIPatch : ModulePatch
         {
             return true;
         }
+
         __result = false;
         return false;
     }
@@ -136,6 +143,7 @@ public class CanBeSnappedPatch : ModulePatch
         {
             return true;
         }
+
         __result = false;
         return false;
     }
@@ -169,6 +177,7 @@ public class StopShootCauseAnimatorPatch : ModulePatch
         {
             return true;
         }
+
         __instance.CanShootByState = true;
         return false;
     }
@@ -205,6 +214,7 @@ public class BotMoverManualUpdatePatch : ModulePatch
         {
             return true;
         }
+
         __instance.LocalAvoidance.DropOffset();
         __instance.PositionOnWayInner = __instance._owner.Position;
 
@@ -258,6 +268,7 @@ public class CrawlPatch : ModulePatch
         {
             return true;
         }
+
         __result = false;
         return false;
     }
@@ -281,10 +292,12 @@ public class EncumberedPatch : ModulePatch
 #endif
             return true;
         }
+
         if (!player.IsAI)
         {
             return true;
         }
+
         if (SAINEnableClass.IsSAINDisabledForBot(player.AIData.BotOwner))
         {
             return true;

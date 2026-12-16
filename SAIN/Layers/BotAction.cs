@@ -41,14 +41,17 @@ public abstract class BotAction(BotOwner botOwner, string name) : CustomLogic(bo
             {
                 _bot = bot;
             }
+
             if (_bot == null)
             {
                 _bot = BotOwner.GetComponent<BotComponent>();
             }
+
             if (_bot != null)
             {
                 KnownEnemies = _bot.EnemyController.KnownEnemies;
             }
+
             return _bot;
         }
     }

@@ -28,6 +28,7 @@ public class SAINBotTalkClass : BotComponentClassBase
             {
                 return _playerInEarshot;
             }
+
             _nextEarshotCheckTime = Time.time + EARSHOT_CHECK_FREQ;
             _playerInEarshot = CheckPlayerInEarshot();
             return _playerInEarshot;
@@ -45,6 +46,7 @@ public class SAINBotTalkClass : BotComponentClassBase
                 return true;
             }
         }
+
         return false;
     }
 
@@ -152,9 +154,11 @@ public class SAINBotTalkClass : BotComponentClassBase
                     {
                         Player.HandsController.ShowGesture(EInteraction.NoGesture);
                     }
+
                     return;
                 }
             }
+
             tellSpeakerToSay(TalkPack.Value.phraseInfo.Phrase, TalkPack.Value.Mask);
         }
     }
@@ -165,6 +169,7 @@ public class SAINBotTalkClass : BotComponentClassBase
         {
             //Player.BeingHitAction -= GetHit;
         }
+
         _phraseDictionary.Clear();
         GroupTalk.Dispose();
         EnemyTalk.Dispose();
@@ -188,6 +193,7 @@ public class SAINBotTalkClass : BotComponentClassBase
         {
             return false;
         }
+
         if (!CanTalk)
         {
             return false;
@@ -202,10 +208,12 @@ public class SAINBotTalkClass : BotComponentClassBase
         {
             return false;
         }
+
         if (withGroupDelay && !BotOwner.BotsGroup.GroupTalk.CanSay(BotOwner, trigger))
         {
             return false;
         }
+
         return true;
     }
 
@@ -215,6 +223,7 @@ public class SAINBotTalkClass : BotComponentClassBase
         {
             return false;
         }
+
         if (!CanSay(phrase, withGroupDelay, skipCheck))
         {
             return false;
@@ -242,6 +251,7 @@ public class SAINBotTalkClass : BotComponentClassBase
             _talkCacheActive = true;
             _talkCacheTimer = Time.time + 0.25f;
         }
+
         return true;
     }
 
@@ -256,12 +266,14 @@ public class SAINBotTalkClass : BotComponentClassBase
         {
             return false;
         }
+
         var squadSettings = Bot.Squad.SquadInfo?.SquadPersonalitySettings;
         if (squadSettings != null)
         {
             float vocalization = squadSettings.VocalizationLevel * 10f - 25f;
             chance += vocalization;
         }
+
         return EFTMath.RandomBool(chance) && GroupTalk.FriendIsClose && Say(phrase, additionalMask, withGroupDelay);
     }
 
@@ -276,6 +288,7 @@ public class SAINBotTalkClass : BotComponentClassBase
 #endif
                 _phraseDictionary.Add(phrase, new PhraseInfo(phrase, 10, 5f));
             }
+
             var talk = new BotTalkPackage(_phraseDictionary[phrase], SetETagMask(mask));
             _talkDelayPackage = CheckPriority(talk, _talkDelayPackage, out bool changeTalk);
             if (changeTalk)
@@ -302,6 +315,7 @@ public class SAINBotTalkClass : BotComponentClassBase
         {
             trigger = ((aggressive || Time.time < Player.Awareness) ? EPhraseTrigger.OnFight : EPhraseTrigger.OnMutter);
         }
+
         ETagStatus etagStatus = (aggressive || Player.Awareness > Time.time) ? ETagStatus.Combat : ETagStatus.Unaware;
         if (PlayerComponent.PlayVoiceLine(trigger, Bot.Memory.Health.HealthStatus | mask | etagStatus, aggressive))
         {
@@ -388,6 +402,7 @@ public class SAINBotTalkClass : BotComponentClassBase
                 return true;
             }
         }
+
         return false;
     }
 
@@ -397,6 +412,7 @@ public class SAINBotTalkClass : BotComponentClassBase
         {
             return newTalk;
         }
+
         if (newTalk == null)
         {
             return oldTalk;
@@ -417,6 +433,7 @@ public class SAINBotTalkClass : BotComponentClassBase
             ChangeTalk = true;
             return newTalk;
         }
+
         if (newTalk == null)
         {
             ChangeTalk = false;

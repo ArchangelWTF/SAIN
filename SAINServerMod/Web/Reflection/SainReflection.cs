@@ -25,11 +25,13 @@ public static class SainReflection
             {
                 continue;
             }
+
             var member = new SainMember(owner, field, writeBack);
             if (member.Meta.Hidden || !IsEditable(member))
             {
                 continue;
             }
+
             result.Add(member);
         }
 
@@ -39,11 +41,13 @@ public static class SainReflection
             {
                 continue;
             }
+
             var member = new SainMember(owner, prop, writeBack);
             if (member.Meta.Hidden || !IsEditable(member))
             {
                 continue;
             }
+
             result.Add(member);
         }
 
@@ -74,6 +78,7 @@ public static class SainReflection
                 buckets[category] = list;
                 order.Add(category);
             }
+
             list.Add(member);
         }
 
@@ -107,6 +112,7 @@ public static class SainReflection
         {
             return false;
         }
+
         return true;
     }
 }

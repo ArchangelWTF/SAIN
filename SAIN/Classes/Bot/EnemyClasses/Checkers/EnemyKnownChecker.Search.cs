@@ -18,6 +18,7 @@ public partial class EnemyKnownChecker
     private TacticalContactWatch _distantHold;
     private TacticalContactWatch _passiveHold;
     private TacticalContactWatch _refusedHold;
+
     public string LastSearchRelease { get; private set; }
 
     private float? _releasedScavEvidence;
@@ -50,6 +51,7 @@ public partial class EnemyKnownChecker
             {
                 return "marksman-post-unreachable";
             }
+
             if (
                 MarksmanRules.Defer(
                     ref _unsuitableSince,
@@ -63,6 +65,7 @@ public partial class EnemyKnownChecker
                 return "marksman-out-of-range";
             }
         }
+
         // A cached moving flag can survive an abandoned route. Observe the actual
         // displacement while the same, unrefreshed contact owns the decision.
         if (b.Info.Profile.WildSpawnType == WildSpawnType.assault && !b.Info.Profile.IsPlayerScav)
@@ -82,6 +85,7 @@ public partial class EnemyKnownChecker
             {
                 return "scav-contact-exhausted";
             }
+
             _releasedScavEvidence = null;
             bool searching = b.Decision.CurrentCombatDecision == ECombatDecision.Search;
             if (
@@ -100,6 +104,7 @@ public partial class EnemyKnownChecker
                 _distantHold.Clear();
                 return null;
             }
+
             float range = Enemy.KnownPlaces.BotDistanceFromLastKnown;
             float still = _distantHold.Observe(
                 Enemy,
@@ -115,13 +120,16 @@ public partial class EnemyKnownChecker
             {
                 _releasedScavEvidence = evidence;
             }
+
             return release;
         }
+
         if (place == null || !cfg.ForgetEmptySearch || !TacticalRoleScope.Supports(b, Enemy.EnemyPlayer) || !TacticalIntegration.Allows(b))
         {
             ClearSearchWatch();
             return null;
         }
+
         float stamp = Enemy.KnownPlaces.TimeLastKnownUpdated;
         float silence = now - stamp;
         bool visited = place.HasArrivedPersonal || place.HasArrivedSquad;
@@ -147,8 +155,10 @@ public partial class EnemyKnownChecker
             {
                 return "pmc-contact-exhausted";
             }
+
             _releasedPmcEvidence = null;
         }
+
         // A bot with no usable selection can have no move order to recover.
         // Look at physical progress even when an abandoned path still says Moving.
         bool dry =
@@ -208,6 +218,7 @@ public partial class EnemyKnownChecker
                     return true;
                 }
             }
+
             return false;
         }
 
@@ -232,6 +243,7 @@ public partial class EnemyKnownChecker
             ClearSearchWatch();
             return reason;
         }
+
         foreach (var other in b.EnemyController.KnownEnemies)
         {
             if (other?.Status != null && (other.Status.ShotAtMeRecently || other.Status.ShotMeRecently))
@@ -272,6 +284,7 @@ public partial class EnemyKnownChecker
             ClearSearchWatch();
             return "pmc-stale-cover-circuit";
         }
+
         bool quietContact =
             !visited
             && !Threatened()
@@ -296,6 +309,7 @@ public partial class EnemyKnownChecker
             ClearSearchWatch();
             return "pmc-refused-cover-idle";
         }
+
         bool passive =
             (freeze || fallback)
             && quietContact
@@ -308,12 +322,14 @@ public partial class EnemyKnownChecker
             ClearSearchWatch();
             return "pmc-stale-cover-no-progress";
         }
+
         if (freeze)
         {
             _unstarted.Clear();
             _staleCover.Clear();
             return null;
         }
+
         bool idle =
             !visited
             && reachable
@@ -349,6 +365,7 @@ public partial class EnemyKnownChecker
             ClearSearchWatch();
             return reachable ? "refused-stale-seek-cover" : "unreachable-stale-seek-cover";
         }
+
         return null;
     }
 }

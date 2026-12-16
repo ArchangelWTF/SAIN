@@ -136,6 +136,7 @@ public class EnemyList(string name) : List<Enemy>
         {
             Bots = 0;
         }
+
         if (Humans < 0)
         {
             Humans = 0;

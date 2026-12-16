@@ -36,19 +36,23 @@ internal sealed class AfterContactSounds
         {
             return;
         }
+
         if (source == null || !TacticalIntegration.Enabled || !SAINPlugin.LoadedPreset.GlobalSettings.General.RecoverAfterContact)
         {
             return;
         }
+
         float now = Time.time;
         if (shot && now - source.LastRecoveryShot < .5f)
         {
             return;
         }
+
         if (shot)
         {
             source.LastRecoveryShot = now;
         }
+
         _sounds[_next] = (source, position, now, shot);
         _next = (_next + 1) % _sounds.Length;
         if (_count < _sounds.Length)
@@ -71,6 +75,7 @@ internal sealed class AfterContactSounds
             {
                 break;
             }
+
             if (
                 sound.source == null
                 || sound.source.Player?.HealthController?.IsAlive != true
@@ -80,18 +85,21 @@ internal sealed class AfterContactSounds
             {
                 continue;
             }
+
             float distance = (sound.position - bot.Position).sqrMagnitude;
             if (!sound.shot && age < 3f && distance < nearestStep)
             {
                 nearestStep = distance;
                 step = sound.position;
             }
+
             if (sound.shot && distance < nearestShot)
             {
                 nearestShot = distance;
                 shot = sound.position;
             }
         }
+
         approaching = step.HasValue;
         return step ?? shot;
     }

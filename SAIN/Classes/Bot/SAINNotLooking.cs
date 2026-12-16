@@ -17,6 +17,7 @@ public static class SAINNotLooking
         {
             return Settings.NotLooking.NotLookingAccuracyAmount;
         }
+
         return 0f;
     }
 
@@ -26,6 +27,7 @@ public static class SAINNotLooking
         {
             return Settings.NotLooking.NotLookingVisionSpeedModifier;
         }
+
         return 1f;
     }
 
@@ -35,10 +37,12 @@ public static class SAINNotLooking
         {
             return false;
         }
+
         if (botOwner.EnemiesController.EnemyInfos.TryGetValue(player, out EnemyInfo enemyInfo))
         {
             return CheckIfPlayerNotLooking(enemyInfo);
         }
+
         return false;
     }
 
@@ -48,6 +52,7 @@ public static class SAINNotLooking
         {
             return false;
         }
+
         IPlayer player = enemyInfo.Person;
         if (player == null)
         {

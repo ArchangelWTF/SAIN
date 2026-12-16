@@ -19,6 +19,7 @@ internal enum WithdrawalCause
 internal sealed class FightWithdrawal
 {
     internal string Reason { get; private set; } = "";
+
     internal bool Announced;
     internal float NextSample;
     internal float NextSupplies;
@@ -31,6 +32,7 @@ internal sealed class FightWithdrawal
     private HashSet<string>? _fallen;
     private bool _settled;
     private float _lastLossAt = float.NegativeInfinity;
+
     internal string Attacker { get; private set; } = "";
 
     internal void Finish()
@@ -55,6 +57,7 @@ internal sealed class FightWithdrawal
             NextSample = NextSupplies = Since = now;
             Announced = false;
         }
+
         _lastEvidence = now;
     }
 
@@ -65,6 +68,7 @@ internal sealed class FightWithdrawal
         {
             return;
         }
+
         bool multiple = now - _lastLossAt <= 60;
         _lastLossAt = now;
         Attacker = attacker;
@@ -82,20 +86,24 @@ internal sealed class FightWithdrawal
         {
             signals |= WithdrawalCause.Outnumbered;
         }
+
         if (lowAmmo)
         {
             signals |= WithdrawalCause.LowAmmo;
         }
+
         if (untreated)
         {
             signals |= WithdrawalCause.Untreated;
         }
+
         var fresh = signals & ~_rolled;
         _rolled |= signals;
         if (fresh == WithdrawalCause.None || Active(now))
         {
             return WithdrawalCause.None;
         }
+
         foreach (var cause in _priority)
         {
             if ((fresh & cause) != 0)
@@ -103,6 +111,7 @@ internal sealed class FightWithdrawal
                 return cause;
             }
         }
+
         return WithdrawalCause.None;
     }
 
@@ -159,11 +168,13 @@ internal sealed class FightWithdrawal
         {
             return 0;
         }
+
         var percent = baseChance * severity + (valuable ? c.WithdrawalCargoBonus : 0) + (leaving ? c.WithdrawalExtractBonus : 0);
         if (vulnerableKiller && cause is WithdrawalCause.AllyLost or WithdrawalCause.LastAlly or WithdrawalCause.SquadWiped)
         {
             percent *= .5;
         }
+
         return Math.Min(.90, percent * .01 * c.ChanceScale);
     }
 
@@ -173,6 +184,7 @@ internal sealed class FightWithdrawal
         {
             return;
         }
+
         _settled = true;
         _until = now + seconds;
     }

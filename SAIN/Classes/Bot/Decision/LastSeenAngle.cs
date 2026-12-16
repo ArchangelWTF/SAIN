@@ -8,6 +8,7 @@ internal sealed class LastSeenAngle<TPoint>
     private object _subject;
     private float _lastVisible;
     private TPoint _observedPoint;
+
     internal float Until { get; private set; }
 
     internal void Observe(object target, float now, TPoint position, ECombatDecision action)
@@ -16,6 +17,7 @@ internal sealed class LastSeenAngle<TPoint>
         {
             Clear();
         }
+
         Until = -1f;
         if (action is ECombatDecision.StandAndShoot or ECombatDecision.RushEnemy or ECombatDecision.DogFight)
         {
@@ -63,6 +65,7 @@ internal sealed class LastSeenAngle<TPoint>
             Clear();
             return false;
         }
+
         Until = now - seenAge + window;
         return true;
     }

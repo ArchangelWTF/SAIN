@@ -66,6 +66,7 @@ public class EnemyAnglesClass
         {
             return 0;
         }
+
         float angle = Vector3.Angle(lookDirection, enemyElevDir);
         return angle;
     }

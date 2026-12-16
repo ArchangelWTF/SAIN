@@ -29,11 +29,13 @@ public static class SettingsCopier
                 {
                     continue;
                 }
+
                 if (!TryGetMemberValue(sourceCategory, targetVar.Name, out object value) || value == null)
                 {
                     // Not present, or an unset nullable on the server: keep SAIN's default.
                     continue;
                 }
+
                 targetVar.SetValue(targetCategoryObj, value);
             }
         }

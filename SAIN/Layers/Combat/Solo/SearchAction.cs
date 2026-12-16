@@ -22,6 +22,7 @@ internal class SearchAction(BotOwner bot) : BotAction(bot, "Search"), IBotAction
     private bool _haveTalked = false;
     private bool _sprintEnabled = false;
     private float _sprintTimer = 0f;
+
     private SearchClass Search
     {
         get { return Bot.Search; }
@@ -52,6 +53,7 @@ internal class SearchAction(BotOwner bot) : BotAction(bot, "Search"), IBotAction
                 Bot.Mover.DogFight.DogFightMove(true, _searchTarget);
                 return;
             }
+
             bool isBeingStealthy = _searchTarget.Hearing.EnemyHeardFromPeace;
             if (isBeingStealthy)
             {
@@ -62,6 +64,7 @@ internal class SearchAction(BotOwner bot) : BotAction(bot, "Search"), IBotAction
                 checkShouldSprint();
                 talk();
             }
+
             Search.Search(_sprintEnabled, _searchTarget);
         }
     }
@@ -73,6 +76,7 @@ internal class SearchAction(BotOwner bot) : BotAction(bot, "Search"), IBotAction
             Bot.Steering.SteerByPriority(_searchTarget, false);
             return;
         }
+
         if (_searchTarget != null)
         {
             bool isBeingStealthy = _searchTarget.Hearing.EnemyHeardFromPeace;
@@ -99,6 +103,7 @@ internal class SearchAction(BotOwner bot) : BotAction(bot, "Search"), IBotAction
         {
             return;
         }
+
         if (_searchTarget.EnemyProfileId == profileId)
         {
             clearSearchTarget();
@@ -111,6 +116,7 @@ internal class SearchAction(BotOwner bot) : BotAction(bot, "Search"), IBotAction
         {
             return;
         }
+
         clearSearchTarget();
         if (enemy != null)
         {
@@ -130,6 +136,7 @@ internal class SearchAction(BotOwner bot) : BotAction(bot, "Search"), IBotAction
         {
             clearSearchTarget();
         }
+
         if (_searchTarget == null)
         {
             var activeEnemy = Bot.GoalEnemy;
@@ -233,6 +240,7 @@ internal class SearchAction(BotOwner bot) : BotAction(bot, "Search"), IBotAction
             {
                 timeAdd = 4f * Random.Range(0.5f, 1.5f);
             }
+
             _sprintTimer = Time.time + timeAdd;
         }
     }

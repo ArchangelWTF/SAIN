@@ -20,6 +20,7 @@ public class ExpirableBool
             {
                 _value = false;
             }
+
             return _value;
         }
         set
@@ -29,6 +30,7 @@ public class ExpirableBool
                 TimeSet = Time.time;
                 _resetTime = TimeSet + _expireTime * Random.Range(_randomMin, _randomMax);
             }
+
             _value = value;
         }
     }

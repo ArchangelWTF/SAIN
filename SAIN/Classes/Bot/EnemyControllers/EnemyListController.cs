@@ -27,6 +27,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
             botsGroup.OnEnemyAdd += enemyAdded;
             botsGroup.OnEnemyRemove += RemoveEnemy;
         }
+
         compareEnemyLists();
         base.Init();
     }
@@ -56,6 +57,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
                 //if (enemy.LastKnownPosition != null)
                 //    DebugGizmos.DrawLine(enemy.LastKnownPosition.Value, enemy.EnemyPosition, Color.red, 0.025f, 0.02f);
             }
+
             foreach (Enemy enemy in Bot.EnemyController.EnemiesInLineOfSight)
             {
                 if (enemy.Path.PathCornerCount > 0)
@@ -67,6 +69,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
                 //if (enemy.LastKnownPosition != null)
                 //    DebugGizmos.DrawLine(enemy.LastKnownPosition.Value, enemy.EnemyPosition, Color.yellow, 0.025f, 0.02f);
             }
+
             foreach (Enemy enemy in Bot.EnemyController.KnownEnemies)
             {
                 if (enemy.Path.PathCornerCount > 0)
@@ -92,6 +95,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
         {
             memory.OnAddEnemy -= enemyAdded;
         }
+
         if (BotOwner?.BotsGroup is BotsGroup botsGroup)
         {
             botsGroup.OnEnemyAdd -= enemyAdded;
@@ -102,6 +106,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
         {
             destroyEnemy(enemy);
         }
+
         EnemiesArray.Clear();
         Enemies.Clear();
         base.Dispose();
@@ -113,6 +118,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
         {
             return null;
         }
+
         if (enemy == null || !enemy.CheckValid())
         {
             destroyEnemy(enemy);
@@ -124,10 +130,12 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
             //}
             return null;
         }
+
         if (mustBeActive && !Enemy.IsEnemyActive(enemy))
         {
             return null;
         }
+
         return enemy;
     }
 
@@ -194,6 +202,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
                 return true;
             }
         }
+
         return false;
     }
 
@@ -204,11 +213,13 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
             //Logger.LogDebug("Cannot add null player as an enemy.");
             return null;
         }
+
         if (!enemyPlayer.HealthController.IsAlive)
         {
             //Logger.LogDebug("Cannot add dead player as an enemy.");
             return null;
         }
+
         if (enemyPlayer.ProfileId == Bot.ProfileId)
         {
             //string debugString = $"Cannot add enemy that matches this bot: ";
@@ -225,6 +236,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
                 //Logger.LogDebug("Cannot add ai as enemy with null Botowner");
                 return null;
             }
+
             if (IsBotInBotsGroup(botOwner))
             {
                 //Logger.LogDebug("Cannot add ai that is in my group");
@@ -267,12 +279,14 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
                 Enemies.Remove(enemyPlayer.ProfileId);
                 //Logger.LogDebug($"Removed Old Enemy.");
             }
+
             enemyPlayerComponent = playerTracker.AddPlayerManual(enemyPlayer);
             if (enemyPlayerComponent == null)
             {
                 //Logger.LogError("Failed to recreate component!");
             }
         }
+
         return enemyPlayerComponent;
     }
 
@@ -291,6 +305,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
                 controller.SetInfo(enemyPlayer, enemyInfo);
             }
         }
+
         return enemyInfo;
     }
 

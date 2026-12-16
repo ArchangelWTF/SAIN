@@ -33,6 +33,7 @@ internal sealed class SquadThrow
         {
             return;
         }
+
         BotComponent partner = null;
         float nearest = 35f * 35f;
         bool engaged = false;
@@ -42,26 +43,32 @@ internal sealed class SquadThrow
             {
                 continue;
             }
+
             if (member.EnemyController.Enemies.TryGetValue(enemy.EnemyProfileId, out var remembered))
             {
                 engaged |= remembered?.Status is { } status && (status.ShotMeRecently || status.ShotAtMeRecently);
             }
+
             if (member == actor || !Available(member, enemy.EnemyProfileId))
             {
                 continue;
             }
+
             float distance = (member.Position - actor.Position).sqrMagnitude;
             if (distance > nearest)
             {
                 continue;
             }
+
             nearest = distance;
             partner = member;
         }
+
         if (!engaged || partner == null)
         {
             return;
         }
+
         _thrower = actor;
         _holder = partner;
         _item = selected.Id.ToString();
@@ -110,6 +117,7 @@ internal sealed class SquadThrow
                 return true;
             }
         }
+
         return false;
     }
 
@@ -138,6 +146,7 @@ internal sealed class SquadThrow
         {
             return;
         }
+
         // EFT can clear its throw flag before delivering this callback.
         bool covered =
             _holding
@@ -155,6 +164,7 @@ internal sealed class SquadThrow
         {
             return null;
         }
+
         if (
             bot == _holder
             && _holding
@@ -165,10 +175,12 @@ internal sealed class SquadThrow
         {
             return "SAIN:Action:Squad throw:Holding angle";
         }
+
         if (bot == _thrower && bot.BotOwner.WeaponManager.Grenades.ThrowindNow)
         {
             return "SAIN:Action:Squad throw:Throwing";
         }
+
         return null;
     }
 

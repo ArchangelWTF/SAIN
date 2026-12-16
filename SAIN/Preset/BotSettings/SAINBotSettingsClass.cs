@@ -56,6 +56,7 @@ public class SAINBotSettingsClass(SAINPresetClass preset, Dictionary<WildSpawnTy
             {
                 return settings;
             }
+
             Logger.LogError($"[{difficulty}] does not exist in [{type}] SAIN Settings!");
         }
         else
@@ -71,6 +72,7 @@ public class SAINBotSettingsClass(SAINPresetClass preset, Dictionary<WildSpawnTy
         {
             return fallback;
         }
+
         return null;
     }
 }

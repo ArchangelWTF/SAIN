@@ -4,6 +4,7 @@ internal sealed class TacticalParticipation
 {
     internal string Owner { get; private set; }
     internal int Generation { get; private set; }
+
     private bool _terminal;
 
     internal bool Change(string next, out bool release)
@@ -13,11 +14,13 @@ internal sealed class TacticalParticipation
         {
             return false;
         }
+
         release = Owner == "combat";
         if (next == "combat")
         {
             Generation++;
         }
+
         Owner = next;
         _terminal = next is "dead" or "removed" or "ending";
         return true;
@@ -37,6 +40,7 @@ internal sealed class TacticalParticipation
                 _ => "inactive",
             };
         }
+
         return layer switch
         {
             "SAIN : Combat Layer" or "SAIN : Squad Layer" => "combat",

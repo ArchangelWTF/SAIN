@@ -47,6 +47,7 @@ public class BotManagerComponent : MonoBehaviour
         {
             return null;
         }
+
         var current = Singleton<GlobalEventDispatcher>.Instance;
         if (!ReferenceEquals(current, _eventHandler))
         {
@@ -54,12 +55,14 @@ public class BotManagerComponent : MonoBehaviour
             {
                 GrenadeController.UnSubscribe(_eventHandler);
             }
+
             _eventHandler = current;
             if (current != null)
             {
                 GrenadeController.Subscribe(current);
             }
         }
+
         return current;
     }
 
@@ -77,6 +80,7 @@ public class BotManagerComponent : MonoBehaviour
     }
 
     private BotSpawner _spawner;
+
     public GrenadeController GrenadeController { get; private set; }
     public BotJobsClass BotJobs { get; private set; }
     public BotExtractManager BotExtractManager { get; private set; }
@@ -141,6 +145,7 @@ public class BotManagerComponent : MonoBehaviour
         {
             return;
         }
+
         _disposing = true;
         ActiveRaidOwner<BotManagerComponent>.Release(this);
         try
@@ -151,6 +156,7 @@ public class BotManagerComponent : MonoBehaviour
             {
                 GrenadeController?.UnSubscribe(_eventHandler);
             }
+
             _eventHandler = null;
             BotJobs?.Dispose();
         }

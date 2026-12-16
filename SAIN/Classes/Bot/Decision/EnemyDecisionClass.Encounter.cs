@@ -63,15 +63,18 @@ public partial class EnemyDecisionClass
         {
             return null;
         }
+
         if (_withdrawal.Active(Time.time))
         {
             if (_withdrawal.Announced)
             {
                 return "withdrawal-resumed";
             }
+
             _withdrawal.Announced = true;
             return _withdrawal.Reason;
         }
+
         return _encounters.TryGetValue(_avoiding, out var choice) ? choice.Reason : null;
     }
 
@@ -94,6 +97,7 @@ public partial class EnemyDecisionClass
         {
             return _measuredExposure;
         }
+
         _measuredAt = Time.time;
         _exposureContact = enemy;
         _exposureOrigin = origin;
@@ -105,10 +109,12 @@ public partial class EnemyDecisionClass
         {
             open++;
         }
+
         if (!Physics.Linecast(from, origin + Vector3.up * .45f, mask))
         {
             open++;
         }
+
         return _measuredExposure = open / 3f;
     }
 
@@ -128,12 +134,14 @@ public partial class EnemyDecisionClass
         {
             return _valuable;
         }
+
         var book = Singleton<Handbook>.Instance;
         var equipment = Bot.Player.Inventory?.Equipment;
         if (book == null || equipment == null)
         {
             return false;
         }
+
         _cargo ??= new List<Item>(48);
         double total = 0;
         try
@@ -144,6 +152,7 @@ public partial class EnemyDecisionClass
                 {
                     continue;
                 }
+
                 foreach (var grid in bag.Grids)
                 {
                     foreach (var item in grid.Items)
@@ -152,12 +161,14 @@ public partial class EnemyDecisionClass
                     }
                 }
             }
+
             foreach (var item in _cargo)
             {
                 if (book.StructuredItems[item.TemplateId]?.Data is not { } entry)
                 {
                     continue;
                 }
+
                 total += (double)entry.Price * Math.Max(0, item.StackObjectsCount);
                 if (total >= threshold)
                 {
@@ -169,6 +180,7 @@ public partial class EnemyDecisionClass
         {
             _cargo.Clear();
         }
+
         _cargoThreshold = threshold;
         _cargoUntil = now + 5f;
         return _valuable = total >= threshold;
@@ -209,6 +221,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         var eye = Bot.Transform.EyePosition;
         var to = mate.Position + Vector3.up * .9f - eye;
         if (
@@ -219,15 +232,18 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         string killer = attacker?.ProfileId;
         if (killer == null || !Bot.EnemyController.Enemies.TryGetValue(killer, out Enemy seen) || !seen.IsVisible)
         {
             killer = "";
         }
+
         if (GlobalSettings.General.TacticalEnvironment.AvoidConflicts)
         {
             _withdrawal.Death(Time.time, RuntimeHelpers.GetHashCode(Bot.Squad), mate.ProfileId, Math.Max(0, survivors - 1), killer);
         }
+
         if (
             !GlobalSettings.General.ReactToSquadLoss
             || to.sqrMagnitude > 1600f
@@ -240,11 +256,13 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         var known = Bot.GoalEnemy;
         if (known?.EnemyKnown != true || known.LastKnownPosition == null)
         {
             return;
         }
+
         _lossContact = known.EnemyProfileId;
         _lossAt = Time.time;
         bool identified = killer.Length != 0 && killer == _lossContact;
@@ -263,6 +281,7 @@ public partial class EnemyDecisionClass
     private Vector3 _lossDestination;
     private Vector3 _lossSector;
     private Vector3? _selectedLossDestination;
+
     internal Vector3? LossWatchPoint { get; private set; }
 
     private bool TryReactToLoss(Enemy enemy, out ECombatDecision result)
@@ -287,6 +306,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         var point = enemy.LastKnownPosition.Value;
         if (
             _lossStarted < 0f
@@ -296,11 +316,13 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         var reload = BotOwner.WeaponManager.Reload;
         if (reload.Reloading || BotOwner.Medecine.Using)
         {
             return false;
         }
+
         if (_lossStarted < 0f)
         {
             _lossSector = point;
@@ -311,6 +333,7 @@ public partial class EnemyDecisionClass
                     _lossContact = null;
                     return false;
                 }
+
                 var corners = route.corners;
                 _lossDestination = corners[corners.Length - 1];
             }
@@ -318,17 +341,21 @@ public partial class EnemyDecisionClass
             {
                 _lossDestination = Bot.Position;
             }
+
             _lossStarted = Time.time;
         }
+
         if (_lossArrived < 0f && (_lossDestination - Bot.Position).sqrMagnitude <= 1.5f * 1.5f)
         {
             _lossArrived = Time.time;
         }
+
         if (_lossArrived < 0f && Time.time - _lossStarted > 12f)
         {
             _lossContact = null;
             return false;
         }
+
         if (_lossArrived < 0f)
         {
             _selectedLossDestination = _lossDestination;
@@ -337,6 +364,7 @@ public partial class EnemyDecisionClass
         {
             LossWatchPoint = _lossSector + Vector3.up * 1.3f;
         }
+
         result = _lossArrived < 0f ? ECombatDecision.MoveToEngage : ECombatDecision.Freeze;
         return true;
     }
@@ -355,6 +383,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         float now = Time.time;
         bool hurt = Bot.Memory.Health.HealthStatus != ETagStatus.Healthy;
         bool danger = ImmediateDanger(e);
@@ -382,6 +411,7 @@ public partial class EnemyDecisionClass
                         threats++;
                     }
                 }
+
                 if (Bot.Squad?.Members != null)
                 {
                     foreach (var mate in Bot.Squad.Members.Values)
@@ -398,6 +428,7 @@ public partial class EnemyDecisionClass
                         }
                     }
                 }
+
                 bool checkSupplies = cfg.WithdrawOnSupplies && now - _withdrawal.Since >= cfg.SupplyFightTime;
                 if (checkSupplies && now >= _withdrawal.NextSupplies)
                 {
@@ -405,6 +436,7 @@ public partial class EnemyDecisionClass
                     _lowAmmo = LowUsableAmmunition(Bot, cfg.WithdrawalAmmo);
                     _untreated = Bot.Memory.Health.HealthStatus is ETagStatus.BadlyInjured or ETagStatus.Dying && LacksTreatment(Bot);
                 }
+
                 var cause = _withdrawal.NewCause(
                     now,
                     cfg.WithdrawOutnumbered && threats > friends,
@@ -429,6 +461,7 @@ public partial class EnemyDecisionClass
                     {
                         _withdrawal.Begin(now, FightWithdrawal.Label(cause), (float)cfg.WithdrawalTime);
                     }
+
                     if (Logger.DebugEnabled)
                     {
                         Logger.LogDebug($"A14 {Bot.ProfileId} withdrawal={cause} chance={chance:F2} roll={roll:F2}");
@@ -436,20 +469,24 @@ public partial class EnemyDecisionClass
                 }
             }
         }
+
         if (_withdrawal.Active(now) && !danger)
         {
             _avoiding = e;
             decision = ECombatDecision.SeekCover;
             return true;
         }
+
         if (!_encounters.TryGetValue(e, out var choice))
         {
             if (!e.IsVisible)
             {
                 return false;
             }
+
             _encounters.Add(e, choice = new());
         }
+
         bool looking = e.IsVisible && e.EnemyLookingAtMe;
         if (
             choice.FirstDecision(now)
@@ -484,6 +521,7 @@ public partial class EnemyDecisionClass
                         $"A14 {Bot.ProfileId} vs {e.EnemyProfileId} personality={personality} valuable={hasCargo} chance={chance:F2} roll={roll:F2} action={choice.Action}"
                     );
                 }
+
                 var journal = SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
                 if (journal?.Recording == true)
                 {
@@ -498,10 +536,12 @@ public partial class EnemyDecisionClass
                 }
             }
         }
+
         if (!choice.Continue(now, danger || BotOwner.ShootData.Shooting, looking, e.LastKnownPosition.HasValue))
         {
             return false;
         }
+
         _avoiding = e;
         decision = choice.Action == AvoidanceAction.LetPass ? ECombatDecision.Freeze : ECombatDecision.SeekCover;
         return true;
@@ -523,11 +563,13 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         var action = Bot.Decision.CurrentCombatDecision;
         if (_withdrawal.Active(Time.time) && action == ECombatDecision.SeekCover)
         {
             return !(e.IsVisible && e.EnemyLookingAtMe);
         }
+
         if (
             !_encounters.TryGetValue(e, out var choice)
             || !choice.Continue(Time.time, false, e.IsVisible && e.EnemyLookingAtMe, e.LastKnownPosition.HasValue)
@@ -535,6 +577,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         return action == (choice.Action == AvoidanceAction.LetPass ? ECombatDecision.Freeze : ECombatDecision.SeekCover);
     }
 
@@ -583,14 +626,17 @@ public partial class EnemyDecisionClass
             {
                 _outcomes.Clear();
             }
+
             _acceptedEnemy = null;
             return;
         }
+
         float now = Time.time;
         if (now < _outcomeAt)
         {
             return;
         }
+
         _outcomeAt = now + .1f;
         _retainedContacts.Clear();
         if (Bot.EnemyController.KnownEnemies.Count > 32)
@@ -598,6 +644,7 @@ public partial class EnemyDecisionClass
             _outcomes.Clear();
             return;
         }
+
         float lifetime = GlobalSettings.Mind.TacticalContactLifetime;
         foreach (var contact in Bot.EnemyController.KnownEnemies)
         {
@@ -606,6 +653,7 @@ public partial class EnemyDecisionClass
                 _retainedContacts.Add(contact.EnemyProfileId);
             }
         }
+
         _outcomes.Retain(_retainedContacts);
         var sample = OutcomeState(e);
         sample.HasContact &= _retainedContacts.Contains(sample.Target);
@@ -619,6 +667,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         var attacker = damage.Player?.iPlayer;
         var contact =
             damage.DamageType == EDamageType.Bullet && !damage.DelayedDamage && attacker != null && attacker.ProfileId != Bot.ProfileId
@@ -644,6 +693,7 @@ public partial class EnemyDecisionClass
         {
             contact = null;
         }
+
         _outcomes.Hit(Time.time, contact?.EnemyProfileId ?? "", contact == null ? 0 : RuntimeHelpers.GetHashCode(contact), amount);
     }
 
@@ -669,6 +719,7 @@ public partial class EnemyDecisionClass
         {
             return null;
         }
+
         var f = OutcomeState(e);
         for (int i = 0; i < _options.Length; i++)
         {
@@ -681,11 +732,13 @@ public partial class EnemyDecisionClass
                 : null
             );
         }
+
         var review = _outcomes.Review(f, _options, OutcomeDefaults);
         if (review.Remaining <= 0)
         {
             return null;
         }
+
         foreach (var effect in review.Effects)
         {
             if (
@@ -699,6 +752,7 @@ public partial class EnemyDecisionClass
                 effect.Applied = ranking.Score(action) - previous;
             }
         }
+
         ranking.Sort();
         foreach (var effect in review.Effects)
         {
@@ -707,6 +761,7 @@ public partial class EnemyDecisionClass
                 return effect.Action;
             }
         }
+
         return null;
     }
 }

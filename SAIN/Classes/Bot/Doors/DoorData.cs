@@ -17,14 +17,17 @@ public struct DoorDataStruct(NavMeshDoorLink link)
         {
             return false;
         }
+
         if (time - LastOpenTime < DOOR_OPEN_INTERVAL)
         {
             return false;
         }
+
         if (time - LastCloseTime < DOOR_CLOSE_INTERVAL)
         {
             return false;
         }
+
         return true;
     }
 

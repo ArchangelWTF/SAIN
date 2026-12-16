@@ -6,6 +6,7 @@ namespace SAIN.SAINComponent.Classes.Tactics;
 internal sealed class DoorMedicalReceipt(float? initialResource)
 {
     internal bool Consumed { get; private set; }
+
     internal bool CallbackFinished;
     internal bool StopRequested;
     internal bool HandedOff;
@@ -55,6 +56,7 @@ internal sealed class DoorMedicalReceipt(float? initialResource)
         {
             return null;
         }
+
         return Math.Min(current, Math.Max(before, stoppedAt + .5f));
     }
 }

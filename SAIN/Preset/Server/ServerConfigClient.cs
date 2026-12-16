@@ -40,6 +40,7 @@ public static class ServerConfigClient
                 {
                     TacticalCatalog.Validate(config.Tactics);
                 }
+
                 ForcedPresetName = config.ForcedPresetName;
                 EditingAllowed = config.EditingAllowed;
                 Tactics = config.Tactics;

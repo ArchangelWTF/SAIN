@@ -68,6 +68,7 @@ public class BotSquadContainer : BotComponentClassBase
                 _nextCheckhumantime = Time.time + HUMAN_FRIEND_CLOSE_DISTANCE_INTERVAL;
                 _humanFriendclose = humanFriendClose(HUMAN_FRIEND_CLOSE_DISTANCE);
             }
+
             return _humanFriendclose;
         }
     }
@@ -90,6 +91,7 @@ public class BotSquadContainer : BotComponentClassBase
                 return true;
             }
         }
+
         return false;
     }
 
@@ -106,6 +108,7 @@ public class BotSquadContainer : BotComponentClassBase
                 DistanceToSquadLeader = (Bot.Position - LeaderComponent.Position).magnitude;
             }
         }
+
         base.ManualUpdate();
     }
 

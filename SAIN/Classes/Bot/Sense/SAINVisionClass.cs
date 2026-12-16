@@ -10,6 +10,7 @@ public class SAINVisionClass : BotComponentClassBase
 {
     public float VISIONDISTANCE_UPDATE_FREQ = 5f;
     public float VISIONDISTANCE_UPDATE_FREQ_FLASHED = 0.5f;
+
     public FlashLightDazzleClass FlashLightDazzle { get; private set; }
     public SAINBotLookClass BotLook { get; private set; }
 

@@ -8,6 +8,7 @@ namespace SAIN.SAINComponent.Classes.Memory;
 public class HealthTracker : BotBase
 {
     public event Action<ETagStatus> HealthStatusChanged;
+
     public bool Healthy
     {
         get { return HealthStatus == ETagStatus.Healthy; }
@@ -49,6 +50,7 @@ public class HealthTracker : BotBase
 
             OnPainKillers = Player.MovementContext?.PhysicalConditionIs(EPhysicalCondition.OnPainkillers) == true;
         }
+
         base.ManualUpdate();
     }
 

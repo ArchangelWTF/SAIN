@@ -25,6 +25,7 @@ public static class StylesClass
         {
             Styles.Add(key, new GUIStyle(GUI.skin.box));
         }
+
         return Styles[key];
     }
 

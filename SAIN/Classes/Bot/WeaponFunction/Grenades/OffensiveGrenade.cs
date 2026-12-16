@@ -16,6 +16,7 @@ public partial class GrenadeThrowDecider
         {
             return;
         }
+
         _pendingRelease = null;
         if (UnityEngine.Time.time <= _releaseDeadline && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot))
         {
@@ -43,6 +44,7 @@ public partial class GrenadeThrowDecider
         {
             return 0;
         }
+
         return item.ThrowType switch
         {
             ThrowWeapType.frag_grenade when item.MaxExplosionDistance > 0 => 2,
@@ -69,30 +71,36 @@ public partial class GrenadeThrowDecider
             {
                 return null;
             }
+
             if (carried is not ThrowWeap item)
             {
                 continue;
             }
+
             string id = item.Id.ToString();
             if (_candidateIds.Count >= 32 || string.IsNullOrEmpty(id) || !_candidateIds.Add(id))
             {
                 return null;
             }
+
             int rank = Rank(item, GlobalSettings.General.AllowOffensiveFlash);
             if (rank == 0)
             {
                 continue;
             }
+
             if (ReferenceEquals(item, current))
             {
                 rank = 3;
             }
+
             if (rank > bestRank || (rank == bestRank && string.CompareOrdinal(id, best.Id.ToString()) < 0))
             {
                 bestRank = rank;
                 best = item;
             }
         }
+
         return best;
     }
 
@@ -102,10 +110,12 @@ public partial class GrenadeThrowDecider
         {
             return true;
         }
+
         if (controller.ThrowindNow)
         {
             return false;
         }
+
         // A multi-frame arc is already bound to this item. Ownership is checked again at release.
         if (
             _throwEnemy != null
@@ -115,11 +125,13 @@ public partial class GrenadeThrowDecider
         {
             return true;
         }
+
         var best = ChooseCarriedGrenade(controller.grenade);
         if (best == null)
         {
             return false;
         }
+
         if (!ReferenceEquals(best, controller.grenade))
         {
             ResetTacticalThrow();
@@ -127,8 +139,10 @@ public partial class GrenadeThrowDecider
             {
                 controller.AIGreanageThrowData.ThrowComplete = true;
             }
+
             controller.SetThrowParams(best);
         }
+
         return ReferenceEquals(best, controller.grenade);
     }
 
@@ -152,11 +166,13 @@ public partial class GrenadeThrowDecider
             {
                 continue;
             }
+
             if (best == null || (shortest ? item.GetExplDelay < best.GetExplDelay : item.GetExplDelay > best.GetExplDelay))
             {
                 best = item;
             }
         }
+
         return best;
     }
 
@@ -166,6 +182,7 @@ public partial class GrenadeThrowDecider
         {
             return true;
         }
+
         var contact = Bot.GoalEnemy;
         var places = contact?.KnownPlaces;
         if (
@@ -179,12 +196,14 @@ public partial class GrenadeThrowDecider
         {
             return true;
         }
+
         bool indoors = Bot.Memory.Location.IsIndoors || Player.Environment == EnvironmentType.Indoor;
         var best = PreferredTimedGrenade(UnityEngine.Vector3.Distance(arc.Position, arc.Target), indoors);
         if (best == null)
         {
             return true;
         }
+
         if (!ReferenceEquals(controller.grenade, best))
         {
             float previousPower = controller.MaxPower;
@@ -200,11 +219,13 @@ public partial class GrenadeThrowDecider
                 ResetTacticalThrow();
                 return false;
             }
+
             if (_throwEnemy != null)
             {
                 _throwItem = best;
             }
         }
+
         arc.GrenadeType = null;
         return true;
     }

@@ -19,7 +19,9 @@ public class SAINPresetClass
     public static SAINPresetClass Instance { get; private set; }
     public SAINPresetDefinition Info { get; private set; }
     public GlobalSettingsClass GlobalSettings { get; private set; }
+
     private readonly GlobalSettingsClass _nativeGlobals;
+
     public SAINBotSettingsClass BotSettings { get; private set; }
     public PersonalityManagerClass PersonalityManager { get; private set; }
     public GearStealthValuesClass GearStealthValuesClass { get; private set; }
@@ -77,12 +79,14 @@ public class SAINPresetClass
             {
                 GlobalSettings = CopyGlobals(_nativeGlobals);
             }
+
             TacticalCatalog.Apply(tactics, GlobalSettings);
         }
         else if (!ReferenceEquals(GlobalSettings, _nativeGlobals))
         {
             TacticalCatalog.RestoreOwned(_nativeGlobals, GlobalSettings);
         }
+
         SAINComponent.Classes.Tactics.ContactManeuvers.ApplyDifficulty(GlobalSettings.General.TacticalDifficulty);
         GlobalSettingsClass.Instance = GlobalSettings;
     }
@@ -93,6 +97,7 @@ public class SAINPresetClass
         {
             return _nativeGlobals;
         }
+
         var copy = CopyGlobals(GlobalSettings);
         TacticalCatalog.RestoreOwned(_nativeGlobals, copy);
         return copy;

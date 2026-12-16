@@ -24,6 +24,7 @@ internal class FightZombiesAction(BotOwner bot) : BotAction(bot, "Fight Zombies"
             Bot.Mover.Stop();
             return;
         }
+
         // A zombie that stays out of sight is not coming. The bot walks up until it can see it.
         if (!enemy.IsVisible && enemy.TimeSinceSeen > HUNT_UNSEEN_TIME)
         {
@@ -35,13 +36,16 @@ internal class FightZombiesAction(BotOwner bot) : BotAction(bot, "Fight Zombies"
             {
                 Bot.Mover.WalkToPointByWay(enemy.Path.PathToEnemy);
             }
+
             return;
         }
+
         if (enemy.KnownDistance < BACK_OFF_DISTANCE)
         {
             Bot.Mover.DogFight.DogFightMove(false, enemy);
             return;
         }
+
         Bot.Mover.Stop();
     }
 
@@ -54,6 +58,7 @@ internal class FightZombiesAction(BotOwner bot) : BotAction(bot, "Fight Zombies"
         {
             return false;
         }
+
         Vector3 position = Bot.Position;
         float mySqrDistance = (target - position).sqrMagnitude;
         bool anyMate = false;
@@ -63,22 +68,27 @@ internal class FightZombiesAction(BotOwner bot) : BotAction(bot, "Fight Zombies"
             {
                 continue;
             }
+
             Vector3 matePosition = member.Position;
             if ((matePosition - position).sqrMagnitude < HUNT_GAP * HUNT_GAP || (target - matePosition).sqrMagnitude <= mySqrDistance)
             {
                 _huntWaitStart = -1f;
                 return false;
             }
+
             anyMate = true;
         }
+
         if (!anyMate)
         {
             return false;
         }
+
         if (_huntWaitStart < 0f)
         {
             _huntWaitStart = Time.time;
         }
+
         return Time.time - _huntWaitStart < HUNT_WAIT_TIME;
     }
 

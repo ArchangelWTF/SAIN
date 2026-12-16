@@ -21,10 +21,12 @@ internal sealed class SquadAssaultWillingness
         {
             return true;
         }
+
         if (!(chance > 0))
         {
             return false;
         }
+
         if (!ReferenceEquals(_owner, group) || _target != contact || now >= _next || now < _next - 20)
         {
             _owner = group;
@@ -32,6 +34,7 @@ internal sealed class SquadAssaultWillingness
             _next = now + 20;
             _roll = draw();
         }
+
         return _roll < chance;
     }
 }

@@ -64,7 +64,9 @@ internal sealed class SceneExposure
     internal int AiSamples;
     internal int AiCacheHits;
     internal int AiDeferred;
+
     internal AiLightingFrameCounts AiLightingFrames { get; private set; } = new();
+
     internal long AiSampleTicks;
     internal long MaxAiSampleTicks;
 
@@ -87,11 +89,13 @@ internal sealed class SceneExposure
             {
                 return;
             }
+
             _scannedScenes = SceneManager.sceneCount;
             _discovered = FindSceneLights();
             _cursor = 0;
             _building.Clear();
         }
+
         // Keep the completed list usable while indexing newly loaded or switched fixtures.
         int end = Math.Min(_discovered.Length, _cursor + 48);
         while (_cursor < end)
@@ -106,12 +110,15 @@ internal sealed class SceneExposure
             {
                 continue;
             }
+
             _building.Add(new Fixture(light));
         }
+
         if (_cursor < _discovered.Length)
         {
             return;
         }
+
         (_fixtures, _building) = (_building, _fixtures);
         _building.Clear();
         _discovered = null;
@@ -125,6 +132,7 @@ internal sealed class SceneExposure
         {
             return -1f;
         }
+
         var reading = _targets.GetOrCreateValue(target);
         bool near = (eye - reading.Position).sqrMagnitude < MoveThresholdSquared;
         bool fresh = now < reading.Next && near;
@@ -133,14 +141,17 @@ internal sealed class SceneExposure
             reading.RequestedAt = now;
             reading.RequestedEye = eye;
         }
+
         if (fresh)
         {
             if (ai)
             {
                 AiCacheHits++;
             }
+
             return reading.Level;
         }
+
         if (!ai)
         {
             return Sample(reading, eye, now, ai: false);
@@ -152,11 +163,13 @@ internal sealed class SceneExposure
             reading.Queued = true;
             _pendingAi.Enqueue(reading);
         }
+
         MeasurePendingAi(now);
         if (!reading.Queued)
         {
             return reading.Level;
         }
+
         AiDeferred++;
         return near && now < reading.Next + CacheSeconds ? reading.Level : -1f;
     }
@@ -167,6 +180,7 @@ internal sealed class SceneExposure
         {
             return;
         }
+
         while (_pendingAi.Count > 0)
         {
             var reading = _pendingAi.Dequeue();
@@ -175,6 +189,7 @@ internal sealed class SceneExposure
             {
                 continue;
             }
+
             _lastAiFrame = Time.frameCount;
             long start = Stopwatch.GetTimestamp();
             try
@@ -187,6 +202,7 @@ internal sealed class SceneExposure
                 AiSampleTicks += ticks;
                 MaxAiSampleTicks = Math.Max(MaxAiSampleTicks, ticks);
             }
+
             return;
         }
     }
@@ -199,6 +215,7 @@ internal sealed class SceneExposure
             AiSamples++;
             AiLightingFrames.Record(Time.frameCount);
         }
+
         reading.Level = Measure(eye);
         reading.Next = now + CacheSeconds;
         reading.Position = eye;
@@ -218,8 +235,10 @@ internal sealed class SceneExposure
             {
                 sum += Mathf.Max(0f, color.grayscale);
             }
+
             level = Mathf.Clamp01(sum / _probeColors.Length);
         }
+
         var sky = TOD_Sky.Instance;
         if (sky != null && sky.Initialized)
         {
@@ -233,6 +252,7 @@ internal sealed class SceneExposure
                 level = Mathf.Max(level, inSun ? day : 0.12f * day);
             }
         }
+
         if (level >= 0.6f)
         {
             return level;
@@ -247,16 +267,19 @@ internal sealed class SceneExposure
             {
                 continue;
             }
+
             var light = entry.Light;
             if (light == null || !light.gameObject.activeInHierarchy)
             {
                 continue;
             }
+
             // Pooled lights leave the place they were found at when something equips them
             if ((light.transform.position - entry.Position).sqrMagnitude > 1f)
             {
                 continue;
             }
+
             level = Mathf.Max(0f, level);
             // EFT fades some lights relative to the rendering camera. Read their logical switch
             // and uncropped intensity so a distant guest sees the same lighting as the host.
@@ -267,6 +290,7 @@ internal sealed class SceneExposure
             {
                 continue;
             }
+
             float distance = Mathf.Sqrt(squared);
             if (
                 light.type == LightType.Spot
@@ -276,27 +300,32 @@ internal sealed class SceneExposure
             {
                 continue;
             }
+
             float falloff = 1f - distance / entry.Radius;
             float contribution = power * light.color.grayscale * falloff * falloff;
             if (!(contribution > 0.01f))
             {
                 continue;
             }
+
             // A crowded cluster must not generate unbounded physics work or give free concealment.
             if (++rays > 8)
             {
                 return -1f;
             }
+
             if (Physics.Linecast(eye, entry.Position, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore))
             {
                 continue;
             }
+
             level = Mathf.Clamp01(level + contribution);
             if (level >= 0.6f)
             {
                 break;
             }
         }
+
         return float.IsNaN(level) || float.IsInfinity(level) ? -1f : level;
     }
 

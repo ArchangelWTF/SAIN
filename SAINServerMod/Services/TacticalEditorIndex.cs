@@ -37,14 +37,17 @@ public static class TacticalEditorIndex
         {
             return section;
         }
+
         if (path[0] == "Hearing")
         {
             return "Hearing";
         }
+
         if (key.Contains("Gas"))
         {
             return "Gas exposure";
         }
+
         if (
             key.Contains("Grenade")
             || key.Contains("Throw") && key != "CoordinateSquadThrow"
@@ -54,26 +57,32 @@ public static class TacticalEditorIndex
         {
             return "Grenades";
         }
+
         if (key.Contains("Squad") || key == "WatchBuildingExits" || key == "CoverBusySquadmate")
         {
             return "Squad actions";
         }
+
         if (key.Contains("Medical") || key.Contains("Surgery") || key.Contains("FirstAid"))
         {
             return "Medical care";
         }
+
         if (key.StartsWith("Sight") || key.Contains("LastSeen"))
         {
             return "Perception";
         }
+
         if (key.StartsWith("TacticsFor"))
         {
             return "Bot roles";
         }
+
         if (key.Contains("Cover") && !key.StartsWith("Visible") || key.Contains("Reposition") || key.Contains("Movement"))
         {
             return "Cover and movement";
         }
+
         return "Combat decisions";
     }
 

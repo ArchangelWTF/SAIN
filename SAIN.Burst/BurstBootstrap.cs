@@ -27,10 +27,12 @@ namespace SAIN.Burst
             {
                 return EBurstLoadResult.LibraryMissing;
             }
+
             if (!BurstRuntime.LoadAdditionalLibrary(path))
             {
                 return EBurstLoadResult.LibraryRejected;
             }
+
             return IsBurstCompiled() ? EBurstLoadResult.Compiled : EBurstLoadResult.RunningManaged;
         }
 

@@ -56,6 +56,7 @@ public static class DebugOverlay
                 {
                     stringBuilder.AppendLine($"Goal Enemy: [null]");
                 }
+
                 stringBuilder.AppendLabeledValue(
                     "Steering",
                     $"{bot.Steering.CurrentSteerPriority} : {bot.Steering.EnemySteerDir}",
@@ -306,6 +307,7 @@ public static class DebugOverlay
             default:
                 break;
         }
+
         return decisionInfo;
     }
 
@@ -359,6 +361,7 @@ public static class DebugOverlay
                 $"GainSightMod [{EnemyGainSightClass.GetGainSightModifier(enemy).Round1000()}] VisionDistance [{(enemy.Bot.BotOwner.Settings.FileSettings.Core.VisibleDistance + enemy.Vision._visionDistance.Value).Round100()}]"
             );
         }
+
         stringBuilder.AppendLine();
 
         stringBuilder.AppendLabeledValue(
@@ -395,6 +398,7 @@ public static class DebugOverlay
                     shootCount++;
                 }
             }
+
             stringBuilder.AppendLabeledValue(
                 "Body Part Vision",
                 $"[{partCount},{losCount},{visCount},{shootCount}]",
@@ -403,6 +407,7 @@ public static class DebugOverlay
                 true
             );
         }
+
         stringBuilder.AppendLine();
 
         stringBuilder.AppendLine($"Heard [{enemy.Heard}] Recently? [{enemy.Status.HeardRecently}]");

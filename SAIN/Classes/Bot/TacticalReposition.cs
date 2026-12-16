@@ -21,6 +21,7 @@ internal static class TacticalReposition
         {
             return false;
         }
+
         var edge = end - start;
         float sq = edge.sqrMagnitude;
         foreach (var a in actors)
@@ -29,6 +30,7 @@ internal static class TacticalReposition
             {
                 continue;
             }
+
             var closest = start + edge * (sq > .001f ? Mathf.Clamp01(Vector3.Dot(a.Position - start, edge) / sq) : 0);
             var offset = a.Position - closest;
             if (Math.Abs(offset.y) < 2 && offset.x * offset.x + offset.z * offset.z < radius * radius)
@@ -36,6 +38,7 @@ internal static class TacticalReposition
                 return false;
             }
         }
+
         return true;
     }
 
@@ -55,6 +58,7 @@ internal static class TacticalReposition
             {
                 return false;
             }
+
             for (int i = 0; i < n; i++)
             {
                 if (_recoveryVolumes[i] != null && _recoveryVolumes[i].GetComponentInParent<Player>() != b.Player)
@@ -62,6 +66,7 @@ internal static class TacticalReposition
                     return false;
                 }
             }
+
             return true;
         }
         finally
@@ -77,6 +82,7 @@ internal static class TacticalReposition
         {
             return false;
         }
+
         reason = "recovery-teleport-unsafe-route";
         var start = b.Position;
         var dir = next - start;
@@ -86,6 +92,7 @@ internal static class TacticalReposition
         {
             return false;
         }
+
         var target = start + dir.normalized * distance;
         if (
             !NavMesh.SamplePosition(start, out var origin, .3f, NavMesh.AllAreas)
@@ -97,6 +104,7 @@ internal static class TacticalReposition
         {
             return false;
         }
+
         target = end.position;
         dir = target - start;
         distance = dir.magnitude;
@@ -118,11 +126,13 @@ internal static class TacticalReposition
         {
             return false;
         }
+
         var actors = Singleton<GameWorld>.Instance?.AllAlivePlayersList;
         if (actors == null || actors.Count > 256)
         {
             return false;
         }
+
         int humans = 0;
         foreach (var actor in actors)
         {
@@ -130,11 +140,13 @@ internal static class TacticalReposition
             {
                 continue;
             }
+
             if (++humans > 16)
             {
                 reason = "recovery-human-budget-exceeded";
                 return false;
             }
+
             for (int i = 0; i <= 8; i++)
             {
                 var point = Vector3.Lerp(start, target, i / 8f);
@@ -143,12 +155,14 @@ internal static class TacticalReposition
                     reason = "recovery-human-too-close";
                     return false;
                 }
+
                 var eye = actor.PlayerBones?.Head;
                 if (eye == null)
                 {
                     reason = "recovery-human-view-unknown";
                     return false;
                 }
+
                 // No camera cone assumption: an unobstructed view from any human blocks correction, even looking away/scoped.
                 foreach (float height in _recoveryHeights)
                 {
@@ -160,6 +174,7 @@ internal static class TacticalReposition
                 }
             }
         }
+
         b.Player.Teleport(target);
         b.Mover.RecalcPath();
         b.BotOwner.Mover.RecalcWay();
@@ -178,6 +193,7 @@ internal static class TacticalReposition
         {
             return false;
         }
+
         var collider = hit.collider;
         var material = collider.GetComponent<BaseBallistic>() ?? collider.transform.parent?.GetComponent<BaseBallistic>();
         // Glass and unknown surfaces cannot prove invisibility. Doors may have windows, so remain conservative.

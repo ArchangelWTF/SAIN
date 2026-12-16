@@ -30,10 +30,12 @@ public class AimClass : BotComponentClassBase, IBotClass
             {
                 return aimClass._status;
             }
+
             if (aim != null && aim.IsReady)
             {
                 return AimStatus.AimComplete;
             }
+
             return AimStatus.NoTarget;
         }
         set
@@ -122,6 +124,7 @@ public class AimClass : BotComponentClassBase, IBotClass
             Bot.Aim.LoseAimTarget();
             return false;
         }
+
         currentAiming.NodeUpdate();
         Bot.Steering.LookToPoint(currentAiming.EndTargetPoint);
         AimComplete =
@@ -148,14 +151,17 @@ public class AimClass : BotComponentClassBase, IBotClass
         {
             return false;
         }
+
         if (BotOwner.WeaponManager.Reload.Reloading)
         {
             //return false;
         }
+
         if (!Bot.HasEnemy)
         {
             //return false;
         }
+
         return true;
     }
 

@@ -5,6 +5,7 @@ namespace SAIN.SAINComponent.Classes.Mover;
 public partial class BotPathDataManual
 {
     private bool _requestedSprint;
+
     public string SprintReason { get; private set; }
     public ESprintUrgency SprintUrgency { get; private set; }
 

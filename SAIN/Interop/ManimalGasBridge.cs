@@ -81,6 +81,7 @@ internal sealed class ManimalGasBridge
             Status = "Unsupported Manimal-CSGas version " + version;
             return false;
         }
+
         try
         {
             _cloud = assembly.GetType("Manimal.CSGas.Gas.CsGasCloud", true)!;
@@ -94,6 +95,7 @@ internal sealed class ManimalGasBridge
                 {
                     throw new MissingMemberException(t.FullName + "." + name);
                 }
+
                 return f;
             }
 
@@ -125,6 +127,7 @@ internal sealed class ManimalGasBridge
                     throw new MissingMemberException("gas variants");
                 }
             }
+
             _contains =
                 AccessTools.Method(_emitter, "IsInside", new[] { typeof(Vector3), typeof(float) })
                 ?? throw new MissingMethodException("gas IsInside");
@@ -153,6 +156,7 @@ internal sealed class ManimalGasBridge
             {
                 throw new MissingMemberException("gas contract");
             }
+
             Ready = true;
             Status = Provider + " compatible" + (variants ? " (CS, RDA-68, RDA-78)" : " (CS)");
             return true;
@@ -176,12 +180,14 @@ internal sealed class ManimalGasBridge
                 Status = "Manimal-CSGas absent";
                 return false;
             }
+
             if (p.Instance == null)
             {
                 Ready = false;
                 Status = "Manimal-CSGas did not load";
                 return false;
             }
+
             return Bind(p.Instance.GetType().Assembly, p.Metadata.Version);
         }
         catch (Exception e)
@@ -204,6 +210,7 @@ internal sealed class ManimalGasBridge
         {
             return;
         }
+
         var list = volume ? _emitters : _clouds;
         Prune();
         foreach (var w in list)
@@ -213,10 +220,12 @@ internal sealed class ManimalGasBridge
                 return;
             }
         }
+
         if (list.Count >= 64)
         {
             throw new InvalidOperationException("gas cloud safety limit");
         }
+
         float born = Time.time;
         string label = _variantField == null ? "CS" : SourceVariant(source) ?? "Unknown";
         if (volume && source != null)
@@ -230,10 +239,12 @@ internal sealed class ManimalGasBridge
                     {
                         label = Variant(v);
                     }
+
                     break;
                 }
             }
         }
+
         list.Add(new(c, born));
         if (volume)
         {
@@ -258,11 +269,13 @@ internal sealed class ManimalGasBridge
         {
             return "CS";
         }
+
         var source = SourceVariant(_smoke.GetValue(c) as SmokeGrenade);
         if (source != null)
         {
             return source;
         }
+
         var kind = _variantField.GetValue(c);
         return ReferenceEquals(kind, _csVariant) ? "CS"
             : ReferenceEquals(kind, _rda68Variant) ? "RDA-68"
@@ -281,6 +294,7 @@ internal sealed class ManimalGasBridge
                 _emitters.RemoveAt(i);
             }
         }
+
         _clouds.RemoveAll(w => !w.TryGetTarget(out var c) || c == null);
     }
 
@@ -305,12 +319,14 @@ internal sealed class ManimalGasBridge
         {
             return false;
         }
+
         Prune();
         float radius = ((ConfigEntry<float>)_pointRadius.GetValue(null)!).Value;
         if (float.IsNaN(radius) || float.IsInfinity(radius) || radius <= 0 || radius > 5)
         {
             throw new InvalidOperationException("invalid gas radius");
         }
+
         foreach (var w in _emitters)
         {
             if (w.TryGetTarget(out var c) && c != null && c.gameObject.activeInHierarchy)
@@ -319,6 +335,7 @@ internal sealed class ManimalGasBridge
                 {
                     continue;
                 }
+
                 active++;
                 if ((bool)_contains.Invoke(c, new object[] { head, radius })!)
                 {
@@ -329,6 +346,7 @@ internal sealed class ManimalGasBridge
                 }
             }
         }
+
         foreach (var w in _clouds)
         {
             if (w.TryGetTarget(out var c) && c != null && c.gameObject.activeInHierarchy && (bool)_exploded.GetValue(c)!)
@@ -338,16 +356,19 @@ internal sealed class ManimalGasBridge
                 {
                     continue;
                 }
+
                 var grenade = _smoke.GetValue(c) as SmokeGrenade;
                 if (grenade == null)
                 {
                     continue;
                 }
+
                 var area = grenade._smokeGrenadeSettings?._emissionArea;
                 if (area == null || !area.gameObject.activeInHierarchy)
                 {
                     continue;
                 }
+
                 active++;
                 var scale = area.transform.lossyScale;
                 float size = area.radius * Mathf.Max(scale.x, Mathf.Max(scale.y, scale.z));
@@ -356,6 +377,7 @@ internal sealed class ManimalGasBridge
                 {
                     continue;
                 }
+
                 if (
                     ((ConfigEntry<bool>)_requiresLineOfSight.GetValue(null)!).Value
                     && Physics.Linecast(pos, head, LayersMaskController.GrenadeObstaclesColliderMask)
@@ -363,12 +385,14 @@ internal sealed class ManimalGasBridge
                 {
                     continue;
                 }
+
                 found = true;
                 id = "sphere:" + c.GetInstanceID();
                 center = pos;
                 variant = Variant(c);
             }
         }
+
         return found;
     }
 
@@ -378,6 +402,7 @@ internal sealed class ManimalGasBridge
         {
             return false;
         }
+
         foreach (var w in _clouds)
         {
             if (w.TryGetTarget(out var c) && c != null && ReferenceEquals(_smoke.GetValue(c), grenade))
@@ -385,6 +410,7 @@ internal sealed class ManimalGasBridge
                 return true;
             }
         }
+
         return false;
     }
 
@@ -397,6 +423,7 @@ internal sealed class ManimalGasBridge
                 return Time.time - w.Born >= 5;
             }
         }
+
         foreach (var w in _clouds)
         {
             if (id == "sphere:" + w.Id)
@@ -404,6 +431,7 @@ internal sealed class ManimalGasBridge
                 return Time.time - w.Born >= 5;
             }
         }
+
         return false;
     }
 

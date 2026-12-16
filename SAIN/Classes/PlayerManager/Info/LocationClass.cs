@@ -32,10 +32,12 @@ public class LocationClass : GameWorldBase, IGameWorldClass
         {
             return;
         }
+
         if (_nextCheckWeatherTime > Time.time)
         {
             return;
         }
+
         _nextCheckWeatherTime = Time.time + 0.5f;
 
         if (SeasonsController.Controller == null)

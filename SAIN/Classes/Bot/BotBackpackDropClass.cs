@@ -60,6 +60,7 @@ public class BotBackpackDropClass : BotComponentClassBase
         {
             return;
         }
+
         _dropCoroutine = Bot.StartCoroutine(ExecuteBackpackDrop());
     }
 
@@ -74,6 +75,7 @@ public class BotBackpackDropClass : BotComponentClassBase
             {
                 DroppedBackpack = backpack;
             }
+
             Player.DropBackpack();
         }
 

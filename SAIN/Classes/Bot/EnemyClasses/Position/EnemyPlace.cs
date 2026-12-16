@@ -45,6 +45,7 @@ public class EnemyPlace : IDisposable
         {
             return BodyPartPositions[EBodyPart.Head];
         }
+
         return Position + Vector3.up * 1.5f;
     }
 
@@ -66,8 +67,10 @@ public class EnemyPlace : IDisposable
                 {
                     return dist > ENEMY_DIST_TO_PLACE_FOR_LEAVE_AI;
                 }
+
                 return dist > ENEMY_DIST_TO_PLACE_FOR_LEAVE;
             }
+
             return false;
         }
     }
@@ -86,6 +89,7 @@ public class EnemyPlace : IDisposable
         {
             HasArrivedSquad = true;
         }
+
         DistanceToEnemyRealPosition = EnemyDistanceToPlace;
     }
 
@@ -219,6 +223,7 @@ public class EnemyPlace : IDisposable
                 _timeArrivedPers = Time.time;
                 HasSeenPersonal = true;
             }
+
             _hasArrivedPers = value;
         }
     }
@@ -232,6 +237,7 @@ public class EnemyPlace : IDisposable
             {
                 _timeArrivedSquad = Time.time;
             }
+
             _hasArrivedSquad = value;
         }
     }
@@ -245,6 +251,7 @@ public class EnemyPlace : IDisposable
             {
                 _timeSeenPers = Time.time;
             }
+
             _hasSeenPers = value;
         }
     }
@@ -258,6 +265,7 @@ public class EnemyPlace : IDisposable
             {
                 _timeSquadSeen = Time.time;
             }
+
             _hasSquadSeen = value;
         }
     }

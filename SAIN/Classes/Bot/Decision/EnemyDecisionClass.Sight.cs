@@ -17,6 +17,7 @@ public partial class EnemyDecisionClass
             _sight.Clear();
             return false;
         }
+
         if (enemy.IsVisible)
         {
             if (enemy.Seen && enemy.KnownPlaces.LastSeenPlace is { } place)
@@ -27,8 +28,10 @@ public partial class EnemyDecisionClass
             {
                 _sight.Clear();
             }
+
             return false;
         }
+
         bool otherThreat = false;
         foreach (var other in known)
         {
@@ -38,6 +41,7 @@ public partial class EnemyDecisionClass
                 break;
             }
         }
+
         return _sight.TryKeep(
             enemy,
             result,
@@ -60,6 +64,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         aim.y += 1.2f;
         return true;
     }

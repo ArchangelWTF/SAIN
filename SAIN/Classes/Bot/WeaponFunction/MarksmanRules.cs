@@ -38,14 +38,17 @@ internal static class MarksmanRules
         {
             since = -1f;
         }
+
         if (!unsuitable || danger || busy)
         {
             return false;
         }
+
         if (since < 0f)
         {
             since = now;
         }
+
         return now - since >= 5f;
     }
 

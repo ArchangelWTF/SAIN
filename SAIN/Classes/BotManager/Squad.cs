@@ -22,6 +22,7 @@ public class Squad
     internal SAINComponent.Classes.Decision.ObservedSquadAssault ObservedAssault { get; } = new();
     internal SAINComponent.Classes.SquadPlay.SquadSiege Siege { get; } = new();
     internal SAINComponent.Classes.SquadPlay.SquadThrow CoordinatedThrow { get; } = new();
+
     public event Action<ECombatDecision, ESquadDecision, ESelfActionType, string, BotComponent> OnMemberDecisionMade;
 
     public event Action<EnemyPlace, Enemy, SAINSoundType> OnMemberHeardEnemy;
@@ -77,6 +78,7 @@ public class Squad
                     result += memberInfo.PowerLevel;
                 }
             }
+
             return result;
         }
     }
@@ -99,10 +101,12 @@ public class Squad
         {
             return false;
         }
+
         if (!TacticalRoleScope.Supports(recipient, opponent) || !TacticalIntegration.Allows(recipient))
         {
             return true;
         }
+
         return SAIN.SAINComponent.Classes.Tactics.Contact.ContactHandoff.LocalReport(
                 (recipient.Position - source.Position).sqrMagnitude,
                 (recipient.Position - contact).sqrMagnitude
@@ -121,6 +125,7 @@ public class Squad
         {
             return;
         }
+
         if (place == null)
         {
 #if DEBUG
@@ -135,6 +140,7 @@ public class Squad
             squadCoordination = SquadPersonalitySettings.CoordinationLevel;
             squadCoordination = Mathf.Clamp(squadCoordination, 1f, 5f);
         }
+
         float baseChance = 25f;
         float finalChance = baseChance + (squadCoordination * 15f);
 
@@ -144,6 +150,7 @@ public class Squad
             {
                 continue;
             }
+
             if (EFTMath.RandomBool(finalChance))
             {
                 if (
@@ -185,6 +192,7 @@ public class Squad
                 return true;
             }
         }
+
         suppressingMember = null;
         return false;
     }
@@ -215,14 +223,17 @@ public class Squad
         {
             return true;
         }
+
         if (sound.PlayerDistance < SOUND_DIST_ALWAYS_DANGER)
         {
             return true;
         }
+
         if (sound.IsGunShot && sound.PlayerDistance < SOUND_DIST_GUNSHOT_ALWAYS_DANGER)
         {
             return true;
         }
+
         return false;
     }
 
@@ -325,6 +336,7 @@ public class Squad
                 return newPlace;
             }
         }
+
         return null;
     }
 
@@ -335,6 +347,7 @@ public class Squad
             hitPosition = hit.position;
             return true;
         }
+
         hitPosition = Vector3.zero;
         return false;
     }
@@ -423,6 +436,7 @@ public class Squad
                 }
             }
         }
+
         return false;
     }
 
@@ -442,6 +456,7 @@ public class Squad
                 }
             }
         }
+
         return false;
     }
 
@@ -461,6 +476,7 @@ public class Squad
                 }
             }
         }
+
         return false;
     }
 
@@ -510,6 +526,7 @@ public class Squad
                             break;
                         }
                     }
+
                     if (outOfCombat)
                     {
                         findSquadLeader();
@@ -547,11 +564,13 @@ public class Squad
             {
                 return true;
             }
+
             if ((a.Position - b.Position).sqrMagnitude <= _maxReportActionRangeSqr)
             {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -575,10 +594,12 @@ public class Squad
             {
                 continue;
             }
+
             if (!isInCommunicationRange(sain, member) || !AcceptReport(member, sain, player, position))
             {
                 continue;
             }
+
             Enemy memberEnemy = member.EnemyController.CheckAddEnemy(player);
             if (memberEnemy == null)
             {
@@ -626,10 +647,12 @@ public class Squad
                 survivors++;
             }
         }
+
         foreach (var mate in Members.Values)
         {
             mate?.Decision?.EnemyDecisions?.WitnessLoss(player, lastAggressor, survivors);
         }
+
         OnMemberKilled?.Invoke(lastAggressor, lastDamageInfoStruct, Time.time);
 
         if (MemberInfos.TryGetValue(player?.ProfileId, out var member) && member != null)
@@ -786,6 +809,7 @@ public class Squad
         {
             Members.Remove(id);
         }
+
         if (MemberInfos.TryGetValue(id, out var memberInfo))
         {
             Player player = memberInfo.Bot?.Player;
@@ -793,10 +817,12 @@ public class Squad
             {
                 player.OnPlayerDead -= memberWasKilled;
             }
+
             memberInfo.Bot.Decision.DecisionManager.OnDecisionMade -= memberMadeDecision;
             memberInfo.Dispose();
             MemberInfos.Remove(id);
         }
+
         if (Members.Count == 0)
         {
             OnSquadEmpty?.Invoke(this);

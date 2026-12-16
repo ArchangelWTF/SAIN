@@ -37,6 +37,7 @@ public class FlashLightDazzleClass : BotBase
                 }
             }
         }
+
         base.ManualUpdate();
     }
 
@@ -52,8 +53,10 @@ public class FlashLightDazzleClass : BotBase
 
                 ApplyDazzle(dazzlemodifier, gainSight);
             }
+
             return true;
         }
+
         return false;
     }
 
@@ -79,8 +82,10 @@ public class FlashLightDazzleClass : BotBase
                 float dazzlemodifier = dist < MaxDazzleRange ? GetDazzleModifier(enemy) : 1f;
                 ApplyDazzle(dazzlemodifier, gainSight);
             }
+
             return true;
         }
+
         return false;
     }
 

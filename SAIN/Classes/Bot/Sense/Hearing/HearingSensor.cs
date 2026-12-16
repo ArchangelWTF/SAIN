@@ -89,6 +89,7 @@ public class HearingSensor : BotComponentClassBase
                     return;
                 }
             }
+
             EstimatedPosition = HearingDispersion.CalcRandomizedPosition(sound, 1f);
             Bot.Squad.SquadInfo?.AddPointToSearch(sound.Enemy, EstimatedPosition, sound, Bot);
             OnEnemySoundHeard?.Invoke(sound, sound.Enemy);
@@ -109,6 +110,7 @@ public class HearingSensor : BotComponentClassBase
         {
             return ShallChaseGunshot(sound.PlayerDistance);
         }
+
         float now = Time.time;
         var enemy = sound.Enemy;
         var search = Bot.Info.PersonalitySettings.Search;
@@ -128,10 +130,12 @@ public class HearingSensor : BotComponentClassBase
         {
             return ShallChaseGunshot(sound.PlayerDistance);
         }
+
         if (reaction == GunfireResponse.Glance)
         {
             BotOwner.Steering?.LookToPoint(sound.Position + Vector3.up * 1.2f);
         }
+
         return reaction == GunfireResponse.Search;
     }
 
@@ -142,10 +146,12 @@ public class HearingSensor : BotComponentClassBase
         {
             return true;
         }
+
         if (Distance > searchSettings.AudioStraightDistanceToIgnore)
         {
             return false;
         }
+
         return true;
     }
 
@@ -158,6 +164,7 @@ public class HearingSensor : BotComponentClassBase
             Bot.Memory.SetUnderFire(enemy, EstimatedPosition);
             enemy.SetEnemyAsSniper(enemy.RealDistance > Bot.Info.PersonalitySettings.General.ENEMYSNIPER_DISTANCE);
         }
+
         Bot.Suppression.CheckAddSuppression(enemy, ProjectionPointDistance);
         enemy.Status.RegisterEnemyFlyBy();
         Bot.Squad.SquadInfo?.AddPointToSearch(enemy, EstimatedPosition, sound, Bot);

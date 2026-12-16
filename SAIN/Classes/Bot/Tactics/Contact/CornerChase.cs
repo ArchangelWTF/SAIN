@@ -36,6 +36,7 @@ public sealed class ChaseObservation
     public double Speed { get; private set; }
     public int Episode { get; private set; }
     public bool Lost { get; private set; }
+
     private bool _visible;
 
     public void Sample(string target, bool seen, ContactPoint point, double now)
@@ -45,11 +46,13 @@ public sealed class ChaseObservation
             Clear();
             return;
         }
+
         if (Target != target)
         {
             Clear();
             Target = target;
         }
+
         if (!seen)
         {
             if (_visible)
@@ -57,13 +60,16 @@ public sealed class ChaseObservation
                 Episode++;
                 Lost = true;
             }
+
             _visible = false;
             return;
         }
+
         if (string.IsNullOrEmpty(target) || !CornerChase.Point(point))
         {
             return;
         }
+
         double dt = now - SeenAt;
         if (_visible && dt >= .05 && dt <= .3)
         {
@@ -79,6 +85,7 @@ public sealed class ChaseObservation
         {
             Speed = 0;
         }
+
         Known = point;
         SeenAt = now;
         _visible = true;
@@ -165,6 +172,7 @@ public sealed class CornerChase
     public double Deadline { get; private set; }
     public double NextAttempt { get; private set; }
     public ContactPoint Known { get; private set; }
+
     private double _last;
     private double _seenAt;
     private double _cooldown;
@@ -179,18 +187,22 @@ public sealed class CornerChase
         {
             return "chase-out-of-scope";
         }
+
         if (b.Action != "RushEnemy")
         {
             return "chase-native-action-changed";
         }
+
         if (b.Visible)
         {
             return "chase-contact-reacquired";
         }
+
         if (b.Busy || b.Urgent)
         {
             return "chase-native-priority";
         }
+
         if (
             b.Target.Length == 0
             || !Point(b.Known)
@@ -205,10 +217,12 @@ public sealed class CornerChase
         {
             return "chase-no-personal-observation";
         }
+
         if (b.Now - f.SeenAt < c.LostSightMin || b.Now - f.SeenAt > c.ObservationMaxAge)
         {
             return "chase-observation-window";
         }
+
         return "";
     }
 
@@ -223,6 +237,7 @@ public sealed class CornerChase
         {
             return false;
         }
+
         _consumed = f.ObservationEpisode;
         _cooldown = c.Cooldown;
         NextAttempt = f.Combat.Now + _cooldown;
@@ -246,20 +261,24 @@ public sealed class CornerChase
         {
             Trace.Chance *= .5;
         }
+
         if (f.AmmoRatio < .6)
         {
             Trace.Chance *= .6;
         }
+
         if (roll * 100 >= Trace.Chance)
         {
             End(_last);
             return false;
         }
+
         if (!TacticValue.Finite(f.PathLength) || f.PathLength > c.PathLimit)
         {
             End(_last);
             return false;
         }
+
         Trace.Selected = true;
         Deadline = _seenAt + c.ObservationMaxAge;
         bool bold = f.Combat.Personality is "GigaChad" or "Chad" or "Wreckless";
@@ -290,6 +309,7 @@ public sealed class CornerChase
         {
             return false;
         }
+
         var b = f.Combat;
         string gate = Gate(f, c, false);
         if (gate.Length > 0)
@@ -297,11 +317,13 @@ public sealed class CornerChase
             End(b.Now);
             return false;
         }
+
         if (b.Target != Trace!.Target || f.ObservationEpisode != Trace.ObservationEpisode || b.Now < _last)
         {
             End(b.Now);
             return false;
         }
+
         if (b.Now >= Deadline)
         {
             End(b.Now);
@@ -314,6 +336,7 @@ public sealed class CornerChase
             Trace.Travel += delta;
             Trace.MovementObserved |= Trace.Travel >= .2;
         }
+
         _previous = b.Position;
         _last = b.Now;
         return true;
@@ -325,6 +348,7 @@ public sealed class CornerChase
         {
             return;
         }
+
         Trace!.Requested = true;
         Trace.Requests++;
         Trace.State = "moving";
@@ -351,6 +375,7 @@ public sealed class CornerChase
         {
             return;
         }
+
         Trace.JumpRequested = true;
         if (!accepted)
         {
@@ -364,6 +389,7 @@ public sealed class CornerChase
         {
             return;
         }
+
         Trace!.Style = "lean-in";
     }
 
@@ -373,6 +399,7 @@ public sealed class CornerChase
         {
             return;
         }
+
         Trace.State = "ended";
         if (TacticValue.Finite(now))
         {
@@ -398,6 +425,7 @@ public sealed class CornerChase
         {
             return false;
         }
+
         foreach (var point in points)
         {
             if (!Point(point))
@@ -405,10 +433,12 @@ public sealed class CornerChase
                 return false;
             }
         }
+
         for (int i = 1; i < points.Length; i++)
         {
             length += (points[i] - points[i - 1]).Length;
         }
+
         return TacticValue.Finite(limit) && length > .1 && length <= limit;
     }
 }

@@ -38,6 +38,7 @@ public static class SAINEnableClass
         {
             cache?.Remember(player, excluded);
         }
+
         return excluded;
     }
 
@@ -163,6 +164,7 @@ public static class SAINEnableClass
         {
             return true;
         }
+
         // Check for player Scavs created by SPT
         return profile?.Info?.Settings?.Role == WildSpawnType.assault && !string.IsNullOrEmpty(profile.Info.MainProfileNickname);
     }

@@ -74,6 +74,7 @@ public class AimHitEffectClass : BotBase
             //DebugGizmos.Ray(Bot.Transform.WeaponRoot, result, Color.yellow, 1f, 0.05f, true, 5f);
             return result;
         }
+
         return dir;
     }
 
@@ -85,6 +86,7 @@ public class AimHitEffectClass : BotBase
         {
             mod *= 0.5f;
         }
+
         return mod;
     }
 
@@ -138,6 +140,7 @@ public class AimHitEffectClass : BotBase
                 _affectVector = Vector3.zero;
                 return;
             }
+
             this._affectAmount = timeRemaining / this._finishDelay;
         }
     }

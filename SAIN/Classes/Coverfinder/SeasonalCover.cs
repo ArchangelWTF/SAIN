@@ -75,10 +75,12 @@ internal static class SeasonalCover
         {
             return true;
         }
+
         if (FoliageCoverCollider(point.Collider))
         {
             return false;
         }
+
         // Retained/custom points may predate the seasonal change or bypass the
         // native analyzer. Cache static occupancy by point/position/season.
         var check = _seasonalCoverPositions.GetOrCreateValue(point);
@@ -91,20 +93,24 @@ internal static class SeasonalCover
             check.Checked = true;
             check.ProtectionFrame = -1;
         }
+
         if (!check.Inside)
         {
             return true;
         }
+
         if (b.GoalEnemy?.LastKnownPosition is not Vector3 threat)
         {
             return false;
         }
+
         if (check.ProtectionFrame != Time.frameCount || check.Threat != threat)
         {
             check.Protected = SolidCoverBetween(point.Position, threat);
             check.Threat = threat;
             check.ProtectionFrame = Time.frameCount;
         }
+
         return check.Protected;
     }
 }

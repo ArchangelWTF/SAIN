@@ -20,6 +20,7 @@ internal sealed class SquadSiege
     private string _rolledTarget;
     private float _lastSighting = float.NegativeInfinity;
     private readonly System.Random _random = new();
+
     internal System.Func<double> GapRoll { get; set; }
 
     private bool AllowGap(int index)
@@ -29,6 +30,7 @@ internal sealed class SquadSiege
         {
             _gaps[exit] = allowed = (GapRoll?.Invoke() ?? _random.NextDouble()) < .35;
         }
+
         return allowed;
     }
 
@@ -49,11 +51,13 @@ internal sealed class SquadSiege
         {
             return false;
         }
+
         if (now >= _deadline)
         {
             End("watch-expired");
             return false;
         }
+
         return _executing.Contains(bot) || _restarting.TryGetValue(bot, out var until) && now < until;
     }
 
@@ -76,6 +80,7 @@ internal sealed class SquadSiege
             End("disabled");
             return false;
         }
+
         if (_building != null)
         {
             if (Time.time >= _deadline)
@@ -113,23 +118,28 @@ internal sealed class SquadSiege
                     }
                 }
             }
+
             return _watches.ContainsKey(bot);
         }
+
         var id = bot.GoalEnemy?.EnemyProfileId;
         if (id == null || Time.time < _nextProbe || !Available(bot, squad, id))
         {
             return false;
         }
+
         _nextProbe = Time.time + 1;
         if (!Sighting(squad, id, out var known, out var stamp) || (id == _lastContact && stamp <= _usedAt + .05f))
         {
             return false;
         }
+
         var map = doors.TacticalRooms.Find(known + Vector3.up, doors.ResolveController(), out var reason, out var doorId);
         if (map == null)
         {
             return Refused(bot, id, reason, doorId);
         }
+
         _eligible.Clear();
         foreach (var member in squad.Members.Values)
         {
@@ -138,17 +148,20 @@ internal sealed class SquadSiege
                 _eligible.Add(member);
             }
         }
+
         if (_rolledBuilding != map || _rolledTarget != id || stamp - _lastSighting > 15f)
         {
             _gaps.Clear();
             _rolledTarget = id;
             _rolledBuilding = map;
         }
+
         _lastSighting = stamp;
         if (_eligible.Count < 2)
         {
             return Refused(bot, id, "too-few-watchers", null);
         }
+
         var visible = new bool[map.Exits.Count, _eligible.Count];
         for (int i = 0; i < map.Exits.Count; i++)
         {
@@ -157,11 +170,13 @@ internal sealed class SquadSiege
                 visible[i, j] = map.Exits[i].VisibleFrom(_eligible[j].Transform.EyePosition, 35);
             }
         }
+
         var assigned = SiegeCoverage.Assign(visible, AllowGap);
         if (assigned == null)
         {
             return Refused(bot, id, "incomplete-exit-coverage", null);
         }
+
         _building = map;
         _target = _lastContact = id;
         _usedAt = stamp;
@@ -174,10 +189,12 @@ internal sealed class SquadSiege
                 Log(bot, "unwatched-exit", id, map.Exits[i].Id);
                 continue;
             }
+
             var member = _eligible[assigned[i]];
             _watches[member] = (map.Exits[i], member.Position);
             Log(member, "assigned", id, map.Exits[i].Id);
         }
+
         return _watches.ContainsKey(bot);
     }
 
@@ -203,6 +220,7 @@ internal sealed class SquadSiege
         {
             return false;
         }
+
         foreach (var e in bot.EnemyController.KnownEnemies)
         {
             if (e?.IsVisible == true)
@@ -210,6 +228,7 @@ internal sealed class SquadSiege
                 return false;
             }
         }
+
         return true;
     }
 
@@ -224,24 +243,28 @@ internal sealed class SquadSiege
             {
                 continue;
             }
+
             if (e.IsVisible)
             {
                 point = e.EnemyPosition;
                 at = Time.time;
                 return true;
             }
+
             var seen = e.KnownPlaces.LastSeenPlace;
             var shared = e.KnownPlaces.LastSquadSeenPlace;
             if (shared != null && (seen == null || shared.TimeSincePositionUpdated < seen.TimeSincePositionUpdated))
             {
                 seen = shared;
             }
+
             // A recent observation is required to start a watch. Once posted, losing sight
             // inside the same building is expected. A newer sighting elsewhere still cancels it.
             if (seen == null || seen.TimeSincePositionUpdated < 0 || !continuing && seen.TimeSincePositionUpdated > 15f)
             {
                 continue;
             }
+
             float t = Time.time - seen.TimeSincePositionUpdated;
             if (t > at)
             {
@@ -249,6 +272,7 @@ internal sealed class SquadSiege
                 point = seen.Position;
             }
         }
+
         return float.IsFinite(at);
     }
 
@@ -259,12 +283,14 @@ internal sealed class SquadSiege
         {
             return false;
         }
+
         center = watch.Exit.Center;
         _restarting.Remove(bot);
         if (_executing.Add(bot))
         {
             Log(bot, "watching", _target, watch.Exit.Id);
         }
+
         return true;
     }
 
@@ -283,11 +309,13 @@ internal sealed class SquadSiege
         {
             return;
         }
+
         if (!sameDecision)
         {
             End("watch-interrupted");
             return;
         }
+
         _restarting[bot] = Time.time + .5f;
     }
 
@@ -300,6 +328,7 @@ internal sealed class SquadSiege
                 return true;
             }
         }
+
         return false;
     }
 
@@ -309,6 +338,7 @@ internal sealed class SquadSiege
         {
             return;
         }
+
         // A sighting received during this watch cannot justify immediately restarting it.
         _usedAt = Time.time;
         _nextProbe = Time.time + 1f;
@@ -316,6 +346,7 @@ internal sealed class SquadSiege
         {
             Log(member.Key, reason, _target, member.Value.Exit.Id);
         }
+
         _watches.Clear();
         _executing.Clear();
         _restarting.Clear();
@@ -330,6 +361,7 @@ internal sealed class SquadSiege
             _lastRefusal = reason;
             _nextReport = Time.time + 10;
         }
+
         return false;
     }
 

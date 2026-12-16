@@ -49,6 +49,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         using var resources = _withdrawalInventory.Begin();
         foreach (var slot in _fightingSlots)
         {
@@ -60,6 +61,7 @@ public partial class EnemyDecisionClass
                 return false;
             }
         }
+
         return true;
     }
 
@@ -69,6 +71,7 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         var health = b.Player.HealthController;
         try
         {
@@ -87,6 +90,7 @@ public partial class EnemyDecisionClass
                 {
                     continue;
                 }
+
                 bool treatable = false;
                 foreach (var item in _withdrawalMeds)
                 {
@@ -94,6 +98,7 @@ public partial class EnemyDecisionClass
                     {
                         continue;
                     }
+
                     bool secureOnly =
                         need == EDamageEffectType.DestroyedPart
                             ? b.BotOwner.Settings.FileSettings.Mind.SURGE_KIT_ONLY_SAFE_CONTAINER
@@ -102,12 +107,14 @@ public partial class EnemyDecisionClass
                     {
                         continue;
                     }
+
                     if (need.HasValue)
                     {
                         if (!Treats(item, need.Value))
                         {
                             continue;
                         }
+
                         if (
                             need is EDamageEffectType.HeavyBleeding or EDamageEffectType.LightBleeding
                             && !CoversBleedAfterHp(item, need.Value, Math.Max(0, hp.Maximum - hp.Current))
@@ -120,14 +127,17 @@ public partial class EnemyDecisionClass
                     {
                         continue;
                     }
+
                     treatable = true;
                     break;
                 }
+
                 if (!treatable)
                 {
                     return true;
                 }
             }
+
             return false;
         }
         finally
@@ -185,6 +195,7 @@ public partial class EnemyDecisionClass
                     return slot;
                 }
             }
+
             // EFT's Parent getter throws for a detached/depleted treatment item.
             // CurrentAddress is the nullable ownership evidence during inventory transitions.
             var parent = current.CurrentAddress?.Container?.ParentItem;
@@ -192,8 +203,10 @@ public partial class EnemyDecisionClass
             {
                 return null;
             }
+
             current = parent;
         }
+
         return null;
     }
 
@@ -206,6 +219,7 @@ public partial class EnemyDecisionClass
                 return true;
             }
         }
+
         return false;
     }
 
@@ -225,15 +239,18 @@ public partial class EnemyDecisionClass
                 rounds++;
             }
         }
+
         var current = rifle.GetCurrentMagazine();
         if (current != null)
         {
             rounds += Feedable(rifle, current);
         }
+
         if (rounds >= minimum)
         {
             return true;
         }
+
         if (
             includePacking
             && inventory != null
@@ -252,8 +269,10 @@ public partial class EnemyDecisionClass
                     }
                 }
             }
+
             return false;
         }
+
         if (inventory == null || rifle.GetMagazineSlot() is not { } slot || rifle.Chambers.Length == 0)
         {
             return false;
@@ -268,14 +287,17 @@ public partial class EnemyDecisionClass
             {
                 continue;
             }
+
             int feed = Feedable(rifle, mag);
             rounds += feed;
             if (rounds >= minimum)
             {
                 return true;
             }
+
             canPack |= feed == mag.Count && mag.Count < mag.MaxCount;
         }
+
         bool topLoad =
             rifle.ReloadMode == Weapon.EReloadMode.ExternalMagazineWithInternalReloadSupport
             || includePacking && current != null && current.Count < current.MaxCount && Feedable(rifle, current) == current.Count;
@@ -283,12 +305,14 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         foreach (var stack in resources.AmmoStacks(inventory))
         {
             if ((includePacking && stack.IsUsed) || stack.StackObjectsCount <= 0 || !rifle.Chambers[0].CanAccept(stack))
             {
                 continue;
             }
+
             if (!(topLoad && current != null && current.CheckCompatibility(stack)))
             {
                 bool fits = false;
@@ -306,17 +330,20 @@ public partial class EnemyDecisionClass
                         break;
                     }
                 }
+
                 if (!fits)
                 {
                     continue;
                 }
             }
+
             rounds += stack.StackObjectsCount;
             if (rounds >= minimum)
             {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -326,11 +353,13 @@ public partial class EnemyDecisionClass
         {
             return 0;
         }
+
         var stacks = magazine.Cartridges._items;
         if (stacks.Count <= 1 || weapon.Chambers.Length == 0)
         {
             return magazine.Count;
         }
+
         // EFT feeds from Last. Count only the consecutive compatible stacks before a bad cartridge.
         int count = stacks[stacks.Count - 1].StackObjectsCount;
         for (int i = stacks.Count - 2; i >= 0; i--)
@@ -344,12 +373,15 @@ public partial class EnemyDecisionClass
                     break;
                 }
             }
+
             if (!accepted)
             {
                 break;
             }
+
             count += stacks[i].StackObjectsCount;
         }
+
         return count;
     }
 
@@ -361,11 +393,13 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
+
         var belt = controller.Inventory.Equipment.GetSlot(EquipmentSlot.ArmBand)?.ContainedItem as ContainerCollection;
         if (belt == null)
         {
             return true;
         }
+
         int visited = 0;
         // Direct contents only, just like the native pocket/vest query. No nested
         // container, backpack, secure container or loose weapon is made reachable.
@@ -377,17 +411,21 @@ public partial class EnemyDecisionClass
                 {
                     return false;
                 }
+
                 if (item is not Magazine magazine || items.Contains(magazine))
                 {
                     continue;
                 }
+
                 if (items.Count >= Limit)
                 {
                     return false;
                 }
+
                 items.Add(magazine);
             }
         }
+
         return true;
     }
 
@@ -414,6 +452,7 @@ public partial class EnemyDecisionClass
                 inventory.GetReachableItemsOfTypeNonAlloc(_magazines);
                 _readMagazines = true;
             }
+
             return _magazines;
         }
 
@@ -424,6 +463,7 @@ public partial class EnemyDecisionClass
                 inventory.GetAcceptableItemsNonAlloc(BotReload._availableEquipmentSlots, _ammo);
                 _readAmmo = true;
             }
+
             return _ammo;
         }
 

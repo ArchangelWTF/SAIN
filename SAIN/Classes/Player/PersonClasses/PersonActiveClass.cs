@@ -39,15 +39,18 @@ public class PersonActiveClass(PlayerComponent playerComponent)
         {
             return false;
         }
+
         Player player = playerComponent.Player;
         if (player == null || player.gameObject == null || player.Transform?.Original == null)
         {
             return false;
         }
+
         if (player.HealthController?.IsAlive != true)
         {
             return false;
         }
+
         if (player.IsAI)
         {
             BotOwner botOwner = player.AIData?.BotOwner;
@@ -56,6 +59,7 @@ public class PersonActiveClass(PlayerComponent playerComponent)
                 return false;
             }
         }
+
         return true;
     }
 }

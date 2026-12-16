@@ -44,6 +44,7 @@ public class SAINVaultClass : BotComponentClassBase
             VaultPointHistory.Add(vaultPoint);
             return true;
         }
+
         return false;
     }
 
@@ -77,6 +78,7 @@ public class SAINVaultClass : BotComponentClassBase
                     break;
                 }
             }
+
             if (foundPoint)
             {
                 break;

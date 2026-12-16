@@ -90,34 +90,41 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
         {
             ObserveGrenadeContact(enemy);
         }
+
         if (enemy.IsAI && !GlobalSettings.General.BotVsBotGrenade)
         {
             reason = "noGoodTarget";
             return false;
         }
+
         if (!_grenadesEnabled || !_canThrowGrenades)
         {
             reason = "grenadesDisabled";
             return false;
         }
+
         if (BotOwner.WeaponManager?.Grenades.ThrowindNow == true)
         {
             reason = "throwingNow";
             return true;
         }
+
         if (Bot.DoorTactic?.BlocksItemUse == true)
         {
             reason = "doorItemAnimation";
             return false;
         }
+
         if (!CheckCanThrow(out reason))
         {
             return false;
         }
+
         if (!CanThrowAtEnemy(enemy, out reason))
         {
             return false;
         }
+
         var grenades = BotOwner.WeaponManager.Grenades;
         if (!grenades.HaveGrenade)
         {
@@ -140,18 +147,21 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             reason = "noOffensiveGrenade";
             return false;
         }
+
         bool tactical =
             GlobalSettings.General.TacticalGrenadeTrajectories && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
         if (!tactical)
         {
             ResetTacticalThrow();
         }
+
         if (tactical ? TryTacticalThrow(enemy) : FindThrowTarget(enemy) && TryThrowGrenade())
         {
             _nextPossibleAttempt = Time.time + Random.Range(_throwGrenadeFreq, _throwGrenadeFreqMax);
             reason = "startThrow";
             return true;
         }
+
         reason = "noGoodTarget";
         return false;
     }
@@ -166,6 +176,7 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
                 reason = "changingWeapon";
                 return false;
             }
+
             if (weaponManager.Reload.Reloading)
             {
                 reason = "reloading";
@@ -178,16 +189,19 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             reason = "nextAttemptTime";
             return false;
         }
+
         if (!_canThrowWhileSprint && (Player.IsSprintEnabled || Bot.Mover.Running))
         {
             reason = "running";
             return false;
         }
+
         if (Player.HandsController.IsInInteractionStrictCheck())
         {
             reason = "handsController Busy";
             return false;
         }
+
         reason = "canThrow";
         return true;
     }
@@ -207,27 +221,32 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             reason = "enemySeenRecent";
             return false;
         }
+
         if (enemy.TimeSinceLastKnownUpdated > _maxTimeSinceUpdatedCanThrow)
         {
             reason = "lastUpdatedTooLong";
             return false;
         }
+
         var lastKnown = enemy.KnownPlaces.LastKnownPlace;
         if (lastKnown == null)
         {
             reason = "nullLastKnown";
             return false;
         }
+
         if (lastKnown.DistanceToBot > _maxEnemyDistToCheckThrow)
         {
             reason = "tooFar";
             return false;
         }
+
         if (lastKnown.DistanceToBot < _minEnemyDistToThrow)
         {
             reason = "tooClose";
             return false;
         }
+
         reason = string.Empty;
         return true;
     }
@@ -251,11 +270,13 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
         {
             return dispersionMin;
         }
+
         float dispersionMax = MAX_THROW_DISPERSION;
         if (range >= MAX_THROW_DISTANCE_DISPERSION)
         {
             return dispersionMax;
         }
+
         range = Mathf.Clamp(range, MIN_THROW_DISTANCE_DISPERSION, MAX_THROW_DISTANCE_DISPERSION);
         float num = MAX_THROW_DISTANCE_DISPERSION - MIN_THROW_DISTANCE_DISPERSION;
         float num2 = range - MIN_THROW_DISTANCE_DISPERSION;
@@ -304,6 +325,7 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
         {
             return false;
         }
+
         var equipment = BotOwner.WeaponManager.Grenades;
         var item = equipment.grenade;
         var arc = equipment.AIGreanageThrowData;
@@ -320,6 +342,7 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
         {
             return false;
         }
+
         target = arc.Target;
         return float.IsFinite(target.sqrMagnitude)
             && (target - enemy.LastKnownPosition.Value).sqrMagnitude <= 36f
@@ -335,6 +358,7 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
         {
             return false;
         }
+
         var grenades = BotOwner.WeaponManager.Grenades;
         if (!grenades.ReadyToThrow)
         {
@@ -360,8 +384,10 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             {
                 return false;
             }
+
             arc.GrenadeType = null; // EFT would otherwise reselect an item by type after validation.
         }
+
         bool useJudgment =
             GlobalSettings.General.JudgeOffensiveGrenades && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
         if (useJudgment && !WorthThrowing())
@@ -370,18 +396,22 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             {
                 RecordThrow(_throwEnemy, "save-grenade");
             }
+
             ResetTacticalThrow();
             return false;
         }
+
         if (!ApplyTimedGrenade(grenades, grenades.AIGreanageThrowData))
         {
             return false;
         }
+
         if (_throwEnemy != null || useJudgment)
         {
             _pendingRelease = grenades.grenade;
             _releaseDeadline = Time.time + 8f;
         }
+
         var selected = grenades.grenade;
         if (grenades.DoThrow())
         {
@@ -389,6 +419,7 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             {
                 Bot.Squad.SquadInfo?.CoordinatedThrow.OnNativeRequest(Bot, selected);
             }
+
             return true;
         }
 

@@ -53,6 +53,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         _proposedEnemy = null;
         _tacticalEnemy = _ownerBeforeProposal;
     }
@@ -63,6 +64,7 @@ public partial class EnemyDecisionClass
         {
             return;
         }
+
         RequestTactic(_proposedEnemy, _proposedAction, _proposedFeature);
         _proposedEnemy = null;
     }

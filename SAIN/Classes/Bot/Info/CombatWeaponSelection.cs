@@ -44,6 +44,7 @@ internal sealed class CombatWeaponSelection
         {
             return;
         }
+
         _sampleAt = now + .25f;
         var manager = bot.BotOwner.WeaponManager;
         var selector = manager?.Selector;
@@ -54,6 +55,7 @@ internal sealed class CombatWeaponSelection
             _pistolBlockedUntil = 0f;
             return;
         }
+
         var firearm = bot.Player.HandsController as Player.FirearmController;
         var held = firearm?.Item as Weapon;
         if (held != null && selector?.IsWeaponReady == true)
@@ -63,8 +65,10 @@ internal sealed class CombatWeaponSelection
             {
                 _pistolBlockedUntil = now + 5f;
             }
+
             _hadPistol = pistolNow;
         }
+
         if (_expected != null)
         {
             bool ready = selector?.IsWeaponReady == true;
@@ -80,6 +84,7 @@ internal sealed class CombatWeaponSelection
                 {
                     return;
                 }
+
                 if (observation == ReturnObservation.Superseded)
                 {
                     Report(bot, "superseded", _expected);
@@ -87,6 +92,7 @@ internal sealed class CombatWeaponSelection
                     return;
                 }
             }
+
             if (held == _expected && ready)
             {
                 _lastDraw = held;
@@ -97,6 +103,7 @@ internal sealed class CombatWeaponSelection
                 {
                     bot.ReplayExecution(_feature, _readyReceipt);
                 }
+
                 _returnSource = _expected = null;
             }
             else if (now - _requestedAt >= 4f)
@@ -104,8 +111,10 @@ internal sealed class CombatWeaponSelection
                 Report(bot, "draw timed out", _expected);
                 _expected = null;
             }
+
             return;
         }
+
         if (
             held == null
             || selector?.IsWeaponReady != true
@@ -117,10 +126,12 @@ internal sealed class CombatWeaponSelection
         {
             return;
         }
+
         if (held != _lastDraw && _lastDrawFeature == "W03")
         {
             _lastDraw = null;
         }
+
         var enemy = bot.GoalEnemy;
         bool seen = enemy?.IsVisible == true || enemy?.Seen == true && enemy.TimeSinceSeen < 1.5f;
         bool close = seen && enemy.RealDistance <= 30f;
@@ -128,6 +139,7 @@ internal sealed class CombatWeaponSelection
         {
             _lastPressure = now;
         }
+
         if (now < _retryAt || held == _lastDraw && now - _drewAt < 3f)
         {
             return;
@@ -164,6 +176,7 @@ internal sealed class CombatWeaponSelection
                 return;
             }
         }
+
         if (held == pistol)
         {
             bool far = enemy != null && enemy.RealDistance > 45f;
@@ -182,12 +195,15 @@ internal sealed class CombatWeaponSelection
                     Draw(bot, other, otherSlot, "W03", now);
                 }
             }
+
             return;
         }
+
         if (held != main && held != other)
         {
             return;
         }
+
         if (
             (!cfg.UseReloadTiming || enemy?.IsVisible != true)
             && now >= _pistolBlockedUntil
@@ -200,6 +216,7 @@ internal sealed class CombatWeaponSelection
             Draw(bot, pistol, EquipmentSlot.Holster, "W02", now);
             return;
         }
+
         if (
             seen
             && now - _lastPressure >= 1f
@@ -214,8 +231,10 @@ internal sealed class CombatWeaponSelection
             {
                 Draw(bot, alternative, held == main ? otherSlot : mainSlot, "W05", now);
             }
+
             return;
         }
+
         // Do not immediately undo a range change just because the observer is indoors.
         if (
             seen
@@ -229,10 +248,12 @@ internal sealed class CombatWeaponSelection
         {
             return;
         }
+
         if (!Usable(main) || !Usable(other))
         {
             return;
         }
+
         bool indoors = bot.Player.AIData.EnvironmentId != 0 || bot.Player.Environment == EnvironmentType.Indoor;
         if (indoors && main.BoltAction != other.BoltAction)
         {
@@ -243,14 +264,17 @@ internal sealed class CombatWeaponSelection
                 {
                     return;
                 }
+
                 using var supply = _inventoryRead.Begin();
                 if (IndoorRifleSupply.Enough(rifle, bot.Player.InventoryController, supply))
                 {
                     Draw(bot, rifle, rifle == main ? mainSlot : otherSlot, "W05", now);
                 }
+
                 return;
             }
         }
+
         if (held == main && enemy != null)
         {
             var sight = enemy.KnownPlaces.LastSeenPlace;
@@ -258,6 +282,7 @@ internal sealed class CombatWeaponSelection
             {
                 return;
             }
+
             float distance = enemy.IsVisible ? enemy.RealDistance : Vector3.Distance(bot.Position, sight.Position);
             var inventory = bot.PlayerComponent.Equipment;
             var alternate = inventory.GetWeaponInfo(otherSlot);
@@ -296,6 +321,7 @@ internal sealed class CombatWeaponSelection
                     }
                 }
             }
+
             if (OutdoorWeaponRange.PreferMain(age, distance, otherDistant, ReloadMagazineGain.Loaded(other) > 0))
             {
                 Draw(bot, main, mainSlot, "W05", now);
@@ -324,6 +350,7 @@ internal sealed class CombatWeaponSelection
         {
             return false;
         }
+
         var equipment = bot.Player.Inventory?.Equipment;
         var held = gun.Item;
         if (
@@ -336,6 +363,7 @@ internal sealed class CombatWeaponSelection
         {
             return false;
         }
+
         var pistol = equipment.GetSlot(EquipmentSlot.Holster)?.ContainedItem as Weapon;
         return Usable(pistol) && ReloadMagazineGain.Loaded(pistol) > 0 && Draw(bot, pistol, EquipmentSlot.Holster, "W02", now);
     }
@@ -348,6 +376,7 @@ internal sealed class CombatWeaponSelection
         {
             return false;
         }
+
         _feature = key;
         var source = bot.Player.HandsController?.Item as Weapon;
         _readyReceipt = key switch
@@ -369,6 +398,7 @@ internal sealed class CombatWeaponSelection
         {
             selector._nextChangeTime = 0f;
         }
+
         int sequence = ++_drawSequence;
         _expected = target;
         bool accepted;
@@ -385,6 +415,7 @@ internal sealed class CombatWeaponSelection
                     {
                         return;
                     }
+
                     Report(bot, "declined", target);
                     _returnSource = _expected = null;
                     _retryAt = Time.time + 3f;
@@ -395,16 +426,19 @@ internal sealed class CombatWeaponSelection
         {
             accepted = selector.TryChangeToSlot(slot, true);
         }
+
         if (!accepted)
         {
             if (key == "W03" && selector._nextChangeTime == 0f)
             {
                 selector._nextChangeTime = priorTimer;
             }
+
             _returnSource = _expected = null;
             Report(bot, "declined", target);
             return false;
         }
+
         return true;
     }
 

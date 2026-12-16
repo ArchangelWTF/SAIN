@@ -12,6 +12,7 @@ public class OtherPlayerData(string id, PlayerComponent Component)
 {
     public readonly string ProfileId = id;
     public readonly PlayerComponent OtherPlayerComponent = Component;
+
     public PlayerDistanceData DistanceData { get; } = new PlayerDistanceData();
     public OtherPlayerLoSData LoSData { get; } = new OtherPlayerLoSData(Component.Player);
 
@@ -88,6 +89,7 @@ public class OtherPlayerLoSData
             commands[i] = PathVisionJob.PathRay(origin, BodyPartColliders[i].Center, queryParams);
             hits[i] = default;
         }
+
         RaycastCommands = commands;
         RaycastHits = hits;
         return RaycastCommand.ScheduleBatch(commands, hits, count);
@@ -105,6 +107,7 @@ public class OtherPlayerLoSData
                 resultsCache[i].TimeLastLineofSightSuccess = Time.time;
             }
         }
+
         RaycastArray = resultsCache;
     }
 
@@ -120,6 +123,7 @@ public class OtherPlayerLoSData
                 resultsCache[i].TimeLastVisibleSuccess = Time.time;
             }
         }
+
         RaycastArray = resultsCache;
     }
 
@@ -135,6 +139,7 @@ public class OtherPlayerLoSData
                 resultsCache[i].TimeLastCanShootSuccess = Time.time;
             }
         }
+
         RaycastArray = resultsCache;
     }
 
@@ -144,6 +149,7 @@ public class OtherPlayerLoSData
         {
             RaycastCommands.Dispose();
         }
+
         if (RaycastHits.IsCreated)
         {
             RaycastHits.Dispose();

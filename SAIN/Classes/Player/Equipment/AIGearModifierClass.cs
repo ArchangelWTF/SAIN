@@ -50,6 +50,7 @@ public class AIGearModifierClass(SAINAIData sAINAIData) : AIDataBase(sAINAIData)
                     _gearStealthModifier = backPackMod * headWearMod * faceCoverMod;
                 }
             }
+
             return _gearStealthModifier;
         }
     }
@@ -104,6 +105,7 @@ public class AIGearModifierClass(SAINAIData sAINAIData) : AIDataBase(sAINAIData)
                             result *= 1.05f;
                         }
                     }
+
                     break;
 
                 case EEquipmentType.Rig:
@@ -137,6 +139,7 @@ public class AIGearModifierClass(SAINAIData sAINAIData) : AIDataBase(sAINAIData)
                     break;
             }
         }
+
         return result;
     }
 
@@ -149,6 +152,7 @@ public class AIGearModifierClass(SAINAIData sAINAIData) : AIDataBase(sAINAIData)
                 return value.StealthValue;
             }
         }
+
         return 1f;
     }
 
@@ -187,6 +191,7 @@ public class AIGearModifierClass(SAINAIData sAINAIData) : AIDataBase(sAINAIData)
         {
             return 1.15f;
         }
+
         switch (backpack.TemplateId)
         {
             case backpack_pilgrim:
@@ -207,6 +212,7 @@ public class AIGearModifierClass(SAINAIData sAINAIData) : AIDataBase(sAINAIData)
         {
             return 1f;
         }
+
         switch (headwear.TemplateId)
         {
             case boonie_MILTEC:
@@ -239,6 +245,7 @@ public class AIGearModifierClass(SAINAIData sAINAIData) : AIDataBase(sAINAIData)
         {
             return 1f;
         }
+
         switch (faceCover.TemplateId)
         {
             default:

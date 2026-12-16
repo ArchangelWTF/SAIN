@@ -64,6 +64,7 @@ internal static class AiMovementPlayback
         {
             return Unsupported(code);
         }
+
         var play = AccessTools.Method(playbackType, "Play");
         int receiver = code.FindIndex(i => i.LoadsField(controller));
         int distanceRead = code.FindIndex(receiver + 1, i => i.Calls(distance));
@@ -97,8 +98,10 @@ internal static class AiMovementPlayback
             {
                 return Unsupported(code);
             }
+
             added.Add(new CodeInstruction(load.opcode, load.operand));
         }
+
         added.Add(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(AiMovementPlayback), nameof(Played))));
         code.InsertRange(playback + 1, added);
         return code;

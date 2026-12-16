@@ -22,6 +22,7 @@ internal static class BotVoiceFilter
                 return true;
             }
         }
+
         return !IsMuted(owner, phrase);
     }
 

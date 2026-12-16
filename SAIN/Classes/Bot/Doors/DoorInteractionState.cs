@@ -27,6 +27,7 @@ internal static class DoorInteractionState
         {
             return false;
         }
+
         door.CurrentAngle = angle;
         var previous = (WorldInteractiveObject.InteractionState)_previous.GetValue(door);
         previous.SetEndData(current);

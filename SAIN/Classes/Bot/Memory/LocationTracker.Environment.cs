@@ -40,6 +40,7 @@ public partial class LocationTracker
             {
                 _environment.Clear();
             }
+
             _environmentSampled = false;
             return;
         }
@@ -60,11 +61,13 @@ public partial class LocationTracker
                 _environment.Observe(now, p.x, p.y, p.z, zone, eft);
                 _environmentSampled = true;
             }
+
             if (ceiling && _environment.NeedsCeiling(now, p.x, p.y, p.z, c))
             {
                 _environment.ObserveCeiling(now, p.x, p.y, p.z, c, ProbeCeiling(c));
                 changed = true;
             }
+
             var observers = TacticalEnvironmentObserved;
             if (changed && observers != null)
             {
@@ -81,6 +84,7 @@ public partial class LocationTracker
                         {
                             Logger.LogWarning($"Tactical environment observer failed for {Bot.ProfileId}: {ex.Message}");
                         }
+
                         _observerWarned = true;
                     }
                 }
@@ -129,6 +133,7 @@ public partial class LocationTracker
                         distance = _environmentHits[i].distance;
                     }
                 }
+
                 var h = nearest < 0 ? default : _environmentHits[nearest];
                 var col = h.collider;
                 bool structural = col != null && col.attachedRigidbody == null && (col is MeshCollider || col is BoxCollider);
@@ -148,6 +153,7 @@ public partial class LocationTracker
                 _environmentBudget.Charge(_environmentClock.Elapsed.TotalMilliseconds);
             }
         }
+
         return result;
     }
 }

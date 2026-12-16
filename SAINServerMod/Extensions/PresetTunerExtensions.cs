@@ -62,12 +62,14 @@ public static class PresetTunerExtensions
                 {
                     setting.Value.Aiming.MAX_AIM_TIME = 2f;
                 }
+
                 if (setting.Value.Aiming.MAX_AIMING_UPGRADE_BY_TIME < 0.4f)
                 {
                     setting.Value.Aiming.MAX_AIMING_UPGRADE_BY_TIME = 0.4f;
                 }
             }
         }
+
         foreach (var botsetting in botSettings)
         {
             if (botsetting.Key.IsBossOrFollower())
@@ -86,6 +88,7 @@ public static class PresetTunerExtensions
                 var impossible = settings[ESainBotDifficulty.impossible];
                 impossible.Move.STRAFE_SPEED = 0.65f;
             }
+
             if (
                 botsetting.Key.IsPMC()
                 || botsetting.Key == ESainWildSpawnType.exUsec
@@ -108,6 +111,7 @@ public static class PresetTunerExtensions
                 var impossible = pmcSettings[ESainBotDifficulty.impossible];
                 impossible.Move.STRAFE_SPEED = 0.75f;
             }
+
             if (botsetting.Key == ESainWildSpawnType.assault || botsetting.Key == ESainWildSpawnType.assaultGroup)
             {
                 var settings = botsetting.Value.Settings;
@@ -168,6 +172,7 @@ public static class PresetTunerExtensions
                 var impossible = settings[ESainBotDifficulty.impossible];
                 impossible.Move.STRAFE_SPEED = 1.0f;
             }
+
             if (
                 botsetting.Key.IsPMC()
                 || botsetting.Key == ESainWildSpawnType.exUsec
@@ -190,6 +195,7 @@ public static class PresetTunerExtensions
                 var impossible = pmcSettings[ESainBotDifficulty.impossible];
                 impossible.Move.STRAFE_SPEED = 0.9f;
             }
+
             if (botsetting.Key == ESainWildSpawnType.assault || botsetting.Key == ESainWildSpawnType.assaultGroup)
             {
                 var settings = botsetting.Value.Settings;
@@ -601,6 +607,7 @@ public static class PresetTunerExtensions
                 setting.Value.Shoot.BurstMulti = 2f;
             }
         }
+
         foreach (var botsetting in botSettings)
         {
             if (botsetting.Key.IsBossOrFollower())
@@ -619,6 +626,7 @@ public static class PresetTunerExtensions
                 var impossible = settings[ESainBotDifficulty.impossible];
                 impossible.Move.STRAFE_SPEED = 1.0f;
             }
+
             if (
                 botsetting.Key.IsPMC()
                 || botsetting.Key == ESainWildSpawnType.exUsec
@@ -641,6 +649,7 @@ public static class PresetTunerExtensions
                 var impossible = settings[ESainBotDifficulty.impossible];
                 impossible.Move.STRAFE_SPEED = 1.0f;
             }
+
             if (botsetting.Key == ESainWildSpawnType.assault || botsetting.Key == ESainWildSpawnType.assaultGroup)
             {
                 var settings = botsetting.Value.Settings;
@@ -688,6 +697,7 @@ public static class PresetTunerExtensions
                 setting.Value.Aiming.AimForHeadChance = 66f;
             }
         }
+
         foreach (var botsetting in botSettings)
         {
             if (botsetting.Key.IsBossOrFollower())
@@ -706,6 +716,7 @@ public static class PresetTunerExtensions
                 var impossible = settings[ESainBotDifficulty.impossible];
                 impossible.Move.STRAFE_SPEED = 1.0f;
             }
+
             if (
                 botsetting.Key.IsPMC()
                 || botsetting.Key == ESainWildSpawnType.exUsec
@@ -728,6 +739,7 @@ public static class PresetTunerExtensions
                 var impossible = settings[ESainBotDifficulty.impossible];
                 impossible.Move.STRAFE_SPEED = 1.0f;
             }
+
             if (botsetting.Key == ESainWildSpawnType.assault || botsetting.Key == ESainWildSpawnType.assaultGroup)
             {
                 var settings = botsetting.Value.Settings;

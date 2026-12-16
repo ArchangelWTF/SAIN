@@ -25,6 +25,7 @@ public class RandomLookClass : BotSubClass<SAINSteeringClass>
                 _randomLookTime = Time.time + baseTime * Random.Range(0.66f, 1.33f);
             }
         }
+
         return _randomLookPoint;
     }
 
@@ -36,12 +37,14 @@ public class RandomLookClass : BotSubClass<SAINSteeringClass>
             isRandomLook = true;
             return randomLookPosition;
         }
+
         isRandomLook = false;
 
         if (EFTMath.RandomBool() && BaseClass.FindLastKnownTarget(Bot.GoalEnemy, out Vector3 EnemyPosition))
         {
             return EnemyPosition;
         }
+
         EnemyList KnownEnemies = Bot.EnemyController.KnownEnemies;
         int enemyCount = KnownEnemies.Count;
         if (enemyCount > 0)
@@ -52,8 +55,10 @@ public class RandomLookClass : BotSubClass<SAINSteeringClass>
                 {
                     return EnemyPosition;
                 }
+
                 return null;
             }
+
             for (int i = 0; i < Mathf.Min(enemyCount, 4); i++)
             {
                 if (BaseClass.FindLastKnownTarget(KnownEnemies[Random.Range(0, enemyCount)], out EnemyPosition))
@@ -62,6 +67,7 @@ public class RandomLookClass : BotSubClass<SAINSteeringClass>
                 }
             }
         }
+
         return null;
     }
 
@@ -93,6 +99,7 @@ public class RandomLookClass : BotSubClass<SAINSteeringClass>
                 randomDirFound = true;
             }
         }
+
         return randomDirFound;
     }
 

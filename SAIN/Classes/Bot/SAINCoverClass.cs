@@ -112,6 +112,7 @@ public partial class SAINCoverClass : BotComponentClassBase
                 return coverPoint;
             }
         }
+
         //Logger.LogWarning($"[{Bot.name}] No Cover Point found, even though there are {_coverPoints.Count} cover points available.");
         return null;
     }
@@ -141,26 +142,31 @@ public partial class SAINCoverClass : BotComponentClassBase
             reason = "noEnemy";
             return false;
         }
+
         if (KeepWalkingForFirstAid() || Bot.Decision.SelfActionDecisions.SeekingTreatmentCover && !BotOwner.Memory.IsUnderFire)
         {
             reason = "walking to cover for first aid";
             return false;
         }
+
         if (Bot.Decision.CurrentSelfDecision != ESelfActionType.None)
         {
             reason = "doing self operation";
             return true;
         }
+
         if (CoverInUse != null)
         {
             reason = "inCover";
             return false;
         }
+
         if (!Player.MovementContext.CanSprint)
         {
             reason = "cantSprint";
             return false;
         }
+
         //if (Bot.Cover.CoverPoints.Count == 0)
         //{
         //    reason = "noCoverPoints";
@@ -171,6 +177,7 @@ public partial class SAINCoverClass : BotComponentClassBase
             reason = "EnemySniperRun";
             return true;
         }
+
         if (_startRunCoverTimer < Time.time)
         {
             reason = "timeToRun";
@@ -207,10 +214,12 @@ public partial class SAINCoverClass : BotComponentClassBase
         {
             CoverInUse = null;
         }
+
         if (CoverPoint_MovingTo != null && !CanKeepCover(CoverPoint_MovingTo))
         {
             CoverPoint_MovingTo = null;
         }
+
         _shallSprint = CheckStartRun(enemy, out string reason);
         if (Bot.Decision.SelfActionDecisions.SeekingTreatmentCover && TryRelocateForCare(enemy))
         {
@@ -228,6 +237,7 @@ public partial class SAINCoverClass : BotComponentClassBase
                 SetCoverSeekingState(ECoverSeekingState.HoldInCover);
                 return;
             }
+
             CoverInUse = null;
         }
 
@@ -253,17 +263,20 @@ public partial class SAINCoverClass : BotComponentClassBase
                 SetCoverSeekingState(ECoverSeekingState.HoldInCover);
                 return;
             }
+
             if (CoverPoint_MovingTo != null && Bot.Mover.GoToCoverPoint(CoverPoint_MovingTo, _shallSprint, ESprintUrgency.High))
             {
                 SetCoverSeekingState(ECoverSeekingState.MoveTo);
                 return;
             }
+
             // A rejected route is not a destination. Do not retain it across
             // subsequent updates and prevent the search for another point.
             if (Bot.Mover.ActivePath != null || BotOwner.DoorOpener.Interacting || BotOwner.Medecine.Using)
             {
                 return;
             }
+
             CoverPoint_MovingTo = null;
         }
 
@@ -278,11 +291,13 @@ public partial class SAINCoverClass : BotComponentClassBase
                     SetCoverSeekingState(ECoverSeekingState.NoCover);
                     return;
                 }
+
                 const bool AGGRESSIVE_NO_COVER = true;
                 if (!(ExposureActive && CurrentEscape(Bot) is { Repeated: true } escape && TryEscapeExposedCover(Bot, escape)))
                 {
                     Bot.Mover.DogFight.DogFightMove(AGGRESSIVE_NO_COVER, enemy);
                 }
+
                 SetCoverSeekingState(ECoverSeekingState.NoCover);
                 _shallSprint = false;
             }
@@ -299,14 +314,17 @@ public partial class SAINCoverClass : BotComponentClassBase
         {
             return 0.05f;
         }
+
         if (CoverPoint_MovingTo != null)
         {
             return Bot.Mover.Moving ? 1f : 0.05f;
         }
+
         if (CoverInUse != null)
         {
             return 0.5f;
         }
+
         return 0.05f;
     }
 
@@ -328,11 +346,13 @@ public partial class SAINCoverClass : BotComponentClassBase
         {
             return false;
         }
+
         _nextCareRouteCheck = Time.time + 2f;
         if (MedicalCoverAtFeet() != null && CanStartTreatmentHere())
         {
             return false;
         }
+
         // A valid fighting position can leave the torso exposed during treatment.
         // Leave it only after finding a reachable, sheltered alternative.
         GetGoodCover(CoverPoints, _coverPoints, Bot.Transform.NavData.Position);
@@ -352,15 +372,18 @@ public partial class SAINCoverClass : BotComponentClassBase
             {
                 continue;
             }
+
             if (!Bot.Mover.GoToCoverPoint(point, false, ESprintUrgency.High))
             {
                 continue;
             }
+
             CoverInUse = null;
             CoverPoint_MovingTo = point;
             SetCoverSeekingState(ECoverSeekingState.MoveTo);
             return true;
         }
+
         Bot.Decision.SelfActionDecisions.DeferTreatmentRoute();
         return false;
     }
@@ -392,6 +415,7 @@ public partial class SAINCoverClass : BotComponentClassBase
             default:
                 break;
         }
+
         CoverSeekingState = behavior;
     }
 
@@ -407,11 +431,13 @@ public partial class SAINCoverClass : BotComponentClassBase
         {
             return;
         }
+
         Vector3 offset = point.Position - Bot.Position;
         if (Mathf.Abs(offset.y) > 1.2f || offset.x * offset.x + offset.z * offset.z >= .49f)
         {
             return;
         }
+
         CoverInUse = point;
         CoverPoint_MovingTo = null;
         _shallSprint = false;
@@ -436,6 +462,7 @@ public partial class SAINCoverClass : BotComponentClassBase
         {
             return true;
         }
+
         return false;
     }
 
@@ -451,6 +478,7 @@ public partial class SAINCoverClass : BotComponentClassBase
             DebugGizmos.DestroyLabel(_debugCoverObject);
             _debugCoverObject = null;
         }
+
         base.Dispose();
     }
 
@@ -474,6 +502,7 @@ public partial class SAINCoverClass : BotComponentClassBase
                 }
             }
         }
+
         return null;
     }
 
@@ -501,6 +530,7 @@ public partial class SAINCoverClass : BotComponentClassBase
                 OnSpottedInCover?.Invoke();
             }
         }
+
         AfterCoverDamage(DamageInfo);
     }
 
@@ -510,6 +540,7 @@ public partial class SAINCoverClass : BotComponentClassBase
         {
             return;
         }
+
         ObserveEscapeHit(Bot, CoverInUse, hit);
         if (CoverInUse?.Spotted == true)
         {
@@ -518,6 +549,7 @@ public partial class SAINCoverClass : BotComponentClassBase
             {
                 CoverPoint_MovingTo = null;
             }
+
             CoverInUse = null;
         }
     }
@@ -529,6 +561,7 @@ public partial class SAINCoverClass : BotComponentClassBase
             CoverFinder?.LookForCover();
             CurrentCoverFinderState = CoverFinderState.on;
         }
+
         if (!value)
         {
             CoverFinder?.StopLooking();
@@ -608,6 +641,7 @@ public partial class SAINCoverClass : BotComponentClassBase
         {
             return true;
         }
+
         return false;
     }
 

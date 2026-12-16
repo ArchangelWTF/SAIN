@@ -26,6 +26,7 @@ internal static class EnemyWeakness
         {
             return 0;
         }
+
         float score = GearWeakness(e, p, parts);
         switch (p.HealthStatus)
         {
@@ -42,16 +43,19 @@ internal static class EnemyWeakness
                 parts?.Add("dying");
                 break;
         }
+
         if (e.Status.VulnerableAction != EEnemyAction.None)
         {
             score += .15f;
             parts?.Add("busy (" + e.Status.VulnerableAction + ")");
         }
+
         if (Alone(b, e))
         {
             score += .1f;
             parts?.Add("alone");
         }
+
         return Mathf.Clamp01(score);
     }
 
@@ -64,6 +68,7 @@ internal static class EnemyWeakness
         {
             body = HighestClass(equipment, EquipmentSlot.TacticalVest);
         }
+
         if (body <= 0f)
         {
             score += 0.3f;
@@ -79,6 +84,7 @@ internal static class EnemyWeakness
             score += 0.08f;
             parts?.Add("armor class 3");
         }
+
         float helmet = HighestClass(equipment, EquipmentSlot.Headwear);
         if (helmet <= 0f)
         {
@@ -90,6 +96,7 @@ internal static class EnemyWeakness
             score += 0.05f;
             parts?.Add("weak helmet");
         }
+
         var weapon = enemy.EnemyPlayerComponent?.Equipment?.CurrentWeaponInfo;
         if (weapon == null || p.HandsController is not Player.FirearmController)
         {
@@ -106,6 +113,7 @@ internal static class EnemyWeakness
             score += 0.05f;
             parts?.Add("smg");
         }
+
         return score;
     }
 
@@ -116,6 +124,7 @@ internal static class EnemyWeakness
         {
             return true;
         }
+
         Vector3 pos = enemy.EnemyPosition;
         foreach (Enemy other in known)
         {
@@ -123,11 +132,13 @@ internal static class EnemyWeakness
             {
                 continue;
             }
+
             if ((other.EnemyPosition - pos).sqrMagnitude < 20f * 20f && other.TimeSinceLastKnownUpdated < 20f)
             {
                 return false;
             }
         }
+
         return true;
     }
 
@@ -138,6 +149,7 @@ internal static class EnemyWeakness
         {
             return 0f;
         }
+
         _armor.Clear();
         item.GetItemComponentsInChildrenNonAlloc(_armor, true);
         float best = 0f;
@@ -148,6 +160,7 @@ internal static class EnemyWeakness
                 best = a.ArmorClass;
             }
         }
+
         _armor.Clear();
         return best;
     }

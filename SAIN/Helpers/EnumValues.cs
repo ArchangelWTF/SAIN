@@ -25,6 +25,7 @@ internal static class EnumValues
                     list.Add(type);
                 }
             }
+
             return list;
         }
 
@@ -155,6 +156,7 @@ internal static class EnumValues
         {
             return result;
         }
+
         Logger.LogError($"Weapon Class [{weaponClass}] does not exist in IWeaponClass Enum!");
         return EWeaponClass.Default;
     }
@@ -166,6 +168,7 @@ internal static class EnumValues
         {
             return result;
         }
+
         Logger.LogError($"[{_string}] does not exist in [{typeof(T)}] Enum!");
         return default;
     }

@@ -32,6 +32,7 @@ internal sealed class MagazineRecovery<T>
                 return false;
             }
         }
+
         _pending.Add((id, item));
         return true;
     }

@@ -57,6 +57,7 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return true;
         }
+
         bool inQuery = _checking != null && ReferenceEquals(_checking.BotOwner.WeaponManager.Selector, selector);
         var bot =
             inQuery ? _checking
@@ -82,6 +83,7 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return true;
         }
+
         var first = equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem as Weapon;
         var second = equipment.GetSlot(EquipmentSlot.SecondPrimaryWeapon)?.ContainedItem as Weapon;
         var pistol = equipment.GetSlot(EquipmentSlot.Holster)?.ContainedItem as Weapon;
@@ -90,6 +92,7 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return true;
         }
+
         var target = slot switch
         {
             EquipmentSlot.FirstPrimaryWeapon => first,
@@ -101,10 +104,12 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return true;
         }
+
         if (CareHasPriority(bot))
         {
             return false;
         }
+
         if (
             player.HandsController is not Player.FirearmController gun
             || gun.Item is not Weapon held
@@ -113,22 +118,27 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return true;
         }
+
         if (gun.IsInInteraction() || gun.IsInReloadOperation())
         {
             return false;
         }
+
         if (CanFire(held))
         {
             if (target != null && held != target)
             {
                 bot.Info.WeaponInfo.ReportRetainedRifle(held, target, inQuery ? "reload check" : "native support");
             }
+
             return false;
         }
+
         if (slot == EquipmentSlot.Scabbard)
         {
             return !CanFire(first) && !CanFire(second) && !CanFire(pistol);
         }
+
         return held != target && CanFire(target);
     }
 
@@ -146,10 +156,12 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return false;
         }
+
         if (selector._owner?.Medecine?.Using == true)
         {
             return ActiveBot(selector, requireLayer: false) == null;
         }
+
         // A medical callback can restore the second slot before W03 makes a selection.
         // Do not let the next idle tick undo the handoff. Explicit requests still win.
         return selector.EquipmentSlot != EquipmentSlot.SecondPrimaryWeapon || AllowsDefaultPrimary(selector, idle: true);
@@ -179,11 +191,13 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return false;
         }
+
         var other = previous == EquipmentSlot.FirstPrimaryWeapon ? EquipmentSlot.SecondPrimaryWeapon : EquipmentSlot.FirstPrimaryWeapon;
         if (equipment.GetSlot(other)?.ContainedItem is not Weapon usable || !CanFire(usable))
         {
             return false;
         }
+
         // Submit through the selector so EFT still owns the callback and slot state.
         // On refusal let the original method run, including its native fallback.
         return selector.TryChangeToSlot(other, true);
@@ -206,6 +220,7 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return true;
         }
+
         var equipment = owner.GetPlayer.Inventory?.Equipment;
         if (
             equipment?.GetSlot(selector.EquipmentSlot)?.ContainedItem is not Weapon secondary
@@ -215,24 +230,29 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return true;
         }
+
         // W03 also runs during a layer handoff. Do not let the next native idle
         // tick undo its switch to a usable primary. Leave explicit draws alone.
         if (!idle && !bot.SAINLayersActive && !bot.Info.WeaponInfo.OwnsReturn(secondary))
         {
             return true;
         }
+
         if (bot.SAINLayersActive && (CareHasPriority(bot) || gun.IsInInteraction() || gun.IsInReloadOperation()))
         {
             return false;
         }
+
         if (CanFire(main) || !CanFire(secondary))
         {
             return true;
         }
+
         if (!idle)
         {
             bot.Info.WeaponInfo.ReportRetainedRifle(secondary, main, "default return to unusable primary");
         }
+
         return false;
     }
 

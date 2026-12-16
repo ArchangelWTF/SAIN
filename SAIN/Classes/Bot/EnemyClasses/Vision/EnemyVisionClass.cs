@@ -56,19 +56,23 @@ public class EnemyVisionClass(EnemyData enemyData) : EnemyBase(enemyData, enemyD
         {
             return float.MaxValue;
         }
+
         var aiLimit = GlobalSettingsClass.Instance.General.AILimit;
         if (!aiLimit.LimitAIvsAIGlobal)
         {
             return float.MaxValue;
         }
+
         if (!aiLimit.LimitAIvsAIVision)
         {
             return float.MaxValue;
         }
+
         if (enemy.IsCurrentEnemy)
         {
             return float.MaxValue;
         }
+
         var myBot = enemy.Bot;
         return GetMaxVisionRange(myBot.CurrentAILimit);
     }
@@ -138,6 +142,7 @@ public class EnemyVisionClass(EnemyData enemyData) : EnemyBase(enemyData, enemyD
                     ShallReportRepeatContact = true;
                 }
             }
+
             if (!Seen)
             {
                 FirstContactOccured = true;
@@ -163,6 +168,7 @@ public class EnemyVisionClass(EnemyData enemyData) : EnemyBase(enemyData, enemyD
                 _nextReportLostVisualTime = currentTime + 20f;
                 ShallReportLostVisual = true;
             }
+
             VisibleStartTime = -1f;
         }
 

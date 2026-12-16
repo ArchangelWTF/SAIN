@@ -17,6 +17,7 @@ public class PersonalityManagerClass : BasePreset
             Logger.LogError("[SAIN] Server preset contained no personalities.");
             return;
         }
+
         foreach (var kv in serverPersonalities)
         {
             PersonalityDictionary[kv.Key] = kv.Value;

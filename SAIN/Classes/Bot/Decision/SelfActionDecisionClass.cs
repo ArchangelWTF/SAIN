@@ -58,6 +58,7 @@ public class SelfActionDecisionClass : BotBase
                     return true;
                 }
             }
+
             return false;
         }
     }
@@ -81,6 +82,7 @@ public class SelfActionDecisionClass : BotBase
             {
                 return false;
             }
+
             return !Bot.Memory.Health.BadlyInjured && !Bot.Memory.Health.Dying && !HeavyBleeding;
         }
     }
@@ -133,26 +135,31 @@ public class SelfActionDecisionClass : BotBase
         {
             _lastReloadTime = Time.time;
         }
+
         if (CheckContinueSelfAction(out Decision, enemy))
         {
             return true;
         }
+
         if (botOwner.ShootData.Shooting)
         {
             Decision = ESelfActionType.None;
             return false;
         }
+
         if (CheckDoReload(enemy, Bot))
         {
             //botOwner.ShootData.BlockFor(1.0f);
             Decision = ESelfActionType.Reload;
             return true;
         }
+
         if (StartBotHeal(ref Decision))
         {
             _seekTreatmentUntil = 0f;
             return true;
         }
+
         // Keep the movement decision separate from the hands decision.
         return SeekingTreatmentCover && !enemy.IsVisible && !BotOwner.Memory.IsUnderFire;
     }
@@ -205,6 +212,7 @@ public class SelfActionDecisionClass : BotBase
             {
                 return false;
             }
+
             //bool holsterRefilled = ReloadClass.RefillMagsInSlot(EquipmentSlot.Holster, bot, weaponManager, 1, true);
             //bool secondRefilled = ReloadClass.RefillMagsInSlot(EquipmentSlot.SecondPrimaryWeapon, bot, weaponManager, 1, true);
             //bool primaryRefilled = ReloadClass.RefillMagsInSlot(EquipmentSlot.FirstPrimaryWeapon, bot, weaponManager, 1, true);
@@ -274,6 +282,7 @@ public class SelfActionDecisionClass : BotBase
                 );
             }
         }
+
         bool rankReload = tactical && decisionRatio < .8 && !enemy.Events.OnSearch.Value;
         if (rankReload || CheckReloadRatiosCanReload(enemy, RELOAD_AMMORATIO_MIN_PEACE, RELOAD_AMMORATIO_MAX, _ammoRatio))
         {
@@ -282,10 +291,12 @@ public class SelfActionDecisionClass : BotBase
             {
                 return true;
             }
+
             if (deferred)
             {
                 return false;
             }
+
             if (
                 enemy != null
                 && enemy.IsVisible
@@ -297,6 +308,7 @@ public class SelfActionDecisionClass : BotBase
                 weaponManager.Selector.ChangeToMelee();
             }
         }
+
         return false;
     }
 
@@ -308,6 +320,7 @@ public class SelfActionDecisionClass : BotBase
             deferred = true;
             return false;
         }
+
         var options = rankReload
             ? CombatCareChoice.RankReload(
                 ammoRatio,
@@ -330,6 +343,7 @@ public class SelfActionDecisionClass : BotBase
             deferred = true;
             return false;
         }
+
         if (rankReload && !options.ReloadBeforeHold)
         {
             deferred = true;
@@ -337,8 +351,10 @@ public class SelfActionDecisionClass : BotBase
             {
                 Bot.Info.WeaponInfo.TryRankedSidearm();
             }
+
             return false;
         }
+
         if (
             reload.CanReload(true, out var Magazine, out var list)
             && (Magazine != null || list?.Count > 0 && ReloadMagazineGain.HasRoomForLooseAmmo(Player.HandsController?.Item as Weapon))
@@ -366,13 +382,16 @@ public class SelfActionDecisionClass : BotBase
                 {
                     Bot.Info.WeaponInfo.TryRankedSidearm();
                 }
+
                 return false;
             }
+
             deferred = _variation.HoldReload(Time.time, MistakeChance, ammoRatio, enemy?.EnemyKnown == true, _rollChoice);
             if (deferred)
             {
                 return false;
             }
+
             botOwner.ShootData.EndShoot();
             reload.Reloading = true;
             _lastReloadTime = Time.time;
@@ -384,6 +403,7 @@ public class SelfActionDecisionClass : BotBase
             {
                 reload.ReloadAmmo(list);
             }
+
             return true;
         }
 
@@ -391,6 +411,7 @@ public class SelfActionDecisionClass : BotBase
         {
             deferred = Bot.Info.WeaponInfo.TryRankedSidearm();
         }
+
         return false;
     }
 
@@ -407,12 +428,14 @@ public class SelfActionDecisionClass : BotBase
             {
                 return false;
             }
+
             if (enemy == null)
             {
                 if (ammoRatio < RELOAD_AMMORATIO_MIN_PEACE)
                 {
                     return true;
                 }
+
                 return false;
             }
 
@@ -422,6 +445,7 @@ public class SelfActionDecisionClass : BotBase
                 {
                     return true;
                 }
+
                 if (ammoRatio > 0.5f)
                 {
                     return false;
@@ -441,6 +465,7 @@ public class SelfActionDecisionClass : BotBase
                 }
             }
         }
+
         return true;
     }
 
@@ -454,6 +479,7 @@ public class SelfActionDecisionClass : BotBase
                 Decision = ChooseCombatCare();
                 return Decision != ESelfActionType.None;
             }
+
             const float TimeSinceShotToBlockHeal = 0.5f;
             float TimeSinceShot = Bot.Medical.TimeSinceShot;
             if (TimeSinceShot < TimeSinceShotToBlockHeal)
@@ -461,12 +487,14 @@ public class SelfActionDecisionClass : BotBase
                 _nextCheckHealTime = Time.time + 0.2f;
                 return false;
             }
+
             _nextCheckHealTime = Time.time + 2f;
             if (startUseStims())
             {
                 Decision = ESelfActionType.Stims;
                 return true;
             }
+
             if (startFirstAid())
             {
                 if (ShouldDelayFirstAid())
@@ -474,15 +502,18 @@ public class SelfActionDecisionClass : BotBase
                     _nextCheckHealTime = Time.time + .25f;
                     return false;
                 }
+
                 Decision = ESelfActionType.FirstAid;
                 return true;
             }
+
             if (Bot.Medical.Surgery.CheckCanStartUsingKit())
             {
                 Decision = ESelfActionType.Surgery;
                 return true;
             }
         }
+
         return false;
     }
 
@@ -493,6 +524,7 @@ public class SelfActionDecisionClass : BotBase
         {
             return false;
         }
+
         var health = Player.HealthController;
         bool urgent =
             Bot.Memory.Health.BadlyInjured
@@ -538,6 +570,7 @@ public class SelfActionDecisionClass : BotBase
         {
             return ESelfActionType.None;
         }
+
         var cover = Bot.Cover.MedicalCoverAtFeet();
         var frame = new CombatCareChoice
         {
@@ -566,6 +599,7 @@ public class SelfActionDecisionClass : BotBase
             {
                 continue;
             }
+
             frame.Footsteps |= e.Hearing?.HeardNearbyFootstep(Time.time, Bot.Position) == true;
             frame.Visible |= e.IsVisible || e.InLineOfSight;
             float range = Mathf.Min(e.Path.PathLength, Vector3.Distance(Bot.Position, pos) * 1.3f);
@@ -575,6 +609,7 @@ public class SelfActionDecisionClass : BotBase
                 frame.Quiet = e.TimeSinceLastKnownUpdated;
                 nearest = pos;
             }
+
             if (e.TimeSinceLastKnownUpdated < 30 && range < 40 && range < freshRange)
             {
                 fresh = pos;
@@ -582,12 +617,14 @@ public class SelfActionDecisionClass : BotBase
                 freshAge = e.TimeSinceLastKnownUpdated;
             }
         }
+
         if (frame.Quiet >= 30 && fresh.HasValue)
         {
             nearest = fresh;
             frame.Distance = freshRange;
             frame.Quiet = freshAge;
         }
+
         if (nearest is { } enemy && frame.Quiet < 30)
         {
             frame.Exposed = !Physics.Linecast(
@@ -601,6 +638,7 @@ public class SelfActionDecisionClass : BotBase
                 && cover == null
                 && Vector3.Distance(destination.Position, enemy) < Vector3.Distance(Bot.Position, enemy) - 1.5f;
         }
+
         var choice = frame.Choose(aid, stim, surgery);
         var result = choice == ESelfActionType.FirstAid && ShouldDelayFirstAid() ? ESelfActionType.None : choice;
         string waiting = null;
@@ -635,6 +673,7 @@ public class SelfActionDecisionClass : BotBase
                 _treatment.Begin(now, operating);
             }
         }
+
         return result;
     }
 
@@ -649,6 +688,7 @@ public class SelfActionDecisionClass : BotBase
             _aidChainStart = _aidPartStart = Time.time;
             _aidUsedInChain = _aidUsedOnPart = false;
         }
+
         switch (CurrentSelfAction)
         {
             case ESelfActionType.FirstAid:
@@ -661,6 +701,7 @@ public class SelfActionDecisionClass : BotBase
                     //BotOwner.ShootData.BlockFor(0.05f);
                     return true;
                 }
+
                 return false;
 
             case ESelfActionType.Surgery:
@@ -719,6 +760,7 @@ public class SelfActionDecisionClass : BotBase
             Bot.SelfActions.BotCancelReload();
             return false;
         }
+
         return true;
     }
 
@@ -729,6 +771,7 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.None;
             return false;
         }
+
         var medical = Bot.Medical;
         bool treating = BotOwner.Medecine.SurgicalKit.Using || Player.HandsController is IMedsController;
         if (medical.Surgery.Tactical && _treatment.TimedOut(Time.time, true, treating))
@@ -737,6 +780,7 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.None;
             return false;
         }
+
         if (
             medical.Surgery.CheckAreaClearForSurgery()
             && (medical.Surgery.Tactical && BotOwner.Medecine.SurgicalKit.Using || !checkDecisionTooLong())
@@ -745,6 +789,7 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.Surgery;
             return true;
         }
+
         if (medical.Surgery.Tactical && BotOwner.Medecine.SurgicalKit.Using)
         {
             BotOwner.Medecine.SurgicalKit.CancelCurrent();
@@ -753,6 +798,7 @@ public class SelfActionDecisionClass : BotBase
         {
             Bot.Medical.TryCancelHeal();
         }
+
         Decision = ESelfActionType.None;
         return false;
     }
@@ -764,6 +810,7 @@ public class SelfActionDecisionClass : BotBase
         {
             return false;
         }
+
         float now = Time.time;
         bool treating = BotOwner.Medecine.Using || Player.HandsController is IMedsController;
         if (treating)
@@ -771,6 +818,7 @@ public class SelfActionDecisionClass : BotBase
             _aidUsedInChain = _aidUsedOnPart = true;
             _lastAidUse = now;
         }
+
         if (_firstAid.Interrupted)
         {
             EndFirstAid(now + .5f);
@@ -784,16 +832,19 @@ public class SelfActionDecisionClass : BotBase
             {
                 Bot.Medical.TryCancelHeal();
             }
+
             // Surgery or a stimulant that is due gets its turn in this same tick, before a fight decision can start
             EndFirstAid(_aidUsedInChain ? 0f : now + .5f);
             return false;
         }
+
         if (partDone)
         {
             _aidPartStart = now;
             _aidUsedOnPart = false;
             _treatment.Begin(now, false);
         }
+
         Decision = ESelfActionType.FirstAid;
         return true;
     }
@@ -804,11 +855,13 @@ public class SelfActionDecisionClass : BotBase
         {
             return true;
         }
+
         float elapsed = now - _aidPartStart;
         if (treating)
         {
             return elapsed > AID_USE_LIMIT;
         }
+
         return _aidUsedOnPart || elapsed > AID_START_LIMIT + CoverWaitLimit;
     }
 
@@ -819,10 +872,12 @@ public class SelfActionDecisionClass : BotBase
         {
             return false;
         }
+
         if (Bot.Medical.TimeSinceShot < 0.66f || EnemyTooNearToHeal || !_firstAid.Needed(Bot, now))
         {
             return false;
         }
+
         foreach (Enemy enemy in Bot.EnemyController.KnownEnemies)
         {
             if (enemy != null && enemy.CheckValid() && enemy.InLineOfSight)
@@ -830,6 +885,7 @@ public class SelfActionDecisionClass : BotBase
                 return false;
             }
         }
+
         return true;
     }
 
@@ -839,6 +895,7 @@ public class SelfActionDecisionClass : BotBase
         {
             _lastAidEnd = Time.time;
         }
+
         _nextCheckHealTime = nextHealCheck;
         _timedSelfAction = ESelfActionType.None;
         UpdateAidWish();
@@ -851,6 +908,7 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.None;
             return false;
         }
+
         if (timeSinceChange > 3f)
         {
             Bot.Medical.TryCancelHeal();
@@ -858,6 +916,7 @@ public class SelfActionDecisionClass : BotBase
             Decision = ESelfActionType.None;
             return false;
         }
+
         Decision = ESelfActionType.Stims;
         return true;
     }
@@ -901,18 +960,22 @@ public class SelfActionDecisionClass : BotBase
         {
             return false;
         }
+
         if (!Bot.Memory.Health.Dying && !Bot.Memory.Health.BadlyInjured)
         {
             return false;
         }
+
         if (Bot.EnemyController.AtPeace)
         {
             return true;
         }
+
         if (Bot.Decision.RunningToCover)
         {
             return true;
         }
+
         foreach (Enemy enemy in Bot.EnemyController.KnownEnemies)
         {
             if (!ShallUseStimsCheckEnemy(enemy))
@@ -930,10 +993,12 @@ public class SelfActionDecisionClass : BotBase
         {
             return false;
         }
+
         if (!CanUseFirstAid || FightingOn || EnemyTooNearToHeal)
         {
             return false;
         }
+
         foreach (Enemy enemy in Bot.EnemyController.KnownEnemies)
         {
             if (!ShallFirstAidCheckEnemy(enemy))
@@ -951,10 +1016,12 @@ public class SelfActionDecisionClass : BotBase
         {
             return true;
         }
+
         if (!enemy.Seen && !enemy.Heard)
         {
             return true;
         }
+
         if (enemy.InLineOfSight)
         {
             return false;
@@ -983,14 +1050,17 @@ public class SelfActionDecisionClass : BotBase
         {
             return true;
         }
+
         if (!enemy.Seen && !enemy.Heard)
         {
             return true;
         }
+
         if (enemy.InLineOfSight)
         {
             return false;
         }
+
         float timeSinceLastKnownUpdated = enemy.TimeSinceLastKnownUpdated;
         ETagStatus healthStatus = Bot.Memory.Health.HealthStatus;
         if (healthStatus != ETagStatus.BadlyInjured && healthStatus != ETagStatus.Dying && !enemy.Seen && timeSinceLastKnownUpdated > 8f)
@@ -1097,8 +1167,10 @@ public class SelfActionDecisionClass : BotBase
 
                     break;
             }
+
             return false;
         }
+
         if (ammoRatio > RELOAD_AMMORATIO_MID)
         {
             return distance switch
@@ -1156,6 +1228,7 @@ public class SelfActionDecisionClass : BotBase
 
                     break;
             }
+
             return false;
         }
 
@@ -1163,6 +1236,7 @@ public class SelfActionDecisionClass : BotBase
         {
             return true;
         }
+
         return false;
     }
 
@@ -1180,6 +1254,7 @@ public class SelfActionDecisionClass : BotBase
                 _nextGetRatioTime = Time.time + 0.025f;
                 _ammoRatio = getAmmoRatio(BotOwner.WeaponManager?.Reload);
             }
+
             return _ammoRatio;
         }
     }
@@ -1202,6 +1277,7 @@ public class SelfActionDecisionClass : BotBase
                 {
                     currentAmmo = held.ChamberAmmoCount;
                 }
+
                 int maxAmmo = reload.MaxBulletCount;
                 // The game reports a capacity of 0 when no firearm is in the hands
                 ratio = maxAmmo > 0 ? (float)currentAmmo / maxAmmo : 0f;
@@ -1211,6 +1287,7 @@ public class SelfActionDecisionClass : BotBase
         {
             // I HATE THIS STUPID BUG
         }
+
         return ratio;
     }
 

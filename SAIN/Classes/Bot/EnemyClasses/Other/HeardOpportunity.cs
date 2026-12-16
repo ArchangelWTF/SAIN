@@ -34,6 +34,7 @@ internal sealed class HeardOpportunity
         {
             return;
         }
+
         if (
             sound
             is SAINSoundType.Shot
@@ -48,19 +49,23 @@ internal sealed class HeardOpportunity
                 _interrupted = true;
                 _lastSound = now;
             }
+
             return;
         }
+
         float duration = settings.Window(sound);
         if (duration <= 0)
         {
             return;
         }
+
         bool repeated = _heardAt >= 0 && !_interrupted && sound == _cue && now - _lastSound < settings.RearmSilence;
         _lastSound = now;
         if (repeated)
         {
             return;
         }
+
         _heardAt = now;
         _cue = sound;
         _window = duration;
@@ -89,10 +94,12 @@ internal sealed class HeardOpportunity
         {
             return false;
         }
+
         if (pathLength < (_cue == SAINSoundType.Surgery ? 20 : 10))
         {
             return true;
         }
+
         float nerve = personality switch
         {
             EPersonality.Wreckless => 1.4f,

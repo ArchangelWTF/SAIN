@@ -24,11 +24,13 @@ public class BotShootPatch : ModulePatch
         {
             return true;
         }
+
         __result = false;
         if (__instance.ShootController == null)
         {
             return false;
         }
+
         BotUnderbarrelLauncherController underbarrelLauncherController = botOwner.WeaponManager.UnderbarrelLauncherController;
         if (underbarrelLauncherController.IsActive)
         {
@@ -37,12 +39,15 @@ public class BotShootPatch : ModulePatch
                 underbarrelLauncherController.TryDisable(null);
                 return false;
             }
+
             if (!underbarrelLauncherController.CheckShootAttemptAndDisableIfNeeded())
             {
                 return false;
             }
+
             __instance.nextFingerDownCan = Time.time - 0.1f;
         }
+
         if (!__instance.Shooting && __instance.nextFingerDownCan < Time.time)
         {
             bool fullAuto = bot.Info.WeaponInfo.SelectedFireMode == Weapon.EFireMode.fullauto;
@@ -61,6 +66,7 @@ public class BotShootPatch : ModulePatch
             __result = true;
             return false;
         }
+
         return false;
     }
 }

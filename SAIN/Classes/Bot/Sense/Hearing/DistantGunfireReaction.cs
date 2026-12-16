@@ -35,11 +35,13 @@ internal sealed class DistantGunfireReaction
         {
             return GunfireResponse.Native;
         }
+
         if (now < _lastTime)
         {
             _lastTime = _nextSearch = _nextLook = now;
             return GunfireResponse.Native;
         }
+
         _lastTime = now;
         if (
             distance <= (float.IsFinite(near) ? near : 100f)
@@ -49,19 +51,23 @@ internal sealed class DistantGunfireReaction
         {
             return GunfireResponse.Search;
         }
+
         if (busy || distance > settings.GunfireInterestDistance)
         {
             return GunfireResponse.Ignore;
         }
+
         if (chases && settings.AllowDistantGunfireSearch && now >= _nextSearch)
         {
             _nextSearch = now + Math.Clamp(settings.GunfireSearchInterval, 15f, 300f);
             return GunfireResponse.Search;
         }
+
         if (!canLook || now < _nextLook)
         {
             return GunfireResponse.Ignore;
         }
+
         _nextLook = now + Math.Clamp(settings.GunfireLookInterval, 3f, 60f);
         return GunfireResponse.Glance;
     }

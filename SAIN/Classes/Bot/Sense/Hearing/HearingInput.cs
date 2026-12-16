@@ -47,6 +47,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
         {
             _impactSource.BulletImpact += BulletImpacted;
         }
+
         base.Init();
     }
 
@@ -132,6 +133,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
                 {
                     return;
                 }
+
                 if (
                     enabled
                     && !enemy.Hearing.AcceptMovementSound(
@@ -238,8 +240,10 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
                 {
                     continue;
                 }
+
                 TryReactToSound(sound);
             }
+
             SoundDataToReactTo.RemoveAt(i);
         }
     }
@@ -292,8 +296,10 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
                     Results.Add(Sound);
                 }
             }
+
             Sounds.Clear();
         }
+
         return DeafeningShot;
     }
 
@@ -324,8 +330,10 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
                     Results.Add(Sound);
                 }
             }
+
             Sounds.Clear();
         }
+
         return DeafeningShot;
     }
 
@@ -340,12 +348,14 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
 
             return;
         }
+
         if (_ignoreUntilTime > 0 && _ignoreUntilTime < Time.time)
         {
             _ignoreHearing = false;
             _ignoreUnderFire = false;
             return;
         }
+
         if (Bot.EnemyController.VisibleEnemies.Count > 0)
         {
             _ignoreHearing = false;
@@ -360,6 +370,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
         {
             _impactSource.BulletImpact -= BulletImpacted;
         }
+
         _impactSource = null;
         SoundDataToReactTo.Clear();
         _pendingImpacts?.Clear();
@@ -419,6 +430,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
             _nextHearImpactTime = currentTime + IMPACT_HEAR_FREQUENCY_FAR;
             return;
         }
+
         _nextHearImpactTime = currentTime + IMPACT_HEAR_FREQUENCY;
 
         float dispersion = Mathf.Max(Mathf.Sqrt(sqrDistance) / IMPACT_DISPERSION_COEF, GlobalSettings.Hearing.HEAR_DISPERSION_MIN);
@@ -462,6 +474,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
         {
             return;
         }
+
         float now = Time.time;
         for (int i = 0; i < _pendingImpacts.Count; )
         {
@@ -471,6 +484,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
                 i++;
                 continue;
             }
+
             _pendingImpacts.RemoveAt(i);
             if (
                 Bot.HasEnemy
@@ -480,6 +494,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
             {
                 continue;
             }
+
             ReportImpact(pending.Source, pending.Report, now);
         }
     }
@@ -502,6 +517,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
             {
                 return false;
             }
+
             _hearingStarted = true;
         }
 
@@ -520,6 +536,7 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
                 reason = "Enemy Visible";
                 return false;
             }
+
             if (BotOwner.Memory.IsUnderFire && !ignoreUnderFire)
             {
                 reason = "Under Fire";

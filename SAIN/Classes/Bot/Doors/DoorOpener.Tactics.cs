@@ -17,6 +17,7 @@ public partial class DoorOpener
         {
             return AllDoors;
         }
+
         _tacticalDoors.Clear();
         _tacticalDoors.AddRange(AllDoors);
         world.TacticalRooms.Nearby(point, radius + 2f, world.ResolveController(), _nearby);
@@ -26,6 +27,7 @@ public partial class DoorOpener
             {
                 continue;
             }
+
             bool duplicate = false;
             foreach (var data in _tacticalDoors)
             {
@@ -35,11 +37,13 @@ public partial class DoorOpener
                     break;
                 }
             }
+
             if (!duplicate)
             {
                 _tacticalDoors.Add(new DoorDataStruct(link));
             }
         }
+
         return _tacticalDoors;
     }
 
@@ -63,6 +67,7 @@ public partial class DoorOpener
         {
             return false;
         }
+
         RememberTransitInteraction(data, Time.time);
         return true;
     }

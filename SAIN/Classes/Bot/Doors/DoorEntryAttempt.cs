@@ -18,6 +18,7 @@ internal sealed class DoorEntryAttempt(float now, float crossingLimit)
     internal bool OwnBreach { get; private set; }
     internal bool Crossed { get; private set; }
     internal string Result { get; private set; } = "entry-selected";
+
     internal readonly float Deadline = now + 3f + 8f + crossingLimit;
     private float _phaseUntil = now + 3f;
     private float _last = now;
@@ -71,19 +72,23 @@ internal sealed class DoorEntryAttempt(float now, float crossingLimit)
         {
             return false;
         }
+
         if (!float.IsFinite(time) || time < _last)
         {
             return End("entry-invalid-clock");
         }
+
         _last = time;
         if (time >= Deadline)
         {
             return End("entry-original-budget-ended");
         }
+
         if (time < _phaseUntil)
         {
             return true;
         }
+
         return End(
             Phase switch
             {
@@ -100,6 +105,7 @@ internal sealed class DoorEntryAttempt(float now, float crossingLimit)
         {
             return false;
         }
+
         Phase = Stage.Interacting;
         _phaseUntil = time + 8f;
         Result = "entry-native-kick-requested";
@@ -112,6 +118,7 @@ internal sealed class DoorEntryAttempt(float now, float crossingLimit)
         {
             return;
         }
+
         OwnBreach = true;
         Result = "entry-native-breach-observed";
     }
@@ -122,15 +129,18 @@ internal sealed class DoorEntryAttempt(float now, float crossingLimit)
         {
             return;
         }
+
         if (!OwnBreach)
         {
             End("entry-door-opened-by-other");
             return;
         }
+
         if (!recovered || Phase != Stage.Interacting)
         {
             return;
         }
+
         Phase = Stage.Crossing;
         _phaseUntil = Math.Min(Deadline, time + crossingLimit);
         Result = "entry-crossing";
@@ -142,11 +152,13 @@ internal sealed class DoorEntryAttempt(float now, float crossingLimit)
         {
             return;
         }
+
         Crossed |= crossed;
         if (!Crossed || !arrived)
         {
             return;
         }
+
         Phase = Stage.Completed;
         Result = "entry-crossing-completed";
     }

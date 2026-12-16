@@ -53,6 +53,7 @@ public partial class SAINCoverClass
         {
             return null;
         }
+
         if (
             ReferenceEquals(e.Contact, b.GoalEnemy)
             && Time.time <= e.Until
@@ -63,6 +64,7 @@ public partial class SAINCoverClass
         {
             return e;
         }
+
         _activeEscape = null;
         return null;
     }
@@ -83,6 +85,7 @@ public partial class SAINCoverClass
                     {
                         e.KnownShooter = known.LastKnownPosition;
                     }
+
                     e.Away = e.KnownShooter.HasValue ? e.Anchor - e.KnownShooter.Value : hit.Direction;
                     e.Away.y = 0;
                     if (e.Away.sqrMagnitude < .001f)
@@ -90,9 +93,11 @@ public partial class SAINCoverClass
                         e.Away = -b.Transform.LookDirection;
                         e.Away.y = 0;
                     }
+
                     e.Away = e.Away.sqrMagnitude > .001f ? e.Away.normalized : Vector3.forward;
                     e.Repeated = true;
                 }
+
                 e.Until = Time.time + 6f;
             }
         }
@@ -120,6 +125,7 @@ public partial class SAINCoverClass
                 e.ReplayMovement = true;
                 b.ReplayExecution("C16", "left cover");
             }
+
             // SAIN queues a new path behind the one it is cancelling. Give it
             // one handoff before testing ownership, never restart a lost path.
             if (
@@ -132,13 +138,16 @@ public partial class SAINCoverClass
             {
                 return true;
             }
+
             _activeEscape = null;
             return false;
         }
+
         if (_lastEscapeProbeFrame == Time.frameCount)
         {
             return false;
         }
+
         _lastEscapeProbeFrame = Time.frameCount;
 
         // Try a shorter step if the wider points are all unreachable.
@@ -149,6 +158,7 @@ public partial class SAINCoverClass
         {
             side = -side;
         }
+
         Vector3 offset = (e.Candidate % 3) switch
         {
             0 => side,
@@ -185,11 +195,13 @@ public partial class SAINCoverClass
                 }
             }
         }
+
         bool finishedRing = e.Candidate == 3 || e.Candidate == 6;
         if (route == null && (!finishedRing || (e.Candidate == 3 && e.FirstOpenRoute == null)))
         {
             return false;
         }
+
         route ??= e.FirstOpenRoute;
         if (route != null && b.Mover.RunToPointByWay(route, true, .75f, SAIN.Models.Enums.ESprintUrgency.High, false))
         {
@@ -202,13 +214,16 @@ public partial class SAINCoverClass
             {
                 Logger.LogInfo($"Cover escape {b.ProfileId} started, probes={e.Candidate}, origin={e.Anchor}, destination={e.Destination}");
             }
+
             b.OnTacticalManeuver("C16", "escape route started");
             return true;
         }
+
         if (Logger.InfoEnabled)
         {
             Logger.LogInfo($"Cover escape {b.ProfileId} failed, probes={e.Candidate}, origin={e.Anchor}, routeFound={route != null}");
         }
+
         b.OnTacticalManeuver("C16", route == null ? "no reachable escape point" : "escape route declined");
         // Retry only on fresh damage at this spot, including when SAIN never
         // reacquired the original point. Native movement runs in the meantime.

@@ -22,15 +22,18 @@ public partial class SAINFriendlyFireClass
         {
             return;
         }
+
         var aim = Bot.ManualShoot is { Reason: not EShootReason.None } manual ? manual.ShootPosition : Vector3.zero;
         if (aim == Vector3.zero && Bot.GoalEnemy?.IsVisible == true)
         {
             aim = Bot.GoalEnemy.EnemyPosition + Vector3.up * 1.2f;
         }
+
         if (aim == Vector3.zero)
         {
             return;
         }
+
         _muzzle = Bot.Transform.WeaponData.FirePort;
         _end = aim;
         _lastRound = Time.time;
@@ -63,6 +66,7 @@ public partial class SAINFriendlyFireClass
             _beganYield = -1f;
             return false;
         }
+
         if (now >= _nextLaneCheck)
         {
             _nextLaneCheck = now + .1f;
@@ -78,18 +82,21 @@ public partial class SAINFriendlyFireClass
                 {
                     continue;
                 }
+
                 var ray = lane._end - lane._muzzle;
                 float length = ray.magnitude;
                 if (length < 1f)
                 {
                     continue;
                 }
+
                 var axis = ray / length;
                 float along = Vector3.Dot(chest - lane._muzzle, axis);
                 if (along <= .02f * length || along >= .98f * length)
                 {
                     continue;
                 }
+
                 var offset = chest - (lane._muzzle + axis * along);
                 var aheadOffset = ahead - (lane._muzzle + axis * Mathf.Clamp(Vector3.Dot(ahead - lane._muzzle, axis), 0, length));
                 bool inside = offset.sqrMagnitude < .81f;
@@ -97,10 +104,12 @@ public partial class SAINFriendlyFireClass
                 {
                     continue;
                 }
+
                 if (_beganYield < 0f)
                 {
                     _beganYield = now;
                 }
+
                 if ((inside || now - _beganYield >= .8f) && !Bot.Player.IsSprintEnabled && !_step.HasValue)
                 {
                     var side = Vector3.Cross(Vector3.up, axis).normalized;
@@ -108,6 +117,7 @@ public partial class SAINFriendlyFireClass
                     {
                         side = -side;
                     }
+
                     if (
                         NavMesh.SamplePosition(position + side * 1.2f, out var hit, .35f, NavMesh.AllAreas)
                         && Mathf.Abs(hit.position.y - position.y) < .4f
@@ -120,11 +130,13 @@ public partial class SAINFriendlyFireClass
                         Bot.OnTacticalManeuver("S07", "stepping clear");
                     }
                 }
+
                 _waiting = !_step.HasValue && now - _beganYield < .8f;
                 if (_waiting && !wasWaiting)
                 {
                     Bot.OnTacticalManeuver("S07", "waiting on squad shot");
                 }
+
                 if (!_waiting && !_step.HasValue || now - _beganYield > 1.5f)
                 {
                     _tryAgain = now + 1f;
@@ -132,13 +144,16 @@ public partial class SAINFriendlyFireClass
                     _waiting = false;
                     _step = null;
                 }
+
                 break;
             }
+
             if (!_waiting && !_step.HasValue)
             {
                 _beganYield = -1f;
             }
         }
+
         if (_step is { } goal)
         {
             var delta = goal - Bot.Position;
@@ -149,9 +164,11 @@ public partial class SAINFriendlyFireClass
                 _step = null;
                 return false;
             }
+
             input = delta;
             destination = goal;
         }
+
         return _waiting;
     }
 }

@@ -19,6 +19,7 @@ public partial class DoorTacticClass
         {
             return;
         }
+
         _clearEvents.OnGrenadeThrown += ClearProjectileThrown;
         _clearEvents.OnProjectileExploded += ClearProjectileExploded;
     }
@@ -36,6 +37,7 @@ public partial class DoorTacticClass
         {
             return;
         }
+
         if (_clearProjectile?.Thrown(owner, item.Id.ToString(), projectile.Id, Time.time) == true)
         {
             Record("door.clear.projectileObserved");
@@ -57,6 +59,7 @@ public partial class DoorTacticClass
             _clearEvents.OnGrenadeThrown -= ClearProjectileThrown;
             _clearEvents.OnProjectileExploded -= ClearProjectileExploded;
         }
+
         _clearEvents = null;
         _clearProjectile = null;
     }

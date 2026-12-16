@@ -47,6 +47,7 @@ public partial class DoorTacticClass
         {
             return;
         }
+
         Vector3 center = new(frame.Center.X, frame.Center.Y, frame.Center.Z);
         Vector3 axis = new(frame.Axis.X, 0, frame.Axis.Z);
         Vector3 normal = Vector3.Cross(Vector3.up, axis);
@@ -85,6 +86,7 @@ public partial class DoorTacticClass
             Record("door.role.solo");
             return;
         }
+
         string enemyId = enemy.EnemyProfileId;
         List<BotComponent> candidates = FindRoleCandidates(geo, enemyId);
         if (candidates.Count == 0)
@@ -93,9 +95,11 @@ public partial class DoorTacticClass
             {
                 Log($"{Who()} squad roles: no teammate near the door who knows this enemy");
             }
+
             Record("door.role.noMateAvailable");
             return;
         }
+
         candidates.Sort((a, b) => HorizontalDistance(a.Position, geo.Center).CompareTo(HorizontalDistance(b.Position, geo.Center)));
 
         string overwatchName = "none";
@@ -131,6 +135,7 @@ public partial class DoorTacticClass
         {
             Record("door.role.noOverwatchPoint");
         }
+
         if (Settings.SquadRoleLimit > 1 && index < candidates.Count)
         {
             BotComponent mate = candidates[index];
@@ -159,6 +164,7 @@ public partial class DoorTacticClass
                 Record("door.role.rearGuardAssigned", doorId: geo.Data.Id);
             }
         }
+
         if (LogOn)
         {
             Log(
@@ -175,6 +181,7 @@ public partial class DoorTacticClass
         {
             return result;
         }
+
         foreach (var member in members.Values)
         {
             if (
@@ -191,19 +198,23 @@ public partial class DoorTacticClass
             {
                 continue;
             }
+
             Enemy theirs = member.GoalEnemy;
             if (theirs == null || theirs.EnemyProfileId != enemyId || theirs.IsVisible)
             {
                 continue;
             }
+
             Vector3 toMate = member.Position - geo.Center;
             toMate.y = 0f;
             if (toMate.magnitude > Settings.SquadRoleMaxDistance || Vector3.Dot(toMate, geo.BotSide) < 0f)
             {
                 continue;
             }
+
             result.Add(member);
         }
+
         return result;
     }
 
@@ -216,6 +227,7 @@ public partial class DoorTacticClass
         {
             side = -1f;
         }
+
         float[] depths = [7f, 6.5f, 6f, 5.5f];
         float[] laterals = [geo.HalfWidth + 1.5f, geo.HalfWidth + 0.8f, 0f];
         foreach (float depth in depths)
@@ -230,6 +242,7 @@ public partial class DoorTacticClass
                 }
             }
         }
+
         result = default;
         return false;
     }
@@ -247,17 +260,20 @@ public partial class DoorTacticClass
         {
             ReleaseSupport(ref _pendingRole);
         }
+
         var lease = operation.Offer(_supportSlot ??= new(), role.Role == EPlan.RearGuard, Time.time, Settings.SquadRoleOfferLifetime);
         if (lease == null)
         {
             return false;
         }
+
         var positions = GameWorldComponent.Instance?.DoorSupportPositions;
         if (positions == null || !positions.Reserve(lease, new(role.Point.x, role.Point.y, role.Point.z), Time.time))
         {
             lease.Release();
             return false;
         }
+
         role.Lease = lease;
         role.ExemptRecipients?.Add(Bot.ProfileId);
         _pendingRole = role;
@@ -270,6 +286,7 @@ public partial class DoorTacticClass
         {
             return;
         }
+
         if (role.Path != null)
         {
             if (
@@ -280,8 +297,10 @@ public partial class DoorTacticClass
             {
                 role.Path.Cancel();
             }
+
             role.Path = null;
         }
+
         role.ExemptRecipients?.Remove(Bot.ProfileId);
         role.Lease.Release();
         role = null;
@@ -293,6 +312,7 @@ public partial class DoorTacticClass
         {
             ReleaseSupport(ref _pendingRole);
         }
+
         var role = _activeSupport ?? _pendingRole;
         return role != null && ReferenceEquals(recipients, role.ExemptRecipients) && role.Lease.IsLive(Time.time);
     }
@@ -305,6 +325,7 @@ public partial class DoorTacticClass
         {
             return;
         }
+
         role.Path = path;
         role.PathStarted = path.TimeStarted; // SAIN recycles the same two path objects for later orders.
     }
@@ -320,12 +341,14 @@ public partial class DoorTacticClass
         {
             return false;
         }
+
         if (!TacticsOn || !Settings.SquadRoles)
         {
             ReleaseSupport(ref _pendingRole);
             reason = "rolesDisabled";
             return false;
         }
+
         if (
             !role.Lease.IsLive(Time.time)
             || role.Leader == null
@@ -338,6 +361,7 @@ public partial class DoorTacticClass
             Record("door.role.expiredBeforeStart");
             return false;
         }
+
         if (enemy == null || enemy.EnemyProfileId != role.EnemyProfileId || enemy.IsVisible)
         {
             ReleaseSupport(ref _pendingRole);
@@ -345,12 +369,14 @@ public partial class DoorTacticClass
             Record("door.role.enemyMismatch");
             return false;
         }
+
         if (!role.Lease.Accept(Time.time))
         {
             ReleaseSupport(ref _pendingRole);
             reason = "roleExpired";
             return false;
         }
+
         _pendingRole = null;
         _activeSupport = role;
         var s = new Session
@@ -379,6 +405,7 @@ public partial class DoorTacticClass
         {
             Record($"door.role.start.{role.Role}");
         }
+
         if (LogOn)
         {
             Log(
@@ -386,6 +413,7 @@ public partial class DoorTacticClass
                     + $"point={HorizontalDistance(role.Point, role.Center):0.0}m from door"
             );
         }
+
         SetStep(s.FirstStep, "squadRole");
         reason = $"support:{role.Role}";
         return true;
@@ -402,25 +430,30 @@ public partial class DoorTacticClass
             End("leaderGone");
             return false;
         }
+
         if (!Settings.SquadRoles || !_activeSupport.Lease.IsLive(time))
         {
             End("supportBudgetEnded");
             return false;
         }
+
         if (leader.DoorTactic.StillLeading(_activeSupport.LeaderOwner))
         {
             s.LeaderGoneTime = -1f;
             return true;
         }
+
         if (s.LeaderGoneTime < 0f)
         {
             s.LeaderGoneTime = time;
         }
+
         if (time - s.LeaderGoneTime > 2f)
         {
             End("leaderDone");
             return false;
         }
+
         return true;
     }
 }

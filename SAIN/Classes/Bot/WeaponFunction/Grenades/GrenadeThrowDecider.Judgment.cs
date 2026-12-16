@@ -23,6 +23,7 @@ public partial class GrenadeThrowDecider
         {
             return;
         }
+
         float now = Time.time;
         bool newTarget = !ReferenceEquals(_judgedContact, enemy);
         if (newTarget || (place.Position - _knownAnchor).sqrMagnitude > 2.25f)
@@ -30,12 +31,14 @@ public partial class GrenadeThrowDecider
             _anchoredSince = now;
             _knownAnchor = place.Position;
         }
+
         if (newTarget)
         {
             _judgedContact = enemy;
             _seenIndoorsAt = float.NegativeInfinity;
             _nextRoll = 0;
         }
+
         if (enemy.IsVisible && enemy.EnemyPlayer != null)
         {
             _seenIndoorsAt = enemy.EnemyPlayer.Environment == EnvironmentType.Indoor ? now : float.NegativeInfinity;
@@ -58,6 +61,7 @@ public partial class GrenadeThrowDecider
         {
             return false;
         }
+
         ObserveGrenadeContact(enemy);
         var difficulty = GlobalSettings.General.TacticalDifficulty;
         if (now >= _nextRoll)
@@ -65,28 +69,34 @@ public partial class GrenadeThrowDecider
             _previousRoll = Random.value * 100f;
             _nextRoll = now + Random.Range(difficulty.ThrowRetryMin, difficulty.ThrowRetryMax);
         }
+
         float chance = GlobalSettings.General.GrenadeJudgmentChance;
         if (now - _anchoredSince > 6f)
         {
             chance += difficulty.CampBonus;
         }
+
         if (now - _seenIndoorsAt <= 20 && (_indoorAnchor - place.Position).sqrMagnitude <= 2.25f)
         {
             chance += difficulty.RoomBonus;
         }
+
         if (enemy.Status.VulnerableAction != default)
         {
             chance += difficulty.VulnerableBonus;
         }
+
         if (enemy.TimeSinceLastKnownUpdated > 10)
         {
             chance -= 20;
         }
+
         float threshold = Mathf.Clamp(chance, 10f, 95f);
         if (_previousRoll < threshold)
         {
             return true;
         }
+
         _nextPossibleAttempt = Mathf.Max(_nextPossibleAttempt, _nextRoll);
         return false;
     }

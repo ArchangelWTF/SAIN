@@ -13,10 +13,12 @@ internal static class OutdoorWeaponRange
         {
             return true;
         }
+
         if (knownAge >= 0 && knownAge <= 20f)
         {
             return distance >= 0 && distance < 45f;
         }
+
         return !otherDistantContact;
     }
 }

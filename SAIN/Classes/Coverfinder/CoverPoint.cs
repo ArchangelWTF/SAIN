@@ -57,6 +57,7 @@ public class CoverPointClass
                 //Logger.LogWarning($"new Pos is the same as old pos!");
                 return;
             }
+
             _position = value;
             Vector3 dir = ColliderPosition - value;
             dir.y = 0;
@@ -138,6 +139,7 @@ public class CoverPointBotDataClass
             {
                 return _straightDistStatus;
             }
+
             _straightDistStatus = CheckStatus(distance);
             return _straightDistStatus;
         }
@@ -154,6 +156,7 @@ public class CoverPointBotDataClass
             {
                 return _pathLengthStatus;
             }
+
             _pathLengthStatus = CheckStatus(pathLength);
             return _pathLengthStatus;
         }
@@ -310,6 +313,7 @@ public class CoverPointBotDataClass
         {
             return Mathf.RoundToInt(maxCoef);
         }
+
         float min = HITINCOVER_MIN_DAMAGE;
         float minCoef = 1f;
         if (received <= min)
@@ -361,6 +365,7 @@ public class CoverPoint
                 //Logger.LogWarning($"new Pos is the same as old pos!");
                 return;
             }
+
             updateDirAndPos(value);
             OnPositionUpdated?.Invoke(value);
         }
@@ -424,6 +429,7 @@ public class CoverPoint
             CoverData.StraightLengthStatus = CoverStatus.InCover;
             return CoverStatus.InCover;
         }
+
         CoverData.StraightLengthStatus = checkStatus(distance);
         return CoverData.StraightLengthStatus;
     }
@@ -435,6 +441,7 @@ public class CoverPoint
             _nextGetDistTime = Time.time + 0.25f;
             DistanceToBot = GetDistance(from);
         }
+
         return DistanceToBot;
     }
 
@@ -448,6 +455,7 @@ public class CoverPoint
                 CoverData.PathLengthStatus = CoverStatus.InCover;
                 return CoverStatus.InCover;
             }
+
             CoverData.PathLengthStatus = checkStatus(pathLength);
             return CoverData.PathLengthStatus;
         }
@@ -480,16 +488,20 @@ public class CoverPoint
                 _lastCheckedProfileId = targetProfileId;
                 return true;
             }
+
             return false;
         }
+
         if (Bot.Cover.CoverInUse == this)
         {
             return timeSinceUpdated >= 0.25f;
         }
+
         return timeSinceUpdated >= 1f;
     }
 
     private string _lastCheckedProfileId;
+
     public int RoundedPathLength
     {
         get { return PathData.RoundedPathLength; }
@@ -511,6 +523,7 @@ public class CoverPoint
         {
             hits.Reset();
         }
+
         hits.TimeLastHit = Time.time;
         LastHitInCoverTime = Time.time;
         hits.Total += hitCount;
@@ -661,6 +674,7 @@ public class CoverPoint
         {
             return Mathf.RoundToInt(maxCoef);
         }
+
         float min = HITINCOVER_MIN_DAMAGE;
         float minCoef = 1f;
         if (received <= min)
@@ -682,12 +696,14 @@ public class CoverPoint
         {
             return maxDelay;
         }
+
         float minDelay = CHECKDIST_MIN_DELAY;
         float minDist = CHECKDIST_MIN_DIST;
         if (dist <= minDist)
         {
             return minDelay;
         }
+
         float num = maxDist - minDist;
         float diff = dist - minDist;
         float result = Mathf.Lerp(minDelay, maxDelay, diff / num);

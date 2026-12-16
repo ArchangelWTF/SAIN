@@ -40,6 +40,7 @@ public interface IBotPathData : IDisposable
     public string SprintReason { get; }
 
     public bool Crawling { get; }
+
     public void RequestStartCrawl();
     public void RequestEndCrawl();
 

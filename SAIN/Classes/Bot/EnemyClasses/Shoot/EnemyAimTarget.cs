@@ -126,6 +126,7 @@ public class EnemyAimTarget(EnemyData enemyData) : EnemyBase(enemyData, enemyDat
             {
                 continue;
             }
+
             last = _parts[i];
             roll -= _weights[i];
             if (roll <= 0f)
@@ -133,6 +134,7 @@ public class EnemyAimTarget(EnemyData enemyData) : EnemyBase(enemyData, enemyDat
                 return _parts[i];
             }
         }
+
         return last;
     }
 
@@ -150,10 +152,12 @@ public class EnemyAimTarget(EnemyData enemyData) : EnemyBase(enemyData, enemyDat
         {
             return 1f;
         }
+
         if (distance >= end || end <= start)
         {
             return 0f;
         }
+
         return 1f - ((distance - start) / (end - start));
     }
 

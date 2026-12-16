@@ -37,6 +37,7 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
 
     public BotSound LastSoundHeard { get; set; }
     public Vector3? LastHeardPosition { get; private set; }
+
     private float _lastFootstepAt = float.NegativeInfinity;
     private Vector3 _lastFootstepPosition;
 
@@ -119,6 +120,7 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
         {
             return place;
         }
+
         updateEnemyAction(report.soundType, report.position, currentTime);
         return place;
     }
@@ -172,6 +174,7 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
             _nextReportHeardTime = currentTime + REPORT_HEARD_FREQUENCY;
             Bot.Squad?.SquadInfo?.ReportEnemyPosition(Enemy, place, false, currentTime, report.movementPlayback);
         }
+
         return place;
     }
 

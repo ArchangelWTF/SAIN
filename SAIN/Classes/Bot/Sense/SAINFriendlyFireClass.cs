@@ -13,6 +13,7 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
     }
 
     public FriendlyFireStatus FriendlyFireStatus { get; private set; }
+
     private float _crossingUntil = float.NegativeInfinity;
 
     internal bool HoldingForSquadmate
@@ -35,10 +36,12 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
             float distance = BotOwner.AimingManager?.CurrentAiming?.LastDist2Target ?? 50f;
             UpdateFriendlyFireStatus(Mathf.Max(5f, distance), weapon.FirePort, weapon.PointDirection, Bot);
         }
+
         if (FriendlyFireStatus == FriendlyFireStatus.FriendlyBlock)
         {
             shoot?.EndShoot();
         }
+
         base.ManualUpdate();
     }
 
@@ -55,10 +58,12 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
             {
                 bot.OnTacticalManeuver("S08", "withheld for squadmate");
             }
+
             _crossingUntil = Time.time + .25f;
             FriendlyFireStatus = FriendlyFireStatus.FriendlyBlock;
             return false;
         }
+
         _crossingUntil = float.NegativeInfinity;
         FriendlyFireStatus = CheckFriendlyFireStatus(distance, weaponFirePort, weaponPointDirection, bot);
         return FriendlyFireStatus != FriendlyFireStatus.FriendlyBlock;
@@ -76,6 +81,7 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
         {
             return FriendlyFireStatus.None;
         }
+
         return CheckFriendlyFire(weaponFirePort, distance, weaponPointDirection, bot);
     }
 
@@ -91,6 +97,7 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
         {
             return FriendlyFireStatus.None;
         }
+
         return CheckFriendlyFire(weaponFirePort, (weaponFirePort - target).magnitude, weaponPointDirection, bot);
     }
 
@@ -106,6 +113,7 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
         {
             return FriendlyFireStatus.None;
         }
+
         RaycastHit[] hits = _sphereCastHits;
 
         for (int i = 0; i < count; i++)
@@ -132,6 +140,7 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
                 return FriendlyFireStatus.FriendlyBlock;
             }
         }
+
         return FriendlyFireStatus.Clear;
     }
 
@@ -153,6 +162,7 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
         {
             return false;
         }
+
         direction.Normalize();
         var settings = GlobalSettings.General;
         float radiusSquared = settings.SquadCrossingRadius * settings.SquadCrossingRadius;
@@ -162,6 +172,7 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
             {
                 continue;
             }
+
             Vector3 offset = mate.Position + mate.Player.Velocity * settings.SquadCrossingPrediction - origin;
             for (int height = 1; height <= 3; height++)
             {
@@ -173,6 +184,7 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
                 }
             }
         }
+
         return false;
     }
 

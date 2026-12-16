@@ -32,14 +32,17 @@ public partial class SAINShootData
         {
             return false;
         }
+
         if (enemy.EnemyProfileId == b.ProfileId)
         {
             return false;
         }
+
         if (b.Squad?.Members?.ContainsKey(enemy.EnemyProfileId) == true)
         {
             return false;
         }
+
         var group = b.BotOwner?.BotsGroup;
         var other = enemy.EnemyPlayer?.AIData?.BotOwner;
         return group == null || other == null || !ReferenceEquals(group, other.BotsGroup) && !group.Contains(other);
@@ -51,6 +54,7 @@ public partial class SAINShootData
         {
             return false;
         }
+
         var now = Time.time;
         var bot = enemy.Bot;
         _openingShots.TryGetValue(enemy, out var aim);
@@ -59,6 +63,7 @@ public partial class SAINShootData
         {
             return false;
         }
+
         if (
             aim == null
             && (
@@ -87,18 +92,22 @@ public partial class SAINShootData
             {
                 return false;
             }
+
             _openingShots.Remove(enemy);
             if (!eligible || bot.BotOwner.ShootData.Shooting)
             {
                 return false;
             }
+
             // Do not leak an immediate native shot on the first frame after reacquisition.
             if (aim.VisibleSince == sightStart)
             {
                 return false; // Normal native timeout.
             }
+
             aim = null;
         }
+
         if (!eligible)
         {
             return false;
@@ -126,6 +135,7 @@ public partial class SAINShootData
             };
             _openingShots.Add(enemy, aim);
         }
+
         if (aim.Shot.Head)
         {
             if (
@@ -139,10 +149,13 @@ public partial class SAINShootData
                 {
                     _openingShots.Remove(enemy);
                 }
+
                 return false;
             }
+
             __result = Vector3.Lerp(head.Transform.position, shootPoint, MarksmanRules.OpeningError(global.AimPointSpread, aim.Repeatable));
         }
+
         aim.AimFrame = Time.frameCount;
         return aim.Repeatable;
     }
@@ -187,6 +200,7 @@ public partial class SAINShootData
             {
                 return false;
             }
+
             observer.EnemiesController.EnemyInfos.TryGetValue(bot.Player, out var info);
             return MarksmanRules.Unseen(
                 info?.HaveSeenPersonal == true,
@@ -195,6 +209,7 @@ public partial class SAINShootData
                 pressure
             );
         }
+
         var toBot = bot.Position - enemy.EnemyPosition;
         toBot.y = 0f;
         var look = enemy.EnemyTransform.LookDirection;
@@ -203,6 +218,7 @@ public partial class SAINShootData
         {
             return false;
         }
+
         return OpeningShot.LowThreat(Vector3.Dot(toBot.normalized, look.normalized), pressure);
     }
 
@@ -218,6 +234,7 @@ public partial class SAINShootData
         {
             return;
         }
+
         // Use the same look direction and ballistic aim point as SAIN, with a narrower
         // tolerance for this opening. Timeout always returns control to native shooting.
         var toAim = bot.BotOwner.AimingManager.CurrentAiming.EndTargetPoint - bot.Transform.WeaponData.WeaponRoot;
@@ -244,10 +261,12 @@ public partial class SAINShootData
         {
             return;
         }
+
         if (aim.Repeatable)
         {
             _openingShots.Remove(target);
         }
+
         bot.Shoot.EndShoot();
         bot.OnTacticalManeuver("X-OPEN", "opening shot fired");
         if (Logger.InfoEnabled)

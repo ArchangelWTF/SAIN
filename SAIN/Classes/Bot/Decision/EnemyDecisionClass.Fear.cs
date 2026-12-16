@@ -13,6 +13,7 @@ public partial class EnemyDecisionClass
         {
             return 0;
         }
+
         var history = GameWorldComponent.Instance?.FearHistory;
         var pos = Bot.Position;
         var now = Time.timeAsDouble;

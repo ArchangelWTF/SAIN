@@ -28,6 +28,7 @@ internal static class ConfigEditingTracker
             EditedConfigValues[name] = value;
             return;
         }
+
         EditedConfigValues.Add(name, value);
     }
 
@@ -69,6 +70,7 @@ internal static class ConfigEditingTracker
         {
             _string = $"{name}";
         }
+
         _stringBuilder.AppendLine(_string);
         _unsavedValues = _stringBuilder.ToString();
     }
@@ -81,6 +83,7 @@ internal static class ConfigEditingTracker
         {
             AddToStringBuilder(item.Key, item.Value);
         }
+
         _unsavedValues = _stringBuilder.ToString();
     }
 

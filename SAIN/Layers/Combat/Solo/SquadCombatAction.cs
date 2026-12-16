@@ -25,6 +25,7 @@ internal class SquadCombatAction(BotOwner bot) : BotAction(bot, nameof(SquadComb
             Bot.Steering.SteerByPriority(enemy, false);
             return;
         }
+
         // squad maneuver base of fire: suppress his last known spot unless the flanker is near the line
         if (
             Bot.SquadCombat.Mode == SAIN.SAINComponent.Classes.Tactics.SquadCombatClass.EMode.ManeuverFire
@@ -34,12 +35,14 @@ internal class SquadCombatAction(BotOwner bot) : BotAction(bot, nameof(SquadComb
         {
             return;
         }
+
         var look = Bot.SquadCombat.LookTarget;
         if (look != null)
         {
             Bot.Steering.LookToPoint(look.Value);
             return;
         }
+
         Bot.Steering.SteerByPriority(enemy);
     }
 

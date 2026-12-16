@@ -124,11 +124,13 @@ internal class FlashedAction(BotOwner bot) : BotAction(bot, "Flashed"), IBotActi
         {
             return EFlashedBehaviour.Search;
         }
+
         roll -= settings.SearchChance;
         if (roll < settings.TrackChance)
         {
             return EFlashedBehaviour.Track;
         }
+
         return EFlashedBehaviour.BlindFire;
     }
 
@@ -147,6 +149,7 @@ internal class FlashedAction(BotOwner bot) : BotAction(bot, "Flashed"), IBotActi
         {
             return _aimTo;
         }
+
         return Vector3.Lerp(_aimFrom, _aimTo, Mathf.SmoothStep(0f, 1f, progress));
     }
 
@@ -183,6 +186,7 @@ internal class FlashedAction(BotOwner bot) : BotAction(bot, "Flashed"), IBotActi
                 _driftDestination = null;
                 Bot.Mover.Stop();
             }
+
             return;
         }
 

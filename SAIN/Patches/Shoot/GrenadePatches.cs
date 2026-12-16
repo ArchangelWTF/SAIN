@@ -21,10 +21,12 @@ public class SetGrenadePatch : ModulePatch
         {
             return;
         }
+
         if (!BotManagerComponent.Instance.GetSAIN(__instance._owner, out var botComponent))
         {
             return;
         }
+
         //__instance.Mass = potentialGrenade.Weight;
         botComponent.Grenade.MyGrenade = potentialGrenade;
     }
@@ -44,6 +46,7 @@ public class ResetGrenadePatch : ModulePatch
         {
             return;
         }
+
         botComponent.Grenade.MyGrenade = __instance.grenade;
     }
 }

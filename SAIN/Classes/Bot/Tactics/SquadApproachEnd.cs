@@ -8,10 +8,12 @@ internal static class SquadApproachEnd
         {
             return "disabled";
         }
+
         if (current == null || current != expected)
         {
             return "goalEnemyChanged";
         }
+
         return visible ? "enemySpotted" : null;
     }
 }

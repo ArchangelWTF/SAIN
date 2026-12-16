@@ -28,10 +28,12 @@ public class Enemy : BotBase, ISPlayer
                 deltaTime = 0f;
                 return false;
             }
+
             deltaTime = currentTime - _nextCheckLookTime;
             _nextCheckLookTime = currentTime + LookUpdateInterval();
             return true;
         }
+
         deltaTime = 0f;
         return false;
     }
@@ -48,6 +50,7 @@ public class Enemy : BotBase, ISPlayer
             _nextCheckLoSTime = currentTime + LookUpdateInterval();
             return true;
         }
+
         return false;
     }
 
@@ -78,6 +81,7 @@ public class Enemy : BotBase, ISPlayer
         {
             interval = IsAI ? 1f / 12f : 1f / 16f;
         }
+
         return interval * UnityEngine.Random.Range(0.75f, 1.25f);
     }
 
@@ -212,15 +216,18 @@ public class Enemy : BotBase, ISPlayer
             {
                 return null;
             }
+
             Vector3? enemyLastKnown = KnownPlaces.LastKnownPosition;
             if (enemyLastKnown == null)
             {
                 return null;
             }
+
             if (GetVisibilePathPoint(out Vector3 point) && IsTargetInSuppRange(enemyLastKnown.Value, point))
             {
                 return point;
             }
+
             return null;
         }
     }
@@ -322,6 +329,7 @@ public class Enemy : BotBase, ISPlayer
         {
             active = targetActive;
         }
+
         if (!active)
         {
             return false;
@@ -345,6 +353,7 @@ public class Enemy : BotBase, ISPlayer
                 return false;
             }
         }
+
         return true;
     }
 
@@ -438,10 +447,12 @@ public class Enemy : BotBase, ISPlayer
         {
             return;
         }
+
         if (lastKnown == null)
         {
             return;
         }
+
         distToBot = (visPathPoint.Value - headPosition).magnitude;
         distToEnemy = (visPathPoint.Value - lastKnown.Value).magnitude;
     }
@@ -455,8 +466,10 @@ public class Enemy : BotBase, ISPlayer
             {
                 pathPoint += Bot.Steering.WeaponRootOffset;
             }
+
             return true;
         }
+
         pathPoint = Vector3.zero;
         return false;
     }
@@ -516,11 +529,13 @@ public class Enemy : BotBase, ISPlayer
             Position = EnemyPosition + Bot.Steering.WeaponRootOffset;
             return true;
         }
+
         if (GetVisibilePathPoint(out Position))
         {
             EnemySteerDir = EEnemySteerDir.PathNode;
             return true;
         }
+
         EnemyKnownPlaces Places = KnownPlaces;
         EnemyPlace lastKnown = Places.LastKnownPlace;
         if (lastKnown == null)
@@ -528,6 +543,7 @@ public class Enemy : BotBase, ISPlayer
             EnemySteerDir = EEnemySteerDir.NullLastKnown_ERROR;
             return false;
         }
+
         var lastSeen = Places.LastSeenPlace;
         if (
             lastSeen != null
@@ -566,17 +582,20 @@ public class Enemy : BotBase, ISPlayer
             //Logger.LogError($"Enemy {Enemy.EnemyName} PlayerComponent is Null");
             return false;
         }
+
         var Player = enemyPlayerComp.Player;
         if (Player == null)
         {
             //Logger.LogError($"Enemy {Enemy.EnemyName} PlayerComponent is Null");
             return false;
         }
+
         if (!Player.HealthController.IsAlive)
         {
             //Logger.LogDebug("Enemy Player Is Dead");
             return false;
         }
+
         // Checks specific to bots
         BotOwner enemyBotOwner = enemyPlayerComp.BotOwner;
         if (enemyPlayerComp.IsAI)
@@ -588,6 +607,7 @@ public class Enemy : BotBase, ISPlayer
 #endif
                 return false;
             }
+
             if (
                 enemyBotOwner.ProfileId == botProfileId
                 && SAINEnableClass.GetSAIN(botProfileId, out var owner)
@@ -600,6 +620,7 @@ public class Enemy : BotBase, ISPlayer
                 return false;
             }
         }
+
         return true;
     }
 
@@ -612,10 +633,12 @@ public class Enemy : BotBase, ISPlayer
         {
             return true;
         }
+
         if (distSqr > settings.TARGET_SUPPRESS_DIST_MAX.Sqr())
         {
             return false;
         }
+
         Vector3 directionToSuppPoint = suppressPoint - Bot.Position;
         Vector3 directionToTarget = target - Bot.Position;
         float angle = Vector3.Angle(directionToSuppPoint.normalized, directionToTarget.normalized);
@@ -623,6 +646,7 @@ public class Enemy : BotBase, ISPlayer
         {
             return true;
         }
+
         return false;
     }
 
@@ -652,6 +676,7 @@ public class Enemy : BotBase, ISPlayer
 #endif
             return;
         }
+
         Bot.Squad.SquadInfo?.ReportEnemyPosition(this, place, true, currentTime);
     }
 

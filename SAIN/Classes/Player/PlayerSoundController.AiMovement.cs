@@ -23,6 +23,7 @@ public sealed partial class PlayerSoundController
         {
             return;
         }
+
         var hearing = SAINPlugin.LoadedPreset?.GlobalSettings?.Hearing;
         var options = hearing?.MovementSounds;
         if (
@@ -51,6 +52,7 @@ public sealed partial class PlayerSoundController
                 {
                     return;
                 }
+
                 bool sprint = movement == EAudioMovementState.Sprint;
                 type = sprint ? SAINSoundType.Sprint : SAINSoundType.FootStep;
                 gait = options.GaitBasedRange;
@@ -59,6 +61,7 @@ public sealed partial class PlayerSoundController
                 {
                     return;
                 }
+
                 range =
                     gait
                         ? FootstepAudibility.Range(
@@ -77,6 +80,7 @@ public sealed partial class PlayerSoundController
                 {
                     return;
                 }
+
                 type = SAINSoundType.Jump;
                 stamp = ref _jump;
                 range = hearing.BaseSoundRange_Jump;
@@ -86,6 +90,7 @@ public sealed partial class PlayerSoundController
                 {
                     return;
                 }
+
                 type = SAINSoundType.Land;
                 stamp = ref _land;
                 range = hearing.MaxSoundRange_FallLanding;
@@ -110,6 +115,7 @@ public sealed partial class PlayerSoundController
                 volume *= outdoors ? weather.RainSoundModifierOutdoor : weather.RainSoundModifierIndoor;
             }
         }
+
         if (
             !(range > 0 && volume > 0)
             || float.IsInfinity(range * volume)
@@ -119,6 +125,7 @@ public sealed partial class PlayerSoundController
         {
             return;
         }
+
         (_movementSounds ??= new(3)).Add(new SoundEvent(type, Player.Position, PlayerComponent, range, volume, 343f, gait));
     }
 
@@ -128,6 +135,7 @@ public sealed partial class PlayerSoundController
         {
             return;
         }
+
         if (!TacticalRoleScope.HumanOpponentsOnly && PlayerComponent.IsActive && TacticalIntegration.IsAwakeTarget(Player.ProfileId))
         {
             foreach (var other in PlayerComponent.OtherPlayersData.DataHashSet)
@@ -137,6 +145,7 @@ public sealed partial class PlayerSoundController
                 {
                     continue;
                 }
+
                 float distance = other.DistanceData.Distance;
                 foreach (var sound in _movementSounds)
                 {
@@ -151,6 +160,7 @@ public sealed partial class PlayerSoundController
                 }
             }
         }
+
         _movementSounds.Clear();
     }
 }

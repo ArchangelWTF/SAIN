@@ -30,6 +30,7 @@ internal readonly struct Doorway
         {
             return false;
         }
+
         doorway = new Doorway(new Vector3((a.X + b.X) * .5f, bottom, (a.Z + b.Z) * .5f), axis / width, width * .5f);
         return true;
     }
@@ -81,8 +82,10 @@ internal readonly struct Doorway
                     return distance <= limit ? distance : float.PositiveInfinity;
                 }
             }
+
             walked += length;
         }
+
         return float.PositiveInfinity;
     }
 }
@@ -108,6 +111,7 @@ internal struct DoorTransitProgress
 
     internal bool Slow { get; private set; }
     internal bool StopSprint { get; private set; }
+
     private float _last;
     private float _blocked;
     private Vector3 _anchor;
@@ -134,6 +138,7 @@ internal struct DoorTransitProgress
         {
             _blocked += delta;
         }
+
         _last = time;
         _observed = true;
         State =
@@ -177,6 +182,7 @@ internal sealed class DoorTransitBudget
                 double capacity = Math.Clamp(refill, 2d, 4d);
                 _credit = Math.Min(capacity, _credit + refill);
             }
+
             _lastTime = now;
             long window = (long)Math.Floor(now * 60d + 1e-8);
             if (window != _costWindow)
@@ -184,6 +190,7 @@ internal sealed class DoorTransitBudget
                 _costWindow = window;
                 _ticks = 0;
             }
+
             for (int i = _waiting.Count - 1; i >= 0; i--)
             {
                 if (now - _waiting[i].seen > QueueTimeout + 1e-8)
@@ -192,6 +199,7 @@ internal sealed class DoorTransitBudget
                 }
             }
         }
+
         bool available = _credit >= 1d - 1e-8 && _ticks < Stopwatch.Frequency * .0005;
         if (_waiting.Count != 0 || !available)
         {
@@ -200,24 +208,29 @@ internal sealed class DoorTransitBudget
             {
                 index++;
             }
+
             if (index == _waiting.Count)
             {
                 if (index >= 256)
                 {
                     return false;
                 }
+
                 _waiting.Add((id, now));
             }
             else
             {
                 _waiting[index] = (id, now);
             }
+
             if (index != 0 || !available)
             {
                 return false;
             }
+
             _waiting.RemoveAt(0);
         }
+
         _credit -= 1d;
         return true;
     }

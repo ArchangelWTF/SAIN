@@ -10,6 +10,7 @@ namespace SAIN.SAINComponent.Classes.SquadPlay;
 internal sealed class LocalDoorLookup
 {
     private readonly Dictionary<string, Door?> _doors = new(StringComparer.Ordinal);
+
     internal int Revision { get; private set; }
 
     internal void Add(Door door)
@@ -18,18 +19,21 @@ internal sealed class LocalDoorLookup
         {
             return;
         }
+
         if (_doors.TryGetValue(door.Id, out var prior))
         {
             if (prior is null || prior == door)
             {
                 return;
             }
+
             _doors[door.Id] = null;
         }
         else
         {
             _doors.Add(door.Id, door);
         }
+
         Revision++;
     }
 

@@ -110,10 +110,12 @@ public partial class DoorOpener
         {
             return true;
         }
+
         if (type != EInteractionType.Open || path == null || Bot.DoorTactic.Active || Time.time < _nextEntryProbe)
         {
             return false;
         }
+
         var decision = Bot.Decision.CurrentCombatDecision;
         var settings = EntrySettings;
         float chance = decision switch
@@ -179,11 +181,13 @@ public partial class DoorOpener
         {
             return false;
         }
+
         var door = data.Door;
         if (!_entryProbeBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
         {
             return false;
         }
+
         long start = Stopwatch.GetTimestamp();
         try
         {
@@ -191,6 +195,7 @@ public partial class DoorOpener
             {
                 _entryRetry.Clear();
             }
+
             _entryRetry[data.Id] = time + EntrySettings.EntryRetry;
             var source = door.GetBreakInParameters(Bot.Position).InteractionPosition;
             float stamina = Player.Physical.Stamina.NormalValue * 100f;
@@ -204,6 +209,7 @@ public partial class DoorOpener
             {
                 return false;
             }
+
             var entry = new Entry
             {
                 Start = Bot.Position,
@@ -221,6 +227,7 @@ public partial class DoorOpener
                 RecordTransit(door.Id, refusal, time);
                 return false;
             }
+
             if (
                 UnityEngine.Random.value * 100f >= chance
                 || !Bot.DoorTactic.ClaimEntry(data.Id, entry.Attempt.Deadline, prepared, out entry.Board, out entry.Lease)
@@ -228,21 +235,25 @@ public partial class DoorOpener
             {
                 return false;
             }
+
             _entry = entry;
             if (!prepared)
             {
                 Bot.DoorTactic.OfferEntrySupport(data, entry);
             }
+
             if (entry.Lease != null)
             {
                 RecordTransit(door.Id, prepared ? "entry-reservation-inherited" : "entry-reservation-acquired", time);
             }
+
             RecordTransit(door.Id, entry.Attempt.Result, time);
             if ((Bot.Position - entry.Approach).sqrMagnitude <= .16f || IssueEntryPath(entry, false))
             {
                 entry.Attempt.ConfirmExecution(DoorEntryAttempt.Stage.Approaching);
                 return true;
             }
+
             FinishEntry("entry-approach-refused");
             return false;
         }
@@ -265,6 +276,7 @@ public partial class DoorOpener
         {
             return "entry-no-navmesh-lane";
         }
+
         entry.Approach = near.position;
         entry.Exit = far.position;
         float approachDepth = Vector3.Dot(entry.Approach - center, normal);
@@ -283,14 +295,17 @@ public partial class DoorOpener
         {
             return "entry-bad-alignment";
         }
+
         if (!DoorPanelClearance.CanStandAt(entry.Data.Door, entry.Exit))
         {
             return "entry-exit-blocked";
         }
+
         if (!Bot.Mover.CanGoToPoint(entry.Approach, out entry.ToDoor, true, .1f))
         {
             return "entry-no-approach-route";
         }
+
         entry.Through = new NavMeshPath();
         if (
             !NavMesh.CalculatePath(entry.Approach, entry.Exit, NavMesh.AllAreas, entry.Through)
@@ -299,16 +314,19 @@ public partial class DoorOpener
         {
             return "entry-no-through-route";
         }
+
         var approach = entry.ApproachCorners = entry.ToDoor.corners;
         var through = entry.ThroughCorners = entry.Through.corners;
         if (through.Length < 2 || through.Length > 64 || RouteLength(through) > 7f)
         {
             return "entry-no-through-route";
         }
+
         if (approach.Length > 64 || RouteLength(approach) > 6f)
         {
             return "entry-no-approach-route";
         }
+
         foreach (var p in approach)
         {
             if (Vector3.Dot(p - center, normal) < .2f)
@@ -316,6 +334,7 @@ public partial class DoorOpener
                 return "entry-approach-crosses-door";
             }
         }
+
         foreach (var p in through)
         {
             if (Mathf.Abs(Vector3.Dot(p - center, axis)) > frame.HalfWidth - .2f || Mathf.Abs(p.y - center.y) > .6f)
@@ -323,6 +342,7 @@ public partial class DoorOpener
                 return "entry-route-leaves-door-corridor";
             }
         }
+
         entry.NextClearance = Time.time + .2f;
         return CheckEntryGeometry(entry);
     }
@@ -343,10 +363,12 @@ public partial class DoorOpener
         {
             return "entry-door-frame-changed";
         }
+
         if (door.DoorState is not (EDoorState.Shut or EDoorState.Open or EDoorState.Breaching or EDoorState.Interacting))
         {
             return "entry-door-unavailable";
         }
+
         return DoorEntryClearance.Check(Player, door, entry.Frame, entry.ApproachCorners, entry.ThroughCorners);
     }
 
@@ -357,6 +379,7 @@ public partial class DoorOpener
         {
             length += Vector3.Distance(points[i - 1], points[i]);
         }
+
         return length;
     }
 
@@ -374,6 +397,7 @@ public partial class DoorOpener
                 entry.OwnedPath = path;
                 entry.OwnedMove = Bot.Mover.FindTacticalRoute(path);
             }
+
             return accepted;
         }
         finally
@@ -389,6 +413,7 @@ public partial class DoorOpener
         {
             return;
         }
+
         float now = Time.time;
         var attempt = entry.Attempt;
         var door = entry.Data.Door;
@@ -397,11 +422,13 @@ public partial class DoorOpener
             FinishEntry("entry-native-priority");
             return;
         }
+
         if (!attempt.Tick(now))
         {
             FinishEntry(attempt.Result);
             return;
         }
+
         bool crossing = attempt.Phase == DoorEntryAttempt.Stage.Crossing;
         if (
             attempt.Phase != DoorEntryAttempt.Stage.Interacting
@@ -413,6 +440,7 @@ public partial class DoorOpener
             FinishEntry("entry-route-replaced");
             return;
         }
+
         if (entry.Lease != null && now >= entry.RenewAt)
         {
             if (!Bot.DoorTactic.RenewReservation(entry.Board, entry.Lease, now))
@@ -420,14 +448,17 @@ public partial class DoorOpener
                 FinishEntry("entry-reservation-expired");
                 return;
             }
+
             entry.RenewAt = now + Bot.DoorTactic.ReservationRenewInterval;
         }
+
         if (now >= entry.NextClearance)
         {
             if (!_entryProbeBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
             {
                 return;
             }
+
             long start = Stopwatch.GetTimestamp();
             try
             {
@@ -444,6 +475,7 @@ public partial class DoorOpener
                 _entryProbeBudget.Charge(Stopwatch.GetTimestamp() - start);
             }
         }
+
         if (
             attempt.Phase == DoorEntryAttempt.Stage.Approaching
             && door.DoorState == EDoorState.Shut
@@ -467,6 +499,7 @@ public partial class DoorOpener
                 FinishEntry("entry-native-request-refused");
                 return;
             }
+
             Bot.Mover.CancelTacticalRoute(entry.ToDoor);
             entry.OwnedPath = null;
             entry.OwnedMove = null;
@@ -476,9 +509,11 @@ public partial class DoorOpener
                 FinishEntry("entry-native-request-refused");
                 return;
             }
+
             attempt.ConfirmExecution(DoorEntryAttempt.Stage.Interacting);
             RememberTransitInteraction(data, now);
         }
+
         if (door.DoorState == EDoorState.Open)
         {
             var state = Player.MovementContext.CurrentState.Name;
@@ -496,6 +531,7 @@ public partial class DoorOpener
                 FinishEntry(attempt.Result);
                 return;
             }
+
             if (previous != attempt.Phase && attempt.Phase == DoorEntryAttempt.Stage.Crossing)
             {
                 RecordTransit(door.Id, attempt.Result, now);
@@ -504,9 +540,11 @@ public partial class DoorOpener
                     FinishEntry("entry-crossing-refused");
                     return;
                 }
+
                 attempt.ConfirmExecution(DoorEntryAttempt.Stage.Crossing);
             }
         }
+
         if (attempt.Phase == DoorEntryAttempt.Stage.Crossing)
         {
             int side = Math.Sign(entry.Frame.Side(PointOf(entry.Start)));
@@ -518,6 +556,7 @@ public partial class DoorOpener
                 return;
             }
         }
+
         if (attempt.Phase != DoorEntryAttempt.Stage.Interacting)
         {
             Bot.Steering.LookToPoint(entry.Exit + Vector3.up * 1.2f);
@@ -536,6 +575,7 @@ public partial class DoorOpener
         {
             return;
         }
+
         entry.Attempt.Breached(Time.time);
         Bot.OnTacticalManeuver("D15", "breach observed");
         RecordTransit(door.Id, entry.Attempt.Result, Time.time);
@@ -555,12 +595,14 @@ public partial class DoorOpener
         {
             return;
         }
+
         _entry = null;
         Bot.Mover.CancelTacticalRoute(entry.OwnedPath);
         if (!entry.Prepared && entry.Board?.Release(entry.Lease) == true)
         {
             RecordTransit(entry.Data.Door?.Id, "entry-reservation-released", Time.time);
         }
+
         RecordTransit(entry.Data.Door?.Id, reason, Time.time);
         if (entry.Prepared && Bot.DoorTactic.Active)
         {

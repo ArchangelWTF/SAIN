@@ -25,6 +25,7 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
                     return false;
                 }
             }
+
             lease.Point = point;
             _reserved.Add(lease);
             return true;
@@ -42,7 +43,9 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
         internal readonly Slot Recipient = recipient;
         internal readonly bool Rear = rear;
         internal readonly float OfferUntil = offerUntil;
+
         internal bool Accepted { get; private set; }
+
         internal Vector3 Point;
 
         internal bool IsLive(float now)
@@ -56,6 +59,7 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
             {
                 return false;
             }
+
             Accepted = true;
             return true;
         }
@@ -86,11 +90,13 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
         {
             return null;
         }
+
         var incumbent = rear ? _second : _first;
         if (incumbent?.IsLive(now) == true || recipient.Current?.IsLive(now) == true)
         {
             return null;
         }
+
         var lease = new Lease(this, recipient, rear, Math.Min(now + offerSeconds, Deadline));
         recipient.Current = lease;
         if (rear)
@@ -101,6 +107,7 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
         {
             _first = lease;
         }
+
         return lease;
     }
 }

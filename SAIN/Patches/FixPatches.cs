@@ -25,6 +25,7 @@ internal class RunToEnemyUpdatePatch : ModulePatch
         {
             return true;
         }
+
         if (bot.SAINLayersActive)
         {
             Enemy enemy = bot.GoalEnemy;
@@ -32,6 +33,7 @@ internal class RunToEnemyUpdatePatch : ModulePatch
             {
                 return false;
             }
+
             __instance.ShallEndRun = false;
             if (!__instance._owner.WeaponManager.IsMelee)
             {
@@ -40,12 +42,15 @@ internal class RunToEnemyUpdatePatch : ModulePatch
                     __instance.ShallEndRun = true;
                     return false;
                 }
+
                 __instance._owner.WeaponManager.Selector.ChangeToMelee();
             }
+
             if (__instance._owner.BotLay.IsLay)
             {
                 __instance._owner.BotLay.GetUp(false);
             }
+
             bot.Mover.SetTargetPose(1f);
             EnemyInfo goalEnemy = enemy.EnemyInfo;
             bool flag;
@@ -66,10 +71,12 @@ internal class RunToEnemyUpdatePatch : ModulePatch
             {
                 bot.Mover.ActivePath?.RequestStartSprint(ESprintUrgency.High, "melee");
             }
+
             if (__instance._nextTryHitTime < Time.time)
             {
                 __instance.ResetHitTime((flag && __instance.TryHit(goalEnemy)) ? 10f : __instance.TRY_HIT_PERIOD_FALSE);
             }
+
             if (bot.Mover.Running)
             {
                 if (__instance._runPathCheck < Time.time)
@@ -90,12 +97,14 @@ internal class RunToEnemyUpdatePatch : ModulePatch
                                 ? __instance.farRecalc
                                 : ((goalEnemy.Distance > __instance.MID_DIST) ? __instance.midRecalc : __instance.closeRecalc);
                     }
+
                     __instance._runPathCheck = Time.time + num;
                     if (!__instance.CanRunToEnemyToHit(goalEnemy, out Vector3[] way))
                     {
                         __instance.ShallEndRun = true;
                         return false;
                     }
+
                     if (goalEnemy.Distance < __instance._owner.Settings.FileSettings.Shoot.MELEE_STOP_MOVE_DISTANCE)
                     {
                         bot.Mover.ActivePath.Cancel(0.1f);
@@ -113,6 +122,7 @@ internal class RunToEnemyUpdatePatch : ModulePatch
                     __instance.ShallEndRun = true;
                     return false;
                 }
+
                 if (goalEnemy.Distance < __instance._owner.Settings.FileSettings.Shoot.MELEE_STOP_MOVE_DISTANCE)
                 {
                     bot.Mover.ActivePath?.Cancel(0.1f);
@@ -122,8 +132,10 @@ internal class RunToEnemyUpdatePatch : ModulePatch
                     bot.Mover.RunToPoint(goalEnemy.CurrPosition, true, -1, ESprintUrgency.High, true);
                 }
             }
+
             return false;
         }
+
         return false;
     }
 }
@@ -162,6 +174,7 @@ internal class FightShallReloadFixPatch : ModulePatch
             __result = true;
             return false;
         }
+
         return true;
     }
 }
@@ -267,6 +280,7 @@ public class StopSetToNavMeshPatch : ModulePatch
             __instance._owner.Mover.LocalAvoidance.DropOffset();
             return false;
         }
+
         return true;
     }
 }
@@ -285,6 +299,7 @@ public class StopSetToNavMeshPatch2 : ModulePatch
         {
             return false;
         }
+
         return true;
     }
 }

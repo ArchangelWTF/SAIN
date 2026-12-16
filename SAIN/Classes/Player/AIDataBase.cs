@@ -10,6 +10,7 @@ public abstract class AIDataBase
     }
 
     protected readonly SAINAIData AIData;
+
     protected GearInfo GearInfo
     {
         get { return AIData.PlayerComponent.Equipment.GearInfo; }

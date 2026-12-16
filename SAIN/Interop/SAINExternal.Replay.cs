@@ -24,6 +24,7 @@ public static partial class SAINExternal
         {
             return;
         }
+
         foreach (Action<string, string, string, string, bool, float, float, float, float> reader in handlers.GetInvocationList())
         {
             try
@@ -72,6 +73,7 @@ internal static class TacticalReplayFeed
         {
             return;
         }
+
         var next = new Action<string, string, string, string, string, float>[_readers.Length + 1];
         Array.Copy(_readers, next, _readers.Length);
         next[_readers.Length] = reader;
@@ -85,6 +87,7 @@ internal static class TacticalReplayFeed
         {
             return;
         }
+
         var next = new Action<string, string, string, string, string, float>[_readers.Length - 1];
         Array.Copy(_readers, next, index);
         Array.Copy(_readers, index + 1, next, index, next.Length - index);
@@ -97,6 +100,7 @@ internal static class TacticalReplayFeed
         {
             return;
         }
+
         foreach (var reader in _readers)
         {
             try

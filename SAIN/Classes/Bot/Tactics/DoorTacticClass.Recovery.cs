@@ -40,6 +40,7 @@ public partial class DoorTacticClass
         {
             Bot.Mover?.CancelTacticalRoute(_recovery.Route);
         }
+
         _recovery = null;
         _retreat = default;
     }
@@ -51,15 +52,18 @@ public partial class DoorTacticClass
         {
             return true;
         }
+
         if ((Bot.Position - move.Origin).sqrMagnitude > .25f)
         {
             ReleaseRecovery();
             return false;
         }
+
         if (!_recoveryBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
         {
             return true;
         }
+
         long start = Stopwatch.GetTimestamp();
         try
         {
@@ -68,6 +72,7 @@ public partial class DoorTacticClass
                 move.Planned = true;
                 return true;
             }
+
             var axis = move.Origin - move.Contact;
             axis.y = 0f;
             axis.Normalize();
@@ -92,6 +97,7 @@ public partial class DoorTacticClass
                     move.Destination = end.position;
                 }
             }
+
             move.Planned = move.Route != null || move.Candidates >= 4;
             return true;
         }
@@ -120,6 +126,7 @@ public partial class DoorTacticClass
                 return true;
             }
         }
+
         return false;
     }
 
@@ -135,11 +142,13 @@ public partial class DoorTacticClass
         {
             return false;
         }
+
         Vector3 from = Bot.Position;
         if (_recovery.Owned == null && (corners[0] - from).sqrMagnitude > .25f)
         {
             return false;
         }
+
         float total = 0f;
         for (int i = next; i < corners.Count; i++)
         {
@@ -149,6 +158,7 @@ public partial class DoorTacticClass
             {
                 continue;
             }
+
             total += length;
             if (
                 !DoorRecoveryWindow.WithinPathLimit(total, Settings.EmergencyMaxPath)
@@ -158,8 +168,10 @@ public partial class DoorTacticClass
             {
                 return false;
             }
+
             from = end;
         }
+
         return DoorRecoveryWindow.WithinPathLimit(total, Settings.EmergencyMaxPath);
     }
 
@@ -170,11 +182,13 @@ public partial class DoorTacticClass
         {
             return false;
         }
+
         // BigBrain can finish dispatching the previous action after the new one has been requested.
         if (action != RecoveryDecision)
         {
             return false;
         }
+
         float now = Time.time;
         if (
             !_retreat.Waiting(now, HasReadyWeapon)
@@ -186,6 +200,7 @@ public partial class DoorTacticClass
             ReleaseRecovery();
             return false;
         }
+
         if (move.Route == null)
         {
             if (move.Planned && !move.HoldObserved)
@@ -193,26 +208,32 @@ public partial class DoorTacticClass
                 move.HoldObserved = true;
                 Record("emergencyRetreat.hold", doorId: _emergencyDoorId);
             }
+
             return true;
         }
+
         if (move.Arrived)
         {
             return true;
         }
+
         if (move.Owned == null)
         {
             if (Bot.Mover.WalkToPointByWay(move.Route, true, .4f, false))
             {
                 move.Owned = Bot.Mover.FindTacticalRoute(move.Route);
             }
+
             if (move.Owned == null)
             {
                 ReleaseRecovery();
                 return false;
             }
+
             Record("emergencyRetreat.move", doorId: _emergencyDoorId);
             move.CheckAt = now + .25f;
         }
+
         if ((Bot.Position - move.Destination).sqrMagnitude <= .36f)
         {
             move.Arrived = true;
@@ -220,24 +241,29 @@ public partial class DoorTacticClass
             Record("emergencyRetreat.arrived", doorId: _emergencyDoorId);
             return true;
         }
+
         if (!ReferenceEquals(Bot.Mover.FindTacticalRoute(move.Route), move.Owned))
         {
             ReleaseRecovery();
             return false;
         }
+
         if (now < move.CheckAt)
         {
             return true;
         }
+
         if (!_recoveryBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
         {
             if (now - move.CheckAt <= .5f)
             {
                 return true;
             }
+
             ReleaseRecovery();
             return false;
         }
+
         long start = Stopwatch.GetTimestamp();
         try
         {
@@ -254,6 +280,7 @@ public partial class DoorTacticClass
         {
             _recoveryBudget.Charge(Stopwatch.GetTimestamp() - start);
         }
+
         ReleaseRecovery();
         return false;
     }

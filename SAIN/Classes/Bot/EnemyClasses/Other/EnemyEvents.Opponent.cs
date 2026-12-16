@@ -29,6 +29,7 @@ public partial class EnemyEvents
         {
             return;
         }
+
         var config = SAINPlugin.LoadedPreset.GlobalSettings.General.OpponentObservations;
         bool personal = Enemy.KnownPlaces.LatestIsPersonalSight;
         float visibleFor = Enemy.Vision.VisibleStartTime > 0 ? now - Enemy.Vision.VisibleStartTime : -1;
@@ -36,21 +37,25 @@ public partial class EnemyEvents
         {
             return;
         }
+
         _sampledFrame = Time.frameCount;
         nextSample = now + .5f;
         if (VisiblePart(EBodyPart.LeftArm, now) && VisiblePart(EBodyPart.RightArm, now))
         {
             _observed.RecordWeapon((Enemy.EnemyPlayer.HandsController?.Item as Weapon)?.WeapClass, now);
         }
+
         if (distance > config.ProtectionRange)
         {
             return;
         }
+
         if (VisiblePart(EBodyPart.Chest, now) && Enemy.EnemyPlayer.Inventory?.Equipment is { } torso)
         {
             var outer = torso.GetSlot(EquipmentSlot.TacticalVest)?.ContainedItem ?? torso.GetSlot(EquipmentSlot.ArmorVest)?.ContainedItem;
             _observed.Body = Protection(outer, "seen-torso", now);
         }
+
         if (VisiblePart(EBodyPart.Head, now) && Enemy.EnemyPlayer.Inventory?.Equipment is { } head)
         {
             _observed.Head = Protection(head.GetSlot(EquipmentSlot.Headwear)?.ContainedItem, "seen-head", now);
@@ -84,6 +89,7 @@ public partial class EnemyEvents
         {
             return;
         }
+
         _observed.Injury = new("possibly-injured", type == SAINSoundType.Heal ? "heard-heal" : "heard-surgery", Time.time, .35f);
     }
 

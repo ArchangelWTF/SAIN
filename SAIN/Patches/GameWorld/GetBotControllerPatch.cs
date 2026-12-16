@@ -25,6 +25,7 @@ public class GetBotControllerPatch : ModulePatch
             Logger.LogError("gameWorld Null");
             return;
         }
+
         gameWorld.Activate(__instance);
     }
 }

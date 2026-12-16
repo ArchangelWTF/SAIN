@@ -23,10 +23,12 @@ public class LightDetectionClass(PlayerComponent component) : PlayerComponentBas
         {
             return false;
         }
+
         if (EnemyFlashlight.LightDetection.LightPoints.Count <= 0)
         {
             return false;
         }
+
         return true;
     }
 

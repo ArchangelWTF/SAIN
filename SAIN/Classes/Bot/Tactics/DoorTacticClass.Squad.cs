@@ -61,16 +61,19 @@ public partial class DoorTacticClass
         {
             return true;
         }
+
         board = CurrentBoard();
         if (board == null || DoorClaimedByOther(linkId, out _, true))
         {
             return false;
         }
+
         if (prepared && _lease?.Door == linkId && ReferenceEquals(board.Current(linkId, Time.time), _lease))
         {
             lease = _lease;
             return true;
         }
+
         return !Active && board.TryAcquire(linkId, Bot.ProfileId, Time.time, deadline, Settings.ReservationDuration, out lease);
     }
 
@@ -81,6 +84,7 @@ public partial class DoorTacticClass
         {
             return false;
         }
+
         var board = CurrentBoard();
         float now = Time.time;
         if (selection && board != null && ReferenceEquals(board, _busyBoard) && _busyDoor == doorId && now < _busyUntil)
@@ -88,11 +92,13 @@ public partial class DoorTacticClass
             holder = _busyOwner;
             return true;
         }
+
         var current = board?.Current(doorId, now);
         if (current == null || ReferenceEquals(current, _lease))
         {
             return false;
         }
+
         holder = current.Owner;
         if (selection)
         {
@@ -102,6 +108,7 @@ public partial class DoorTacticClass
             _busyUntil = now + Settings.ReservationBusyRetry;
             Record("reservation.refused", doorId: doorId);
         }
+
         return true;
     }
 
@@ -111,6 +118,7 @@ public partial class DoorTacticClass
         {
             return true;
         }
+
         _board = CurrentBoard();
         if (
             _board == null
@@ -119,6 +127,7 @@ public partial class DoorTacticClass
         {
             return false;
         }
+
         _nextRenew = now;
         Record("reservation.acquired");
         return true;
@@ -148,6 +157,7 @@ public partial class DoorTacticClass
                 {
                     continue;
                 }
+
                 if (
                     ignoreMates != null
                     && ignoreMates.Contains(member.ProfileId)
@@ -156,6 +166,7 @@ public partial class DoorTacticClass
                 {
                     continue;
                 }
+
                 Vector3 toMate = member.Position - doorCenter;
                 toMate.y = 0f;
                 float dist = toMate.magnitude;
@@ -164,6 +175,7 @@ public partial class DoorTacticClass
                     reason = $"teammatePushingDoor({member.name})";
                     return true;
                 }
+
                 if (dist < Settings.ApproachContactDistance && Vector3.Dot(toMate, botSide) < -0.3f)
                 {
                     reason = $"teammateInsideRoom({member.name})";
@@ -180,15 +192,18 @@ public partial class DoorTacticClass
             {
                 continue;
             }
+
             if (!other.IsVisible && other.TimeSinceLastKnownUpdated > 5f)
             {
                 continue;
             }
+
             Vector3? known = other.KnownPlaces.LastKnownPosition;
             if (known == null)
             {
                 continue;
             }
+
             Vector3 toOther = known.Value - doorCenter;
             toOther.y = 0f;
             if (toOther.magnitude < 15f && Vector3.Dot(toOther, botSide) > 0f)
@@ -197,6 +212,7 @@ public partial class DoorTacticClass
                 return true;
             }
         }
+
         reason = string.Empty;
         return false;
     }
@@ -233,11 +249,13 @@ public partial class DoorTacticClass
             {
                 continue;
             }
+
             if (other.IsVisible)
             {
                 what = $"{other.EnemyName} visible";
                 return true;
             }
+
             var hearing = other.KnownPlaces.LastHeardPlace;
             if (
                 hearing != null
@@ -253,6 +271,7 @@ public partial class DoorTacticClass
                 {
                     continue;
                 }
+
                 float dist = Vector3.Distance(heardAt, Bot.Position);
                 if (Settings.ThirdPartySoundDistance > 0f && dist <= Settings.ThirdPartySoundDistance)
                 {
@@ -266,11 +285,13 @@ public partial class DoorTacticClass
                         Record("door.thirdParty.otherFloorIgnored");
                         continue;
                     }
+
                     what = $"{other.EnemyName} heard ({hearing.SoundType}) {dist:0}m away";
                     return true;
                 }
             }
         }
+
         return false;
     }
 
@@ -285,6 +306,7 @@ public partial class DoorTacticClass
         {
             return false;
         }
+
         var enemies = Bot.EnemyController.KnownEnemies;
         for (int i = 0; i < enemies.Count; i++)
         {
@@ -293,15 +315,18 @@ public partial class DoorTacticClass
             {
                 continue;
             }
+
             var hearing = other.KnownPlaces.LastHeardPlace;
             if (hearing == null || hearing.TimeSincePositionUpdated < 0f || hearing.TimeSincePositionUpdated > Settings.CloseGunfireAge)
             {
                 continue;
             }
+
             if (hearing.SoundType != SAINSoundType.Shot && hearing.SoundType != SAINSoundType.SuppressedShot)
             {
                 continue;
             }
+
             float dist = Vector3.Distance(hearing.Position, Bot.Position);
             if (dist <= maxDist)
             {
@@ -309,6 +334,7 @@ public partial class DoorTacticClass
                 return true;
             }
         }
+
         return false;
     }
 
@@ -325,6 +351,7 @@ public partial class DoorTacticClass
         {
             return false;
         }
+
         var enemies = Bot.EnemyController.KnownEnemies;
         for (int i = 0; i < enemies.Count && i < 32; i++)
         {
@@ -334,6 +361,7 @@ public partial class DoorTacticClass
             {
                 continue;
             }
+
             float distance = Vector3.Distance(hearing.Position, s.Center);
             if (
                 hearing.SoundType
@@ -355,6 +383,7 @@ public partial class DoorTacticClass
                 return true;
             }
         }
+
         return false;
     }
 
@@ -381,6 +410,7 @@ public partial class DoorTacticClass
             reason = string.Empty;
             return false;
         }
+
         if (!Settings.EmergencyInterruptions)
         {
             ReleaseRecovery();
@@ -388,21 +418,25 @@ public partial class DoorTacticClass
             reason = string.Empty;
             return false;
         }
+
         bool ready = HasReadyWeapon;
         if (_recovery != null && _retreat.Waiting(time, ready) && ReferenceEquals(enemy, _recovery.Enemy))
         {
             reason = "emergencyAnimationRecovery";
             return PlanRecovery();
         }
+
         if (_recovery != null)
         {
             ReleaseRecovery();
         }
+
         if (_emergencyWindowUntil <= time || enemy == null || ready)
         {
             reason = string.Empty;
             return false;
         }
+
         var seen = enemy.KnownPlaces.LastSeenPlace;
         if (
             seen == null
@@ -421,6 +455,7 @@ public partial class DoorTacticClass
             reason = string.Empty;
             return false;
         }
+
         _emergencyWindowUntil = 0f;
         _retreat = new DoorRecoveryWindow(time, Settings.EmergencyDuration, Settings.EmergencyStabilization);
         _recovery = new RecoveryMove

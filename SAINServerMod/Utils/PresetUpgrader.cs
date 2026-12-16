@@ -59,6 +59,7 @@ public static class PresetUpgrader
             {
                 Walk(savedArray[i], currentArray[i], path + "[*]", diff, depth + 1);
             }
+
             return;
         }
 
@@ -80,6 +81,7 @@ public static class PresetUpgrader
                 diff.Added.Add(memberPath);
                 continue;
             }
+
             Walk(savedObject[member.Key], member.Value, memberPath, diff, depth + 1);
         }
 
@@ -135,6 +137,7 @@ public static class PresetUpgrader
                 return false;
             }
         }
+
         return true;
     }
 

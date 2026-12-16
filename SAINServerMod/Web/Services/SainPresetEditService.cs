@@ -41,6 +41,7 @@ public sealed class SainPresetEditService(
         {
             return;
         }
+
         var available = items.Where(p => !p.Disabled).ToList();
         var legacyPath = Path.Combine(config.ModPath, "config", "PlayerPresets.json");
         string? common = null;
@@ -48,6 +49,7 @@ public sealed class SainPresetEditService(
         {
             common = ReadLegacySelection(await File.ReadAllTextAsync(legacyPath, cancellationToken));
         }
+
         var selected =
             available.FirstOrDefault(p => p.Name == common)
             ?? available.FirstOrDefault(p => !p.IsCustom && p.BaseDifficulty == "hard")
@@ -67,6 +69,7 @@ public sealed class SainPresetEditService(
             {
                 return null;
             }
+
             string? selection = null;
             foreach (var player in document.RootElement.EnumerateObject())
             {
@@ -78,17 +81,21 @@ public sealed class SainPresetEditService(
                 {
                     continue;
                 }
+
                 var name = preset.GetString();
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     continue;
                 }
+
                 if (selection != null && selection != name)
                 {
                     return null;
                 }
+
                 selection = name;
             }
+
             return selection;
         }
         catch (JsonException)
@@ -106,16 +113,19 @@ public sealed class SainPresetEditService(
             {
                 return;
             }
+
             if (!ListAll().Any(p => p.Name == name && !p.Disabled))
             {
                 throw new InvalidOperationException("This preset is no longer available.");
             }
+
             await serverConfig.SaveAsync(name);
         }
         finally
         {
             _selectionGate.Release();
         }
+
         ActiveChanged?.Invoke();
         await webSocket.BroadcastPresetChanged(string.Empty, EPresetSyncChange.ConfigChanged);
     }
@@ -194,10 +204,12 @@ public sealed class SainPresetEditService(
         {
             return;
         }
+
         if (renamedFrom == ActiveName)
         {
             await ActivateAsync(bundle.Info.Name);
         }
+
         if (sameFile)
         {
             await webSocket.BroadcastPresetChanged(renamedFrom!, EPresetSyncChange.Deleted);
@@ -217,6 +229,7 @@ public sealed class SainPresetEditService(
             {
                 return false;
             }
+
             if (presetService.ListCustom().Count == 0 && serverConfig.ClearDisabledDefaults())
             {
                 await serverConfig.SaveAsync();
@@ -226,6 +239,7 @@ public sealed class SainPresetEditService(
         {
             _selectionGate.Release();
         }
+
         await webSocket.BroadcastPresetChanged(name, EPresetSyncChange.Deleted, exceptSessionId);
         return true;
     }

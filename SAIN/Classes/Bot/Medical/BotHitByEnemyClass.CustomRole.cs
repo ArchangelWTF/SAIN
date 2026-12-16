@@ -39,6 +39,7 @@ public partial class BotHitByEnemyClass
             {
                 return;
             }
+
             group.AddEnemy(shooter, EBotEnemyCause.checkAddTODO);
             enemy = Bot.EnemyController.CheckAddEnemy(shooter);
             if (enemy == null)

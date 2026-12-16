@@ -16,16 +16,19 @@ internal class Reflection
         {
             return null;
         }
+
         var field = type.GetField(name, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         if (field != null)
         {
             return field.GetValue(null);
         }
+
         var prop = type.GetProperty(name, BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
         if (prop != null)
         {
             return prop.GetValue(null);
         }
+
         return null;
     }
 }

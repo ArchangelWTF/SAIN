@@ -6,6 +6,7 @@ namespace SAIN.Components.CoverFinder;
 internal sealed class CoverScanResults<T>
 {
     internal List<T> Published { get; } = new(5);
+
     private readonly List<T> _working = new(5);
     private string _contact;
 
@@ -21,6 +22,7 @@ internal sealed class CoverScanResults<T>
         {
             Published.Clear();
         }
+
         _contact = target;
         return Buffered ? _working : Published;
     }
@@ -31,6 +33,7 @@ internal sealed class CoverScanResults<T>
         {
             return;
         }
+
         Published.Clear();
         Published.AddRange(_working);
         _working.Clear();

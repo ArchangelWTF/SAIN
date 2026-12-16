@@ -54,6 +54,7 @@ public sealed partial class PlayerSoundController(PlayerComponent player) : Play
                 {
                     break;
                 }
+
                 player.StopCoroutine(_runCoroutine);
                 if (!_playedAtLeastOneStep && Player.SinceLastStep > 0.66f)
                 {
@@ -67,8 +68,10 @@ public sealed partial class PlayerSoundController(PlayerComponent player) : Play
                             CalculateStepVolume()
                         );
                     }
+
                     _lastStepTime = Time.time;
                 }
+
                 break;
             case EPlayerState.Sprint:
                 if (_sprintCoroutine != null)
@@ -98,8 +101,10 @@ public sealed partial class PlayerSoundController(PlayerComponent player) : Play
                         num
                     );
                 }
+
                 break;
         }
+
         switch (nextState)
         {
             case EPlayerState.Prone2Stand:
@@ -159,6 +164,7 @@ public sealed partial class PlayerSoundController(PlayerComponent player) : Play
                         volume
                     );
                 }
+
                 break;
             }
         }
@@ -203,6 +209,7 @@ public sealed partial class PlayerSoundController(PlayerComponent player) : Play
                     }
                 }
             }
+
             yield return null;
         }
     }
@@ -233,6 +240,7 @@ public sealed partial class PlayerSoundController(PlayerComponent player) : Play
                     }
                 }
             }
+
             yield return null;
         }
     }

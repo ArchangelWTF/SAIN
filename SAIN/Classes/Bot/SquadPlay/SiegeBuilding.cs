@@ -36,6 +36,7 @@ internal sealed class SiegeExit
         {
             return false;
         }
+
         var bottom = Opening.center - Vector3.up * (Opening.size.y * .5f);
         var half = AlongZ(Opening) ? Vector3.forward * (Opening.size.z * .5f) : Vector3.right * (Opening.size.x * .5f);
         var left = Opening.transform.TransformPoint(bottom - half);
@@ -56,10 +57,12 @@ internal sealed class SiegeExit
         {
             return false;
         }
+
         if (!Physics.Linecast(eye, Center, out var hit, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore))
         {
             return true;
         }
+
         return Door != null && hit.collider != null && hit.collider.GetComponentInParent<Door>() == Door;
     }
 }
@@ -80,6 +83,7 @@ internal sealed class SiegeBuilding
                 return true;
             }
         }
+
         return false;
     }
 
@@ -89,12 +93,14 @@ internal sealed class SiegeBuilding
         {
             return false;
         }
+
         foreach (var box in room.Colliders)
         {
             if (box == null)
             {
                 continue;
             }
+
             var local = box.transform.InverseTransformPoint(point) - box.center;
             var half = box.size * .5f;
             if (Math.Abs(local.x) <= half.x && Math.Abs(local.y) <= half.y && Math.Abs(local.z) <= half.z)
@@ -102,6 +108,7 @@ internal sealed class SiegeBuilding
                 return true;
             }
         }
+
         return false;
     }
 
@@ -133,6 +140,7 @@ internal sealed class SiegeBuilding
             {
                 return null;
             }
+
             foreach (var connection in room.roomConnections)
             {
                 // Windows are acoustic links. They neither connect siege rooms nor
@@ -141,17 +149,20 @@ internal sealed class SiegeBuilding
                 {
                     continue;
                 }
+
                 var next = connection?.connectedRoom;
                 if (next == null || !next.IsValid || connection!.connectingPortals == null || connection.connectingPortals.Length == 0)
                 {
                     return null;
                 }
+
                 foreach (var portal in connection.connectingPortals)
                 {
                     if (IsWindow(portal))
                     {
                         continue;
                     }
+
                     if (
                         portal == null
                         || !((portal.FrontRoom == room && portal.BackRoom == next) || (portal.BackRoom == room && portal.FrontRoom == next))
@@ -160,19 +171,23 @@ internal sealed class SiegeBuilding
                     {
                         return null;
                     }
+
                     if (!next.IsOutdoor)
                     {
                         continue;
                     }
+
                     if (!portals.Add(portal))
                     {
                         continue;
                     }
+
                     var box = portal.portalCollider;
                     if (box == null)
                     {
                         return null;
                     }
+
                     var center = box.transform.TransformPoint(box.center);
                     Door? door = null;
                     if (
@@ -188,6 +203,7 @@ internal sealed class SiegeBuilding
                             unresolvedDoorId = native.DoorID;
                             return null;
                         }
+
                         if (!doors.Add(door))
                         {
                             continue;
@@ -199,6 +215,7 @@ internal sealed class SiegeBuilding
                         reason = "unverified-exterior-portal";
                         return null;
                     }
+
                     // Multiple unlinked acoustic volumes at one opening cannot
                     // establish that there are two different physical exits.
                     foreach (var prior in building.Exits)
@@ -209,8 +226,10 @@ internal sealed class SiegeBuilding
                             return null;
                         }
                     }
+
                     building.Exits.Add(new SiegeExit(door?.Id ?? "portal-" + portal.ID, center, door, door is null ? box : null));
                 }
+
                 if (!next.IsOutdoor && building.Rooms.Add(next))
                 {
                     // Bound work on large, interconnected underground map sections.
@@ -218,10 +237,12 @@ internal sealed class SiegeBuilding
                     {
                         return null;
                     }
+
                     pending.Enqueue(next);
                 }
             }
         }
+
         reason = building.Exits.Count < 2 ? "fewer-than-two-exits" : "mapped";
         return building.Exits.Count >= 2 ? building : null;
     }
@@ -232,6 +253,7 @@ internal sealed class SiegeBuilding
         {
             return false;
         }
+
         foreach (var link in source.roomConnections)
         {
             if (link?.connectedRoom == destination && link.connectingPortals != null && Array.IndexOf(link.connectingPortals, portal) >= 0)
@@ -239,6 +261,7 @@ internal sealed class SiegeBuilding
                 return true;
             }
         }
+
         return false;
     }
 
@@ -250,11 +273,13 @@ internal sealed class SiegeBuilding
         {
             return false;
         }
+
         var bottom = box.transform.TransformPoint(box.center - Vector3.up * box.size.y * .5f);
         if (CrossesOpening(box, a, b, center, normal, bottom))
         {
             return true;
         }
+
         // A recessed threshold can leave both samples in the doorway itself.
         // Look beyond the recess, still requiring a direct mesh crossing and
         // positive membership of the two opposite rooms.
@@ -262,6 +287,7 @@ internal sealed class SiegeBuilding
         {
             return true;
         }
+
         // Wide portals often have a pillar or a split navmesh at the midpoint.
         var side = box.transform.TransformVector(alongZ ? Vector3.forward * (box.size.z * .25f) : Vector3.right * (box.size.x * .25f));
         return side.sqrMagnitude > .09f
@@ -299,12 +325,14 @@ internal sealed class SiegeBuilding
         {
             return false;
         }
+
         var f = front.position + Vector3.up;
         var r = back.position + Vector3.up;
         if (extra > 0 && Physics.Linecast(f, r, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore))
         {
             return false;
         }
+
         return (Contains(a, f) && Contains(b, r)) || (Contains(a, r) && Contains(b, f));
     }
 }

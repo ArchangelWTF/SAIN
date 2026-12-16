@@ -158,6 +158,7 @@ namespace SAIN.Patches.Generic
                     soundType = SAINSoundType.Heal;
                     range = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.BaseSoundRange_Healing;
                 }
+
                 BotManagerComponent.Instance?.BotHearing.PlayAISound(__instance.ProfileId, soundType, __instance.Position, range, 1f);
                 Helpers.SetItemEquiped(__instance, meds);
             }
@@ -186,6 +187,7 @@ namespace SAIN.Patches.Generic
                     soundType = SAINSoundType.Heal;
                     range = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.BaseSoundRange_Healing;
                 }
+
                 BotManagerComponent.Instance?.BotHearing.PlayAISound(__instance.ProfileId, soundType, __instance.Position, range, 1f);
                 Helpers.SetItemEquiped(__instance, meds);
             }
@@ -239,6 +241,7 @@ namespace SAIN.Patches.Generic
             {
                 return true;
             }
+
             // ORIGINAL METHOD:
             //if (__instance.Settings.FileSettings.Boss.EFFECT_PAINKILLER)
             //{
@@ -274,6 +277,7 @@ namespace SAIN.Patches.Generic
                 __result = false;
                 return false;
             }
+
             if (
                 request.Requester != null
                 && request.Requester.IsAI
@@ -284,6 +288,7 @@ namespace SAIN.Patches.Generic
                 __result = false;
                 return false;
             }
+
             return true;
         }
     }
@@ -349,6 +354,7 @@ namespace SAIN.Patches.Generic
             {
                 return;
             }
+
             if (
                 SAINEnableClass.GetSAIN(__instance.Owner.ProfileId, out var sain)
                 //&& sain.Info.Profile.IsPMC
@@ -375,6 +381,7 @@ namespace SAIN.Patches.Generic
                 __result = false;
                 return false;
             }
+
             // Try to turn a gun's light off before swapping weapon.
             __instance._owner?.BotLight?.TurnOff(false, true);
             return true;
@@ -410,6 +417,7 @@ namespace SAIN.Patches.Generic
             {
                 return;
             }
+
             var enemy = botComponent.EnemyController.CheckAddEnemy(__instance.Person);
             __result = enemy?.EnemyKnown == true;
         }
@@ -429,6 +437,7 @@ namespace SAIN.Patches.Generic
             {
                 return;
             }
+
             var enemy = botComponent.EnemyController.CheckAddEnemy(__instance.Person);
             __result = enemy?.EnemyKnown == true;
         }
@@ -452,6 +461,7 @@ namespace SAIN.Patches.Generic
                     bot.BewareGrenade.AddGrenadeDanger(danger, grenade);
                 }
             }
+
             return false;
         }
     }
@@ -538,6 +548,7 @@ namespace SAIN.Patches.Generic
                 __result = false;
                 return false;
             }
+
             return true;
         }
     }

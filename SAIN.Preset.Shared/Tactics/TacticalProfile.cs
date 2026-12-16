@@ -52,6 +52,7 @@ public sealed class TacticalSetting
 
     public double? Min { get; }
     public double? Max { get; }
+
     private readonly FieldInfo[] _chain;
     private readonly object _key;
     private readonly Type _kind;
@@ -85,6 +86,7 @@ public sealed class TacticalSetting
         {
             return flag;
         }
+
         if (
             !IsBoolean
             && double.TryParse(value, NumberStyles.Float, _culture, out var number)
@@ -97,15 +99,18 @@ public sealed class TacticalSetting
             {
                 return number;
             }
+
             if (_kind == typeof(float) && float.IsFinite((float)number))
             {
                 return (float)number;
             }
+
             if (_kind == typeof(int) && number == Math.Truncate(number) && number >= int.MinValue && number <= int.MaxValue)
             {
                 return (int)number;
             }
         }
+
         throw new ArgumentException("Invalid value for " + Path + ": " + value);
     }
 
@@ -116,6 +121,7 @@ public sealed class TacticalSetting
         {
             value = field.GetValue(value);
         }
+
         return _key == null ? value : ((IDictionary)value)[_key];
     }
 
@@ -126,6 +132,7 @@ public sealed class TacticalSetting
         {
             parent = _chain[i].GetValue(parent);
         }
+
         var field = _chain[_chain.Length - 1];
         if (_key == null)
         {
@@ -154,6 +161,7 @@ public static class TacticalCatalog
     }
 
     public const string Off = "Off";
+
     public static IReadOnlyList<string> Difficulties { get; } = Array.AsReadOnly(new[] { "Easy", "Normal", "Hard" });
     public static IReadOnlyList<string> BuiltInNames { get; } = Array.AsReadOnly(new[] { Off, "Easy", "Normal", "Hard" });
 
@@ -166,6 +174,7 @@ public static class TacticalCatalog
                 return true;
             }
         }
+
         return false;
     }
 
@@ -183,6 +192,7 @@ public static class TacticalCatalog
                 chain.Add(field);
                 parent = field.GetValue(parent);
             }
+
             foreach (var name in group.Value)
             {
                 var field = parent.GetType().GetField(name) ?? throw new MissingFieldException(parent.GetType().Name, name);
@@ -190,6 +200,7 @@ public static class TacticalCatalog
                 Visit(chain, field, parent);
             }
         }
+
         return result;
 
         void Visit(List<FieldInfo> prefix, FieldInfo field, object parent)
@@ -204,6 +215,7 @@ public static class TacticalCatalog
             {
                 return;
             }
+
             var chain = new List<FieldInfo>(prefix) { field };
             var value = field.GetValue(parent);
             var bounds = field.GetCustomAttribute<GUIValuesAttribute>();
@@ -215,6 +227,7 @@ public static class TacticalCatalog
                     {
                         throw new InvalidOperationException("Unsupported tactical dictionary: " + field.Name);
                     }
+
                     Add(pair.Key, pair.Value, bounds?.Min ?? 0, bounds?.Max ?? (field.Name == "Sensitivity" ? 3 : 1));
                 }
             }
@@ -244,6 +257,7 @@ public static class TacticalCatalog
         {
             throw new ArgumentException("Unknown tactical base: " + name);
         }
+
         return new TacticalProfile { Name = name, Base = name };
     }
 
@@ -253,14 +267,17 @@ public static class TacticalCatalog
         {
             throw new ArgumentException("Unknown tactical base: " + profile);
         }
+
         if (profile == Off)
         {
             return field.IsBoolean ? "False" : field.HardValue;
         }
+
         if (profile == "Hard")
         {
             return field.HardValue;
         }
+
         double chance = profile == "Easy" ? .5 : .75;
         // Only scale COMET's admission roll. Leave the mix of individual door styles alone.
         double factor = field.Scale switch
@@ -274,6 +291,7 @@ public static class TacticalCatalog
         {
             return (double.Parse(field.HardValue, CultureInfo.InvariantCulture) * factor).ToString("R", CultureInfo.InvariantCulture);
         }
+
         return field.HardValue;
     }
 
@@ -286,6 +304,7 @@ public static class TacticalCatalog
                 return true;
             }
         }
+
         return false;
     }
 
@@ -298,8 +317,10 @@ public static class TacticalCatalog
             {
                 return false;
             }
+
             length += pair.Key.Length + pair.Value.Length;
         }
+
         return length <= 512 * 1024;
     }
 
@@ -320,22 +341,27 @@ public static class TacticalCatalog
         {
             throw new ArgumentException("Invalid tactical profile name, format, version or base.");
         }
+
         if (profile.Base == Off && (profile.Name != Off || profile.Values.Count != 0))
         {
             throw new ArgumentException("Off is a fixed mode. Choose a difficulty to customize tactics.");
         }
+
         if (profile.LegacyValues == null || profile.LegacyValues.Count > 4096 || !LegacyValuesFit(profile.LegacyValues))
         {
             throw new ArgumentException("Invalid retained COMET settings.");
         }
+
         foreach (var pair in profile.Values)
         {
             if (!_byPath.TryGetValue(pair.Key, out var field))
             {
                 throw new ArgumentException("Unrecognized tactical setting: " + pair.Key);
             }
+
             field.Parse(pair.Value);
         }
+
         string slow = "General.Doors.DoorTransitSlowDistance";
         string anticipation = "General.Doors.DoorTransitAnticipation";
 
@@ -351,6 +377,7 @@ public static class TacticalCatalog
         {
             throw new ArgumentException("Door slowdown distance exceeds anticipation distance.");
         }
+
         foreach (var pair in new[] { "PeekCooldown", "LeanCooldown", "ThrowRetry" })
         {
             if (Number("General.TacticalDifficulty." + pair + "Min") > Number("General.TacticalDifficulty." + pair + "Max"))
@@ -366,6 +393,7 @@ public static class TacticalCatalog
         {
             field.Write(target, field.Read(source));
         }
+
         target.CombatTacticsEnabled = source.CombatTacticsEnabled;
     }
 
@@ -379,6 +407,7 @@ public static class TacticalCatalog
                 field.Parse(profile.Values.TryGetValue(field.Path, out var value) ? value : DefaultValue(profile.Base, field))
             );
         }
+
         target.CombatTacticsEnabled = profile.Base != Off;
     }
 }

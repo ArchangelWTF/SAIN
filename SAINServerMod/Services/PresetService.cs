@@ -74,6 +74,7 @@ public sealed class PresetService(ModHelper modHelper, JsonFileStoreUtil jsonFil
                     diff.SkipFile(file);
                     continue;
                 }
+
                 var settings = await ReadEntryAsync<PersonalitySettingsClass>(file, diff, "Personalities[*]");
                 if (settings != null)
                 {
@@ -93,11 +94,13 @@ public sealed class PresetService(ModHelper modHelper, JsonFileStoreUtil jsonFil
                 {
                     continue;
                 }
+
                 if (!stealth.TryGetValue(item.EquipmentType, out var list))
                 {
                     list = [];
                     stealth[item.EquipmentType] = list;
                 }
+
                 list.Add(item);
             }
         }
@@ -192,6 +195,7 @@ public sealed class PresetService(ModHelper modHelper, JsonFileStoreUtil jsonFil
         {
             return false;
         }
+
         File.Move(oldPath, newPath, overwrite: true);
         return true;
     }
@@ -203,6 +207,7 @@ public sealed class PresetService(ModHelper modHelper, JsonFileStoreUtil jsonFil
         {
             return false;
         }
+
         File.Delete(path);
         CustomPresetsChanged?.Invoke();
         return true;
@@ -281,6 +286,7 @@ public sealed class PresetService(ModHelper modHelper, JsonFileStoreUtil jsonFil
                 {
                     continue;
                 }
+
                 current = SAINJsonUtil.Serialize(bundle);
                 diff = PresetUpgrader.Diff(name, saved, current);
             }

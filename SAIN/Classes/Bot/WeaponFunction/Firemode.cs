@@ -26,6 +26,7 @@ public class Firemode
             {
                 return;
             }
+
             var manager = bot.BotOwner.WeaponManager;
             if (
                 manager.Selector?.IsWeaponReady == true
@@ -60,11 +61,13 @@ public class Firemode
                 mode = EFireMode.fullauto;
                 return true;
             }
+
             if (weaponInfo.HasFireMode(EFireMode.burst))
             {
                 mode = EFireMode.burst;
                 return true;
             }
+
             mode = EFireMode.doublet;
             return false;
         }
@@ -93,6 +96,7 @@ public class Firemode
                 mode = EFireMode.doubleaction;
             }
         }
+
         return mode != EFireMode.doublet;
     }
 
@@ -102,6 +106,7 @@ public class Firemode
         {
             return;
         }
+
         weapon.FireMode.SetFireMode(fireMode);
         player.HandsController?.FirearmsAnimator?.SetFireMode(fireMode);
     }

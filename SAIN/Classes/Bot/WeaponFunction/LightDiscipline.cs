@@ -36,24 +36,29 @@ internal sealed class LightDiscipline
         {
             _nextRest = 0;
         }
+
         if (now < _last || !float.IsFinite(now) || now < 0)
         {
             Release();
         }
+
         _last = now;
         if (!float.IsFinite(now) || now < 0 || !eligible || !settings.RestLights || !(speed >= 0 && speed <= settings.RestSpeed))
         {
             _restStart = -1;
             return false;
         }
+
         if (_restStart < 0)
         {
             _restStart = now;
         }
+
         if (now - _restStart <= settings.RestDelay || now < _nextRest)
         {
             return false;
         }
+
         _nextRest = now + settings.RestInterval;
         return true;
     }
@@ -84,10 +89,12 @@ internal sealed class LightDiscipline
             _holdUntil = -1;
             return false;
         }
+
         if (speed < settings.HoldSpeed)
         {
             _holdUntil = now + .6f;
         }
+
         return now < _holdUntil;
     }
 

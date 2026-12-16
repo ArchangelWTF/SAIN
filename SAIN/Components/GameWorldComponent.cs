@@ -15,6 +15,7 @@ namespace SAIN.Components;
 public class GameWorldComponent : MonoBehaviour
 {
     private readonly RaidCpuCapture _cpuCapture = new();
+
     public TacticalRaidJournal TacticalJournal { get; } = new();
     internal SAINComponent.Classes.Tactics.DoorSupportOperation.Positions DoorSupportPositions { get; } = new();
 
@@ -26,6 +27,7 @@ public class GameWorldComponent : MonoBehaviour
             PlayerComponent = null;
             return false;
         }
+
         PlayerSpawnTracker PlayerTracker = Instance?.PlayerTracker;
         if (PlayerTracker == null)
         {
@@ -33,6 +35,7 @@ public class GameWorldComponent : MonoBehaviour
             PlayerComponent = null;
             return false;
         }
+
         PlayerComponent = PlayerTracker.GetPlayerComponent(Player);
         return PlayerComponent != null;
     }
@@ -101,6 +104,7 @@ public class GameWorldComponent : MonoBehaviour
                         PlayersToCheck.RemoveAt(i);
                         continue;
                     }
+
                     Vector3 PlayerPosition = Data.DistanceData.Position;
                     float BulletDistSqr = (PlayerPosition - BulletPosition).sqrMagnitude;
                     if (BulletDistSqr < MaxFlyByDistSqr)
@@ -110,6 +114,7 @@ public class GameWorldComponent : MonoBehaviour
                         continue;
                     }
                 }
+
                 //LastPosition = BulletPosition;
                 yield return null;
             }
@@ -123,6 +128,7 @@ public class GameWorldComponent : MonoBehaviour
 
     internal RaidBotEligibility BotEligibility { get; } = new();
     internal SAINComponent.Classes.Decision.CombatFearHistory FearHistory { get; } = new();
+
     private SceneExposure _exposure;
     private float _exposureRetry;
 
@@ -137,12 +143,14 @@ public class GameWorldComponent : MonoBehaviour
         {
             return;
         }
+
         if (!SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalEnvironment.LightBasedDetection)
         {
             _exposure.EndRaid();
             _exposure = null;
             return;
         }
+
         try
         {
             _exposure.RefreshFixtures(now);
@@ -157,6 +165,7 @@ public class GameWorldComponent : MonoBehaviour
     }
 
     private bool _disposing;
+
     public GameWorld GameWorld { get; private set; }
     public PlayerSpawnTracker PlayerTracker { get; private set; }
     public BotManagerComponent SAINBotController { get; private set; }
@@ -268,6 +277,7 @@ public class GameWorldComponent : MonoBehaviour
                 }
             }
         }
+
         events.Clear();
         Player.SoundController?.DispatchAiMovement();
     }
@@ -363,11 +373,13 @@ public class GameWorldComponent : MonoBehaviour
         {
             return;
         }
+
         _disposing = true;
         if (ReferenceEquals(Instance, this))
         {
             SAINComponent.Classes.Tactics.SquadCombatClass.ClearStatic();
         }
+
         Interop.GasIntegration.EndRaid(this);
         ActiveRaidOwner<GameWorldComponent>.Release(this);
         _exposure?.EndRaid();
@@ -395,6 +407,7 @@ public class GameWorldComponent : MonoBehaviour
         {
             DisposePart(TacticalJournal.Dispose);
         }
+
         StopAllCoroutines();
         Destroy(this);
 

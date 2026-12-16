@@ -54,6 +54,7 @@ public class PlayerMovementController
             RandomSwayOffset = Vector3.zero; // Disable random sway while aiming
             return;
         }
+
         if (randomSwayEnabled)
         {
             RandomSwayOffset = CalcRandomSway(deltaTime) * CalcRandomSwayModifier(player, botOwner, botComponent);
@@ -85,6 +86,7 @@ public class PlayerMovementController
             {
                 targetSpeed *= (magnitude / SLOW_COEF);
             }
+
             float speedDelta = targetSpeed - playerSpeed;
             ChangeSpeed(player, speedDelta);
         }
@@ -113,6 +115,7 @@ public class PlayerMovementController
         {
             canSprint = false;
         }
+
         return canSprint;
     }
 
@@ -182,6 +185,7 @@ public class PlayerMovementController
         {
             target = 57.29578f * Mathf.Atan2(lookDirection.x, lookDirection.z);
         }
+
         float num = Mathf.DeltaAngle(botOwner.GetPlayer.Rotation.x, target);
         //if (botOwner.BotLay.IsLay && num > botOwner.Settings.FileSettings.Look.ANGLE_FOR_GETUP)
         //{
@@ -241,12 +245,14 @@ public class PlayerMovementController
             player.Move(Vector2.zero);
             return;
         }
+
         float playerSpeed = player.Speed;
 
         if (player.IsSprintEnabled)
         {
             RetreatLookPoint = playerComp.BotComponent?.ActiveContactMotion()?.FilterRetreat(ref direction, finalMoveDestination);
         }
+
         float destinationDistance = (finalMoveDestination - playerComp.Position).magnitude;
         bool canSprint = player.MovementContext.CanSprint && CheckCanSprintByDistanceRemaining(destinationDistance, STOP_SPRINT_DIST);
         bool shallSprint = canSprint && _wantToSprint;
@@ -276,6 +282,7 @@ public class PlayerMovementController
         {
             return 0.001f;
         }
+
         bool sprinting = player.IsSprintEnabled;
         if (sprinting)
         {
@@ -350,21 +357,25 @@ public class PlayerMovementController
                 {
                     return AIM_COMPLETE_SETTINGS;
                 }
+
                 if (currentAim is BotAimingData aimclass && aimclass._status != AimStatus.NoTarget)
                 {
                     return settings.SMOOTHING_BY_STATE[EBotLookMode.Aiming];
                 }
             }
+
             if (botComponent != null)
             {
                 if (botComponent.Mover?.Running == true)
                 {
                     return settings.SMOOTHING_BY_STATE[EBotLookMode.CombatSprint];
                 }
+
                 if (botComponent.Steering?.CurrentSteerPriority == Models.Enums.ESteerPriority.RandomLook)
                 {
                     return settings.SMOOTHING_BY_STATE[EBotLookMode.RandomLook];
                 }
+
                 Enemy enemy = botComponent.GoalEnemy;
                 if (enemy != null)
                 {
@@ -372,6 +383,7 @@ public class PlayerMovementController
                     {
                         return settings.SMOOTHING_BY_STATE[EBotLookMode.CombatVisibleEnemy];
                     }
+
                     return settings.SMOOTHING_BY_STATE[EBotLookMode.Combat];
                 }
             }
@@ -384,6 +396,7 @@ public class PlayerMovementController
                 return settings.SMOOTHING_BY_STATE[EBotLookMode.CombatSprint];
             }
         }
+
         return settings.SMOOTHING_BY_STATE[EBotLookMode.Peace];
     }
 

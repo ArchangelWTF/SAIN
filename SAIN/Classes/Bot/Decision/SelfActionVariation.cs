@@ -17,12 +17,14 @@ internal sealed class SelfActionVariation
             {
                 return false;
             }
+
             if (!_sampled || now < _start || now >= _start + 5)
             {
                 _start = now;
                 _sampled = true;
                 _wait = draw() < chance;
             }
+
             return _wait && now < _start + 1;
         }
     }

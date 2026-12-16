@@ -82,10 +82,12 @@ public class ManualShootClass : BotComponentClassBase
         {
             return false;
         }
+
         if (Bot.Decision.EnemyDecisions.WithholdShot(Enemy) || Bot.ContactMotion?.AirFireHeld() == true)
         {
             return false;
         }
+
         Bot.AimDownSightsController.GivePriorityToFire();
         if (
             Enemy != null
@@ -117,6 +119,7 @@ public class ManualShootClass : BotComponentClassBase
             Reason = reason;
             return true;
         }
+
         Reset();
         return false;
     }
@@ -133,6 +136,7 @@ public class ManualShootClass : BotComponentClassBase
         {
             return true;
         }
+
         if (
             Time.time < _laneCheckTime
             && _laneEnemyId == enemy.EnemyProfileId
@@ -142,6 +146,7 @@ public class ManualShootClass : BotComponentClassBase
         {
             return _laneClear;
         }
+
         _laneCheckTime = Time.time + LANE_CHECK_INTERVAL;
         _laneEnemyId = enemy.EnemyProfileId;
         _laneReason = reason;
@@ -158,6 +163,7 @@ public class ManualShootClass : BotComponentClassBase
         {
             return false;
         }
+
         if (
             distance < .5f
             || !Physics.Raycast(origin, line / distance, out var hit, distance, LayersMaskController.HighPolyWithTerrainMask)
@@ -165,6 +171,7 @@ public class ManualShootClass : BotComponentClassBase
         {
             return true;
         }
+
         if (
             distance - hit.distance < .75f
             || hit.collider.GetComponentInParent<Door>() != null
@@ -173,6 +180,7 @@ public class ManualShootClass : BotComponentClassBase
         {
             return true;
         }
+
         return Mathf.Abs((enemy.LastKnownPosition ?? target).y - Bot.Position.y) < 2.3f
             && (reason == EShootReason.Blindfire || hit.distance >= 2.5f);
     }
@@ -189,27 +197,33 @@ public class ManualShootClass : BotComponentClassBase
             //BotOwner.ShootData.EndShoot();
             //return false;
         }
+
         BotWeaponManager weaponManager = BotOwner.WeaponManager;
         if (weaponManager.IsMelee)
         {
             return false;
         }
+
         if (!weaponManager.IsWeaponReady)
         {
             return false;
         }
+
         if (weaponManager.Reload.Reloading)
         {
             return false;
         }
+
         if (!BotOwner.ShootData.CanShootByState)
         {
             return false;
         }
+
         if (!weaponManager.HaveBullets)
         {
             return false;
         }
+
         return true;
     }
 

@@ -45,6 +45,7 @@ internal class BotMovementAimTimingPatch : ModulePatch
                 matcher.Advance(2).Instruction.operand = AccessTools.Method(typeof(BotMovementAimTimingPatch), nameof(SmoothMovement));
             }
         }
+
         return matcher.InstructionEnumeration();
     }
 

@@ -52,6 +52,7 @@ public abstract class SettingsGroupBase<T> : ISettingsGroup
             {
                 item.UpdateDefaults(item);
             }
+
             return;
         }
 

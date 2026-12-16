@@ -74,6 +74,7 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
         {
             return result;
         }
+
         return null;
     }
 
@@ -87,6 +88,7 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
                 return true;
             }
         }
+
         personality = EPersonality.Normal;
         return false;
     }
@@ -97,6 +99,7 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
         {
             return EPersonality.Normal;
         }
+
         string lowerNick = nickname.ToLower();
         foreach (KeyValuePair<string, EPersonality> kvp in _nicknames.NicknamePersonalities)
         {
@@ -105,6 +108,7 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
                 return kvp.Value;
             }
         }
+
         return EPersonality.Normal;
     }
 
@@ -114,6 +118,7 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
         {
             return bossPersonality;
         }
+
         return EPersonality.Normal;
     }
 
@@ -123,15 +128,18 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
         {
             return false;
         }
+
         var assignment = settings.Assignment;
         if (!assignment.Enabled)
         {
             return false;
         }
+
         if (checkRandomAssignment(settings))
         {
             return true;
         }
+
         if (meetsRequirements(infoClass, settings))
         {
             float assignmentChance = getChance(infoClass.Profile.PowerLevel, settings);
@@ -140,6 +148,7 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
                 return true;
             }
         }
+
         return false;
     }
 
@@ -168,6 +177,7 @@ public sealed class PersonalityDictionary : Dictionary<EPersonality, Personality
         {
             modifier0to1 = 1f - modifier0to1;
         }
+
         float result = assignment.MaxChanceIfMeetRequirements * modifier0to1;
         result = Mathf.Clamp(result, 0f, 100f);
         //Logger.LogDebug($"Result: [{result}] Power: [{powerLevel}] PowerLevelScaleStart [{PowerLevelScaleStart}] PowerLevelScaleEnd [{PowerLevelScaleEnd}] MaxChanceIfMeetRequirements [{MaxChanceIfMeetRequirements}]");

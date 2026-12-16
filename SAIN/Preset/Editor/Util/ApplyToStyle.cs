@@ -95,30 +95,37 @@ internal class ApplyToStyle
         {
             style.normal.background = texture;
         }
+
         if (System.Array.IndexOf(states, StyleState.onNormal) >= 0)
         {
             style.onNormal.background = texture;
         }
+
         if (System.Array.IndexOf(states, StyleState.active) >= 0)
         {
             style.active.background = texture;
         }
+
         if (System.Array.IndexOf(states, StyleState.onActive) >= 0)
         {
             style.onActive.background = texture;
         }
+
         if (System.Array.IndexOf(states, StyleState.hover) >= 0)
         {
             style.hover.background = texture;
         }
+
         if (System.Array.IndexOf(states, StyleState.onHover) >= 0)
         {
             style.onHover.background = texture;
         }
+
         if (System.Array.IndexOf(states, StyleState.focused) >= 0)
         {
             style.focused.background = texture;
         }
+
         if (System.Array.IndexOf(states, StyleState.onFocused) >= 0)
         {
             style.onFocused.background = texture;
@@ -215,30 +222,37 @@ internal class ApplyToStyle
         {
             style.normal.textColor = color;
         }
+
         if (System.Array.IndexOf(states, StyleState.onNormal) >= 0)
         {
             style.onNormal.textColor = color;
         }
+
         if (System.Array.IndexOf(states, StyleState.active) >= 0)
         {
             style.active.textColor = color;
         }
+
         if (System.Array.IndexOf(states, StyleState.onActive) >= 0)
         {
             style.onActive.textColor = color;
         }
+
         if (System.Array.IndexOf(states, StyleState.hover) >= 0)
         {
             style.hover.textColor = color;
         }
+
         if (System.Array.IndexOf(states, StyleState.onHover) >= 0)
         {
             style.onHover.textColor = color;
         }
+
         if (System.Array.IndexOf(states, StyleState.focused) >= 0)
         {
             style.focused.textColor = color;
         }
+
         if (System.Array.IndexOf(states, StyleState.onFocused) >= 0)
         {
             style.onFocused.textColor = color;

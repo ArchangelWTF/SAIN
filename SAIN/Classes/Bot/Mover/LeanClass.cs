@@ -45,6 +45,7 @@ public class LeanClass : BotBase
         {
             UpdateLeanSetting(time);
         }
+
         SetTilt();
     }
 
@@ -77,6 +78,7 @@ public class LeanClass : BotBase
         {
             value = LeanSetting.None;
         }
+
         if (value != LeanSetting.None)
         {
             _timeLastLeaned = Time.time;
@@ -103,8 +105,10 @@ public class LeanClass : BotBase
                     float timeAdd = LeanDirection == LeanSetting.None ? LEAN_UPDATE_NOT_FOUND_FREQ : LEAN_UPDATE_FOUND_FREQ;
                     _leanTimer = Time.time + timeAdd;
                 }
+
                 return;
             }
+
             if (resetLean)
             {
                 ResetLean();
@@ -119,38 +123,46 @@ public class LeanClass : BotBase
         {
             return false;
         }
+
         if (!Bot.SAINLayersActive && !Bot.HasEnemy)
         {
             return false;
         }
+
         if (Bot.Mover.Running)
         {
             return false;
         }
+
         var CurrentDecision = Bot.Decision.CurrentCombatDecision;
         var enemy = Bot.GoalEnemy;
         if (enemy == null || System.Array.IndexOf(DontLean, CurrentDecision) >= 0 || Bot.Suppression.IsHeavySuppressed)
         {
             return false;
         }
+
         if (IsHoldingLean)
         {
             resetLean = false;
             return false;
         }
+
         if (enemy.IsVisible && Bot.Decision.CurrentSelfDecision != ESelfActionType.None)
         {
             return false;
         }
+
         if (GlobalSettingsClass.Instance.General.AILimit.LimitAIvsAIGlobal && enemy.IsAI && Bot.CurrentAILimit != AILimitSetting.None)
         {
             return false;
         }
+
         if (Bot.Cover.CoverInUse != null)
         {
             resetLean = false;
             return false;
         }
+
         return true;
     }
 
@@ -191,20 +203,24 @@ public class LeanClass : BotBase
         {
             return LeanSetting.None;
         }
+
         var blindCorner = enemy.VisiblePathPoint;
         if (blindCorner == null)
         {
             return LeanSetting.None;
         }
+
         float? signedAngle = enemy.VisiblePathPointSignedAngle;
         if (signedAngle == null)
         {
             return LeanSetting.None;
         }
+
         if (minAngle > 0f && Mathf.Abs(signedAngle.Value) < minAngle)
         {
             return LeanSetting.None;
         }
+
         Vector3 direction = blindCorner.Value - Bot.Position;
         if (direction.sqrMagnitude > MAX_CORNER_DISTANCE_LEAN_SQR)
         {
@@ -288,6 +304,7 @@ public class LeanClass : BotBase
             LeftLosPos = null;
             LeftHalfLosPos = null;
         }
+
         return GetSettingFromResults();
     }
 

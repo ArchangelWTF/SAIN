@@ -30,6 +30,7 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
                     bot.Decision.ResetDecisions(true);
                     return;
                 }
+
                 sainSurgery.SurgeryStarted = true;
                 eftSurgery.ApplyToCurrentPart(new System.Action(onSurgeryDone));
             }
@@ -73,8 +74,10 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
             {
                 Bot.Decision.SelfActionDecisions.AwaitNextSurgery();
             }
+
             return;
         }
+
         if (BotOwner.Medecine.SurgicalKit.HaveWork)
         {
             if (Bot.GoalEnemy == null || Bot.GoalEnemy.TimeSinceSeen > 90f)
@@ -82,8 +85,10 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
                 Bot.Player?.ActiveHealthController?.RestoreFullHealth();
                 Bot.Decision.ResetDecisions(true);
             }
+
             return;
         }
+
         Bot.Decision.ResetDecisions(true);
     }
 
@@ -111,6 +116,7 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
         {
             return;
         }
+
         foreach (EBodyPart part in SurgeryParts)
         {
             Bot.Player.ActiveHealthController?.RestoreBodyPart(part, 1f);

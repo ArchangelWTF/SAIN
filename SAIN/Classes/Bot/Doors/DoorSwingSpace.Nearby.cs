@@ -33,6 +33,7 @@ internal static partial class DoorSwingSpace
             {
                 return null;
             }
+
             for (int i = 0; i < count; i++)
             {
                 var hit = _leafHits[i];
@@ -40,11 +41,13 @@ internal static partial class DoorSwingSpace
                 {
                     continue;
                 }
+
                 var door = hit.GetComponentInParent<Door>();
                 if (door == null || (eligible != null && !eligible(door)))
                 {
                     continue;
                 }
+
                 float separation = Vector3.Distance(hit.bounds.ClosestPoint(start), start);
                 if (separation < distance)
                 {
@@ -52,6 +55,7 @@ internal static partial class DoorSwingSpace
                     nearest = door;
                 }
             }
+
             return nearest;
         }
         finally
@@ -76,10 +80,12 @@ internal static partial class DoorSwingSpace
                 }
             }
         }
+
         if (_panels.Count != 0)
         {
             return _panels;
         }
+
         int mask = LeafMask;
         door.GetComponentsInChildren(false, _children);
         foreach (var child in _children)
@@ -89,6 +95,7 @@ internal static partial class DoorSwingSpace
                 _panels.Add(child);
             }
         }
+
         _children.Clear();
         return _panels;
     }

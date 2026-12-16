@@ -58,6 +58,7 @@ public class BotSpawnController : BotManagerBase
         {
             Logger.LogError($"[SAIN] Failed to fetch bot exclusion list from the server: {ex.Message}");
         }
+
         StrictExclusionList = list.AsReadOnly();
     }
 
@@ -70,6 +71,7 @@ public class BotSpawnController : BotManagerBase
                 return true;
             }
         }
+
         return false;
     }
 
@@ -99,6 +101,7 @@ public class BotSpawnController : BotManagerBase
             {
                 return botGame.Status;
             }
+
             return GameStatus.Starting;
         }
     }
@@ -137,6 +140,7 @@ public class BotSpawnController : BotManagerBase
 #endif
             return;
         }
+
         if (playerComponent == null)
         {
             botComponent.Dispose();
@@ -145,6 +149,7 @@ public class BotSpawnController : BotManagerBase
 #endif
             return;
         }
+
         // When this botowner gets set to active is when we should initialize sain.
         botComponent.OnBotActivated += OnBotActivated;
         botComponent.ActivateIfBotActive(botOwner);
@@ -186,6 +191,7 @@ public class BotSpawnController : BotManagerBase
         {
             return;
         }
+
         UnSubscribe();
         _subscribedSpawner = botSpawner;
         if (botSpawner != null)
@@ -200,6 +206,7 @@ public class BotSpawnController : BotManagerBase
         {
             _subscribedSpawner.OnBotRemoved -= RemoveBot;
         }
+
         _subscribedSpawner = null;
     }
 
@@ -226,6 +233,7 @@ public class BotSpawnController : BotManagerBase
                 Logger.LogError($"Could not release a SAIN bot during raid teardown: {ex}");
             }
         }
+
         BotDictionary.Clear();
         SAINBots.Clear();
         BotGroup1.Clear();
@@ -245,6 +253,7 @@ public class BotSpawnController : BotManagerBase
         {
             return component;
         }
+
         return null;
     }
 
@@ -300,16 +309,19 @@ public class BotSpawnController : BotManagerBase
         {
             return;
         }
+
         if (BotDictionary.TryGetValue(bot.ProfileId, out var current) && ReferenceEquals(current, bot))
         {
             BotDictionary.Remove(bot.ProfileId);
         }
+
         BotGroup1.Remove(bot);
         BotGroup2.Remove(bot);
         if (bot.BotOwner?.LeaveData != null)
         {
             bot.BotOwner.LeaveData.OnLeave -= RemoveBot;
         }
+
         try
         {
             var removed = OnBotRemoved;

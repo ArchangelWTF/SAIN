@@ -52,6 +52,7 @@ internal sealed class DoorItemAnimation(object item, object originalHands, float
         {
             return false;
         }
+
         _callbackFinished = true;
         return controllerMatches && InHands(current);
     }

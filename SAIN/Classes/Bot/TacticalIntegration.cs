@@ -49,6 +49,7 @@ internal static class TacticalIntegration
         {
             return null;
         }
+
         try
         {
             return BindExtractReason(info.Instance?.GetType().Assembly.GetType("Orbit.Api.OrbitTelemetry"));
@@ -68,6 +69,7 @@ internal static class TacticalIntegration
         {
             return null;
         }
+
         var id = Expression.Parameter(typeof(string), "id");
         var objective = Expression.Variable(method.ReturnType, "objective");
         var body = Expression.Block(
@@ -158,33 +160,40 @@ internal static class TacticalIntegration
         {
             return Availability.ExternalAuthority;
         }
+
         if (bot == null)
         {
             return Availability.Inactive;
         }
+
         try
         {
             if (_isFikaServer != null && !_isFikaServer())
             {
                 return Availability.ExternalAuthority;
             }
+
             if (bot.GameEnding)
             {
                 return Availability.Ending;
             }
+
             // Fika may already report dead health while revival is still possible.
             if (_isFikaServer != null && bot.Player != null && IsDowned(bot.Player))
             {
                 return Availability.Downed;
             }
+
             if (bot.IsDead)
             {
                 return Availability.Dead;
             }
+
             if ((_isBotDormant?.Invoke(bot.ProfileId) ?? false) || (_isQuestingBotAsleep?.Invoke(bot.ProfileId) ?? false))
             {
                 return Availability.Sleeping;
             }
+
             return bot.BotActive ? Availability.Alive : Availability.Inactive;
         }
         catch (Exception ex)
@@ -210,13 +219,16 @@ internal static class TacticalIntegration
                 {
                     throw new MissingMemberException(type.FullName, "bool Downed");
                 }
+
                 var instance = Expression.Parameter(typeof(object));
                 read = Expression
                     .Lambda<Func<object, bool>>(Expression.Property(Expression.Convert(instance, type), prop), instance)
                     .Compile();
             }
+
             _downedReaders.Add(type, read);
         }
+
         return read(player);
     }
 
@@ -236,6 +248,7 @@ internal static class TacticalIntegration
             {
                 throw new MissingMethodException(typeName, member);
             }
+
             return (T)method.CreateDelegate(typeof(T));
         }
         catch (Exception ex)

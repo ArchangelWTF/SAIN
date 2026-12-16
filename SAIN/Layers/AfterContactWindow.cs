@@ -17,6 +17,7 @@ internal sealed class AfterContactWindow
         {
             _combatSince = now;
         }
+
         _lastFight = now;
         _inCombat = true;
         _armed = now - _combatSince >= 1.5f;

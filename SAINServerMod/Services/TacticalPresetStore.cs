@@ -33,16 +33,19 @@ public sealed class TacticalPresetStore(string path)
         {
             return _cached;
         }
+
         if (!File.Exists(path))
         {
             return _cached = new TacticalLibrary();
         }
+
         using var input = File.OpenRead(path);
         var state = JsonSerializer.Deserialize<TacticalLibrary>(input, _json) ?? throw new InvalidDataException("Empty tactics library.");
         if (state.Version != 1 || state.Revision < 0 || state.Profiles == null)
         {
             throw new InvalidDataException("Unsupported tactics library.");
         }
+
         // A personal profile could be named "Off" before the fixed mode existed.
         var oldOff = state.Profiles.FirstOrDefault(p => string.Equals(p.Name, TacticalCatalog.Off, StringComparison.OrdinalIgnoreCase));
         if (oldOff != null)
@@ -52,12 +55,15 @@ public sealed class TacticalPresetStore(string path)
             {
                 renamed = $"Off (custom) {n}";
             }
+
             if (string.Equals(state.Active, oldOff.Name, StringComparison.OrdinalIgnoreCase))
             {
                 state.Active = renamed;
             }
+
             oldOff.Name = renamed;
         }
+
         var names = new HashSet<string>(TacticalCatalog.BuiltInNames, StringComparer.OrdinalIgnoreCase);
         foreach (var item in state.Profiles)
         {
@@ -67,6 +73,7 @@ public sealed class TacticalPresetStore(string path)
                 throw new InvalidDataException("Duplicate tactics profile: " + item.Name);
             }
         }
+
         state.Active = Select(state, state.Active).Name;
         return _cached = state;
     }
@@ -118,6 +125,7 @@ public sealed class TacticalPresetStore(string path)
         {
             throw new ArgumentException("Save a personal copy using a different name.");
         }
+
         Change(
             revision,
             state =>
@@ -128,6 +136,7 @@ public sealed class TacticalPresetStore(string path)
                 {
                     throw new ArgumentException("The selected profile no longer exists.");
                 }
+
                 if (
                     !key.Equals(draft.Name, StringComparison.OrdinalIgnoreCase)
                     && state.Profiles.Any(p => p.Name.Equals(draft.Name, StringComparison.OrdinalIgnoreCase))
@@ -135,6 +144,7 @@ public sealed class TacticalPresetStore(string path)
                 {
                     throw new ArgumentException("A profile with that name already exists.");
                 }
+
                 if (index >= 0)
                 {
                     state.Profiles[index] = draft.Copy();
@@ -166,6 +176,7 @@ public sealed class TacticalPresetStore(string path)
                 {
                     throw new ArgumentException("Select a personal profile to delete.");
                 }
+
                 var removed = state.Profiles[index];
                 state.Profiles.RemoveAt(index);
                 if (state.Active.Equals(removed.Name, StringComparison.OrdinalIgnoreCase))
@@ -190,6 +201,7 @@ public sealed class TacticalPresetStore(string path)
             {
                 throw new InvalidOperationException("The tactics library changed. Reload your draft before saving.");
             }
+
             var next = Copy(previous);
             edit(next);
             next.Revision = checked(previous.Revision + 1);
@@ -202,6 +214,7 @@ public sealed class TacticalPresetStore(string path)
                     JsonSerializer.Serialize(output, next, _json);
                     output.Flush(true);
                 }
+
                 File.Move(staged, path, true);
                 _cached = next;
             }

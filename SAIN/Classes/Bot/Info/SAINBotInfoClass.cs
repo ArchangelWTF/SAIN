@@ -53,6 +53,7 @@ public class SAINBotInfoClass : BotComponentClassBase
             {
                 _fileSettings = SAINPresetClass.Instance.BotSettings.GetSAINSettings(Profile.WildSpawnType, Profile.BotDifficulty);
             }
+
             return _fileSettings;
         }
     }

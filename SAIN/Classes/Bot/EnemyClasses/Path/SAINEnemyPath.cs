@@ -64,18 +64,22 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
             {
                 return EPathDistance.VeryClose;
             }
+
             if (distance <= ENEMY_DISTANCE_CLOSE)
             {
                 return EPathDistance.Close;
             }
+
             if (distance <= ENEMY_DISTANCE_MID)
             {
                 return EPathDistance.Mid;
             }
+
             if (distance <= ENEMY_DISTANCE_FAR)
             {
                 return EPathDistance.Far;
             }
+
             return EPathDistance.VeryFar;
         }
     }
@@ -114,6 +118,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
             _pathCorners = new Vector3[_pathCorners.Length * 2];
             count = PathToEnemy.GetCornersNonAlloc(_pathCorners);
         }
+
         PathCornerCount = System.Math.Max(0, System.Math.Min(count, _pathCorners.Length));
     }
 
@@ -189,22 +194,26 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
         {
             interval = Enemy.IsCurrentEnemy ? 1f / 20f : 1f / 4f;
         }
+
         _nextPathVisionCheck = currentTime + (interval * UnityEngine.Random.Range(0.85f, 1.15f));
 
         if (!Enemy.IsEnemyActive(Enemy))
         {
             return false;
         }
+
         if (_newPath)
         {
             _newPath = false;
             _lastBotHeadPos = botWeaponRoot;
             return true;
         }
+
         if ((botWeaponRoot - _lastBotHeadPos).sqrMagnitude < 0.01f)
         {
             return false;
         }
+
         _lastBotHeadPos = botWeaponRoot;
         return true;
     }
@@ -245,8 +254,10 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
             {
                 CachePositions(position, LastKnown.Value);
             }
+
             return false;
         }
+
         CachePositions(position, LastKnown.Value);
         _calcPathTime = currentTime;
         return true;
@@ -300,6 +311,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
                     {
                         continue;
                     }
+
                     // Create Equal dist points along the line between two corners.
                     if (magnitude > minGenerationMagnitude)
                     {
@@ -359,6 +371,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
                 }
             }
         }
+
         for (int i = nodeCount; i < allPathPoints.Length; i++)
         {
             allPathPoints[i] = default;
@@ -388,6 +401,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
                 full = true;
                 break;
             }
+
             Vector3 nodePosition = point + step * i;
             allPathPoints[currentIndex] = new BotVisiblePathNode(nodePosition, cornerAindex, cornerBindex);
             currentIndex++;
@@ -401,6 +415,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
         {
             _enemyLastPosChecked = null;
         }
+
         PathToEnemy.ClearCorners();
         PathCornerCount = 0;
         PathLength = float.MaxValue;
@@ -425,6 +440,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
         {
             maxDelay *= PERFORMANCE_MODE_COEF;
         }
+
         //if (searchingForEnemy)
         //    maxDelay *= ACTIVE_SEARCH_COEF;
 
@@ -443,6 +459,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
         {
             minDelay *= PERFORMANCE_MODE_COEF;
         }
+
         //if (searchingForEnemy)
         //    minDelay *= ACTIVE_SEARCH_COEF;
 

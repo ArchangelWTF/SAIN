@@ -15,6 +15,7 @@ internal sealed class ConflictEncounter
 {
     private float _lastDecision = float.NegativeInfinity;
     private float _until;
+
     internal AvoidanceAction Action { get; private set; }
 
     internal string Reason { get; set; }
@@ -27,6 +28,7 @@ internal sealed class ConflictEncounter
         {
             Stop();
         }
+
         return fresh;
     }
 
@@ -37,6 +39,7 @@ internal sealed class ConflictEncounter
         {
             return 0;
         }
+
         double chance = personality switch
         {
             "Coward" => .40,
@@ -49,14 +52,17 @@ internal sealed class ConflictEncounter
         {
             chance += .20;
         }
+
         if (leaving)
         {
             chance += .25;
         }
+
         if (injured)
         {
             chance += .12;
         }
+
         return Math.Min(.90, chance * scale);
     }
 
@@ -66,6 +72,7 @@ internal sealed class ConflictEncounter
         {
             return;
         }
+
         if (canWithdraw && (looking || wantsCover))
         {
             Action = AvoidanceAction.BreakContact;
@@ -74,6 +81,7 @@ internal sealed class ConflictEncounter
         {
             Action = AvoidanceAction.LetPass;
         }
+
         _until = now + 12;
     }
 
@@ -88,6 +96,7 @@ internal sealed class ConflictEncounter
         {
             Stop();
         }
+
         return Action != AvoidanceAction.None;
     }
 
@@ -119,6 +128,7 @@ internal struct RemoteReport
             this = default;
             return false;
         }
+
         float dx = px - _x;
         float dy = py - _y;
         float dz = pz - _z;
@@ -131,6 +141,7 @@ internal struct RemoteReport
             _y = py;
             _z = pz;
         }
+
         return repeat;
     }
 }

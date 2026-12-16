@@ -55,6 +55,7 @@ internal sealed class CombatRanking
 {
     private readonly CombatTactic[] _order = new CombatTactic[6];
     private readonly double[] _scores = new double[8];
+
     internal int Count { get; private set; }
 
     internal CombatTactic this[int index]
@@ -95,6 +96,7 @@ internal sealed class CombatRanking
             {
                 continue;
             }
+
             _order[kept++] = tactic;
             _scores[(int)tactic] *= Math.Min(weight, 3);
             if (!visible)
@@ -102,6 +104,7 @@ internal sealed class CombatRanking
                 _scores[(int)tactic] = Math.Round(_scores[(int)tactic], 2);
             }
         }
+
         Count = kept;
         Sort();
     }
@@ -118,6 +121,7 @@ internal sealed class CombatRanking
         {
             return;
         }
+
         for (int i = 0; i < Count; ++i)
         {
             if (_order[i] == CombatTactic.Hold)
@@ -152,6 +156,7 @@ internal sealed class CombatRanking
                 _order[pos] = _order[pos - 1];
                 pos--;
             }
+
             _order[pos] = option;
         }
     }
@@ -174,6 +179,7 @@ internal sealed class CombatRanking
         {
             return;
         }
+
         for (int i = 1; i < Count; i++)
         {
             if (_order[i] == old)
@@ -242,6 +248,7 @@ internal static class CombatUtilityScores
                 + (s.HoldsAngle ? .1 : 0)
                 - .25 * info;
         }
+
         double hold =
             .2 * longGun
             + .25
@@ -269,6 +276,7 @@ internal static class CombatUtilityScores
             fallBack += s.PathLength < 25 ? .3 : .1;
             hold += .1;
         }
+
         push -= .4 * fear;
         flank -= .1 * fear;
         hold += .2 * fear;
@@ -277,14 +285,17 @@ internal static class CombatUtilityScores
         {
             hold -= Clamp((heldFor - 10) * .03, 0, .45);
         }
+
         if (!s.InCover && s.OpenGround)
         {
             hold -= .3;
         }
+
         if (!s.Coming && !s.HoldsAngle)
         {
             fallBack -= Clamp((age - 15) * .03, 0, .45);
         }
+
         hold -= .35 * Unit((s.KnownDistance - s.FreezeDistance) / Math.Max(1, s.FreezeDistance)) * (1 - .6 * longGun);
         double caution = s.Caution;
         push -= caution * (s.OpenGround ? .80 : .55);
@@ -296,10 +307,12 @@ internal static class CombatUtilityScores
         {
             fallBack += .28 * caution;
         }
+
         if (holdBanned)
         {
             hold = -1;
         }
+
         ranking.Clear();
         ranking.Add(CombatTactic.Push, 100 * push);
         ranking.Add(CombatTactic.Grenade, 100 * nade);
@@ -382,6 +395,7 @@ internal static class CombatUtilityScores
         {
             coverScore -= .6 + .3 * Unit((12 - dist) / 6);
         }
+
         double caution = s.Caution;
         push -= caution * (.55 + .25 * Unit(exposure));
         if (s.InCover)
@@ -392,6 +406,7 @@ internal static class CombatUtilityScores
         {
             coverScore += .28 * caution;
         }
+
         ranking.Clear();
         ranking.Add(CombatTactic.Shoot, 100 * shoot);
         ranking.Add(CombatTactic.Cover, 100 * coverScore);

@@ -39,6 +39,7 @@ public class DogFight : BotBase
         {
             return;
         }
+
         bool HasEnemy = Enemy != null;
         if (HasEnemy && BotOwner.WeaponManager.IsMelee)
         {
@@ -51,8 +52,10 @@ public class DogFight : BotBase
             {
                 BotOwner.WeaponManager.Selector.TryChangeToMain();
             }
+
             return;
         }
+
         if (HasEnemy && Enemy.IsVisible && Enemy.CanShoot && Player.IsInPronePose)
         {
             Bot.Mover.Lean.HoldLean(1f);
@@ -120,6 +123,7 @@ public class DogFight : BotBase
             _updateDogFightTimer = Time.time + timeAdd;
             return;
         }
+
         _updateDogFightTimer = Time.time + 0.33f;
     }
 
@@ -139,10 +143,12 @@ public class DogFight : BotBase
         {
             return true;
         }
+
         if (findStrafePoint2(out backupPoint, Enemy))
         {
             return Bot.Mover.WalkToPoint(backupPoint, false);
         }
+
         return false;
     }
 
@@ -163,6 +169,7 @@ public class DogFight : BotBase
         {
             return Enemy.VisiblePathPoint ?? Enemy.LastKnownPosition ?? Enemy.EnemyTransform.Position;
         }
+
         return null;
     }
 
@@ -203,6 +210,7 @@ public class DogFight : BotBase
                 }
             }
         }
+
         movePosition = Vector3.zero;
         return false;
     }
@@ -231,13 +239,16 @@ public class DogFight : BotBase
                             return true;
                         }
                     }
+
                     MovePoint = RaycastHit.position;
                     return true;
                 }
+
                 MovePoint = Point;
                 return true;
             }
         }
+
         MovePoint = Bot.Position;
         return false;
     }

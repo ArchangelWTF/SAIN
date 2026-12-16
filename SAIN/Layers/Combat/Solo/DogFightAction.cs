@@ -14,6 +14,7 @@ internal class DogFightAction(BotOwner bot) : BotAction(bot, "Dog Fight"), IBotA
         {
             return;
         }
+
         Bot.Mover.SetTargetPose(1f);
         Bot.Mover.DogFight.DogFightMove(true, Enemy);
     }

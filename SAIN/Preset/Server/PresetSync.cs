@@ -49,6 +49,7 @@ public static class PresetSync
         {
             return _serverDefaults ?? [];
         }
+
         _serverDefaultsFetched = true;
         try
         {
@@ -63,6 +64,7 @@ public static class PresetSync
         {
             Logger.LogError($"[SAIN] Failed to fetch server-generated default presets: {ex.Message}");
         }
+
         return _serverDefaults ?? [];
     }
 
@@ -84,6 +86,7 @@ public static class PresetSync
                 return true;
             }
         }
+
         return false;
     }
 
@@ -101,11 +104,13 @@ public static class PresetSync
                     {
                         continue;
                     }
+
                     var bundle = JsonConvert.DeserializeObject<SAINPresetBundle>(json, _settings);
                     if (bundle?.Info == null)
                     {
                         continue;
                     }
+
                     _customBundles[bundle.Info.Name] = bundle;
                     Logger.LogInfo($"[SAIN] Pulled custom preset '{name}' from server.");
                 }
@@ -130,6 +135,7 @@ public static class PresetSync
             _tacticsPending = true;
             return;
         }
+
         _tacticsPending = false;
         ServerConfigClient.Fetch();
         PresetHandler.LoadedPreset?.ApplyTactics();
@@ -147,6 +153,7 @@ public static class PresetSync
         {
             RefreshTactics();
         }
+
         if (_configReapplyPending)
         {
             _configReapplyPending = false;
@@ -161,6 +168,7 @@ public static class PresetSync
         {
             return;
         }
+
         _liveReapplyPending = false;
 
         string name = PresetHandler.LoadedPreset?.Info?.Name;
@@ -198,6 +206,7 @@ public static class PresetSync
                 _pendingConfigTarget = null;
                 return;
             }
+
             target = PresetHandler.NearestAvailableDefault(loaded.BaseSAINDifficulty);
             Logger.LogInfo($"[SAIN] Preset '{loaded.Name}' was hidden by the server, falling back to '{target?.Name ?? "a default"}'.");
         }
@@ -229,6 +238,7 @@ public static class PresetSync
             Logger.LogInfo($"[SAIN] Preset '{info?.Name}' changed, but a raid is running — applying when it ends.");
             return;
         }
+
         PresetHandler.InitPresetFromDefinition(info);
     }
 
@@ -261,6 +271,7 @@ public static class PresetSync
             {
                 ReapplyLivePreset(null);
             }
+
             return;
         }
 
@@ -313,6 +324,7 @@ public static class PresetSync
         {
             return;
         }
+
         PublishCustom(preset, preset.Info);
     }
 

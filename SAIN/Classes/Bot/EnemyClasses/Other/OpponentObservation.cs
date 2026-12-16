@@ -16,6 +16,7 @@ public readonly struct OpponentClue(string value, string source, float observedA
         {
             return default;
         }
+
         return new(Value, Source, ObservedAt, Confidence * (1 - age / lifetime));
     }
 }

@@ -25,6 +25,7 @@ public static class MouseFunctions
         {
             _mouseMoveTime = Time.time + MOUSE_FUNC_TIME;
         }
+
         _lastMousePos = mousePos;
         if (Event.current.type == EventType.MouseDown && Event.current.button == 1)
         {
@@ -55,6 +56,7 @@ public static class MouseFunctions
         {
             return true;
         }
+
         Rect rect2 = new(0f, 0f, widthDistance * 2, heightDistance * 2) { center = MousePos };
         return rect2.Overlaps(rect);
     }

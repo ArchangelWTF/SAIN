@@ -24,10 +24,12 @@ public partial class AimDownSightsController : BotComponentClassBase
             base.ManualUpdate();
             return;
         }
+
         if (Bot.Mover.Running)
         {
             AimingDownSights = false;
         }
+
         SetADS(AimingDownSights);
         base.ManualUpdate();
     }
@@ -70,11 +72,13 @@ public partial class AimDownSightsController : BotComponentClassBase
         {
             return false; // Don't aim down sights while reloading
         }
+
         EAimDownSightsStatus status = EAimDownSightsStatus.None;
         if (targetPosition != null)
         {
             status = GetADSStatus(targetPosition.Value, enemy);
         }
+
         float timeSinceChangeDecision = Bot.Decision.TimeSinceChangeDecision;
         switch (status)
         {
@@ -130,16 +134,19 @@ public partial class AimDownSightsController : BotComponentClassBase
         {
             return; // Avoid rapid toggling of ADS
         }
+
         if (BotOwner.AimingManager.CurrentAiming is BotAimingData aimingClass)
         {
             aimingClass.HardAim = value;
         }
+
         var shootController = BotOwner.WeaponManager.ShootController;
         if (shootController != null && shootController.IsAiming != value)
         {
             shootController.SetAim(value);
             _timeLastADSUpdate = Time.time;
         }
+
         AimingDownSights = value;
     }
 
@@ -154,6 +161,7 @@ public partial class AimDownSightsController : BotComponentClassBase
         {
             return EAimDownSightsStatus.None;
         }
+
         if (Bot.Player.IsSprintEnabled || Bot.Mover.Running)
         {
             return EAimDownSightsStatus.Sprinting;
@@ -171,10 +179,12 @@ public partial class AimDownSightsController : BotComponentClassBase
             {
                 return EAimDownSightsStatus.EnemyVisible;
             }
+
             if (enemy.Seen && enemy.TimeSinceSeen < 5)
             {
                 return EAimDownSightsStatus.EnemySeenRecent;
             }
+
             if (enemy.Heard && enemy.TimeSinceHeard < 5)
             {
                 return EAimDownSightsStatus.EnemyHeardRecent;

@@ -25,6 +25,7 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
         {
             enemyKnown = false;
         }
+
         // An unknown contact cannot start a search. Reset the monitors once on
         // transition instead of clearing seven structs every frame for every pair.
         bool monitor = enemyKnown && !watching;
@@ -33,6 +34,7 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
         {
             ClearSearchWatch();
         }
+
         _searchWatchUsed = monitor;
         bool released = LastSearchRelease != null && Enemy.Events.OnEnemyKnownChanged.Value;
         SetEnemyKnown(enemyKnown && LastSearchRelease == null, currentTime);
@@ -107,6 +109,7 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
         {
             return !Enemy.KnownPlaces.SearchedAllKnownLocations;
         }
+
         return false;
     }
 }

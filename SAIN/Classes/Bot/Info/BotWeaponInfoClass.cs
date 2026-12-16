@@ -49,6 +49,7 @@ public partial class BotWeaponInfoClass : BotBase
         {
             ObserveRifleInHands();
         }
+
         checkCalcWeaponInfo();
         Firemode.CheckSwapFireMode(Bot, this);
         Recoil.CalcRecoilDecay();
@@ -87,6 +88,7 @@ public partial class BotWeaponInfoClass : BotBase
         {
             return;
         }
+
         _nextReloadCheck = Time.time + .5f;
         var reload = BotOwner.WeaponManager?.Reload;
         var cfg = GlobalSettings.General.TacticalLoadout;
@@ -113,6 +115,7 @@ public partial class BotWeaponInfoClass : BotBase
             gun.FastForwardCurrentState();
             return;
         }
+
         bool idle =
             canObserve
             && gun.CurrentOperation is EFT.Player.FirearmController.Idling
@@ -162,6 +165,7 @@ public partial class BotWeaponInfoClass : BotBase
         {
             return ammo;
         }
+
         return 0.5f;
     }
 
@@ -171,6 +175,7 @@ public partial class BotWeaponInfoClass : BotBase
         {
             return weap;
         }
+
         return 0.5f;
     }
 
@@ -180,6 +185,7 @@ public partial class BotWeaponInfoClass : BotBase
         {
             return caliberDist;
         }
+
         return 55f;
     }
 
@@ -229,10 +235,12 @@ public partial class BotWeaponInfoClass : BotBase
             {
                 return 125f;
             }
+
             if (GlobalSettings.Shoot.EngagementDistance.TryGetValue(EWeaponClass, out float engagementDist))
             {
                 return engagementDist;
             }
+
             return 125f;
         }
     }
@@ -261,6 +269,7 @@ public partial class BotWeaponInfoClass : BotBase
             {
                 return CurrentWeapon.SelectedFireMode;
             }
+
             return EFireMode.fullauto;
         }
     }

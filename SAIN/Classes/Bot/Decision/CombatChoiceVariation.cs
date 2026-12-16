@@ -57,6 +57,7 @@ internal sealed class CombatChoiceVariation
         {
             return;
         }
+
         double intensity = settings.HiddenChoiceIntensity;
         if (!visible && settings.UseDecisionVariety && intensity > 0 && intensity <= 3)
         {
@@ -69,6 +70,7 @@ internal sealed class CombatChoiceVariation
                     _varietySeed = 0x9e3779b9;
                 }
             }
+
             int choice = Weighted(ranking, 6 * intensity * PersonalityScale(personality));
             if (choice > 0)
             {
@@ -76,15 +78,18 @@ internal sealed class CombatChoiceVariation
                 return;
             }
         }
+
         if (!settings.AllowTacticalMistakes || ranking.Score(ranking[1]) <= 0)
         {
             return;
         }
+
         double probability = Probability(settings, personality);
         if (!(probability > 0))
         {
             return;
         }
+
         ref var verdict = ref (visible ? ref _visibleVerdict : ref _hiddenVerdict);
         if (now >= verdict.Until || verdict.Best != ranking[0])
         {
@@ -100,9 +105,11 @@ internal sealed class CombatChoiceVariation
             {
                 verdict.Alternative = ranking[pick];
             }
+
             double p = Math.Min(1d, probability);
             MistakeDraw = new(roll, 1d - p, third ? .7 * p : p, third ? .3 * p : 0d, pick);
         }
+
         for (int i = 1; i < ranking.Count; i++)
         {
             var option = ranking[i];
@@ -120,6 +127,7 @@ internal sealed class CombatChoiceVariation
         {
             return 0;
         }
+
         float chance = settings.TacticalMistakeChances?.TryGetValue(personality, out var value) == true ? value : .05f;
         return Math.Clamp(chance, 0f, 1f) * Math.Clamp(settings.TacticalMistakeMultiplier, 0f, 3f);
     }
@@ -131,6 +139,7 @@ internal sealed class CombatChoiceVariation
         {
             return 0;
         }
+
         double second = Math.Exp((ranking.Score(ranking[1]) - best) / temperature);
         double third = ranking.Count > 2 && ranking.Score(ranking[2]) > 5 ? Math.Exp((ranking.Score(ranking[2]) - best) / temperature) : 0;
         _varietySeed ^= _varietySeed << 13;
@@ -167,6 +176,7 @@ internal sealed class CombatChoiceVariation
         {
             hash = unchecked((hash ^ c) * 16777619);
         }
+
         return hash;
     }
 }

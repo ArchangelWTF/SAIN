@@ -18,11 +18,13 @@ internal static class SquadEntrance
         {
             return false;
         }
+
         float side = frame.Side(contact);
         if (!float.IsFinite(side) || Math.Abs(side) < .05f)
         {
             return false;
         }
+
         var normal = Vector3.Cross(Vector3.UnitY, frame.Axis);
         watch = frame.Center - normal * (Math.Sign(side) * 2.5f);
         return true;

@@ -12,10 +12,12 @@ internal sealed class ReloadWatchdog
             _started = _last = double.NaN;
             return false;
         }
+
         if (double.IsNaN(_started) || now < _last)
         {
             _started = now;
         }
+
         _last = now;
         return !nativeReload && now - _started >= timeout;
     }
@@ -52,11 +54,13 @@ internal sealed class MagazineProgress
             _since = now;
             _attempted = false;
         }
+
         _last = now;
         if (current == null || _attempted || now - _since < 24)
         {
             return false;
         }
+
         _attempted = true;
         return true;
     }

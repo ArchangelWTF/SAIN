@@ -16,10 +16,12 @@ internal sealed class ProjectileFrameBudget
             _count = 0;
             _ticks = 0;
         }
+
         if (_count >= 2 || _ticks >= Stopwatch.Frequency * .0005)
         {
             return false;
         }
+
         _count++;
         return true;
     }

@@ -72,11 +72,13 @@ public class FlashlightRaycastJob : SainJobTemplate, IDisposable
                 {
                     Directions.Add(new(LaserTraceDistance, WeaponPointDir));
                 }
+
                 if (player.Flashlight.WhiteLight || player.Flashlight.IRLight)
                 {
                     CreateFlashlightBeam(Directions, _rotationsList_Wide, WeaponPointDir, Wide_FlashlightTraceDistance);
                     CreateFlashlightBeam(Directions, _rotationsList_Tight, WeaponPointDir, Tight_FlashlightTraceDistance);
                 }
+
                 if (Directions.Count > 0)
                 {
                     RaycastJobs.Add(
@@ -212,6 +214,7 @@ public class FlashlightRaycastJob : SainJobTemplate, IDisposable
                         break;
                     }
                 }
+
                 if (VisiblePoint && Job.Target != null)
                 {
                     Player.Flashlight.LightDetection.TryToInvestigate(Job.Target);
@@ -272,6 +275,7 @@ public class FlashlightRaycastJob : SainJobTemplate, IDisposable
         {
             Result[i] = new RandomDir(LengthMin, LengthMax);
         }
+
         return Result;
     }
 

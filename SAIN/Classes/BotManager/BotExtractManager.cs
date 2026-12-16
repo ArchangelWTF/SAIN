@@ -262,6 +262,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
                     sb.Append(kvp.Key.Settings.Name);
                     first = false;
                 }
+
                 Logger.LogInfo(sb.ToString());
             }
 #endif
@@ -293,6 +294,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
                 return true;
             }
         }
+
         return false;
     }
 
@@ -355,6 +357,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
                     return false;
                 }
             }
+
             if (bot.Memory.Extract.ExfilPosition != null)
             {
                 if (squad.Members != null && squad.Members.Count > 0)
@@ -391,6 +394,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
     }
 
     private float CheckRaidProgressTimer = 0f;
+
     public float TimeRemaining { get; private set; } = 999f;
     public float PercentageRemaining { get; private set; } = 100f;
 

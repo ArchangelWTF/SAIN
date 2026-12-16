@@ -40,6 +40,7 @@ public class SAINLootingBotsIntegration
         {
             return true;
         }
+
         return FullInventory && NetLootValue >= GetMinNetLootValue();
     }
 
@@ -49,10 +50,12 @@ public class SAINLootingBotsIntegration
         {
             return MinLootValPMC * randomizationFactor;
         }
+
         if (SAIN.Info.Profile.IsScav)
         {
             return MinLootValSCAV * randomizationFactor;
         }
+
         return MinLootValOther * randomizationFactor;
     }
 
@@ -66,6 +69,7 @@ public class SAINLootingBotsIntegration
             {
                 //Logger.LogWarning(NetLootValue);
             }
+
             FullInventory = LootingBots.LootingBotsInterop.CheckIfInventoryFull(BotOwner);
         }
     }
@@ -83,6 +87,7 @@ public class SAINLootingBotsIntegration
     private float UpdateInfoTimer;
 
     private float randomizationFactor;
+
     private float MinLootValPMC
     {
         get { return SAINPlugin.LoadedPreset.GlobalSettings.General.LootingBots.MinLootValPMC; }

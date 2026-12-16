@@ -13,14 +13,17 @@ internal static class BotFrameTiming
         {
             return 0f;
         }
+
         if (fraction >= 1f)
         {
             return 1f;
         }
+
         if (elapsed == ReferenceStep)
         {
             return fraction;
         }
+
         return (float)(1d - Math.Pow(1d - fraction, elapsed * 60d));
     }
 
@@ -42,12 +45,14 @@ internal struct VisionSweepClock(double start)
         {
             return false;
         }
+
         // Evaluate each enemy on the same game-time grid, even if a frame arrives late.
         // After a hitch, skip missed sweeps instead of issuing a burst of raycasts.
         if (now + 1e-8 >= _next + Interval)
         {
             sweepTime = now;
         }
+
         _next = sweepTime + Interval;
         return true;
     }

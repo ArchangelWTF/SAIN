@@ -48,11 +48,13 @@ public sealed class TacticalStartupReports
         {
             return false;
         }
+
         bool startupFinished = report.Step == "complete";
         if (startupFinished != (report.Provider != "startup-incomplete"))
         {
             return false;
         }
+
         var key = (session, report.Launch);
         lock (_gate)
         {
@@ -61,10 +63,12 @@ public sealed class TacticalStartupReports
             {
                 return true;
             }
+
             if (_reports.Count >= Capacity)
             {
                 _reports.Remove(_reports.MinBy(pair => pair.Value.ReceivedUtc).Key);
             }
+
             _reports.Add(key, new(report.Launch, report.Module, report.Version, report.Provider, report.Step, report.Error, now));
             return true;
         }

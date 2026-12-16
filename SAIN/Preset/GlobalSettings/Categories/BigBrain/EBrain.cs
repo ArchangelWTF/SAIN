@@ -53,8 +53,10 @@ public static class AIBrains
                 {
                     brains.Add(EBrain.PMC);
                 }
+
                 _allowedPMCBrains = brains.ConvertAll(brain => brain.ToString()).AsReadOnly();
             }
+
             return _allowedPMCBrains;
         }
     }
@@ -71,6 +73,7 @@ public static class AIBrains
                 List<EBrain> brains = [EBrain.PMC, .. Scavs];
                 _allowedScavBrains = brains.ConvertAll(brain => brain.ToString()).AsReadOnly();
             }
+
             return _allowedScavBrains;
         }
     }

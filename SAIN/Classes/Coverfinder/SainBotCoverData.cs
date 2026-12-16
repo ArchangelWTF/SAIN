@@ -31,17 +31,21 @@ public class SainBotCoverData()
             {
                 continue;
             }
+
             if (!FitsCoverBounds(collider.bounds.size, parameters.minColliderSize, parameters.maxColliderSize))
             {
                 continue;
             }
+
             if (_excludedColliderNames.Contains(collider.transform?.parent?.name))
             {
                 continue;
             }
+
             validCollidersHashSet.Add(collider);
             ValidCollidersList.Add(new SainBotColliderData(collider));
         }
+
         return ValidCollidersList.Count;
     }
 
@@ -54,6 +58,7 @@ public class SainBotCoverData()
         {
             SortCollidersByDistance(ValidCollidersList, origin);
         }
+
         ClearCollidersOverDistance(ValidCollidersList, validCollidersHashSet, MAX_DISTANCE, MIN_COLLIDERS);
         //Logger.LogDebug($"Currently {ValidCollidersList.Count} valid colliders");
     }
@@ -79,6 +84,7 @@ public class SainBotCoverData()
                 list[i] = data;
             }
         }
+
         return strictlyOrdered;
     }
 
@@ -112,6 +118,7 @@ public class SainBotCoverData()
         {
             return false;
         }
+
         return !(size.y < min.y || (size.x < min.x && size.z < min.z));
     }
 

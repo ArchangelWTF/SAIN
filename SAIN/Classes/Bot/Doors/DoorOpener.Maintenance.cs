@@ -74,11 +74,13 @@ public partial class DoorOpener
         {
             return true;
         }
+
         var actors = Singleton<GameWorld>.Instance?.AllAlivePlayersList;
         if (actors == null || actors.Count > 256)
         {
             return true;
         }
+
         foreach (var actor in actors)
         {
             if (
@@ -96,6 +98,7 @@ public partial class DoorOpener
                 return true;
             }
         }
+
         return false;
     }
 
@@ -125,6 +128,7 @@ public partial class DoorOpener
         {
             return;
         }
+
         var route = path as BotPathDataManual;
         string why = ClosingRefusal(data, route);
         allowed = why == null;
@@ -136,6 +140,7 @@ public partial class DoorOpener
             _selectionPathStart = path.TimeStarted;
             _selectionAction = Bot.CurrentAction;
         }
+
         ObserveDoor("C05", data.Door, why ?? "selected");
     }
 
@@ -146,27 +151,33 @@ public partial class DoorOpener
         {
             return "disabled";
         }
+
         if (!CanClosePhysicalLeaf(d, data.Link))
         {
             return "unavailable";
         }
+
         if (!IsUsablePath(route))
         {
             return "route-changed";
         }
+
         if (Bot.DoorTactic?.Active == true || DoorBusy(d, data.Id, false))
         {
             return "reserved";
         }
+
         var h = History(d);
         if (Time.time < h.RetryAfter)
         {
             return "retry-cooldown";
         }
+
         if (h.SquadOpens.TryGetValue(SquadKey, out var opened) && Time.time - opened.Time < DoorOptions.DoorOpenGrace)
         {
             return "squad-open-grace";
         }
+
         return null;
     }
 
@@ -176,6 +187,7 @@ public partial class DoorOpener
         {
             return; // A tactical close uses its own decision.
         }
+
         _closeSelection = null;
         string why =
             _selectionFrame != Time.frameCount
@@ -203,6 +215,7 @@ public partial class DoorOpener
                 why = "budget-deferred";
             }
         }
+
         allowed = why == null;
         ObserveDoor("C05", data.Door, why ?? "clear-to-close");
         if (allowed)
@@ -218,17 +231,20 @@ public partial class DoorOpener
         {
             return "unknown-geometry";
         }
+
         var actors = Singleton<GameWorld>.Instance?.AllAlivePlayersList;
         if (actors == null || actors.Count > 256)
         {
             return "unknown-occupancy";
         }
+
         foreach (var actor in actors)
         {
             if (actor == null || actor == Player)
             {
                 continue;
             }
+
             var diff = PointOf(actor.Position) - frame.Center;
             if (
                 Math.Abs(diff.Y) <= 2
@@ -238,10 +254,12 @@ public partial class DoorOpener
                 return "occupied";
             }
         }
+
         if (!LeafBlocksRoute(d, route.GetCurrentCorner().Position))
         {
             return "open-leaf-clear";
         }
+
         var hinge = d.transform.position;
         var tip = hinge + d.GetDoorRotation(d.GetAngle(EDoorState.Shut)) * d.transform.parent.rotation * (local * 2);
         var from = Bot.Position;
@@ -254,9 +272,11 @@ public partial class DoorOpener
             {
                 return "closed-leaf-blocks-route";
             }
+
             remaining -= step.magnitude;
             from = next;
         }
+
         return DoorSwingSpace.SwingClear(d, d.CurrentAngle, d.GetAngle(EDoorState.Shut), Bot) ? null : "sweep-occupied";
     }
 
@@ -290,6 +310,7 @@ public partial class DoorOpener
         {
             return;
         }
+
         StartDoorWatch(data, path, true, type == EInteractionType.Open ? EDoorState.Open : EDoorState.Shut);
     }
 
@@ -306,11 +327,13 @@ public partial class DoorOpener
         {
             return;
         }
+
         var h = History(door);
         if (h.ConsumedGeneration == h.Generation)
         {
             return;
         }
+
         _watch = new Observation
         {
             Data = data,
@@ -342,12 +365,15 @@ public partial class DoorOpener
             {
                 ResetDoorMaintenance();
             }
+
             return;
         }
+
         if (time < _nextDoorSample)
         {
             return;
         }
+
         if (
             _watch == null
             && (
@@ -360,10 +386,12 @@ public partial class DoorOpener
         {
             return;
         }
+
         if (!_maintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
         {
             return;
         }
+
         long before = Stopwatch.GetTimestamp();
         try
         {
@@ -403,6 +431,7 @@ public partial class DoorOpener
             _watch = null;
             return;
         }
+
         bool coherent =
             d.DoorState == w.Target
             && w.Native.ResultState == w.Target
@@ -430,21 +459,25 @@ public partial class DoorOpener
             {
                 History(d).SquadOpens.GetOrCreateValue(w.Squad).Time = now;
             }
+
             if (w.Own && w.Target == EDoorState.Shut)
             {
                 History(d).RetryAfter = 0;
                 ObserveDoor("C05", d, "confirmed-shut");
             }
+
             ObserveDoor("C02", d, state == DoorObservation.Recovered ? "confirmed-recovery" : "native-completed");
             _watch = null;
             return;
         }
+
         if (state == DoorObservation.Ended)
         {
             ObserveDoor("C02", d, "ended");
             _watch = null;
             return;
         }
+
         if (state == DoorObservation.Stalled)
         {
             History(d).ConsumedGeneration = w.Generation;
@@ -468,6 +501,7 @@ public partial class DoorOpener
         {
             Clear();
         }
+
         _watch = null;
         _closeSelection = null;
         _selectedPath = null;

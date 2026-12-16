@@ -14,12 +14,14 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
             Bot.Squad.SquadInfo?.CoordinatedThrow.Holding(Bot);
             return;
         }
+
         Bot.DoorTactic?.TickRecovery(ECombatDecision.Freeze);
         Enemy Enemy = Bot.GoalEnemy;
         if (Bot.ContactMotion?.TickCover(Enemy) == true)
         {
             return;
         }
+
         Bot.Mover.Pose.SetPoseToCover(Enemy);
     }
 
@@ -31,20 +33,24 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
             base.OnSteeringTicked();
             return;
         }
+
         if (TryShootAnyTarget(enemy))
         {
             return;
         }
+
         if (Bot.Decision.CurrentSquadDecision == ESquadDecision.CoverSquadThrow)
         {
             Bot.Steering.SteerByPriority(enemy);
             return;
         }
+
         if ((Bot.Decision.EnemyDecisions.LossWatchPoint ?? Bot.AfterContact.CombatSupportLook) is { } threat)
         {
             Bot.Steering.LookToPoint(threat);
             return;
         }
+
         if (Bot.ContactMotion?.CoverLookPoint is { } look)
         {
             Bot.Steering.LookToPoint(look);

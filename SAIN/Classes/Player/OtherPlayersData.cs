@@ -9,6 +9,7 @@ public class OtherPlayersData : PlayerComponentBase
     public Dictionary<string, OtherPlayerData> DataDictionary { get; } = [];
     public HashSet<OtherPlayerData> DataHashSet { get; } = [];
     public List<OtherPlayerData> DataList { get; } = [];
+
     private readonly ConditionalWeakTable<PlayerComponent, object> _retired = new();
     private static readonly object _retiredMarker = new();
 
@@ -23,6 +24,7 @@ public class OtherPlayersData : PlayerComponentBase
 #endif
             return;
         }
+
         // Subscribe to player added or removed events
         playerTracker.OnPlayerAdded += PlayerAdded;
         playerTracker.OnPlayerRemoved += PlayerRemoved;
@@ -46,6 +48,7 @@ public class OtherPlayersData : PlayerComponentBase
         {
             data.Dispose();
         }
+
         DataDictionary.Clear();
         DataHashSet.Clear();
         DataList.Clear();
@@ -90,6 +93,7 @@ public class OtherPlayersData : PlayerComponentBase
             {
                 _retired.GetValue(replaced, _ => _retiredMarker);
             }
+
             RemoveData(profileId, data);
         }
 
@@ -114,6 +118,7 @@ public class OtherPlayersData : PlayerComponentBase
         {
             _retired.GetValue(playerComp, _ => _retiredMarker);
         }
+
         if (
             !string.IsNullOrEmpty(profileId)
             && DataDictionary.TryGetValue(profileId, out OtherPlayerData data)

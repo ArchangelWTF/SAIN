@@ -24,6 +24,7 @@ internal static class EnumNames
             {
                 names[value] = value.ToString();
             }
+
             return names;
         }
     }

@@ -2,6 +2,8 @@
 using Comfort.Common;
 using EFT;
 using HarmonyLib;
+using SAIN.Components;
+using SAIN.Plugin;
 using SPT.Reflection.Patching;
 using UnityEngine;
 
@@ -20,12 +22,12 @@ public class SprintLookDirPatch : ModulePatch
     [PatchPrefix]
     public static bool Patch(BotMover __instance, bool val)
     {
-        if (__instance.Sprinting == val)
-        {
-            return false;
-        }
         BotOwner botOwner = __instance._owner;
-        if (SAINEnableClass.IsBotInCombat(botOwner))
+        if (!SAINEnableClass.GetSAIN(botOwner.ProfileId, out BotComponent bot))
+        {
+            return true;
+        }
+        if (__instance.Sprinting == val || bot.SAINLayersActive)
         {
             return false;
         }
@@ -78,7 +80,7 @@ public class PlayerSetPosePatch : ModulePatch
     {
         if (_playerField(__instance.MovementContext) is Player player)
         {
-            if (player.IsAI && __instance.MovementContext.IsSprintEnabled)
+            if (player.IsAI && __instance.MovementContext.IsSprintEnabled && SAINEnableClass.GetSAIN(player.ProfileId, out _))
             {
                 __instance.MovementContext.SetPoseLevel(1f, true);
                 return false;
@@ -106,8 +108,12 @@ public class MovementContextIsAIPatch : ModulePatch
     }
 
     [PatchPrefix]
-    public static bool Patch(ref bool __result)
+    public static bool Patch(Player ____player, ref bool __result)
     {
+        if (____player == null || !SAINEnableClass.GetSAIN(____player.ProfileId, out _))
+        {
+            return true;
+        }
         __result = false;
         return false;
     }
@@ -124,8 +130,12 @@ public class CanBeSnappedPatch : ModulePatch
     }
 
     [PatchPrefix]
-    public static bool Patch(ref bool __result)
+    public static bool Patch(Player __instance, ref bool __result)
     {
+        if (__instance.IsAI && !SAINEnableClass.GetSAIN(__instance.ProfileId, out _))
+        {
+            return true;
+        }
         __result = false;
         return false;
     }
@@ -141,7 +151,6 @@ public class GlobalShootSettingsPatch : ModulePatch
     [PatchPostfix]
     public static void PatchPrefix(BotGlobalShootData __instance)
     {
-        //__instance.CAN_STOP_SHOOT_CAUSE_ANIMATOR = true;
         __instance.MAX_DIST_COEF = 100f;
     }
 }
@@ -156,6 +165,10 @@ public class StopShootCauseAnimatorPatch : ModulePatch
     [PatchPrefix]
     public static bool PatchPostfix(ShootData __instance)
     {
+        if (!SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out _))
+        {
+            return true;
+        }
         __instance.CanShootByState = true;
         return false;
     }
@@ -171,11 +184,7 @@ public class PoseStaminaPatch : ModulePatch
     [PatchPrefix]
     public static bool PatchPrefix(Physical __instance)
     {
-        if (__instance._player.IsAI)
-        {
-            return false;
-        }
-        return true;
+        return !__instance._player.IsAI || !SAINEnableClass.GetSAIN(__instance._player.ProfileId, out _);
     }
 }
 
@@ -199,10 +208,7 @@ public class BotMoverManualUpdatePatch : ModulePatch
         __instance.LocalAvoidance.DropOffset();
         __instance.PositionOnWayInner = __instance._owner.Position;
 
-        //__instance.method_16();
-        //__instance.method_15();
         __instance.method_14();
-        //__instance.LocalAvoidance.ManualUpdate();
         return false;
     }
 }
@@ -234,11 +240,7 @@ public class AimStaminaPatch : ModulePatch
     [PatchPrefix]
     public static bool PatchPrefix(Physical __instance)
     {
-        if (__instance._player.IsAI)
-        {
-            return false;
-        }
-        return true;
+        return !__instance._player.IsAI || !SAINEnableClass.GetSAIN(__instance._player.ProfileId, out _);
     }
 }
 
@@ -271,10 +273,6 @@ public class EncumberedPatch : ModulePatch
     [PatchPrefix]
     public static bool PatchPrefix(PhysicalBase __instance)
     {
-        //if (___bool_7)
-        //{
-        //    return true;
-        //}
         IPlayer player = __instance._playerBridge.iPlayer;
         if (player == null)
         {
@@ -300,10 +298,6 @@ public class EncumberedPatch : ModulePatch
             0f
         );
         __instance.BaseInertiaLimits = inertia.InertiaLimits + b2;
-        //__instance.WalkOverweightLimits = stamina.WalkOverweightLimits * d + b;
-        //__instance.BaseOverweightLimits = stamina.BaseOverweightLimits * d + b;
-        //__instance.SprintOverweightLimits = stamina.SprintOverweightLimits * d + b;
-        //__instance.WalkSpeedOverweightLimits = stamina.WalkSpeedOverweightLimits * d + b;
         __instance.WalkOverweightLimits.Set(9000f, 10000f);
         __instance.BaseOverweightLimits.Set(9000f, 10000f);
         __instance.SprintOverweightLimits.Set(9000f, 10000f);

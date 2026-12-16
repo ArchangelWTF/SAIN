@@ -24,12 +24,12 @@ public class UpdateLightEnablePatch : ModulePatch
     [PatchPrefix]
     public static bool PatchPrefix(float curLightDist, ref float __result, BotLight __instance)
     {
-        __result = curLightDist;
-        if (SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out var flashedBot) && flashedBot.Flashed.IsFlashed)
+        if (!__instance._owner || !SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out var flashedBot))
         {
-            return false;
+            return true;
         }
-        if (!__instance._owner)
+        __result = curLightDist;
+        if (flashedBot.Flashed.IsFlashed)
         {
             return false;
         }
@@ -113,6 +113,10 @@ public class UpdateLightEnablePatch2 : ModulePatch
     [PatchPrefix]
     public static bool PatchPrefix(BotLight __instance)
     {
+        if (!SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out _))
+        {
+            return true;
+        }
         if (!__instance.IsEnable)
         {
             return false;
@@ -138,7 +142,11 @@ public class ToggleNightVisionPatch : ModulePatch
     [PatchPrefix]
     public static bool PatchPrefix(BotNightVisionData __instance)
     {
-        if (SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out var flashedBot) && flashedBot.Flashed.IsFlashed)
+        if (!SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out var flashedBot))
+        {
+            return true;
+        }
+        if (flashedBot.Flashed.IsFlashed)
         {
             return false;
         }
@@ -184,7 +192,7 @@ public class DisableLookUpdatePatch : ModulePatch
     [PatchPrefix]
     public static bool Patch(LookSensor __instance)
     {
-        if (SAINEnableClass.IsBotExcluded(__instance._botOwner))
+        if (SAINEnableClass.IsSAINDisabledForBot(__instance._botOwner))
         {
             return true;
         }
@@ -224,8 +232,12 @@ public class NoAIESPPatch : ModulePatch
     }
 
     [PatchPrefix]
-    public static bool PatchPrefix(ref bool __result)
+    public static bool PatchPrefix(BotOwner __instance, ref bool __result)
     {
+        if (!SAINEnableClass.GetSAIN(__instance.ProfileId, out _))
+        {
+            return true;
+        }
         __result = false;
         return false;
     }
@@ -241,6 +253,10 @@ public class BotLightTurnOnPatch : ModulePatch
     [PatchPrefix]
     public static bool PatchPrefix(BotLight __instance)
     {
+        if (!SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out _))
+        {
+            return true;
+        }
         if (__instance._isInDarkPlace && !SAINPlugin.LoadedPreset.GlobalSettings.General.Flashlight.AllowLightOnForDarkBuildings)
         {
             __instance._isInDarkPlace = false;
@@ -338,7 +354,7 @@ public class WeatherVisionPatch : ModulePatch
     [PatchPrefix]
     public static bool PatchPrefix(EnemyInfo __instance, ref float __result)
     {
-        if (SAINEnableClass.IsBotExcluded(__instance.Owner))
+        if (SAINEnableClass.IsSAINDisabledForBot(__instance.Owner))
         {
             return true;
         }

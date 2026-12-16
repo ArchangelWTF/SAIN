@@ -1,6 +1,7 @@
 using EFT;
 using SAIN.Components;
 using SAIN.Components.BotController;
+using SAIN.Plugin;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 using static SAIN.Helpers.EnumValues;
 
@@ -69,7 +70,7 @@ public static class SAINEnableClass
 
         WildSpawnType type = settings.Role;
 
-        if (BotSpawnController.IsExcluded(type))
+        if (WildSpawn.IsAlwaysVanilla(type) || BotSpawnController.IsExcluded(type))
         {
             return true;
         }
@@ -192,8 +193,9 @@ public static class SAINEnableClass
             && BotManagerComponent.Instance.BotSpawnController.BotDictionary.TryGetValue(profileId, out sain);
     }
 
+    // The switches as last applied to the brain layers, so a bot's component always matches its layers
     private static VanillaBotSettings SAINEnabled
     {
-        get { return SAINPlugin.LoadedPreset.GlobalSettings.General.VanillaBots; }
+        get { return BigBrainHandler.BrainAssignment.AppliedVanillaBots; }
     }
 }

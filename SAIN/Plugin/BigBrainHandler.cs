@@ -3,16 +3,20 @@ using System.Collections.Generic;
 using System.Reflection;
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
+using SAIN.Components;
+using SAIN.Helpers;
 using SAIN.Layers;
 using SAIN.Layers.Combat.Run;
 using SAIN.Layers.Combat.Solo;
 using SAIN.Layers.Combat.Squad;
 using SAIN.Layers.Flashed;
+using SAIN.Plugin;
 using SAIN.Preset;
 using SAIN.Preset.GlobalSettings.Categories;
 using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
+using static SAIN.Helpers.EnumValues;
 
 namespace SAIN;
 
@@ -22,12 +26,6 @@ public static class BigBrainHandler
 
     private static readonly string[] _commonVanillaLayersToRemove =
     [
-        //"FightReqNull",
-        //"PeacecReqNull",
-        //"Follow Player",
-        //"HideHW", // Used by Scavs, Raiders, and Bloodhounds when zombies spawn
-        //"Khorovod",
-        //"GeneratorDef", // Used by Scavs and Killa
         "GroupForce", // Used by Cursed Scavs, Rogues, and Oni (event) Cultist
         "AdvAssaultTarget",
         "Simple Target",
@@ -40,7 +38,6 @@ public static class BigBrainHandler
 
     private static readonly string[] _commonVanillaBossAndFollowerLayersToRemove =
     [
-        //"ExURequest", // Used by Rogues and Kaban's followers to warn neutral players/bots
         "BirdEyeFight", // Used by Birdeye and Ghost (event) Cultist
         "BossSanitarFight", // Used by Sanitar and Harbinger (event) Cultist
         "SanitarGoal", // Used by Sanitar and his followers
@@ -84,9 +81,33 @@ public static class BigBrainHandler
         }
     }
 
+    private static bool _toggleAfterRaid;
+
     public static void Init()
     {
         BrainAssignment.Init();
+        PresetHandler.OnPresetUpdated += PresetUpdated;
+        GameWorld.OnDispose += RaidEnded;
+    }
+
+    // BigBrain applies layer changes to live bots at once, and live bots keep the component they spawned with, so a raid in progress waits for its end.
+    private static void PresetUpdated(SAINPresetClass preset)
+    {
+        if (BotManagerComponent.Instance != null)
+        {
+            _toggleAfterRaid = true;
+            return;
+        }
+        BrainAssignment.ReapplyVanillaToggles();
+    }
+
+    private static void RaidEnded()
+    {
+        if (_toggleAfterRaid)
+        {
+            _toggleAfterRaid = false;
+            BrainAssignment.ReapplyVanillaToggles();
+        }
     }
 
     private static List<string> FindAllSAINLayers()
@@ -113,10 +134,26 @@ public static class BigBrainHandler
         return _SAINLayerNames;
     }
 
-    public static bool BigBrainInitialized;
-
     public static class BrainAssignment
     {
+        // A brain can be shared with a role that must stay vanilla, such as infectedTagilla on the Tagilla brain.
+        private static readonly List<WildSpawnType> _sainRoles = FindSAINRoles();
+
+        public static VanillaBotSettings AppliedVanillaBots { get; } = new();
+
+        private static List<WildSpawnType> FindSAINRoles()
+        {
+            List<WildSpawnType> roles = [];
+            foreach (WildSpawnType role in Enum.GetValues(typeof(WildSpawnType)))
+            {
+                if (!WildSpawn.IsAlwaysVanilla(role))
+                {
+                    roles.Add(role);
+                }
+            }
+            return roles;
+        }
+
         public static void Init()
         {
             BrainManager.AddCustomLayer(typeof(MagazineRecoveryLayer), new() { "PMC", "PmcUsec", "PmcBear", "Assault", "Killa" }, 20);
@@ -139,10 +176,29 @@ public static class BigBrainHandler
             ApplyModdedBotLayers();
         }
 
+        public static void ReapplyVanillaToggles()
+        {
+            ToggleVanillaLayersForAllBots();
+            // A restore for a whole category also drops the modded exclusions that share its brains.
+            ForEachModdedBotType((_, brains, layers, roles) => ToggleVanillaLayers(brains, layers, roles, false));
+        }
+
         /// <summary>
         /// Attaches SAIN's layers to bot types registered by other mods through the server interop
         /// </summary>
         public static void ApplyModdedBotLayers()
+        {
+            ForEachModdedBotType(
+                (botType, brains, layers, roles) =>
+                {
+                    AddCustomLayersToBrainsAndRoles(brains, roles, false);
+                    ToggleVanillaLayers(brains, layers, roles, false);
+                    Logger.LogInfo($"[SAIN] Applied SAIN layers to modded bot '{botType.Name}' ({botType.WildSpawnType}).");
+                }
+            );
+        }
+
+        private static void ForEachModdedBotType(Action<BotType, List<string>, List<string>, List<WildSpawnType>> action)
         {
             foreach (BotType botType in BotTypeDefinitions.BotTypesList)
             {
@@ -164,27 +220,24 @@ public static class BigBrainHandler
                     layers.AddRange(botType.LayersToRemove);
                 }
 
-                List<WildSpawnType> roles = [botType.WildSpawnType];
-
-                AddCustomLayersToBrainsAndRoles(brains, roles, false);
-                ToggleVanillaLayersForBrainsAndRoles(brains, roles, layers, false);
-
-                Logger.LogInfo($"[SAIN] Applied SAIN layers to modded bot '{botType.Name}' ({botType.WildSpawnType}).");
+                action(botType, brains, layers, [botType.WildSpawnType]);
             }
         }
 
         public static void ToggleVanillaLayersForAllBots()
         {
-            ToggleVanillaLayersForScavs(VanillaBotSettings.VanillaScavs);
-            ToggleVanillaLayersForRogues(VanillaBotSettings.VanillaRogues);
-            ToggleVanillaLayersForRaiders([WildSpawnType.pmcBot], VanillaBotSettings.VanillaRaiders);
-            ToggleVanillaLayersForBloodHounds(VanillaBotSettings.VanillaBloodHounds);
-            ToggleVanillaLayersForNormalBosses(VanillaBotSettings.VanillaBosses);
-            ToggleVanillaLayersForNormalFollowers(VanillaBotSettings.VanillaFollowers);
-            ToggleVanillaLayersForGoons(VanillaBotSettings.VanillaGoons);
-            ToggleVanillaLayersForLaybrinthBots(VanillaBotSettings.VanillaLabyrinthBots);
-            ToggleVanillaLayersForCultists(VanillaBotSettings.VanillaCultists);
-            ToggleVanillaLayersForSpecialBots(VanillaBotSettings.VanillaSpecialBots);
+            VanillaBotSettings settings = VanillaBotSettings;
+            ToggleVanillaLayersForScavs(settings.VanillaScavs);
+            ToggleVanillaLayersForRogues(settings.VanillaRogues);
+            ToggleVanillaLayersForRaiders([WildSpawnType.pmcBot], settings.VanillaRaiders);
+            ToggleVanillaLayersForBloodHounds(settings.VanillaBloodHounds);
+            ToggleVanillaLayersForNormalBosses(settings.VanillaBosses);
+            ToggleVanillaLayersForNormalFollowers(settings.VanillaFollowers);
+            ToggleVanillaLayersForGoons(settings.VanillaGoons);
+            ToggleVanillaLayersForLaybrinthBots(settings.VanillaLabyrinthBots);
+            ToggleVanillaLayersForCultists(settings.VanillaCultists);
+            ToggleVanillaLayersForSpecialBots(settings.VanillaSpecialBots);
+            CloneSettingsClass.CopyFields(settings, AppliedVanillaBots);
         }
 
         public static void ToggleVanillaLayersForScavs(bool useVanillaLayers)
@@ -264,7 +317,6 @@ public static class BigBrainHandler
 
             List<string> LayersToToggle =
             [
-                //"GrenSuicide", // Used by Cultist priests
                 "Run&Strike", // Used by Cultist followers
                 "MeleeS_IN", // Used by Cultist followers
                 "R&H_OUT", // Used by Cultist priests
@@ -282,8 +334,6 @@ public static class BigBrainHandler
 
             List<string> LayersToToggle =
             [
-                //"PartisanMine", // Used by Partisan
-                //"PartMineAll", // Used by Partisan
                 "PrtFMN", // Used by Partisan
                 "PrtPst", // Used by Partisan
                 "PrtZrSvg", // Used by Partisan
@@ -363,35 +413,9 @@ public static class BigBrainHandler
             }
         }
 
-        public static void ToggleVanillaLayersForBrains(List<string> brainList, List<string> layersToToggle, bool useVanillaLayers)
-        {
-            ToggleVanillaLayers(brainList, layersToToggle, useVanillaLayers);
-        }
-
-        public static void ToggleVanillaLayersForBrainsAndRoles(
-            List<string> brainList,
-            List<WildSpawnType> roles,
-            List<string> layersToToggle,
-            bool useVanillaLayers
-        )
-        {
-            ToggleVanillaLayers(brainList, layersToToggle, roles, useVanillaLayers);
-        }
-
         public static void AddCustomLayersToBrains(List<string> brainList, bool withExtract)
         {
-            var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.Layers;
-
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, settings.SAINCombatSquadLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, settings.SAINCombatSoloLayerPriority);
-
-            if (withExtract)
-            {
-                BrainManager.AddCustomLayer(typeof(ExtractLayer), brainList, settings.SAINExtractLayerPriority);
-            }
+            AddCustomLayersToBrainsAndRoles(brainList, _sainRoles, withExtract);
         }
 
         public static void AddCustomLayersToBrainsAndRoles(List<string> brainList, List<WildSpawnType> roles, bool withExtract)
@@ -412,18 +436,7 @@ public static class BigBrainHandler
 
         private static void ToggleVanillaLayers(List<string> brainNames, List<string> layerNames, bool useVanillaLayers)
         {
-            if (useVanillaLayers)
-            {
-                BrainManager.RemoveLayers(SAINLayerNames, brainNames);
-                BrainManager.RestoreLayers(layerNames, brainNames);
-            }
-            else
-            {
-                CheckExtractEnabled(layerNames);
-
-                BrainManager.RestoreLayers(SAINLayerNames, brainNames);
-                BrainManager.RemoveLayers(layerNames, brainNames);
-            }
+            ToggleVanillaLayers(brainNames, layerNames, _sainRoles, useVanillaLayers);
         }
 
         private static void ToggleVanillaLayers(
@@ -436,7 +449,7 @@ public static class BigBrainHandler
             if (useVanillaLayers)
             {
                 BrainManager.RemoveLayers(SAINLayerNames, brainNames, roles);
-                BrainManager.RestoreLayers(layerNames, brainNames, roles);
+                BrainManager.RestoreLayers([.. layerNames, "Exfiltration"], brainNames, roles);
             }
             else
             {
@@ -449,15 +462,7 @@ public static class BigBrainHandler
 
         private static void AddCustomLayersToPMCs()
         {
-            List<string> pmcBrain = GetBrainList(AIBrains.PMCs);
-            var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.Layers;
-
-            BrainManager.AddCustomLayer(typeof(DebugLayer), pmcBrain, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), pmcBrain, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), pmcBrain, 85);
-            BrainManager.AddCustomLayer(typeof(ExtractLayer), pmcBrain, settings.SAINExtractLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), pmcBrain, settings.SAINCombatSquadLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), pmcBrain, settings.SAINCombatSoloLayerPriority);
+            AddCustomLayersToBrains(GetBrainList(AIBrains.PMCs), true);
 
             if (INCLUDE_RAIDER_BRAIN_FOR_PMCS)
             {
@@ -467,137 +472,72 @@ public static class BigBrainHandler
 
         private static void AddCustomLayersToScavs()
         {
-            List<string> brainList = GetBrainList(AIBrains.Scavs);
-            var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.Layers;
-
-            //BrainManager.AddCustomLayer(typeof(BotUnstuckLayer), stringList, 98);
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85);
-            BrainManager.AddCustomLayer(typeof(ExtractLayer), brainList, settings.SAINExtractLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, settings.SAINCombatSquadLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, settings.SAINCombatSoloLayerPriority);
-
+            AddCustomLayersToBrains(GetBrainList(AIBrains.Scavs), true);
             AddCustomLayersToRaiders([WildSpawnType.assaultGroup]);
         }
 
         private static void AddCustomLayersToRaiders(List<WildSpawnType> roles)
         {
-            var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.Layers;
-            List<string> raiderBrain = [nameof(EBrain.PMC)];
-
-            BrainManager.AddCustomLayer(typeof(DebugLayer), raiderBrain, 99, roles);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), raiderBrain, 80, roles);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), raiderBrain, 85, roles);
-            BrainManager.AddCustomLayer(typeof(ExtractLayer), raiderBrain, settings.SAINExtractLayerPriority, roles);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), raiderBrain, settings.SAINCombatSquadLayerPriority, roles);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), raiderBrain, settings.SAINCombatSoloLayerPriority, roles);
+            AddCustomLayersToBrainsAndRoles([nameof(EBrain.PMC)], roles, true);
         }
 
         private static void AddCustomLayersToSpecialBots()
         {
-            List<string> brainList = GetBrainList(AIBrains.SpecialBots);
-
-            var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.Layers;
-            //BrainManager.AddCustomLayer(typeof(BotUnstuckLayer), stringList, 98);
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85);
-            BrainManager.AddCustomLayer(typeof(ExtractLayer), brainList, settings.SAINExtractLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, settings.SAINCombatSquadLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, settings.SAINCombatSoloLayerPriority);
+            AddCustomLayersToBrains(GetBrainList(AIBrains.SpecialBots), true);
         }
 
         private static void AddCustomLayersToLabyrinthBots()
         {
-            List<string> brainList = GetBrainList(AIBrains.LabyrinthBots);
-            var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.Layers;
-
-            //BrainManager.AddCustomLayer(typeof(BotUnstuckLayer), stringList, 98);
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85);
-            BrainManager.AddCustomLayer(typeof(ExtractLayer), brainList, settings.SAINExtractLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, settings.SAINCombatSquadLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, settings.SAINCombatSoloLayerPriority);
+            AddCustomLayersToBrains(GetBrainList(AIBrains.LabyrinthBots), true);
         }
 
         private static void AddCustomLayersToCultists()
         {
             List<string> brainList = GetBrainList(AIBrains.Cultists);
 
-            //BrainManager.AddCustomLayer(typeof(BotUnstuckLayer), stringList, 146);
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 150);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 118);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 123);
-            BrainManager.AddCustomLayer(typeof(ExtractLayer), brainList, 108);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, 104);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, 102);
+            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 150, _sainRoles);
+            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 118, _sainRoles);
+            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 123, _sainRoles);
+            BrainManager.AddCustomLayer(typeof(ExtractLayer), brainList, 108, _sainRoles);
+            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, 104, _sainRoles);
+            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, 102, _sainRoles);
         }
 
         private static void AddCustomLayersToRogues()
         {
-            List<string> brainList = [nameof(EBrain.ExUsec)];
-
-            var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.Layers;
-            //BrainManager.AddCustomLayer(typeof(BotUnstuckLayer), stringList, 98);
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85);
-            BrainManager.AddCustomLayer(typeof(ExtractLayer), brainList, settings.SAINExtractLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, settings.SAINCombatSquadLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, settings.SAINCombatSoloLayerPriority);
+            AddCustomLayersToBrains([nameof(EBrain.ExUsec)], true);
         }
 
         private static void AddCustomLayersToBloodHounds()
         {
-            List<string> brainList = [nameof(EBrain.ArenaFighter)];
+            AddCustomLayersToBrains([nameof(EBrain.ArenaFighter)], true);
 
-            var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.Layers;
-            //BrainManager.AddCustomLayer(typeof(BotUnstuckLayer), stringList, 98);
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85);
-            BrainManager.AddCustomLayer(typeof(ExtractLayer), brainList, settings.SAINExtractLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, settings.SAINCombatSquadLayerPriority);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, settings.SAINCombatSoloLayerPriority);
+            // The game runs Smugglers on the PMC brain, not the ArenaFighter one
+            AddCustomLayersToRaiders([WildSpawnType.arenaFighterEvent]);
         }
 
         private static void AddCustomLayersToNormalBosses()
         {
-            List<string> brainList = GetBrainList(AIBrains.NormalBosses);
-
-            //var settings = SAINPlugin.LoadedPreset.GlobalSettings.General;
-            //BrainManager.AddCustomLayer(typeof(BotUnstuckLayer), stringList, 98);
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, 70);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, 69);
+            AddBossLayers(GetBrainList(AIBrains.NormalBosses), 70, 69);
         }
 
         private static void AddCustomLayersToNormalFollowers()
         {
-            List<string> brainList = GetBrainList(AIBrains.NormalFollowers);
-
-            //var settings = SAINPlugin.LoadedPreset.GlobalSettings.General;
-            //BrainManager.AddCustomLayer(typeof(BotUnstuckLayer), stringList, 98);
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, 70);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, 69);
+            AddBossLayers(GetBrainList(AIBrains.NormalFollowers), 70, 69);
         }
 
         private static void AddCustomLayersToGoons()
         {
-            List<string> brainList = GetBrainList(AIBrains.Goons);
+            AddBossLayers(GetBrainList(AIBrains.Goons), 64, 62);
+        }
 
-            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99);
-            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80);
-            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85);
-            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, 64);
-            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, 62);
+        private static void AddBossLayers(List<string> brainList, int squadPriority, int soloPriority)
+        {
+            BrainManager.AddCustomLayer(typeof(DebugLayer), brainList, 99, _sainRoles);
+            BrainManager.AddCustomLayer(typeof(SAINAvoidThreatLayer), brainList, 80, _sainRoles);
+            BrainManager.AddCustomLayer(typeof(SAINFlashedLayer), brainList, 85, _sainRoles);
+            BrainManager.AddCustomLayer(typeof(CombatSquadLayer), brainList, squadPriority, _sainRoles);
+            BrainManager.AddCustomLayer(typeof(CombatSoloLayer), brainList, soloPriority, _sainRoles);
         }
 
         private static void CheckExtractEnabled(List<string> layersToRemove)

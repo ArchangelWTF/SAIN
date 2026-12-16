@@ -82,8 +82,27 @@
     </Reference>
   </ItemGroup>
 
+  <!-- First expose the SAIN contract to the transport. Only the final pass ships. -->
+  <PropertyGroup Condition="'$(BuildingFikaReference)' == 'true'">
+    <IntermediateOutputPath>obj/fika-reference/$(Configuration)/</IntermediateOutputPath>
+    <OutputPath>$(MSBuildProjectDirectory)/obj/fika-reference-bin/$(Configuration)/</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <ProduceOnlyReferenceAssembly>true</ProduceOnlyReferenceAssembly>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(BuildingFikaReference)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <EmbeddedResource Include="../SAIN.Fika/bin/$(Configuration)/netstandard2.1/SAIN.Fika.Integration.dll"
+                      LogicalName="SAIN.Fika.Integration.dll" />
+  </ItemGroup>
+  <Target Name="BuildEmbeddedFika" AfterTargets="ResolveProjectReferences"
+          Condition="'$(BuildingFikaReference)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build"
+             Properties="BuildingFikaReference=true;BuildProjectReferences=false;Configuration=$(Configuration)" />
+    <MSBuild Projects="../SAIN.Fika/SAIN.Fika.csproj" Targets="Restore;Build"
+             Properties="MainAssemblyPath=$(MSBuildProjectDirectory)/obj/fika-reference-bin/$(Configuration)/SAIN.dll;Configuration=$(Configuration)" />
+  </Target>
+
   <!-- Build script-->
-  <Target Name="CleanUnwantedFiles" AfterTargets="Build">
+  <Target Name="CleanUnwantedFiles" AfterTargets="Build" Condition="'$(BuildingFikaReference)' != 'true'">
     <ItemGroup>
       <UnwantedFiles
         Include="$(OutputPath)*.pdb; $(OutputPath)*.deps.json; $(OutputPath)*.dll"
@@ -92,7 +111,8 @@
     </ItemGroup>
     <Delete Files="@(UnwantedFiles)" />
   </Target>
-  <Target Name="CopyBuildOutput" AfterTargets="CleanUnwantedFiles">
+  <Target Name="CopyBuildOutput" AfterTargets="CleanUnwantedFiles" Condition="'$(BuildingFikaReference)' != 'true'">
+    <Delete Files="$(ReleaseOutputDir)SAIN.Fika.Doors.dll" />
     <MakeDir Directories="$(ReleaseOutputDir)" />
     <Copy SourceFiles="$(MSBuildProjectDirectory)/../LICENSE;$(MSBuildProjectDirectory)/../THIRD_PARTY_NOTICES.md"
           DestinationFolder="$(ReleaseOutputDir)" SkipUnchangedFiles="true" />

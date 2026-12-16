@@ -38,12 +38,17 @@ if __name__ == "__main__":
         command("Both", "status")
         time.sleep(4)
         observer = records("Observer")
+        headless = records("Headless")
         obs = last(observer, "status") or {}
-        head = last(records("Headless"), "status") or {}
+        head = last(headless, "status") or {}
         print("menu", obs.get("menu"), head.get("menu"), "transport", obs.get("doorReady"), head.get("doorReady"),flush=True)
         if last(observer, "requested") or last(observer, "joined"):
             break
         if obs.get("menu") and obs.get("profile") == "DEV" and head.get("profile") and head.get("doorReady") is not None:
+            module = last(observer, "transport").get("module")
+            if not module or module != last(headless, "transport").get("module"):
+                raise SystemExit("Both peers must use the same embedded SAIN transport")
+            print("Embedded transport", module, flush=True)
             command("Observer", "start")
             time.sleep(4)
             obs_rows = records("Observer")

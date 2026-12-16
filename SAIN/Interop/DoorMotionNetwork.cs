@@ -9,7 +9,7 @@ using HarmonyLib;
 
 namespace SAIN.Interop;
 
-// Transport is supplied by the optional Fika companion when all players support it.
+// Transport is supplied by the embedded Fika integration when all players support it.
 public static class DoorMotionNetwork
 {
     private static readonly FieldInfo Interaction = AccessTools.Field(typeof(WorldInteractiveObject), "_interaction");

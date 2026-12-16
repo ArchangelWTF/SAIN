@@ -25,7 +25,8 @@ using UnityEngine.AI;
 namespace SainFikaDev;
 
 [BepInPlugin("local.dev.sain.fika.trial", "SAIN DEV network trial", "1.0.0")]
-[BepInDependency("me.sol.sain.fika.doors")]
+[BepInDependency("me.sol.sain")]
+[BepInDependency("com.fika.core")]
 public sealed partial class NetworkTrial : BaseUnityPlugin
 {
     private string role, folder, subject, watchedDoor;
@@ -54,8 +55,6 @@ public sealed partial class NetworkTrial : BaseUnityPlugin
                     postfix: new HarmonyMethod(typeof(NetworkTrial), nameof(Applied)));
         if (registry)
         {
-            patch.Patch(AccessTools.DeclaredMethod(AccessTools.TypeByName("SAIN.FikaInterop.DoorBridge"),"Receive"),
-                prefix:new HarmonyMethod(typeof(NetworkTrial),nameof(ReceivedPacket)));
             var squadThrow=typeof(SAIN.Components.BotComponent).Assembly.GetType("SAIN.SAINComponent.Classes.SquadPlay.SquadThrow",true);
             patch.Patch(AccessTools.DeclaredMethod(squadThrow,"Log"),postfix:new HarmonyMethod(typeof(NetworkTrial),nameof(ObservedSquadThrow)));
             patch.Patch(AccessTools.DeclaredMethod(typeof(ObservedPlayer),nameof(ObservedPlayer.ExecuteInteraction)),postfix:new HarmonyMethod(typeof(NetworkTrial),nameof(RemoteNativeDoor)));
@@ -90,10 +89,34 @@ public sealed partial class NetworkTrial : BaseUnityPlugin
 
     private void Start() => Log("started", new { active = isActiveAndEnabled });
     private void OnApplicationQuit() => clock?.Dispose();
+    private bool integrationChecked;
+
+    // SAIN loads the transport in Start, after every plugin has completed Awake.
+    private void CheckTransport()
+    {
+        var owner = DoorMotionNetwork.Ready.Method.Module.Assembly;
+        if (owner.GetName().Name != "SAIN.Fika.Integration" ||
+            MovementRecoveryNetwork.Teleport?.Method.Module.Assembly != owner)
+            throw new InvalidOperationException("The embedded transport must own both callbacks.");
+        if (registry)
+        {
+            var bridge = owner.GetType("SAIN.FikaInterop.DoorBridge", true);
+            new Harmony("local.dev.sain.fika.measure").Patch(AccessTools.DeclaredMethod(bridge, "Receive"),
+                prefix: new HarmonyMethod(typeof(NetworkTrial), nameof(ReceivedPacket)));
+        }
+        Log("transport", new { assembly = owner.FullName, module = owner.ManifestModule.ModuleVersionId });
+        integrationChecked = true;
+    }
+
     private void Pump()
     {
         if (folder == null) return;
-        try { Tick(); }
+        try
+        {
+            if (!integrationChecked && DoorMotionNetwork.Ready != null)
+                CheckTransport();
+            Tick();
+        }
         catch (Exception ex)
         {
             if (Time.realtimeSinceStartup < nextError) return;

@@ -61,8 +61,10 @@ def copy_dev_profile(source_profile, destination, database):
     save(destination, profile)
 
 
-def prepare(source, lab, candidate_file, archive, companion, dev_id, port):
+def prepare(source, lab, candidate_file, archive, dev_id, port):
     candidate = load(candidate_file)
+    if any(Path(candidate["build"]).glob("SAIN.Fika*.dll")):
+        raise ValueError("Build SAIN with the embedded Fika integration")
     if hashlib.sha256((Path(candidate["build"]) / "SAIN.dll").read_bytes()).hexdigest() != candidate["sha"]:
         raise ValueError("SAIN candidate hash mismatch")
     if hashlib.sha256(archive.read_bytes()).hexdigest() != "b6887b86d9e6609a2b84fae529c9f960e5a833e97af0081885b0758f89b8d971":
@@ -95,8 +97,13 @@ def prepare(source, lab, candidate_file, archive, companion, dev_id, port):
         for license_file in (source/"BepInEx/plugins/Fika").glob("LICENSE*.md"):
             copy(license_file, dest/"BepInEx/plugins/Fika"/license_file.name)
         copy(parked/"BepInEx/plugins/Fika/Fika.Core.dll", dest/"BepInEx/plugins/Fika/Fika.Core.dll")
+        legacy = dest/"BepInEx/plugins/SAIN/SAIN.Fika.Doors.dll"
+        if legacy.is_file():
+            backup = lab/"old-plugins"/role/hashlib.sha256(legacy.read_bytes()).hexdigest()
+            backup.mkdir(parents=True, exist_ok=True)
+            legacy.replace(backup/legacy.name)
         copy(Path(candidate["build"]), dest/"BepInEx/plugins/SAIN")
-        copy(companion, dest/"BepInEx/plugins/SAIN/SAIN.Fika.Doors.dll")
+
         cfg = dest/"BepInEx/config/com.fika.core.cfg"
         cfg.parent.mkdir(exist_ok=True, parents=True)
         cfg.write_text("[Network]\nForce IP = 127.0.0.1\nUDP Port = 25579\nUse Port Mapping = false\nUse NAT Punching = false\n", encoding="utf-8")
@@ -145,9 +152,9 @@ def prepare(source, lab, candidate_file, archive, companion, dev_id, port):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("source", "lab", "candidate", "archive", "companion"):
+    for name in ("source", "lab", "candidate", "archive"):
         parser.add_argument(name, type=Path)
     parser.add_argument("--dev-id", required=True)
     parser.add_argument("--port", type=int, default=6979)
     args = parser.parse_args()
-    prepare(args.source.resolve(), args.lab.resolve(), args.candidate, args.archive, args.companion, args.dev_id, args.port)
+    prepare(args.source.resolve(), args.lab.resolve(), args.candidate, args.archive, args.dev_id, args.port)

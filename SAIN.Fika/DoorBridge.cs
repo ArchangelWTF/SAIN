@@ -13,7 +13,7 @@ using UnityEngine;
 
 namespace SAIN.FikaInterop;
 
-public sealed class DoorBridge : IDisposable
+public sealed class DoorBridge : IFikaBridge
 {
     private static DoorBridge? instance;
     private IFikaNetworkManager? network;

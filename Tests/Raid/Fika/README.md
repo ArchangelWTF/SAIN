@@ -4,6 +4,8 @@ The local lab uses SPT 4.1.6, Fika Core 2.4.5, Fika Server 2.4.2 and Fika Headle
 
 ## Run a grouped Factory test
 
+Install the same release of SAIN on the observer and headless. Remove any old `SAIN.Fika.Doors.dll`. The trial checks that the embedded assembly owns both the door and movement callbacks and records its module ID on each peer.
+
 Build `NetworkTrial.csproj` in Release against the installed lab. On the prepared machine run these commands from this directory.
 
 ```powershell

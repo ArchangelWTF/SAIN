@@ -23,12 +23,14 @@ namespace SAIN;
 
 [BepInPlugin(SAINGUID, SAINName, SAINVersionInfo.SAINVersion)]
 [BepInDependency(BigBrainGUID, BigBrainVersion)]
+[BepInDependency(FikaGUID, BepInDependency.DependencyFlags.SoftDependency)]
 //[BepInDependency(SPTGUID, SPTVersion)]
 [BepInProcess(EscapeFromTarkov)]
 [BepInIncompatibility("com.dvize.BushNoESP")]
 [BepInIncompatibility("com.dvize.NoGrenadeESP")]
 public partial class SAINPlugin : BaseUnityPlugin
 {
+    private readonly Interop.EmbeddedFika _fika = new();
     private PatchManager _patchManager;
     private bool _initialized;
     internal static bool NativeStartupComplete { get; private set; }
@@ -118,6 +120,7 @@ public partial class SAINPlugin : BaseUnityPlugin
         UpdateWebUiShortcut();
         PresetSyncWebSocket.Resync();
 
+        _fika.Update();
         ModDetection.ManualUpdate();
         DebugGizmos.ManualUpdate();
     }
@@ -134,6 +137,8 @@ public partial class SAINPlugin : BaseUnityPlugin
         ReportStartup(provider, null);
         if (NativeStartupComplete)
         {
+            var plugins = BepInEx.Bootstrap.Chainloader.PluginInfos;
+            _fika.Start(plugins.ContainsKey(FikaGUID), plugins.ContainsKey("me.sol.sain.fika.doors"), Logger);
             StartCoroutine(ClientWarmup.Prepare(
             [
                 typeof(BotComponent), typeof(SAINBotInfoClass), typeof(BotWeaponInfoClass), typeof(BotLightController),
@@ -151,6 +156,7 @@ public partial class SAINPlugin : BaseUnityPlugin
 
     public void OnDestroy()
     {
+        _fika.Dispose();
         Interop.GasIntegration.Stop();
         NativeStartupComplete = false;
         PresetSyncWebSocket.Instance?.Close();

@@ -10,6 +10,9 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
 public class ManualShootClass : BotComponentClassBase
 {
+    private const float LANE_CHECK_INTERVAL = 0.15f;
+    private const float LANE_TARGET_TOLERANCE_SQR = 0.25f * 0.25f;
+
     public ManualShootClass(BotComponent bot)
         : base(bot)
     {
@@ -76,9 +79,9 @@ public class ManualShootClass : BotComponentClassBase
         Bot.AimDownSightsController.GivePriorityToFire();
         if (
             Enemy != null
-            && ClearManualLane(Enemy, targetPos, reason)
             && CanShoot(checkFF)
             && Bot.Steering.AngleToPointFromLookDir(targetPos) <= 10
+            && ClearManualLane(Enemy, targetPos, reason)
             && Bot.FriendlyFire.UpdateFriendlyFireStatus(
                 targetPos,
                 Bot.Transform.WeaponData.FirePort,
@@ -112,6 +115,17 @@ public class ManualShootClass : BotComponentClassBase
     {
         if (enemy == null || enemy.IsVisible || !GlobalSettings.General.CheckManualFireGeometry ||
             !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)) return true;
+        if (Time.time < _laneCheckTime && _laneEnemyId == enemy.EnemyProfileId && _laneReason == reason
+            && (target - _laneTarget).sqrMagnitude < LANE_TARGET_TOLERANCE_SQR) return _laneClear;
+        _laneCheckTime = Time.time + LANE_CHECK_INTERVAL;
+        _laneEnemyId = enemy.EnemyProfileId;
+        _laneReason = reason;
+        _laneTarget = target;
+        return _laneClear = CheckManualLane(enemy, target, reason);
+    }
+
+    private bool CheckManualLane(Enemy enemy, Vector3 target, EShootReason reason)
+    {
         Vector3 origin = Bot.Transform.WeaponData.FirePort;
         Vector3 line = target - origin;
         float distance = line.magnitude;
@@ -162,6 +176,11 @@ public class ManualShootClass : BotComponentClassBase
     }
 
     private float _timeStartManualShoot;
+    private float _laneCheckTime;
+    private string _laneEnemyId;
+    private EShootReason _laneReason;
+    private Vector3 _laneTarget;
+    private bool _laneClear;
 
     public Vector3 ShootPosition { get; set; }
 

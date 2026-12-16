@@ -188,6 +188,10 @@ public class CoverFinderComponent : BotComponentBase
                         break;
                     }
                     var point = colliderData.CoverPoint;
+                    if (point == null && colliderData.ShallSkipRetry(Time.time, Bot.NavMeshPosition, lastKnown.Value))
+                    {
+                        continue;
+                    }
                     if (point != null && !point.ShallUpdate(enemy.EnemyProfileId))
                     {
                         point.CoverData.IsBad = false;
@@ -209,6 +213,11 @@ public class CoverFinderComponent : BotComponentBase
                                 colliderData.CoverPoint = result;
                                 validCollders[i] = colliderData;
                             }
+                        }
+                        else if (point == null)
+                        {
+                            colliderData.SetRetry(Time.time, botPosition, lastKnown.Value);
+                            validCollders[i] = colliderData;
                         }
                     }
                     if (candidates.Count >= max)

@@ -165,7 +165,7 @@ internal sealed class DevWorldChecks
 
     private static bool FirePort(BotComponent bot,SAIN.SAINComponent.Classes.EnemyClasses.Enemy enemy,Action<string,string,object> record)
     {
-        var check=AccessTools.Method(bot.ManualShoot.GetType(),"ClearManualLane");
+        var check=AccessTools.Method(bot.ManualShoot.GetType(),"CheckManualLane");
         var port=bot.Transform.WeaponData.FirePort;
         foreach (var direction in new[]{Vector3.forward,Vector3.back,Vector3.left,Vector3.right})
         {

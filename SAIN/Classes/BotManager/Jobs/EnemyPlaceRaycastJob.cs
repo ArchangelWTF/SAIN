@@ -71,6 +71,7 @@ public class EnemyPlaceRaycastJob : BotManagerBase
         botcontroller.StartCoroutine(EnemyPlaceJobLoop());
     }
 
+    private readonly WaitForSeconds _batchWait = new(0.1f);
     private readonly List<EnemyPlace> PlacesToCheck = new();
     private readonly List<(float ToBot, float ToEnemy)> distances = new();
     private bool raycastPending;
@@ -177,6 +178,7 @@ public class EnemyPlaceRaycastJob : BotManagerBase
             PlacesToCheck.Clear();
             _commands.Dispose();
             _hits.Dispose();
+            yield return _batchWait;
         }
     }
 

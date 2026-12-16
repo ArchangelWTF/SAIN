@@ -33,6 +33,11 @@ namespace Unity.Jobs
 }
 namespace UnityEngine
 {
+    public sealed class WaitForSeconds(float seconds)
+    {
+        public float Seconds { get; } = seconds;
+    }
+
     public struct QueryParameters { public LayerMask layerMask; }
     public readonly record struct RaycastCommand(Vector3 From, Vector3 Direction, QueryParameters Parameters, float Distance)
     {

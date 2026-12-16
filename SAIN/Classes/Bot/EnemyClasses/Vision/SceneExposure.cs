@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using EFT;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace SAIN.SAINComponent.Classes.EnemyClasses;
 
@@ -55,7 +56,7 @@ internal sealed class SceneExposure
     private List<Fixture> fixtures = new(),
         building = new();
     private Light[]? discovered;
-    private float nextScan;
+    private int scannedScenes = -1;
     private float lastRequest;
     private int cursor;
     private bool ready;
@@ -71,15 +72,17 @@ internal sealed class SceneExposure
 
     private static Light[] FindSceneLights()
     {
-        return UnityEngine.Object.FindObjectsByType<Light>(FindObjectsSortMode.None);
+        // Switched off lamps are inactive at raid start, so one search has to include them
+        return UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include, FindObjectsSortMode.None);
     }
 
     internal void RefreshFixtures(float now)
     {
         if (discovered == null)
         {
-            if (now < nextScan || (ready && now - lastRequest > 10f))
+            if (scannedScenes == SceneManager.sceneCount || (ready && now - lastRequest > 10f))
                 return;
+            scannedScenes = SceneManager.sceneCount;
             discovered = FindSceneLights();
             cursor = 0;
             building.Clear();
@@ -92,8 +95,8 @@ internal sealed class SceneExposure
             if (
                 light == null
                 || (light.type != LightType.Point && light.type != LightType.Spot)
-                || light.GetComponentInParent<Player>() != null
-                || light.GetComponentInParent<Camera>() != null
+                || light.GetComponentInParent<Player>(true) != null
+                || light.GetComponentInParent<Camera>(true) != null
             )
                 continue;
             building.Add(new Fixture(light));
@@ -103,7 +106,6 @@ internal sealed class SceneExposure
         (fixtures, building) = (building, fixtures);
         building.Clear();
         discovered = null;
-        nextScan = now + 15f;
         ready = true;
     }
 
@@ -227,6 +229,9 @@ internal sealed class SceneExposure
             var light = entry.Light;
             if (light == null || !light.gameObject.activeInHierarchy)
                 continue;
+            // Pooled lights leave the place they were found at when something equips them
+            if ((light.transform.position - entry.Position).sqrMagnitude > 1f)
+                continue;
             level = Mathf.Max(0f, level);
             // EFT fades some lights relative to the rendering camera. Read their logical switch
             // and uncropped intensity so a distant guest sees the same lighting as the host.
@@ -283,7 +288,8 @@ internal sealed class SceneExposure
         building.Clear();
         discovered = null;
         ready = false;
-        lastRequest = nextScan = 0;
+        lastRequest = 0;
+        scannedScenes = -1;
         ResetCounters();
     }
 

@@ -32,6 +32,8 @@ public class SquadCombatClass : BotComponentClassBase
     private const float MAX_PATH_LENGTH = 35f;
     private const float ARRIVE_DIST = 0.8f;
     private const float MOVE_TIMEOUT = 12f;
+    private const int ENTRY_PATHS_PER_FRAME = 2;
+    private const float ENTRY_RESUME_WINDOW = 0.5f;
 
     public SquadCombatClass(BotComponent bot)
         : base(bot)
@@ -186,7 +188,7 @@ public class SquadCombatClass : BotComponentClassBase
         }
 
         reason = "noSquadBehaviour";
-        if (Settings.Maneuver && TryManeuver(enemy, known.Value, out reason))
+        if (Settings.Maneuver && !EntrySearchPaused && TryManeuver(enemy, known.Value, out reason))
         {
             return true;
         }
@@ -229,14 +231,23 @@ public class SquadCombatClass : BotComponentClassBase
         // 10-40m around the enemy lands behind walls indoors. Indoors: first hold the room's OTHER entrance (one mate fights
         // at the front door, this one blocks the back), then short-range angles incl. crouch height and "one step out" spots.
         bool indoor = Bot.Player.Environment == EnvironmentType.Indoor || engaging.Player.Environment == EnvironmentType.Indoor || engaging.GoalEnemy.EnemyPlayer?.Environment == EnvironmentType.Indoor;
-        if (indoor && Settings.CrossfireBackDoor && FindOtherEntrance(enemyPos, engaging, out Vector3 hold, out Vector3 doorway))
+        if (indoor && Settings.CrossfireBackDoor)
         {
-            Start(EMode.Crossfire, enemy, hold, doorway + Vector3.up * 1.2f, engaging);
-            _session.BackDoor = true;
-            _session.Doorway = doorway;
-            _session.HoldSpot = hold;
-            reason = "crossfireBackDoor";
-            return true;
+            if (FindOtherEntrance(enemyPos, engaging, out Vector3 hold, out Vector3 doorway))
+            {
+                Start(EMode.Crossfire, enemy, hold, doorway + Vector3.up * 1.2f, engaging);
+                _session.BackDoor = true;
+                _session.Doorway = doorway;
+                _session.HoldSpot = hold;
+                reason = "crossfireBackDoor";
+                return true;
+            }
+            if (EntrySearchPaused)
+            {
+                _nextDecisionTime = Time.time;
+                reason = "searchingEntrances";
+                return false;
+            }
         }
         if (!FindAnglePoint(enemy, enemyPos, engaging.Position, out Vector3 point, out string why, indoor, out float pose))
         {
@@ -406,6 +417,14 @@ public class SquadCombatClass : BotComponentClassBase
     private Doorway _selectedFrame;
     private SquadPlay.SiegeExit _selectedOpening;
     private float _nextOpeningSearch;
+    private NavMeshPath _primaryPath;
+    private float _entryPausedUntil;
+    private int _entrySkip;
+    private int _entrySeen;
+    private int _entryPaths;
+
+    private bool EntrySearchPaused => Time.time < _entryPausedUntil;
+
     private static System.Numerics.Vector3 Point(Vector3 p) => new(p.x,p.y,p.z);
     private static Vector3 Position(System.Numerics.Vector3 p) => new(p.X,p.Y,p.Z);
 
@@ -414,7 +433,11 @@ public class SquadCombatClass : BotComponentClassBase
         hold = doorway = default;
         var doors = Bot.DoorOpener.NearbyDoors(Bot.Position,MAX_PATH_LENGTH);
         CleanClaims();
-        var primary = new NavMeshPath();
+        bool resuming = EntrySearchPaused;
+        _entryPausedUntil = 0f;
+        _entrySkip = resuming ? _entrySkip + _entryPaths : 0;
+        _entrySeen = _entryPaths = 0;
+        var primary = _primaryPath ??= new NavMeshPath();
         if (!NavMesh.CalculatePath(mate.Position,enemyPos,NavMesh.AllAreas,primary) || primary.status != NavMeshPathStatus.PathComplete)
             return false;
         var corners = System.Array.ConvertAll(primary.corners,Point);
@@ -431,15 +454,20 @@ public class SquadCombatClass : BotComponentClassBase
             {
                 if (data.Door == null || data.Door.DoorState is not (EDoorState.Open or EDoorState.Shut) ||
                     !data.Door.Operatable || !DoorOpener.TryDoorway(data.Link,out var frame) ||
-                    !TryWatchEntry(frame,corners,enemyPos,out position,out center)) continue;
+                    !TryWatchEntry(frame,corners,enemyPos,out position,out center))
+                {
+                    if (EntrySearchPaused) return false;
+                    continue;
+                }
                 _selectedDoor=data; _selectedOpening=null;
                 return true;
             }
             return false;
         }
         if (knownEntry && CanHoldDoor(out hold,out doorway)) return true;
+        if (EntrySearchPaused) return false;
         // A mapped, walkable opening can be the second entrance even if no door leaf exists.
-        if (Time.time<_nextOpeningSearch) return false;
+        if (!resuming && Time.time<_nextOpeningSearch) return false;
         _nextOpeningSearch=Time.time+3f;
         var handler=GameWorldComponent.Instance?.Doors;
         var building=handler?.TacticalRooms.Find(enemyPos+Vector3.up,handler.ResolveController(),out _,out _);
@@ -453,11 +481,14 @@ public class SquadCombatClass : BotComponentClassBase
         }
         if (!knownEntry) return false;
         foreach (var exit in building.Exits)
+        {
+            if (EntrySearchPaused) return false;
             if (exit.TryOpeningFrame(out var frame) && TryWatchEntry(frame,corners,enemyPos,out hold,out doorway))
             {
                 _selectedDoor=default; _selectedOpening=exit;
                 return true;
             }
+        }
         return false;
     }
 
@@ -465,6 +496,14 @@ public class SquadCombatClass : BotComponentClassBase
     {
         hold=default; doorway=Position(frame.Center);
         if (!SquadEntrance.TryWatchPoint(frame,primary,Point(enemy),out var watch)) return false;
+        if (_entrySeen++ < _entrySkip) return false;
+        // Each entrance costs a full path, so the search continues on the next frame
+        if (_entryPaths == ENTRY_PATHS_PER_FRAME)
+        {
+            _entryPausedUntil = Time.time + ENTRY_RESUME_WINDOW;
+            return false;
+        }
+        _entryPaths++;
         if (!NavMesh.SamplePosition(Position(watch),out var near,.65f,NavMesh.AllAreas) ||
             TooCloseToTeammates(near.position) || !Bot.Mover.CanGoToPoint(near.position,out var path,true) ||
             path.status!=NavMeshPathStatus.PathComplete || PathLength(path)>MAX_PATH_LENGTH ||

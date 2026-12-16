@@ -4,16 +4,37 @@ namespace SAIN.SAINComponent.SubComponents.CoverFinder;
 
 public struct SainBotColliderData(Collider collider)
 {
+    private const float RETRY_DELAY = 2f;
+    private const float RETRY_MOVE_DISTANCE_SQR = 2f * 2f;
+
     public Collider Collider = collider;
     public CoverPoint CoverPoint = null;
     public float SqrMagnitude;
     private readonly Collider originalCollider = collider;
     private readonly Transform originalTransform = collider != null ? collider.transform : null;
+    private float _retryTime;
+    private Vector3 _failedBotPosition;
+    private Vector3 _failedTargetPosition;
 
     // Components keep their Transform even when a door moves or gets reparented.
     // The public Collider field can still be replaced by an external caller.
     internal readonly Vector3 CurrentPosition =>
         ReferenceEquals(Collider, originalCollider) ? originalTransform.position : Collider.transform.position;
+
+    public void SetRetry(float time, Vector3 botPosition, Vector3 targetPosition)
+    {
+        _retryTime = time + RETRY_DELAY;
+        _failedBotPosition = botPosition;
+        _failedTargetPosition = targetPosition;
+    }
+
+    // A rejected collider usually fails again until the bot or the target moves
+    public readonly bool ShallSkipRetry(float time, Vector3 botPosition, Vector3 targetPosition)
+    {
+        return time < _retryTime
+            && (botPosition - _failedBotPosition).sqrMagnitude < RETRY_MOVE_DISTANCE_SQR
+            && (targetPosition - _failedTargetPosition).sqrMagnitude < RETRY_MOVE_DISTANCE_SQR;
+    }
 
     public static bool operator ==(SainBotColliderData left, SainBotColliderData right)
     {

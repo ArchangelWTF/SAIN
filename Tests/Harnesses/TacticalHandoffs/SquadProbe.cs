@@ -24,6 +24,8 @@ internal partial class SquadProbe
     private Frame _selectedFrame=new();
     private Session _session;
     private bool AllowDoor;
+    private bool EntrySearchPaused;
+    private float _nextDecisionTime;
     private string Ended;
     private Vector3 Reference;
     private List<Vector3> _candidates=[];
@@ -57,7 +59,9 @@ internal partial class SquadProbe
                 p._candidates.TakeLast(8).All(v=>v.y==p.Bot.Position.y) &&
                 Math.Abs((p._candidates[0]-target.EnemyPosition).magnitude-4)<.001f,"flat ring and sidesteps use distinct origins");
             NavMesh.FloorOffset=1.75f;That(!p.TryStartCrossfire(target,target.EnemyPosition,out _),"nearby nav on wrong storey");
-            NavMesh.FloorOffset=0;p.AllowDoor=true;
+            NavMesh.FloorOffset=0;p.EntrySearchPaused=true;
+            That(!p.TryStartCrossfire(target,target.EnemyPosition,out reason) && reason=="searchingEntrances","unfinished entrance search waits before taking an angle");
+            p.EntrySearchPaused=false;p.AllowDoor=true;
             That(p.TryStartCrossfire(target,target.EnemyPosition,out reason) && reason=="crossfireBackDoor" && p._session.BackDoor,"secondary entrance first");
             var support2=new BotComponent{Position=new(0,floor,8)};
             p.Bot.Squad.Members["second"]=support2;

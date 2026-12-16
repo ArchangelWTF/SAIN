@@ -12,11 +12,16 @@ namespace UnityEngine
         public static Light[] Scene = [];
 
         public static int Searches;
-        public static T[] FindObjectsByType<T>(FindObjectsSortMode _)
+        public static T[] FindObjectsByType<T>(FindObjectsInactive _, FindObjectsSortMode __)
         {
             Searches++;
             return (T[])(object)Scene;
         }
+    }
+
+    public enum FindObjectsInactive
+    {
+        Include,
     }
 
     public enum FindObjectsSortMode
@@ -62,7 +67,7 @@ namespace UnityEngine
         public object? Parent,
             Owner;
 
-        public T? GetComponentInParent<T>()
+        public T? GetComponentInParent<T>(bool includeInactive)
             where T : class => Parent as T;
 
         public T? GetComponent<T>()
@@ -139,6 +144,14 @@ public class TOD_Sky
 public static class LayersMaskController
 {
     public const int HighPolyWithTerrainMask = 1;
+}
+
+namespace UnityEngine.SceneManagement
+{
+    public static class SceneManager
+    {
+        public static int sceneCount = 1;
+    }
 }
 
 namespace EFT

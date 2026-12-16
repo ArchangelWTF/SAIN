@@ -124,6 +124,16 @@ var reassigned = new SainBotColliderData(sampleColliders[0]) { Collider = sample
 if (reassigned.CurrentPosition != sampleColliders[8].transform.position)
     throw new Exception("Cover query retained the transform of a replaced collider");
 
+var rejected = new SainBotColliderData(sampleColliders[0]);
+if (rejected.ShallSkipRetry(1f, default, default))
+    throw new Exception("An unchecked collider was skipped");
+rejected.SetRetry(1f, default, default);
+if (!rejected.ShallSkipRetry(2.9f, new Vector3(1.9f, 0, 0), new Vector3(0, 0, 1.9f))
+    || rejected.ShallSkipRetry(3f, default, default)
+    || rejected.ShallSkipRetry(2f, new Vector3(2f, 0, 0), default)
+    || rejected.ShallSkipRetry(2f, default, new Vector3(0, 0, 2f)))
+    throw new Exception("Rejected collider retry did not follow time and movement");
+
 var sensors = Enumerable.Range(0, 3)
     .Select(_ => new EnemyPartDataClass(EBodyPart.Head, new(), [body])).ToArray();
 var samples = new Dictionary<BodyPartCollider, EnemyPartDataClass.ColliderSample>();
@@ -168,6 +178,8 @@ for (int sample = 0; sample < 3; sample++)
     routine.MoveNext();
     if (place.DistanceUpdates[sample] != expected || place.VisibilityUpdates[sample] != (sample != 1))
         throw new Exception("Enemy place sample changed when observer or target moved between frames");
+    if (routine.Current is not WaitForSeconds { Seconds: 0.1f })
+        throw new Exception("The next batch did not wait 0.1 seconds");
     var command = RaycastCommand.Issued[sample];
     var ray = before + Vector3.up - observer.Transform.EyePosition;
     if (command.Direction != ray * (1f / ray.magnitude) || command.Distance != ray.magnitude)

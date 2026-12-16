@@ -17,7 +17,9 @@ namespace EFT
     {
         public WeaponManager WeaponManager = new();
         public Patrol PatrollingData = new();
+        public BotMemory Memory = new();
     }
+    public class BotMemory { public bool IsUnderFire; }
     public class WeaponManager
     {
         public bool IsMelee, HaveBullets = true;
@@ -53,7 +55,7 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses
         public BotOwner BotOwner = new();
     }
     public class PathInfo { public NavMeshPathStatus PathToEnemyStatus; public float PathLength = 10; }
-    public class StatusInfo { public EEnemyAction VulnerableAction; }
+    public class StatusInfo { public EEnemyAction VulnerableAction; public int NumberOfSearchesStarted; }
 }
 namespace SAIN.SAINComponent.SubComponents.CoverFinder
 {
@@ -95,7 +97,8 @@ namespace SAIN.Components
     public class BotMedical { public Injury HitByEnemy = new(); }
     public class Injury
     {
-        public bool TrySelectIncomingFireCover(Enemy enemy, ESquadDecision squad) => false;
+        public bool TakeCover;
+        public bool TrySelectIncomingFireCover(Enemy enemy, ESquadDecision squad) => TakeCover;
         public void RecordIncomingFireDecision(ECombatDecision decision, Enemy enemy) { }
     }
     public class BotCover { public bool HasCover; public CoverPoint CoverPoint_MovingTo; }
@@ -144,7 +147,11 @@ namespace SAIN.SAINComponent.Classes.Decision
         }
         public bool PostBlocked;
         public bool NeedsPostDetour(Enemy enemy, ESquadDecision order) => PostBlocked;
-        public void ObserveNativeDecision(Enemy enemy, ECombatDecision solo, ESquadDecision squad, ESelfActionType self) { }
+        public bool ProposesManeuver { get; set; }
+        public int Dropped;
+        public int Observed;
+        public void DropProposedTactic() => Dropped++;
+        public void ObserveNativeDecision(Enemy enemy, ECombatDecision solo, ESquadDecision squad, ESelfActionType self) => Observed++;
     }
     public class SelfActions
     {

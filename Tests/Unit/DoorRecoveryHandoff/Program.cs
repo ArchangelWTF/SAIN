@@ -94,9 +94,10 @@ foreach (string cause in new[] { "danger", "medical", "contact", "layer", "timeo
     var (actor, _) = Begin(false);
     actor.EnemyDecisions.Offer = () => ECombatDecision.MoveToEngage;
     actor.SquadDecisions.Selected = ESquadDecision.GroupSearch;
-    Next(actor);
+    for (int i = 0; i < 8; i++) Next(actor);
     Check(actor.Manager.CurrentSquadDecision == ESquadDecision.GroupSearch, "Ordinary squad search remains active");
     actor.EnemyDecisions.PostBlocked = true;
+    actor.EnemyDecisions.ProposesManeuver = true;
     Next(actor);
     Check(actor.Manager.CurrentSquadDecision == ESquadDecision.None &&
         actor.Manager.CurrentCombatDecision == ECombatDecision.MoveToEngage, "Blocked group search yields to personal detour");

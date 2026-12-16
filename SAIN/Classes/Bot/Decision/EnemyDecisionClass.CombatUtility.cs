@@ -479,6 +479,11 @@ public partial class EnemyDecisionClass
                 result = ECombatDecision.SeekCover;
                 return true;
             case CombatTactic.Push:
+                if (Bot.Decision.SelfActionDecisions.WantsFirstAid)
+                {
+                    reason = "needsFirstAid";
+                    return false;
+                }
                 if (visible)
                 {
                     if (
@@ -587,10 +592,6 @@ public partial class EnemyDecisionClass
                     break;
                 }
                 result = ECombatDecision.Search;
-                if (Bot.Decision.CurrentCombatDecision != result)
-                {
-                    enemy.Status.NumberOfSearchesStarted++;
-                }
                 return true;
         }
         reason = "unavailable";

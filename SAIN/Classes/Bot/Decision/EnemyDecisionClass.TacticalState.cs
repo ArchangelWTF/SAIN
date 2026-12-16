@@ -20,6 +20,53 @@ public partial class EnemyDecisionClass
     private Enemy _tacticalEnemy;
     private ECombatDecision _tacticalChoice;
 
+    private Enemy _proposedEnemy;
+    private ECombatDecision _proposedAction;
+    private string _proposedFeature;
+    private int _proposalFrame = -1;
+    private Enemy _ownerBeforeProposal;
+
+    // The utility scores pick between plans and may wait their turn. Every other tactic follows something that is happening right now.
+    internal bool ProposesManeuver
+    {
+        get { return _proposalFrame == Time.frameCount && _proposedEnemy != null && _proposedFeature is not ("A01" or "A02"); }
+    }
+
+    private void BeginProposal()
+    {
+        _proposedEnemy = null;
+        _proposalFrame = Time.frameCount;
+        _ownerBeforeProposal = _tacticalEnemy;
+    }
+
+    private void ProposeTactic(Enemy enemy, ECombatDecision action, string feature)
+    {
+        _proposedEnemy = enemy;
+        _proposedAction = action;
+        _proposedFeature = feature;
+    }
+
+    // The bot keeps its current decision, so the tactic behind that decision keeps the movement too
+    internal void DropProposedTactic()
+    {
+        if (_proposalFrame != Time.frameCount)
+        {
+            return;
+        }
+        _proposedEnemy = null;
+        _tacticalEnemy = _ownerBeforeProposal;
+    }
+
+    private void ApplyProposedTactic()
+    {
+        if (_proposalFrame != Time.frameCount || _proposedEnemy == null)
+        {
+            return;
+        }
+        RequestTactic(_proposedEnemy, _proposedAction, _proposedFeature);
+        _proposedEnemy = null;
+    }
+
     internal bool TacticalDecisionOwnsMovement
     {
         get
@@ -49,7 +96,7 @@ public partial class EnemyDecisionClass
 
     public void ResetTacticalState()
     {
-        _nativeFallbackEnemy = _refusedRouteEnemy = _tacticalEnemy = null;
+        _nativeFallbackEnemy = _refusedRouteEnemy = _tacticalEnemy = _proposedEnemy = _ownerBeforeProposal = null;
         _rankedHidden = _rankedVisible = _lastAccepted = _coverIntentEnemy = null;
         _hiddenRanking.Clear();
         _choiceVariation?.EndContact();

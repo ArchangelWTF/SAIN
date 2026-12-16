@@ -45,6 +45,7 @@ public partial class EnemyDecisionClass : BotBase
 
     public bool GetDecision(out ECombatDecision result, Enemy enemy, EnemyList knownEnemies)
     {
+        BeginProposal();
         ReplayPush = null;
         _selectedLossDestination = null;
         _selectedPost = false;
@@ -72,7 +73,7 @@ public partial class EnemyDecisionClass : BotBase
         if (tacticsAllowed && !nativeHandsBusy && !weaponManager.HaveBullets && !weaponManager.Reload.Reloading && TryDryWithdrawal(enemy))
         {
             result = ECombatDecision.SeekCover;
-            RequestTactic(enemy, result, "A14-CLIENT");
+            ProposeTactic(enemy, result, "A14-CLIENT");
             return true;
         }
         if (weaponManager == null || !weaponManager.HaveBullets || weaponManager.Reload.Reloading)
@@ -96,14 +97,14 @@ public partial class EnemyDecisionClass : BotBase
         if (tacticsAllowed && Bot.DoorTactic.ShallEmergencyRetreat(enemy, out reason))
         {
             result = Bot.DoorTactic.RecoveryDecision;
-            RequestTactic(enemy, result, "D13");
+            ProposeTactic(enemy, result, "D13");
             return true;
         }
 
         if (tacticsAllowed && Bot.DoorOpener.HasTacticalEntry)
         {
             result = Bot.DoorOpener.TacticalEntryDecision;
-            RequestTactic(enemy, result, "D15");
+            ProposeTactic(enemy, result, "D15");
             return true;
         }
 
@@ -114,35 +115,35 @@ public partial class EnemyDecisionClass : BotBase
         if (tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && Bot.ContactMotion?.FeintPullBack(enemy) == true)
         {
             result = ECombatDecision.Retreat;
-            RequestTactic(enemy, result, "M14");
+            ProposeTactic(enemy, result, "M14");
             return true;
         }
         if (tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && TryAvoidFight(enemy, out result))
         {
-            RequestTactic(enemy, result, "A14-CLIENT");
+            ProposeTactic(enemy, result, "A14-CLIENT");
             return true;
         }
         if (tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && TryReactToLoss(enemy, out result))
         {
-            RequestTactic(enemy, result, "S05");
+            ProposeTactic(enemy, result, "S05");
             return true;
         }
         if (tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && Bot.AfterContact.CoverMateInCombat(Bot))
         {
             result = ECombatDecision.Freeze;
-            RequestTactic(enemy, result, "S04");
+            ProposeTactic(enemy, result, "S04");
             return true;
         }
         if (enemy.IsScavMarksman && tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && ShouldRepositionForPost(enemy))
         {
             _selectedPost = true;
             result = ECombatDecision.MoveToEngage;
-            RequestTactic(enemy, result, "X-OPEN");
+            ProposeTactic(enemy, result, "X-OPEN");
             return true;
         }
         if (tacticsAllowed && !nativeHandsBusy && KeepLastSeenAngle(enemy, knownEnemies, out result))
         {
-            RequestTactic(enemy, result, "A03");
+            ProposeTactic(enemy, result, "A03");
             return true;
         }
 
@@ -150,7 +151,7 @@ public partial class EnemyDecisionClass : BotBase
         if (tacticsAllowed && canTakeAggressiveAction && !nativeHandsBusy && Bot.DoorTactic.TryResumeInterruptedDoor(enemy))
         {
             result = ECombatDecision.DoorTactic;
-            RequestTactic(enemy, result, "D12");
+            ProposeTactic(enemy, result, "D12");
             return true;
         }
 #if DEBUG
@@ -163,7 +164,7 @@ public partial class EnemyDecisionClass : BotBase
         if (tacticsAllowed && Bot.ContactMotion?.CanContinueRelocation(enemy) == true)
         {
             result = ECombatDecision.Freeze;
-            RequestTactic(enemy, result, "M13");
+            ProposeTactic(enemy, result, "M13");
             return true;
         }
 
@@ -176,7 +177,7 @@ public partial class EnemyDecisionClass : BotBase
         )
         {
             result = ECombatDecision.Freeze;
-            RequestTactic(enemy, result, coverFeature);
+            ProposeTactic(enemy, result, coverFeature);
             return true;
         }
         if (
@@ -192,7 +193,7 @@ public partial class EnemyDecisionClass : BotBase
         }
         if (tacticsAllowed && canTakeAggressiveAction && TryCombatUtility(enemy, knownEnemies, nativeHandsBusy, out result))
         {
-            RequestTactic(
+            ProposeTactic(
                 enemy,
                 result,
                 result == ECombatDecision.DoorTactic ? "D01"
@@ -297,10 +298,6 @@ public partial class EnemyDecisionClass : BotBase
                 {
                     result = ECombatDecision.DoorTactic;
                     return true;
-                }
-                if (Bot.Decision.CurrentCombatDecision != ECombatDecision.Search)
-                {
-                    enemy.Status.NumberOfSearchesStarted++;
                 }
                 result = ECombatDecision.Search;
                 return true;
@@ -450,6 +447,11 @@ public partial class EnemyDecisionClass : BotBase
         if (health == ETagStatus.Dying)
         {
             reason = "imDying";
+            return false;
+        }
+        if (Bot.Decision.SelfActionDecisions.WantsFirstAid)
+        {
+            reason = "needsFirstAid";
             return false;
         }
         if (enemy.Path.PathToEnemyStatus != UnityEngine.AI.NavMeshPathStatus.PathComplete)

@@ -160,6 +160,7 @@ public partial class EnemyDecisionClass
 
     internal void ObserveNativeDecision(Enemy enemy, ECombatDecision solo, ESquadDecision squad, ESelfActionType self)
     {
+        ApplyProposedTactic();
         if (_observationEnemy == null)
         {
             return;

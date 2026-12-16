@@ -101,7 +101,10 @@ public class EnemyVisionDistanceClass : EnemyBase
         float minAngle = 15f;
         if (angleToEnemy <= minAngle)
         {
-            if (Bot.PlayerComponent.Equipment.CurrentWeaponInfo?.HasOptic == true)
+            if (
+                Bot.PlayerComponent.Equipment.CurrentWeaponInfo?.HasOptic == true
+                && BotOwner.WeaponManager?.ShootController?.IsAiming == true
+            )
             {
                 return 3f;
             }

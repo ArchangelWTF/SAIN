@@ -7,6 +7,8 @@ namespace SAIN.Components.Helpers;
 
 public class SAINSoundTypeHandler
 {
+    private const float SHOT_CYCLE_TIME = 1.5f;
+
     public static void AISoundFileChecker(string sound, Player player)
     {
         if (player == null || player.HealthController?.IsAlive == false)
@@ -46,6 +48,14 @@ public class SAINSoundTypeHandler
             {
                 soundType = SAINSoundType.Reload;
                 soundDist = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.BaseSoundRange_Reload;
+                // Working a bolt or pump plays the same kind of sound as a reload
+                if (
+                    GameWorldComponent.TryGetPlayerComponent(player, out var component)
+                    && Time.time - component.TimeLastShot < SHOT_CYCLE_TIME
+                )
+                {
+                    soundType = SAINSoundType.GearSound;
+                }
             }
         }
 

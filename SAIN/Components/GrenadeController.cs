@@ -17,6 +17,9 @@ namespace SAIN.Components;
 
 public class GrenadeController(BotManagerComponent controller) : BotManagerBase(controller)
 {
+    private const float THROWER_ERROR_SHARE = 0.5f;
+    private const float KNOWN_THROWER_TIME = 10f;
+
     public event Action<Grenade, float> OnGrenadeCollision;
 
     public event Action<Grenade, Vector3, string> OnGrenadeThrown;
@@ -127,9 +130,22 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
                     if (enemy != null)
                     {
                         float dispersion = distance / 10f;
+                        if (!enemy.IsVisible)
+                        {
+                            // A blast is heard where it lands. It tells a bot that the thrower is within a throw of it and little more.
+                            Vector3 thrown = enemy.EnemyPosition - explosionPosition;
+                            thrown.y = 0f;
+                            dispersion = Mathf.Max(dispersion, thrown.magnitude * THROWER_ERROR_SHARE);
+                        }
                         Vector3 random = UnityEngine.Random.onUnitSphere * dispersion;
                         random.y = 0;
-                        Vector3 estimatedThrowPosition = enemy.EnemyPosition + random;
+                        // A position the bot learned a moment ago beats a guess from the blast
+                        Vector3 estimatedThrowPosition =
+                            !enemy.IsVisible
+                            && enemy.LastKnownPosition is Vector3 known
+                            && enemy.TimeSinceLastKnownUpdated < KNOWN_THROWER_TIME
+                                ? known
+                                : enemy.EnemyPosition + random;
 
                         SAINHearingReport report = new()
                         {

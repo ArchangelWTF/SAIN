@@ -184,7 +184,7 @@ public class FlashlightRaycastJob : SainJobTemplate, IDisposable
                                     Bot.Transform.EyePosition,
                                     LayersMaskController.HighPolyWithTerrainMaskAI,
                                     Bot.Player,
-                                    Enemy.Player
+                                    Enemy.EnemyPlayer
                                 )
                             );
                         }

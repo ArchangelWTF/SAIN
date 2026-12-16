@@ -26,7 +26,15 @@ namespace UnityEngine
         public Bounds bounds=new(new(1,1,1));
         public Vector3 ClosestPoint(Vector3 p) => p;
     }
-    public record struct Bounds(Vector3 size);
+    public record struct Bounds(Vector3 size)
+    {
+        public Vector3 center;
+        public float SqrDistance(Vector3 point)
+        {
+            static float Gap(float value, float middle, float length) => MathF.Max(0, MathF.Abs(value - middle) - length / 2);
+            return new Vector3(Gap(point.x, center.x, size.x), Gap(point.y, center.y, size.y), Gap(point.z, center.z, size.z)).sqrMagnitude;
+        }
+    }
     public readonly record struct RaycastHit(Collider Hit, int Id = 0)
     {
         public static int Lookups;

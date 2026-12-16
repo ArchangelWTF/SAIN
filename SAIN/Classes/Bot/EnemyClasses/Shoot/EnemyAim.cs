@@ -140,7 +140,7 @@ public class EnemyAim : EnemyBase
     {
         get
         {
-            if (Enemy.Player.IsSprintEnabled)
+            if (EnemyPlayer.IsSprintEnabled)
             {
                 return AimSettings.EnemySprintingScatterMulti;
             }

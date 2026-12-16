@@ -36,6 +36,7 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
     public SAINAIData AIData { get; private set; }
     public SAINEquipmentClass Equipment { get; private set; }
     public PlayerTransformClass Transform { get; } = new PlayerTransformClass();
+    internal float TimeLastShot { get; private set; } = float.NegativeInfinity;
 
     public bool IsActive
     {
@@ -196,7 +197,8 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         {
             InVolume *= SAINPlugin.LoadedPreset.GlobalSettings.Hearing.FootstepAudioMultiplier;
         }
-        if (!AIData.PlayerLocation.InBunker)
+        // Rain drowns out steps and gear. It does not hide a shot.
+        if (!AIData.PlayerLocation.InBunker && !InSoundType.IsGunShot())
         {
             var weather = SAINWeatherClass.Instance;
             if (weather != null)
@@ -278,6 +280,7 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
 
     public void OnMakingShot(IWeapon Weapon, Vector3 Force)
     {
+        TimeLastShot = Time.time;
         if (IsActive)
         {
             WeaponInfo WeaponInfo = Equipment.CurrentWeaponInfo;

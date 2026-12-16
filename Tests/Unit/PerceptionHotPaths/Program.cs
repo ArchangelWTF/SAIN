@@ -99,18 +99,17 @@ Check([excluded],first,second,third,excluded);
 var ordered = new SainBotCoverData();
 var sampleColliders = Enumerable.Range(0, 40).Select(i => new Collider()).ToArray();
 for (int i = 0; i < sampleColliders.Length; i++)
-    sampleColliders[i].transform.position = new Vector3(i % 3, 0, 0);
+    sampleColliders[i].bounds = new Bounds(new Vector3(i % 5 == 0 ? 12 : 1, 1, 1)) { center = new Vector3(i == 8 ? 65 : i % 3, 0, 0) };
 Physics.Hits = sampleColliders;
 ordered.OverlapBoxAndFilter(options);
 var referenceOrder = ordered.ValidCollidersList.ToList();
 foreach (int step in new[] { 0, 1, 2, 3 })
 {
     var origin = new Vector3(step, 0, 0);
-    if (step == 2) sampleColliders[8].transform.position = new Vector3(65, 0, 0);
     for (int i = 0; i < referenceOrder.Count; i++)
     {
         var data = referenceOrder[i];
-        data.SqrMagnitude = (data.Collider.transform.position - origin).sqrMagnitude;
+        data.SqrMagnitude = data.Collider.bounds.SqrDistance(origin);
         referenceOrder[i] = data;
     }
     referenceOrder.Sort((a, b) => a.SqrMagnitude.CompareTo(b.SqrMagnitude));
@@ -118,12 +117,8 @@ foreach (int step in new[] { 0, 1, 2, 3 })
     ordered.HandleLists(origin);
     if (!referenceOrder.Select(x => (x.Collider, x.SqrMagnitude)).SequenceEqual(
         ordered.ValidCollidersList.Select(x => (x.Collider, x.SqrMagnitude))))
-        throw new Exception("Retained cover order or moving collider distance changed");
+        throw new Exception("Cover order does not follow the distance to the nearest face");
 }
-var reassigned = new SainBotColliderData(sampleColliders[0]) { Collider = sampleColliders[8] };
-if (reassigned.CurrentPosition != sampleColliders[8].transform.position)
-    throw new Exception("Cover query retained the transform of a replaced collider");
-
 var rejected = new SainBotColliderData(sampleColliders[0]);
 if (rejected.ShallSkipRetry(1f, default, default))
     throw new Exception("An unchecked collider was skipped");

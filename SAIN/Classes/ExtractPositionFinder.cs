@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using EFT.Interactive;
 using HarmonyLib;
@@ -52,7 +51,7 @@ public class ExtractPositionFinder
     private readonly List<Vector3> sortedNavMeshPoints = new();
     private readonly Stack<Vector3> navMeshTestPoints = new();
 
-    public IReadOnlyCollection<Vector3> PathEndpoints
+    public IReadOnlyList<Vector3> PathEndpoints
     {
         get { return pathEndpoints.AsReadOnly(); }
     }
@@ -80,7 +79,7 @@ public class ExtractPositionFinder
 
         // Select points on the NavMesh within the extract collider that will be used to check if a complete path exists
         FindExtractPositionsOnNavMesh();
-        if (!navMeshTestPoints.Any())
+        if (navMeshTestPoints.Count == 0)
         {
 #if DEBUG
             if (ExtractFinderComponent.DebugMode)
@@ -179,13 +178,13 @@ public class ExtractPositionFinder
     private void FindExtractPositionsOnNavMesh()
     {
         // If there are still remaining points to test, use them first
-        if (navMeshTestPoints.Any())
+        if (navMeshTestPoints.Count > 0)
         {
             return;
         }
 
         // If NavMesh points have already been seelected in the extract collider, use them
-        if (sortedNavMeshPoints.Any())
+        if (sortedNavMeshPoints.Count > 0)
         {
             CreateNavMeshTestPointStack();
             return;
@@ -206,8 +205,8 @@ public class ExtractPositionFinder
 
         // Generate the 3D mesh of test points and filter them to only include points that intersect with the NavMesh
         float searchRadius = GetColliderTestPointSearchRadius(collider);
-        IEnumerable<Vector3> colliderTestPoints = GetColliderTestPoints(collider, searchRadius);
-        IList<Vector3> navMeshPoints = GetColliderTestPointsOnNavMesh(
+        List<Vector3> colliderTestPoints = GetColliderTestPoints(collider, searchRadius);
+        List<Vector3> navMeshPoints = GetColliderTestPointsOnNavMesh(
             colliderTestPoints,
             searchRadius + finalExtractNavMeshSearchRadiusAddition
         );
@@ -217,13 +216,22 @@ public class ExtractPositionFinder
         bool chooseFirst = true;
         while (navMeshPoints.Count > 0)
         {
-            IEnumerable<Vector3> tmpSortedNavMeshPoints = navMeshPoints.OrderBy(x => Vector3.Distance(x, referencePoint));
-
-            referencePoint = chooseFirst ? tmpSortedNavMeshPoints.First() : tmpSortedNavMeshPoints.Last();
+            int selected = 0;
+            float selectedDistance = Vector3.Distance(navMeshPoints[0], referencePoint);
+            for (int i = 1; i < navMeshPoints.Count; i++)
+            {
+                float distance = Vector3.Distance(navMeshPoints[i], referencePoint);
+                if (chooseFirst ? distance < selectedDistance : distance >= selectedDistance)
+                {
+                    selected = i;
+                    selectedDistance = distance;
+                }
+            }
             chooseFirst = false;
 
+            referencePoint = navMeshPoints[selected];
             sortedNavMeshPoints.Add(referencePoint);
-            navMeshPoints.Remove(referencePoint);
+            navMeshPoints.RemoveAt(selected);
         }
 
         sortedNavMeshPoints.Reverse();
@@ -245,18 +253,18 @@ public class ExtractPositionFinder
 #endif
     }
 
-    private IEnumerable<Vector3> GetColliderTestPoints(BoxCollider collider, float searchRadius)
+    private List<Vector3> GetColliderTestPoints(BoxCollider collider, float searchRadius)
     {
         // Adjust the 3D mesh density to limit the number of points in it, but do not allow the density to drop below a certain point
         float navNeshTestPointDensityFactor = initialColliderTestPointDensityFactor;
-        IEnumerable<Vector3> colliderTestPoints = Enumerable.Repeat(Vector3.positiveInfinity, maxColliderTestPoints + 1);
-        int lastPointCount = colliderTestPoints.Count();
+        List<Vector3> colliderTestPoints = [];
+        int lastPointCount = maxColliderTestPoints + 1;
         while ((lastPointCount > maxColliderTestPoints) && (navNeshTestPointDensityFactor >= minColliderTestPointDensityFactor))
         {
             colliderTestPoints = collider.GetNavMeshTestPoints(searchRadius, navNeshTestPointDensityFactor);
 
             // If the number of points is the same as the previous iteration, give up
-            if (colliderTestPoints.Count() == lastPointCount)
+            if (colliderTestPoints.Count == lastPointCount)
             {
 #if DEBUG
                 if (ExtractFinderComponent.DebugMode)
@@ -268,14 +276,14 @@ public class ExtractPositionFinder
                 break;
             }
 
-            lastPointCount = colliderTestPoints.Count();
+            lastPointCount = colliderTestPoints.Count;
             navNeshTestPointDensityFactor /= 2;
         }
         navNeshTestPointDensityFactor *= 2;
 
-        if (!colliderTestPoints.Any())
+        if (colliderTestPoints.Count == 0)
         {
-            colliderTestPoints = Enumerable.Repeat(collider.transform.position, 1);
+            colliderTestPoints.Add(collider.transform.position);
 
 #if DEBUG
             if (ExtractFinderComponent.DebugMode)
@@ -290,7 +298,7 @@ public class ExtractPositionFinder
             if (ExtractFinderComponent.DebugMode)
             {
                 Logger.LogInfo(
-                    $"Generated {colliderTestPoints.Count()} collider test points using a density factor of {Math.Round(navNeshTestPointDensityFactor, 3)} and a search radius of {searchRadius}m"
+                    $"Generated {colliderTestPoints.Count} collider test points using a density factor of {Math.Round(navNeshTestPointDensityFactor, 3)} and a search radius of {searchRadius}m"
                 );
                 Logger.LogInfo($"Extract collider: center={collider.transform.position}, size={collider.size}.");
             }
@@ -300,7 +308,7 @@ public class ExtractPositionFinder
         return colliderTestPoints;
     }
 
-    private IList<Vector3> GetColliderTestPointsOnNavMesh(IEnumerable<Vector3> colliderTestPoints, float searchRadius)
+    private List<Vector3> GetColliderTestPointsOnNavMesh(List<Vector3> colliderTestPoints, float searchRadius)
     {
         // For each point in the 3D mesh, try to find a point on the NavMesh within a certain radius
         List<Vector3> navMeshPoints = new();
@@ -313,7 +321,7 @@ public class ExtractPositionFinder
             }
 
             // Do not allow duplicate point to be added, which is possible depending on the mesh density
-            if (navMeshPoints.Any(x => x == navMeshPoint))
+            if (navMeshPoints.Exists(x => x == navMeshPoint))
             {
                 continue;
             }
@@ -322,10 +330,10 @@ public class ExtractPositionFinder
         }
 
 #if DEBUG
-        if (ExtractFinderComponent.DebugMode && !navMeshPoints.Any())
+        if (ExtractFinderComponent.DebugMode && navMeshPoints.Count == 0)
         {
             Logger.LogWarning(
-                $"Could not find any NavMesh points for {ex.Settings.Name} from {colliderTestPoints.Count()} test points using radius {searchRadius}m"
+                $"Could not find any NavMesh points for {ex.Settings.Name} from {colliderTestPoints.Count} test points using radius {searchRadius}m"
             );
             Logger.LogWarning($"Test points: {string.Join(",", colliderTestPoints)}");
         }
@@ -342,7 +350,7 @@ public class ExtractPositionFinder
             return;
         }
 
-        List<Vector3> navMeshPoints = GameWorldComponent.Instance.GetAllSpawnPointPositionsOnNavMesh()?.ToList();
+        List<Vector3> navMeshPoints = GameWorldComponent.Instance.GetAllSpawnPointPositionsOnNavMesh();
         if (navMeshPoints == null || navMeshPoints.Count == 0)
         {
             return;

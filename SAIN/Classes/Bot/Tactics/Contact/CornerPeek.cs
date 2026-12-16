@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 
 namespace SAIN.SAINComponent.Classes.Tactics.Contact;
 
@@ -268,7 +267,7 @@ public sealed class CornerPeek
     public void Alternative(string reason)
     {
         if (Trace != null)
-            Trace.Alternatives = Trace.Alternatives.Concat(new[] { reason }).TakeLast(6).ToArray();
+            Trace.Alternatives = TacticValue.KeepLast(Trace.Alternatives, reason, 6);
     }
 
     public bool Request(double now)

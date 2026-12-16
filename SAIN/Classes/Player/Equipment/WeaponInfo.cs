@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using EFT;
 using EFT.InventoryLogic;
 using SAIN.Helpers;
@@ -115,7 +114,7 @@ public class WeaponInfo
         MuzzleLoudness += FlashHider?.Loudness ?? 0f;
         BulletSpeed = (ammo?.InitialSpeed ?? 0f) * Weapon.SpeedFactor;
         CalculatedAudibleRange = BaseAudibleRange + MuzzleLoudness;
-        if (Suppressor != null || _suppressedWeapons.Contains(Weapon.TemplateId._stringID))
+        if (Suppressor != null || System.Array.IndexOf(_suppressedWeapons, Weapon.TemplateId._stringID) >= 0)
         {
             CalculatedAudibleRange *= SuppressorModifier(BulletSpeed);
             HasSuppressor = true;
@@ -168,7 +167,7 @@ public class WeaponInfo
                         Suppressor ??= mod;
                         break;
                     default:
-                        if (Suppressor == null && _suppressorMods.Contains(mod.TemplateId._stringID))
+                        if (Suppressor == null && System.Array.IndexOf(_suppressorMods, mod.TemplateId._stringID) >= 0)
                         {
                             Suppressor = mod;
                         }

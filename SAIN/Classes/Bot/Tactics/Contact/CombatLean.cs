@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 
 namespace SAIN.SAINComponent.Classes.Tactics.Contact;
 
@@ -413,7 +412,7 @@ public sealed class CombatLean
     public void Alternative(string why)
     {
         if (Trace != null)
-            Trace.Alternatives = Trace.Alternatives.Concat(new[] { why }).TakeLast(6).ToArray();
+            Trace.Alternatives = TacticValue.KeepLast(Trace.Alternatives, why, 6);
     }
 
     private static bool Safe(int side, CombatLeanFrame f) => side < 0 ? f.LeftSafe : f.RightSafe;

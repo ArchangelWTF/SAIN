@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace SAIN.SAINComponent.Classes.Tactics.Contact;
 
@@ -93,7 +92,7 @@ public sealed class OutcomeTrace
     public OutcomeTrace Copy()
     {
         var t = (OutcomeTrace)MemberwiseClone();
-        t.Effects = Effects.Select(x => x.Copy()).ToArray();
+        t.Effects = Array.ConvertAll(Effects, x => x.Copy());
         t.Alternatives = (string[])Alternatives.Clone();
         return t;
     }

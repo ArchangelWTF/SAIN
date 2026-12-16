@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using EFT;
 using SAIN.Classes.Bot.Search;
 using SAIN.Classes.Bot.Sense.Hearing;
@@ -527,9 +526,12 @@ public partial class BotComponent : BotComponentBase, ISPlayer
         bool notify = true
     )
     {
-        if (allowedBrainNames.Contains(assignedBrainName))
+        foreach (string allowedBrainName in allowedBrainNames)
         {
-            return true;
+            if (allowedBrainName == assignedBrainName)
+            {
+                return true;
+            }
         }
 
         string message =

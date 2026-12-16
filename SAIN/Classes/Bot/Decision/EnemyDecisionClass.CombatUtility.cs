@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using EFT;
 using EFT.InventoryLogic;
 using SAIN.Models.Enums;
@@ -453,7 +452,7 @@ public partial class EnemyDecisionClass
         var info = Bot.PlayerComponent?.Equipment?.CurrentWeaponInfo;
         (c.Cqb, c.Long, c.IdealRange) = CombatLoadout.Read(GlobalSettings.General.TacticalLoadout,
             Bot.Info.WeaponInfo.EWeaponClass, weapon.BoltAction,
-            weapon.WeapFireType?.Contains(Weapon.EFireMode.fullauto) == true, weapon.FireRate,
+            Bot.Info.WeaponInfo.HasFireMode(Weapon.EFireMode.fullauto), weapon.FireRate,
             info?.HasOptic == true, info?.HasRedDot == true);
     }
 }

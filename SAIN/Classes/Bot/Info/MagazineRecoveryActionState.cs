@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Threading.Tasks;
 using SAIN.SAINComponent.Classes.Decision;
 using Comfort.Common;
@@ -342,6 +341,14 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         r.Transaction = inventory.TryRunNetworkTransaction(place, null);
     }
 
+    private bool HasItem(string id)
+    {
+        foreach (var item in bot.Player.Inventory.Equipment.GetAllItems())
+            if (item.Id.ToString() == id)
+                return true;
+        return false;
+    }
+
     private void FinishMagazineTransaction()
     {
         var r = state;
@@ -350,8 +357,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         bool confirmed =
             task.Status == TaskStatus.RanToCompletion
             && task.Result.Succeed
-            && bot.Player.Inventory.Equipment.GetAllItems()
-                .Any(i => i.Id.ToString() == r.Pending.Id);
+            && HasItem(r.Pending.Id);
         if (task.IsFaulted)
             _ = task.Exception;
         FinishMagazineRecovery(

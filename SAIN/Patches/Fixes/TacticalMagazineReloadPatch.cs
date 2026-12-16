@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using Comfort.Common;
@@ -24,13 +23,16 @@ public sealed class TacticalMagazineReloadPatch : ModulePatch
     {
         // BotReload.ShootController is an interface. Its callvirt operand is NOT the
         // concrete Player.FirearmController method, even when that is the runtime instance.
-        var list = instructions.ToList();
+        var list = new List<CodeInstruction>(instructions);
         var original = AccessTools.Method(
             typeof(IFirearmHandsController),
             nameof(IFirearmHandsController.ReloadMag),
             new[] { typeof(Magazine), typeof(ItemAddress), typeof(Callback) }
         );
-        int matches = list.Count(i => i.Calls(original));
+        int matches = 0;
+        foreach (var i in list)
+            if (i.Calls(original))
+                matches++;
         if (matches != 1)
             throw new InvalidOperationException(
                 "W04 expected one IFirearmHandsController.ReloadMag call in BotReload.ReloadMagazine; found "

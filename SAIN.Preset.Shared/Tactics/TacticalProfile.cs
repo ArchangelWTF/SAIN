@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
 using System.Text.RegularExpressions;
@@ -49,7 +48,7 @@ public sealed class TacticalSetting
         key = dictionaryKey;
         kind = defaultValue.GetType();
         var field = chain[chain.Length - 1];
-        Path = string.Join(".", fields.Select(f=>f.Name)) + (key == null ? "" : "." + key);
+        Path = string.Join(".", fields.ConvertAll(f=>f.Name)) + (key == null ? "" : "." + key);
         var combined = field.GetCustomAttribute<NameAndDescriptionAttribute>();
         var difficulty = field.GetCustomAttribute<DifficultyValueAttribute>();
         LegacyPath = difficulty == null ? null : difficulty.LegacyPath + (key == null ? "" : "." + key);
@@ -103,8 +102,13 @@ public static class TacticalCatalog
     public static bool OwnsField(FieldInfo field) => OwnedRoots.Contains(field);
     public const string Off = "Off";
     public static IReadOnlyList<string> Difficulties { get; } = Array.AsReadOnly(new[] { "Easy", "Normal", "Hard" });
-    public static IReadOnlyList<string> BuiltInNames { get; } = Array.AsReadOnly(new[] { Off }.Concat(Difficulties).ToArray());
-    public static bool IsBuiltIn(string name) => BuiltInNames.Contains(name, StringComparer.Ordinal);
+    public static IReadOnlyList<string> BuiltInNames { get; } = Array.AsReadOnly(new[] { Off, "Easy", "Normal", "Hard" });
+    public static bool IsBuiltIn(string name)
+    {
+        foreach (string builtIn in BuiltInNames)
+            if (builtIn == name) return true;
+        return false;
+    }
 
     private static Dictionary<string,TacticalSetting> Build()
     {
@@ -184,17 +188,34 @@ public static class TacticalCatalog
         return field.HardValue;
     }
 
+    private static bool HasControlCharacter(string text)
+    {
+        foreach (char character in text)
+            if (char.IsControl(character)) return true;
+        return false;
+    }
+
+    private static bool LegacyValuesFit(Dictionary<string,string> values)
+    {
+        long length = 0;
+        foreach (var pair in values)
+        {
+            if (string.IsNullOrEmpty(pair.Key) || pair.Key.Length > 512 || pair.Value == null) return false;
+            length += pair.Key.Length + pair.Value.Length;
+        }
+        return length <= 512 * 1024;
+    }
+
     public static void Validate(TacticalProfile profile)
     {
         if (profile == null || profile.Format != "SAIN.Tactics" || profile.Version != 1 || !IsBuiltIn(profile.Base) ||
             string.IsNullOrWhiteSpace(profile.Name) || profile.Name.Length > 80 || profile.Name.Trim() != profile.Name ||
-            profile.Name.Any(char.IsControl) || profile.Values == null || profile.Values.Count > ByPath.Count)
+            HasControlCharacter(profile.Name) || profile.Values == null || profile.Values.Count > ByPath.Count)
             throw new ArgumentException("Invalid tactical profile name, format, version or base.");
         if (profile.Base == Off && (profile.Name != Off || profile.Values.Count != 0))
             throw new ArgumentException("Off is a fixed mode. Choose a difficulty to customize tactics.");
         if (profile.LegacyValues == null || profile.LegacyValues.Count > 4096 ||
-            profile.LegacyValues.Any(p => string.IsNullOrEmpty(p.Key) || p.Key.Length > 512 || p.Value == null) ||
-            profile.LegacyValues.Sum(p => (long)p.Key.Length + p.Value.Length) > 512 * 1024)
+            !LegacyValuesFit(profile.LegacyValues))
             throw new ArgumentException("Invalid retained COMET settings.");
         foreach (var pair in profile.Values)
         {

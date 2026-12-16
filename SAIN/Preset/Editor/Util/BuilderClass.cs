@@ -1,5 +1,4 @@
 ﻿using System.Collections.Generic;
-using System.Linq;
 using EFT.UI;
 using SAIN.Attributes;
 using SAIN.Editor.Util;
@@ -99,27 +98,27 @@ public static class BuilderClass
 
         public bool StartFlexSpace
         {
-            get { return Options.Contains(EGUIConfig.startFlexSpace); }
+            get { return System.Array.IndexOf(Options, EGUIConfig.startFlexSpace) >= 0; }
         }
 
         public bool EndFlexSpace
         {
-            get { return Options.Contains(EGUIConfig.endFlexSpace); }
+            get { return System.Array.IndexOf(Options, EGUIConfig.endFlexSpace) >= 0; }
         }
 
         public bool Horizontal
         {
-            get { return Options.Contains(EGUIConfig.horizontal); }
+            get { return System.Array.IndexOf(Options, EGUIConfig.horizontal) >= 0; }
         }
 
         public bool Vertical
         {
-            get { return Options.Contains(EGUIConfig.vertical); }
+            get { return System.Array.IndexOf(Options, EGUIConfig.vertical) >= 0; }
         }
 
         public bool FixedSpace
         {
-            get { return Options.Contains(EGUIConfig.fixedSpace); }
+            get { return System.Array.IndexOf(Options, EGUIConfig.fixedSpace) >= 0; }
         }
 
         public float FixedSpaceWidth = 10;

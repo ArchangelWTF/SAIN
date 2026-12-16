@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using EFT;
 using SAIN.Preset.Shared.Enums;
 
@@ -31,32 +30,32 @@ internal static class EnumValues
 
         public static bool IsScav(WildSpawnType type)
         {
-            return Scavs.Contains(type);
+            return Array.IndexOf(Scavs, type) >= 0;
         }
 
         public static bool IsGoons(WildSpawnType type)
         {
-            return Goons.Contains(type);
+            return Array.IndexOf(Goons, type) >= 0;
         }
 
         public static bool IsNormalBoss(WildSpawnType type)
         {
-            return NormalBosses.Contains(type);
+            return Array.IndexOf(NormalBosses, type) >= 0;
         }
 
         public static bool IsNormalFollower(WildSpawnType type)
         {
-            return NormalFollowers.Contains(type);
+            return Array.IndexOf(NormalFollowers, type) >= 0;
         }
 
         public static bool IsLabyrinthBot(WildSpawnType type)
         {
-            return LabyrinthBots.Contains(type);
+            return Array.IndexOf(LabyrinthBots, type) >= 0;
         }
 
         public static bool IsSpecialBot(WildSpawnType type)
         {
-            return SpecialBots.Contains(type);
+            return Array.IndexOf(SpecialBots, type) >= 0;
         }
 
         public static bool IsAlwaysVanilla(WildSpawnType type)

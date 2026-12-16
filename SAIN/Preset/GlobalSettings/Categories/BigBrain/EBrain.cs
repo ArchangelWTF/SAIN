@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using SAIN.Preset.Shared.Enums;
 
 namespace SAIN.Preset.GlobalSettings.Categories;
@@ -127,5 +126,5 @@ public static class AIBrains
         EBrain.KolonSec,
     ];
 
-    public static readonly EBrain[] AllBrains = Enum.GetValues(typeof(EBrain)).Cast<EBrain>().ToArray();
+    public static readonly EBrain[] AllBrains = (EBrain[])Enum.GetValues(typeof(EBrain));
 }

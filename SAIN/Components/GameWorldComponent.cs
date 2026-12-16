@@ -281,7 +281,7 @@ public class GameWorldComponent : MonoBehaviour
 #endif
     }
 
-    public IEnumerable<Vector3> GetAllSpawnPointPositionsOnNavMesh()
+    public List<Vector3> GetAllSpawnPointPositionsOnNavMesh()
     {
         if (SpawnPointMarkers == null)
         {

@@ -1,4 +1,3 @@
-using System.Linq;
 using SAIN.Preset.Shared.Enums;
 using UnityEngine;
 
@@ -92,35 +91,35 @@ internal class ApplyToStyle
 
     public static void Background(Texture2D texture, GUIStyle style, params StyleState[] states)
     {
-        if (states.Contains(StyleState.normal))
+        if (System.Array.IndexOf(states, StyleState.normal) >= 0)
         {
             style.normal.background = texture;
         }
-        if (states.Contains(StyleState.onNormal))
+        if (System.Array.IndexOf(states, StyleState.onNormal) >= 0)
         {
             style.onNormal.background = texture;
         }
-        if (states.Contains(StyleState.active))
+        if (System.Array.IndexOf(states, StyleState.active) >= 0)
         {
             style.active.background = texture;
         }
-        if (states.Contains(StyleState.onActive))
+        if (System.Array.IndexOf(states, StyleState.onActive) >= 0)
         {
             style.onActive.background = texture;
         }
-        if (states.Contains(StyleState.hover))
+        if (System.Array.IndexOf(states, StyleState.hover) >= 0)
         {
             style.hover.background = texture;
         }
-        if (states.Contains(StyleState.onHover))
+        if (System.Array.IndexOf(states, StyleState.onHover) >= 0)
         {
             style.onHover.background = texture;
         }
-        if (states.Contains(StyleState.focused))
+        if (System.Array.IndexOf(states, StyleState.focused) >= 0)
         {
             style.focused.background = texture;
         }
-        if (states.Contains(StyleState.onFocused))
+        if (System.Array.IndexOf(states, StyleState.onFocused) >= 0)
         {
             style.onFocused.background = texture;
         }
@@ -212,35 +211,35 @@ internal class ApplyToStyle
 
     public static void TextColor(Color color, GUIStyle style, params StyleState[] states)
     {
-        if (states.Contains(StyleState.normal))
+        if (System.Array.IndexOf(states, StyleState.normal) >= 0)
         {
             style.normal.textColor = color;
         }
-        if (states.Contains(StyleState.onNormal))
+        if (System.Array.IndexOf(states, StyleState.onNormal) >= 0)
         {
             style.onNormal.textColor = color;
         }
-        if (states.Contains(StyleState.active))
+        if (System.Array.IndexOf(states, StyleState.active) >= 0)
         {
             style.active.textColor = color;
         }
-        if (states.Contains(StyleState.onActive))
+        if (System.Array.IndexOf(states, StyleState.onActive) >= 0)
         {
             style.onActive.textColor = color;
         }
-        if (states.Contains(StyleState.hover))
+        if (System.Array.IndexOf(states, StyleState.hover) >= 0)
         {
             style.hover.textColor = color;
         }
-        if (states.Contains(StyleState.onHover))
+        if (System.Array.IndexOf(states, StyleState.onHover) >= 0)
         {
             style.onHover.textColor = color;
         }
-        if (states.Contains(StyleState.focused))
+        if (System.Array.IndexOf(states, StyleState.focused) >= 0)
         {
             style.focused.textColor = color;
         }
-        if (states.Contains(StyleState.onFocused))
+        if (System.Array.IndexOf(states, StyleState.onFocused) >= 0)
         {
             style.onFocused.textColor = color;
         }

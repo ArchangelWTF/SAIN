@@ -1,6 +1,5 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using Comfort.Common;
 using CommonAssets.Scripts.Game;
 using EFT;
@@ -74,8 +73,8 @@ public class ExtractFinderComponent : MonoBehaviour
 
         foreach (ExfiltrationPoint ex in extractPositionFinders.Keys)
         {
-            Vector3[] pathEndpoints = extractPositionFinders[ex].PathEndpoints.ToArray();
-            for (int i = 0; i < pathEndpoints.Length; i++)
+            IReadOnlyList<Vector3> pathEndpoints = extractPositionFinders[ex].PathEndpoints;
+            for (int i = 0; i < pathEndpoints.Count; i++)
             {
                 Vector3 worldPos = pathEndpoints[i] + new Vector3(0, 1, 0);
                 DebugGizmos.OnGUIDrawLabel(worldPos, "Path Endpoint " + (i + 1) + ": " + ex.Settings.Name, guiStyle);

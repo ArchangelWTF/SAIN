@@ -1,11 +1,22 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace SAIN.SAINComponent.Classes.Tactics.Contact;
 
 public sealed class CornerChaseConfig
 {
+    private static readonly string[] Personalities =
+    {
+        "GigaChad",
+        "Wreckless",
+        "Chad",
+        "Normal",
+        "Rat",
+        "SnappingTurtle",
+        "Coward",
+        "Timmy",
+    };
+
     public bool Enabled { get; set; } = true;
     public double LostSightMin { get; set; } = .3;
     public double ObservationMaxAge { get; set; } = 6;
@@ -47,19 +58,11 @@ public sealed class CornerChaseConfig
             LostSightMin >= ObservationMaxAge
             || Chances == null
             || Chances.Count != 8
-            || new[]
-            {
-                "GigaChad",
-                "Wreckless",
-                "Chad",
-                "Normal",
-                "Rat",
-                "SnappingTurtle",
-                "Coward",
-                "Timmy",
-            }.Any(x => !Chances.ContainsKey(x))
         )
             throw new ArgumentException("Corner chase: incomplete personality chances.");
+        foreach (string personality in Personalities)
+            if (!Chances.ContainsKey(personality))
+                throw new ArgumentException("Corner chase: incomplete personality chances.");
         foreach (double v in Chances.Values)
             R(v, 0, 100);
     }
@@ -452,7 +455,7 @@ public sealed class CornerChase
     public void Alternative(string reason)
     {
         if (Trace != null)
-            Trace.Alternatives = Trace.Alternatives.Concat(new[] { reason }).TakeLast(6).ToArray();
+            Trace.Alternatives = TacticValue.KeepLast(Trace.Alternatives, reason, 6);
     }
 
     private void Snapshot(CornerChaseFrame f)
@@ -499,9 +502,11 @@ public sealed class CornerChase
             || points.Length < 2
             || !Point(start)
             || !Point(end)
-            || points.Any(p => !Point(p))
         )
             return false;
+        foreach (var point in points)
+            if (!Point(point))
+                return false;
         for (int i = 1; i < points.Length; i++)
         {
             length += (points[i] - points[i - 1]).Length;

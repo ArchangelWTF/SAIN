@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using EFT;
 using EFT.UI;
@@ -723,7 +722,7 @@ public class AttributesGUI
 
         var defaultDictionary = info.DefaultDictionary as Dictionary<T, bool>;
         var dictionary = dictValue as Dictionary<T, bool>;
-        List<T> list = dictionary.Keys.ToList();
+        List<T> list = new(dictionary.Keys);
 
         CreateLabelStyle();
 

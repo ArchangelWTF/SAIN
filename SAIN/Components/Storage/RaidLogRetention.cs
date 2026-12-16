@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.IO.Compression;
-using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -125,9 +124,11 @@ internal sealed class RaidLogRetention
         CheckPath(path, true);
         if (!Directory.Exists(path))
             return Array.Empty<string>();
-        return Directory
-            .GetFiles(path, pattern, SearchOption.TopDirectoryOnly)
-            .Where(p => (File.GetAttributes(p) & FileAttributes.ReparsePoint) == 0);
+        var files = new List<string>();
+        foreach (string file in Directory.GetFiles(path, pattern, SearchOption.TopDirectoryOnly))
+            if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0)
+                files.Add(file);
+        return files;
     }
 
     private static bool Id(string value) => Guid.TryParseExact(value, "N", out _);
@@ -142,7 +143,7 @@ internal sealed class RaidLogRetention
         if (!File.Exists(path))
             return;
         CheckPath(path, false);
-        if (!group.Files.Contains(path, StringComparer.OrdinalIgnoreCase))
+        if (!group.Files.Exists(f => f.Equals(path, StringComparison.OrdinalIgnoreCase)))
             group.Files.Add(path);
         group.LastWriteUtc =
             group.LastWriteUtc > File.GetLastWriteTimeUtc(path)
@@ -186,10 +187,13 @@ internal sealed class RaidLogRetention
                     "Archive retained: " + Path.GetFileName(path) + ": " + e.Message
                 );
             }
-        return groups
-            .Values.OrderByDescending(g => g.StartedUtc)
-            .ThenBy(g => g.Id, StringComparer.Ordinal)
-            .ToList();
+        var sorted = new List<Group>(groups.Values);
+        sorted.Sort((a, b) =>
+        {
+            int newest = b.StartedUtc.CompareTo(a.StartedUtc);
+            return newest != 0 ? newest : string.CompareOrdinal(a.Id, b.Id);
+        });
+        return sorted;
     }
 
     private Manifest ReadManifest(ZipArchive zip)
@@ -200,17 +204,16 @@ internal sealed class RaidLogRetention
             throw new IOException("Oversized retention manifest");
         using var reader = new StreamReader(entry.Open());
         var record = JsonConvert.DeserializeObject<Manifest>(reader.ReadToEnd());
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (
             record == null
             || record.Schema != 1
             || record.Mod != mod
             || !Id(record.Id)
             || record.Files.Count == 0
-            || record.Files.Any(f =>
-                !OwnedRaw(f.Path) || !LogName.Match(f.Path).Groups["id"].Value.Equals(record.Id,StringComparison.OrdinalIgnoreCase) || f.Bytes < 0 || !Regex.IsMatch(f.Sha256, "^[A-F0-9]{64}$")
+            || record.Files.Exists(f =>
+                !OwnedRaw(f.Path) || !LogName.Match(f.Path).Groups["id"].Value.Equals(record.Id,StringComparison.OrdinalIgnoreCase) || f.Bytes < 0 || !Regex.IsMatch(f.Sha256, "^[A-F0-9]{64}$") || !paths.Add(f.Path)
             )
-            || record.Files.Select(f => f.Path).Distinct(StringComparer.OrdinalIgnoreCase).Count()
-                != record.Files.Count
         )
             throw new IOException("Invalid retention manifest");
         foreach (var file in record.Files)
@@ -283,7 +286,7 @@ internal sealed class RaidLogRetention
                 var existing = Verify(archive, cancel);
                 foreach (var file in opened)
                 {
-                    var entry = existing.Files.SingleOrDefault(e => e.Path == Relative(file.Path));
+                    var entry = existing.Files.Find(e => e.Path == Relative(file.Path));
                     if (
                         entry == null
                         || entry.Bytes != file.Stream.Length
@@ -348,7 +351,7 @@ internal sealed class RaidLogRetention
                 report.ArchivedRaids++;
             }
             cancel.ThrowIfCancellationRequested();
-            if (File.Exists(archive + ".keep") || opened.Any(f => File.Exists(f.Path + ".keep")))
+            if (File.Exists(archive + ".keep") || opened.Exists(f => File.Exists(f.Path + ".keep")))
                 return;
             foreach (var file in opened)
             {
@@ -408,7 +411,9 @@ internal sealed class RaidLogRetention
         var groups = Discover(report);
         report.Raids = groups.Count;
         report.KeptRaids = Math.Min(options.KeepRaids, groups.Count);
-        report.KeptIds = groups.Take(options.KeepRaids).Select(g => g.Id).ToArray();
+        report.KeptIds = new string[report.KeptRaids];
+        for (int i = 0; i < report.KeptRaids; i++)
+            report.KeptIds[i] = groups[i].Id;
         report.AfterBytes = report.BeforeBytes;
         return report;
     }
@@ -426,10 +431,11 @@ internal sealed class RaidLogRetention
             FileShare.None
         );
         var groups = Discover(report);
-        foreach (
-            var group in groups.Skip(options.KeepRaids).Where(g => !g.Pinned && g.Files.Count != 0)
-        )
+        for (int i = options.KeepRaids; i < groups.Count; i++)
         {
+            var group = groups[i];
+            if (group.Pinned || group.Files.Count == 0)
+                continue;
             cancel.ThrowIfCancellationRequested();
             try
             {
@@ -446,8 +452,9 @@ internal sealed class RaidLogRetention
         }
         report.AfterBytes = Size();
         groups = Discover(report);
-        foreach (var group in groups.Skip(options.KeepRaids).Reverse())
+        for (int i = groups.Count - 1; i >= options.KeepRaids; i--)
         {
+            var group = groups[i];
             cancel.ThrowIfCancellationRequested();
             if (report.AfterBytes <= options.MaxBytes)
                 break;

@@ -1,4 +1,3 @@
-using System.Linq;
 using EFT.InventoryLogic;
 using SAIN.Components;
 using SAIN.Helpers;
@@ -224,7 +223,7 @@ public partial class BotWeaponInfoClass : BotBase
             return false;
         }
 
-        return modes.Contains(fireMode);
+        return System.Array.IndexOf(modes, fireMode) >= 0;
     }
 
     public EFireMode SelectedFireMode

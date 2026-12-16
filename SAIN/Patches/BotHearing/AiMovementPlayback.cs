@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using CommonAssets.Scripts.Audio;
@@ -36,7 +35,7 @@ internal static class AiMovementPlayback
     // Observe after actual playback, using EFT's evaluated volume. A seasonal mod may wrap the audio call.
     internal static IEnumerable<CodeInstruction> Observe(IEnumerable<CodeInstruction> instructions)
     {
-        var code = instructions.ToList();
+        var code = new List<CodeInstruction>(instructions);
         var controller = AccessTools.Field(typeof(Player), "_specificStepAudioController");
         var distance = AccessTools.PropertyGetter(typeof(Player), nameof(Player.Distance));
         var playbackType = controller?.FieldType;
@@ -46,16 +45,21 @@ internal static class AiMovementPlayback
         int distanceRead = code.FindIndex(receiver + 1, i => i.Calls(distance));
         int playback = code.FindIndex(distanceRead + 1, i => i.Calls(play) ||
             (i.opcode == OpCodes.Call && i.operand is MethodInfo m && m.IsStatic &&
-             m.ReturnType == typeof(void) && m.GetParameters().FirstOrDefault()?.ParameterType == playbackType));
+             m.ReturnType == typeof(void) && m.GetParameters() is { Length: > 0 } p && p[0].ParameterType == playbackType));
         if (receiver < 1 || distanceRead <= receiver + 1 || playback <= distanceRead + 1)
             return Unsupported(code);
 
         var loads = new[] {code[receiver - 1], code[receiver + 1], code[distanceRead + 1]};
-        if (!loads.All(i => i.IsLdarg() || i.LoadsConstant() ||
-            i.opcode.Name is "ldloc" or "ldloc.s" or "ldloc.0" or "ldloc.1" or "ldloc.2" or "ldloc.3"))
-            return Unsupported(code);
-        code.InsertRange(playback + 1, loads.Select(i => new CodeInstruction(i.opcode, i.operand))
-            .Append(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(AiMovementPlayback), nameof(Played)))));
+        var added = new List<CodeInstruction>(loads.Length + 1);
+        foreach (var load in loads)
+        {
+            if (!load.IsLdarg() && !load.LoadsConstant() &&
+                load.opcode.Name is not ("ldloc" or "ldloc.s" or "ldloc.0" or "ldloc.1" or "ldloc.2" or "ldloc.3"))
+                return Unsupported(code);
+            added.Add(new CodeInstruction(load.opcode, load.operand));
+        }
+        added.Add(new CodeInstruction(OpCodes.Call, AccessTools.Method(typeof(AiMovementPlayback), nameof(Played))));
+        code.InsertRange(playback + 1, added);
         return code;
     }
 

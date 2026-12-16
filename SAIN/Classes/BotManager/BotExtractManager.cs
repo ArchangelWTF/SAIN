@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Text;
 using Comfort.Common;
 using Diz.Utils;
@@ -84,7 +83,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
 
         // Trains are blacklisted right now, so this is just to protect for future changes. Ideally this needs to return the time when the train leaves,
         // but I'm not sure how to get that value.
-        if (exfil.Requirements.Any(x => x.Requirement == ERequirementState.Train))
+        if (HasRequirement(exfil, ERequirementState.Train))
         {
             return exfilTime;
         }
@@ -285,6 +284,18 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
         return selectedExfil.Key;
     }
 
+    private static bool HasRequirement(ExfiltrationPoint exfil, ERequirementState state)
+    {
+        foreach (var requirement in exfil.Requirements)
+        {
+            if (requirement.Requirement == state)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public bool CanBotsUseExtract(ExfiltrationPoint exfil)
     {
         // Only use the extract if it's available in the raid
@@ -296,7 +307,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
         }
 
         // Having an unfriendly bot follow another one to a coop exfil would be pretty challenging, so let's just disable them entirely
-        if (exfil.Requirements.Any(x => x.Requirement == ERequirementState.ScavCooperation))
+        if (HasRequirement(exfil, ERequirementState.ScavCooperation))
         {
             return false;
         }
@@ -305,7 +316,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
         // NOTE: The exfil Status will be EExfiltrationStatus.UncompleteRequirements until the train arrives. After it arrives, the exfil Status is
         // EExfiltrationStatus.AwaitsManualActivation. When it leaves, it changes to EExfiltrationStatus.NotPresent.
         // TODO: Even if NavMeshObstacles are added, how do we get the time when the train will leave?
-        if (exfil.Requirements.Any(x => x.Requirement == ERequirementState.Train))
+        if (HasRequirement(exfil, ERequirementState.Train))
         {
             return false;
         }
@@ -315,7 +326,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
         // the elevator, so there isn't an easy way to check the status of the other switches (without hard-coding the sequence). Therefore, let's just disable these.
         if (
             (exfil.Status == EExfiltrationStatus.UncompleteRequirements)
-            && (exfil.Requirements.Any(x => x.Requirement == ERequirementState.WorldEvent))
+            && (HasRequirement(exfil, ERequirementState.WorldEvent))
         )
         {
             return false;

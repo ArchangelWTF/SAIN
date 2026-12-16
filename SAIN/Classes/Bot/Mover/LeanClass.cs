@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using EFT;
 using SAIN.Components;
 using SAIN.Preset.Shared.Enums;
@@ -128,7 +127,7 @@ public class LeanClass : BotBase
         }
         var CurrentDecision = Bot.Decision.CurrentCombatDecision;
         var enemy = Bot.GoalEnemy;
-        if (enemy == null || DontLean.Contains(CurrentDecision) || Bot.Suppression.IsHeavySuppressed)
+        if (enemy == null || System.Array.IndexOf(DontLean, CurrentDecision) >= 0 || Bot.Suppression.IsHeavySuppressed)
         {
             return false;
         }

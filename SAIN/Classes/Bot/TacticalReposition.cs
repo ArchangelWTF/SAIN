@@ -4,7 +4,6 @@ using EFT;
 using EFT.Ballistics;
 using EFT.Interactive;
 using SAIN.Components;
-using SAIN.Interop;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -14,7 +13,6 @@ internal static class TacticalReposition
 {
     // All reads occur synchronously on the Unity game thread.
     private static readonly Collider[] _recoveryVolumes = new Collider[32];
-    private static readonly bool _fikaPresent = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fika.core");
 
     private static bool RecoveryActorsClear(BotComponent b, Vector3 start, Vector3 end, float radius)
     {
@@ -77,11 +75,6 @@ internal static class TacticalReposition
         reason = "recovery-teleport-disabled";
         if (!c.Teleport)
         {
-            return false;
-        }
-        if (_fikaPresent && MovementRecoveryNetwork.Teleport == null)
-        {
-            reason = "recovery-fika-transport-unavailable";
             return false;
         }
         reason = "recovery-teleport-unsafe-route";
@@ -167,23 +160,11 @@ internal static class TacticalReposition
                 }
             }
         }
-        bool ok;
-        if (_fikaPresent)
-        {
-            ok = MovementRecoveryNetwork.Teleport!.Invoke(b.Player, target);
-        }
-        else
-        {
-            b.Player.Teleport(target);
-            ok = true;
-        }
-        if (ok)
-        {
-            b.Mover.RecalcPath();
-            b.BotOwner.Mover.RecalcWay();
-        }
-        reason = ok ? "recovery-relocated-awaiting-movement" : "recovery-fika-transport-refused";
-        return ok;
+        b.Player.Teleport(target);
+        b.Mover.RecalcPath();
+        b.BotOwner.Mover.RecalcWay();
+        reason = "recovery-relocated-awaiting-movement";
+        return true;
     }
 
     private static readonly float[] _recoveryHeights = { .4f, 1f, 1.7f };

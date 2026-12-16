@@ -23,9 +23,7 @@ internal static class InstalledEditor
         if (File.Exists(fikaCore) != fika || (fika && AssemblyName.GetAssemblyName(fikaCore).Name != "Fika.Core"))
             throw new Exception("Unexpected installation layout");
         var client = Path.Combine(plugins, "SAIN");
-        var sain = Assembly.Load(File.ReadAllBytes(Path.Combine(client, "SAIN.dll")));
-        if (!sain.GetManifestResourceNames().Contains("SAIN.Fika.Integration.dll") ||
-            Directory.EnumerateFiles(client, "SAIN.Fika*.dll").Any() ||
+        if (Directory.EnumerateFiles(client, "SAIN.Fika*.dll").Any() ||
             !File.ReadAllText(Path.Combine(directory,"wwwroot","css","sain.css")).Contains("tactics-"))
             throw new Exception("Unexpected Fika package or missing page stylesheet");
         if (Path.GetFullPath(typeof(SainTacticsPage).Assembly.Location) != Path.Combine(mod.FullName.TrimEnd(Path.DirectorySeparatorChar),"SAINServerMod.dll"))

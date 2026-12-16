@@ -3,7 +3,6 @@ using System.Runtime.CompilerServices;
 using Comfort.Common;
 using EFT;
 using EFT.Interactive;
-using SAIN.Interop;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 using UnityEngine;
 using Stopwatch = System.Diagnostics.Stopwatch;
@@ -27,7 +26,6 @@ public partial class DoorOpener
 
     private static readonly ConditionalWeakTable<Door, DoorHistory> _histories = new();
     private static readonly DoorTransitBudget _maintenanceBudget = new();
-    private static readonly bool _fikaPresent = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fika.core");
 
     private static DoorSettings DoorOptions
     {
@@ -55,11 +53,6 @@ public partial class DoorOpener
     private bool DoorScope
     {
         get { return Bot.SAINLayersActive && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot); }
-    }
-
-    internal static bool CanSyncDoor(Door door)
-    {
-        return !_fikaPresent || (!door.ForceLocalInteraction && DoorMotionNetwork.Ready?.Invoke() == true);
     }
 
     private bool IsUsablePath(BotPathDataManual path)
@@ -156,10 +149,6 @@ public partial class DoorOpener
         if (!CanClosePhysicalLeaf(d, data.Link))
         {
             return "unavailable";
-        }
-        if (!CanSyncDoor(d))
-        {
-            return "network-unverified";
         }
         if (!IsUsablePath(route))
         {
@@ -308,7 +297,7 @@ public partial class DoorOpener
     private void StartDoorWatch(DoorDataStruct data, BotPathDataManual path, bool own, EDoorState target)
     {
         var door = data.Door;
-        var native = DoorMotionNetwork.Current(door);
+        var native = DoorInteractionState.Current(door);
         if (
             native == null
             || native.ResultState is not (EDoorState.Open or EDoorState.Shut)
@@ -386,7 +375,7 @@ public partial class DoorOpener
             }
             else if (Movable(_routeDoor.Door))
             {
-                StartDoorWatch(new DoorDataStruct(_routeDoor), route, false, DoorMotionNetwork.Current(_routeDoor.Door).ResultState);
+                StartDoorWatch(new DoorDataStruct(_routeDoor), route, false, DoorInteractionState.Current(_routeDoor.Door).ResultState);
             }
         }
         finally
@@ -409,7 +398,7 @@ public partial class DoorOpener
             || route.PausedRequested
             || now < w.Started
             || History(d).Generation != w.Generation
-            || !ReferenceEquals(DoorMotionNetwork.Current(d), w.Native)
+            || !ReferenceEquals(DoorInteractionState.Current(d), w.Native)
         )
         {
             _watch = null;
@@ -421,7 +410,7 @@ public partial class DoorOpener
             && !w.Native.IsInProgress
             && Math.Abs(DoorMotion.Delta(d.CurrentAngle, w.TargetAngle)) <= .5;
         bool busy = !coherent && DoorBusy(d, w.Data.Id, w.Own && now - w.Started >= DoorOptions.DoorAnimationGrace);
-        bool safe = CanSyncDoor(d) && (!_fikaPresent || w.Own) && History(d).ConsumedGeneration != w.Generation;
+        bool safe = (!ModDetection.ProjectFikaLoaded || w.Own) && History(d).ConsumedGeneration != w.Generation;
         var state = w.Monitor.Sample(
             w.Started,
             now,
@@ -461,10 +450,8 @@ public partial class DoorOpener
         {
             History(d).ConsumedGeneration = w.Generation;
             w.Monitor.MarkRequested();
-            if (DoorMotionNetwork.Align(d, w.Target, w.TargetAngle))
+            if (DoorInteractionState.TryFinish(d, w.Target, w.TargetAngle))
             {
-                DoorMotionNetwork.Completed(d);
-                DoorMotionNetwork.Publish(d);
                 ObserveDoor("C02", d, "correction-requested");
             }
         }

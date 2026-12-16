@@ -44,11 +44,9 @@ A Bepinex plugin for Single-player Escape From Tarkov that replaces the combat A
 3. Extract zip file contents into your SPT install directory.
 4. Press **F6** in game to open **SAIN → Presets** in your browser. Click a preset to apply it to the server.
 
-Remove standalone COMET before installing SAIN 4.6. For Fika, use the same SAIN release on every client, including the headless host. Door sync and movement recovery load automatically when Fika is present. Remove `SAIN.Fika.Doors.dll` if you used a test build.
+Remove standalone COMET before installing SAIN 4.6. For Fika, use the same SAIN release on every client
 
 ## Contributing
-The client build downloads and verifies Fika Core 2.4.5 as a compile-time reference. To build offline with a local copy, pass `-p:FikaAssemblyPath=/path/to/Fika.Core.dll` to `dotnet build`. The SAIN archive contains only SAIN's own integration code.
-
 SAIN is an open source project, and I welcome anyone who wants to redesign, tweak, or add any features in the codebase.
 
 ## How It Works

@@ -107,7 +107,6 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         _openLeaves = null;
         _controller = null;
         _coverDoorParts.Clear();
-        DoorMotionNetwork.Clear();
         foreach (var door in _doorsWithTriggers)
         {
             var collider = door.Value?.gameObject?.GetComponent<SphereCollider>();

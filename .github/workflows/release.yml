@@ -75,9 +75,6 @@ jobs:
           -p:VersionPrefix=${{ steps.version.outputs.prefix }}
           -p:VersionSuffix=${{ steps.version.outputs.suffix }}
 
-      - name: Check embedded Fika transport
-        run: dotnet run --project Tests/Harnesses/EmbeddedFika -c Release -- "$PLUGIN_DIR/SAIN.dll"
-
       - name: Copy license
         run: |
           cp LICENSE "$PLUGIN_DIR/LICENSE"

@@ -17,7 +17,6 @@ internal static class CornerChaseTests
         }
 
         var c = new CornerChaseConfig();
-        c.Validate();
         CornerChaseFrame F(double now = 10) =>
             new()
             {
@@ -32,7 +31,6 @@ internal static class CornerChaseTests
                 },
                 SeenAt = 9.5,
                 ObservationEpisode = 1,
-                RealCorner = true,
                 PathLength = 8,
                 Speed = 3,
                 CanJump = true,
@@ -66,9 +64,7 @@ internal static class CornerChaseTests
             "source six-second opportunity deadline"
         );
         var f = F(10.1);
-        f.Combat.ProtectedCover = true;
-        f.Combat.Ready = false;
-        Check(p.Observe(f, c), "source chase not vetoed by cover or extra ready flag");
+        Check(p.Observe(f, c), "source chase continues");
         f.Combat.Visible = true;
         Check(!p.Observe(f, c), "source stops chase on visibility");
         var q = new CornerChase();

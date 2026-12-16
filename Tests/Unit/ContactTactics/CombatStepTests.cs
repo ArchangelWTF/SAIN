@@ -17,7 +17,6 @@ internal static class CombatStepTests
         }
 
         var c = new CombatStepConfig();
-        c.Validate();
         CombatStepFrame F(double now = 10) =>
             new()
             {
@@ -40,12 +39,12 @@ internal static class CombatStepTests
         Check(CombatStep.Candidate(default,default,default,0,1,c.Radius,out direction).Length==0 && direction.Length==0,
             "no direction from a coincident target");
         Check(p.Begin(F(), c, 0, 0, 0), "source diamond start");
-        Check(p.Request(new(1, 0, 0), "right", 10, 0, c), "first tap");
+        Check(p.Request(new(1, 0, 0), 10, 0, c), "first tap");
         Check(
             p.Observe(F(10.4), c) && p.Trace!.CompletedSteps == 1,
             "tap timer counts even without travel proof"
         );
-        Check(p.Request(new(-4, 1, 0), "left", 10.4, 0, c), "no COMET anchor or floor cap");
+        Check(p.Request(new(-4, 1, 0), 10.4, 0, c), "no COMET anchor or floor cap");
         Check(p.Observe(F(100), c), "engagement not limited to short sequences");
         var f = F(100.1);
         f.Visible = false;

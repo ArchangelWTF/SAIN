@@ -191,7 +191,6 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         f.X = position.x;
         f.Y = position.y;
         f.Z = position.z;
-        f.Owner = ownsPath ? "sain" : Bot.TacticalOwner;
         f.Intent = intent;
         f.Pause =
             BotOwner.Medecine.Using || Bot.Medical.ProtectPosture ? "medical"
@@ -202,18 +201,8 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         _recovery ??= new MovementRecoveryPolicy();
         _recoveryConfig.Teleport = GlobalSettings.General.AllowTacticalReposition;
         string step = _recovery.Observe(f, _recoveryConfig);
-        var trace = _recovery.Trace;
-        trace.Reloading = BotOwner.WeaponManager.Reload.Reloading;
-        trace.ReloadOperation = Bot.Player.HandsController is Player.FirearmController hand && hand.IsInReloadOperation();
-        trace.Healing = BotOwner.Medecine.Using;
-        trace.HandsBusy = Bot.Player.HandsController?.IsHandsProcessing() == true;
         if (step.Length == 0)
         {
-            var journal = Bot.DiagnosticJournal;
-            if (journal?.Sample(Bot.ProfileId, "C06") == true)
-            {
-                journal.Detail(Bot, "C06", "evaluated", _recovery.Trace);
-            }
             return;
         }
         bool applied = false;
@@ -238,8 +227,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
                 applied = true;
                 break;
         }
-        _recovery.Result(applied, reason ?? (applied ? "requested" : "owner retained route"));
-        Bot.DiagnosticJournal?.Detail(Bot, "C06", "recovery", _recovery.Trace);
+        _recovery.Result(applied);
         Bot.OnTacticalManeuver("C06", step + (applied ? " requested" : " declined"));
     }
 
@@ -288,7 +276,6 @@ public class SAINBotUnstuckClass : BotComponentClassBase
             {
                 Vector3 corner = PathController.CurPath.GetPoint(i);
                 Vector3 cornerDirection = corner - Bot.Position;
-                float cornerDistance = cornerDirection.sqrMagnitude;
                 if (cornerDirection.sqrMagnitude >= minTeleDist * minTeleDist)
                 {
                     teleportDestination = new Vector3?(corner);

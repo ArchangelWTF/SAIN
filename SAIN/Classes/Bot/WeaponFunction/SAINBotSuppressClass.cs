@@ -422,7 +422,6 @@ public class SAINBotSuppressClass : BotComponentClassBase
         _suppressionRounds = 0;
         _suppressionPauseUntil = now + UnityEngine.Random.Range(2.1f, 3.9f);
         ResetSuppressing();
-        Bot.DiagnosticJournal?.Detail(Bot, "W07", "burst-paused", new { rounds = 5, resumeAt = _suppressionPauseUntil });
         Bot.OnTacticalManeuver("W07", "suppression burst paused");
     }
 

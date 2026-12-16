@@ -66,15 +66,9 @@ public partial class LocationTracker
                 changed = true;
             }
             var observers = TacticalEnvironmentObserved;
-            var journal = Bot.DiagnosticJournal;
-            if (changed && (journal != null || observers != null))
+            if (changed && observers != null)
             {
                 var trace = _environment.Read(now, p.x, p.y, p.z, c, ceiling ? "grenade-preparation" : "combat-context");
-                journal?.Detail(Bot, "P10", "evaluated", trace);
-                if (observers == null)
-                {
-                    return;
-                }
                 foreach (Action<BotComponent, EnvironmentTrace> observer in observers.GetInvocationList())
                 {
                     try

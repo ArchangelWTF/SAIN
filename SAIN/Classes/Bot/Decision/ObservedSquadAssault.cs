@@ -160,19 +160,6 @@ internal sealed class ObservedSquadAssault
             : witness.GoalEnemy.Events.PersonalOpportunity.IsOpen(now) ? "opportunity"
             : alone ? "alone"
             : "vulnerable";
-        actor.DiagnosticJournal?.Detail(
-            actor,
-            "S06",
-            "formed",
-            new
-            {
-                eligible,
-                attackers,
-                score,
-                reason = Reason,
-            },
-            id
-        );
         _expires = now + 10f;
         return true;
     }

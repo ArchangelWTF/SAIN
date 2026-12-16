@@ -45,7 +45,6 @@ internal class BotState
 {
     internal object GoalEnemy;
     internal string ProfileId => "observer";
-    internal DiagnosticJournalStub DiagnosticJournal => null;
 }
 internal class Owner
 {

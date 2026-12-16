@@ -34,7 +34,6 @@ public static class EnemyGainSightClass
                 enemy.Bot.BotOwner.NightVision?.UsingNow == true,
                 enemy.EnemyPlayerComponent?.Flashlight?.WhiteLight == true
             );
-            float original = modifier;
             float local = -1f;
             float factor = 1f;
             if (reason == ExposureReason.Sample)
@@ -52,26 +51,6 @@ public static class EnemyGainSightClass
                     local < 0f ? ExposureReason.Unknown
                     : factor > 1f ? ExposureReason.Shadow
                     : ExposureReason.Bright;
-            }
-            var journal = enemy.Bot.DiagnosticJournal;
-            if (journal?.Sample("", "local-exposure") == true)
-            {
-                journal.Detail(
-                    enemy.Bot,
-                    "local-exposure",
-                    "evaluated",
-                    new
-                    {
-                        reason = reason.ToString(),
-                        ai = enemy.IsAI,
-                        remote = !enemy.IsAI && ModDetection.ProjectFikaLoaded && !enemy.EnemyPlayer.IsYourPlayer,
-                        level = local,
-                        factor,
-                        nativeModifier = original,
-                        finalModifier = modifier,
-                    },
-                    enemy.EnemyProfileId
-                );
             }
         }
         return modifier * CalcRepeatSeenCoef(enemy.KnownPlaces);
@@ -251,24 +230,6 @@ public static class EnemyGainSightClass
         )
         {
             float adjusted = TacticalPerception.SightModifier(close, result, enemy.RealDistance, thirdPartyMod, unknownMod);
-            var journal = enemy.Bot.DiagnosticJournal;
-            if (journal?.Sample(enemy.Bot.ProfileId, "P05") == true)
-            {
-                journal.Detail(
-                    enemy.Bot,
-                    "P05",
-                    "evaluated",
-                    new
-                    {
-                        distance = enemy.RealDistance,
-                        thirdPartyMod,
-                        unknownMod,
-                        nativeModifier = result,
-                        finalModifier = adjusted,
-                    },
-                    enemy.EnemyProfileId
-                );
-            }
             return adjusted;
         }
         return result;

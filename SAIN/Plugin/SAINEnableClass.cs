@@ -38,21 +38,6 @@ public static class SAINEnableClass
         {
             cache?.Remember(player, excluded);
         }
-        var journal = GameWorldComponent.Instance?.TacticalJournal;
-        if (journal?.Sample(player.ProfileId, "eligibility") == true)
-        {
-            journal.RaidDetail(
-                "scope",
-                "eligibility",
-                new
-                {
-                    actor = player.ProfileId,
-                    name = player.Profile?.Nickname,
-                    role = settings.Role.ToString(),
-                    excluded,
-                }
-            );
-        }
         return excluded;
     }
 

@@ -147,24 +147,6 @@ public class GameWorldComponent : MonoBehaviour
         {
             _exposure.RefreshFixtures(now);
             _exposure.MeasurePendingAi(now);
-            if (TacticalJournal.Sample(null, "local-lighting", 10f))
-            {
-                TacticalJournal.RaidDetail(
-                    "local-lighting",
-                    "sample",
-                    new
-                    {
-                        _exposure.Samples,
-                        _exposure.AiSamples,
-                        _exposure.AiCacheHits,
-                        _exposure.AiDeferred,
-                        _exposure.AiSampleTicks,
-                        _exposure.MaxAiSampleTicks,
-                        _exposure.PendingAi,
-                        _exposure.FixtureCount,
-                    }
-                );
-            }
         }
         catch (Exception ex)
         {
@@ -382,8 +364,6 @@ public class GameWorldComponent : MonoBehaviour
             return;
         }
         _disposing = true;
-        long cleanupStart = TacticalJournal.WritesDebug ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
-        int cleanupFailures = 0;
         if (ReferenceEquals(Instance, this))
         {
             SAINComponent.Classes.Tactics.SquadCombatClass.ClearStatic();
@@ -399,7 +379,6 @@ public class GameWorldComponent : MonoBehaviour
         }
         catch (Exception e)
         {
-            cleanupFailures++;
             Logger.LogError($"Dispose GameWorld BotManager Error: {e}");
         }
 
@@ -411,20 +390,6 @@ public class GameWorldComponent : MonoBehaviour
             DisposePart(() => Doors?.Dispose());
             DisposePart(() => Location?.Dispose());
             DisposePart(() => JobManager?.Dispose());
-            if (cleanupStart != 0)
-            {
-                TacticalJournal.RaidDetail(
-                    "C13",
-                    "cleanup",
-                    new
-                    {
-                        failures = cleanupFailures,
-                        elapsedMs = (System.Diagnostics.Stopwatch.GetTimestamp() - cleanupStart)
-                            * 1000d
-                            / System.Diagnostics.Stopwatch.Frequency,
-                    }
-                );
-            }
         }
         finally
         {
@@ -441,7 +406,6 @@ public class GameWorldComponent : MonoBehaviour
             }
             catch (Exception ex)
             {
-                cleanupFailures++;
                 Logger.LogError($"Dispose GameWorld Component Error: {ex}");
             }
         }

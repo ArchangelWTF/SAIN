@@ -78,8 +78,6 @@ namespace SAIN.Components
 {
     public class BotComponent(string id,Squad squad)
     {
-        public BotComponent DiagnosticJournal => this;
-        public void Detail(BotComponent bot,string id,string stage,object info,string target) { }
         public ECombatDecision CurrentCombatDecision;
         public BotComponent Transform=>this;
         public BotComponent PlayerComponent=>this;

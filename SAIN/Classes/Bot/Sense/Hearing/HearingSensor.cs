@@ -124,23 +124,6 @@ public class HearingSensor : BotComponentClassBase
             search.WillChaseDistantGunshots,
             !Bot.Player.IsSprintEnabled
         );
-        var journal = Bot.DiagnosticJournal;
-        if (journal?.Sample(Bot.ProfileId, "P03") == true)
-        {
-            journal.Detail(
-                Bot,
-                "P03",
-                "evaluated",
-                new
-                {
-                    reaction = reaction.ToString(),
-                    distance = sound.PlayerDistance,
-                    age = now - sound.Sound.TimeCreated,
-                    search.WillChaseDistantGunshots,
-                },
-                enemy.EnemyProfileId
-            );
-        }
         if (reaction == GunfireResponse.Native)
         {
             return ShallChaseGunshot(sound.PlayerDistance);

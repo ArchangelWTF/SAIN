@@ -102,7 +102,6 @@ public partial class SAINShootData : BotComponentClassBase
     {
         if (Bot.Decision.CurrentSelfDecision == ESelfActionType.Reload)
         {
-            RecordFireCheck(priorityEnemy, "reloading");
             return false;
         }
         if (
@@ -113,33 +112,10 @@ public partial class SAINShootData : BotComponentClassBase
             )
         )
         {
-            RecordFireCheck(priorityEnemy, "running");
             return false;
         }
         var target = GetEnemyToShoot(priorityEnemy);
-        RecordFireCheck(target ?? priorityEnemy, target != null ? "target-accepted" : "no-shootable-target");
         return target != null;
-    }
-
-    private void RecordFireCheck(Enemy enemy, string reason)
-    {
-        var journal = Bot.DiagnosticJournal;
-        if (journal?.Sample(Bot.ProfileId, "fire-check") == true)
-        {
-            journal.Detail(
-                Bot,
-                "T01",
-                "fire-check",
-                new
-                {
-                    reason,
-                    visible = enemy?.IsVisible,
-                    canShoot = enemy?.CanShoot,
-                    distance = enemy?.RealDistance,
-                },
-                enemy?.EnemyProfileId
-            );
-        }
     }
 
     private void UpdateADS(Enemy enemy)

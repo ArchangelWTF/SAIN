@@ -52,21 +52,4 @@ internal static class TacticValue
     {
         return !double.IsNaN(value) && !double.IsInfinity(value);
     }
-
-    internal static string[] KeepLast(string[] items, string added, int limit)
-    {
-        int kept = Math.Min(items.Length, limit - 1);
-        var result = new string[kept + 1];
-        Array.Copy(items, items.Length - kept, result, 0, kept);
-        result[kept] = added;
-        return result;
-    }
-
-    internal static void Range(double value, double minimum, double maximum, string name)
-    {
-        if (!Finite(value) || value < minimum || value > maximum)
-        {
-            throw new ArgumentOutOfRangeException(name, value, $"Expected a value between {minimum} and {maximum}.");
-        }
-    }
 }

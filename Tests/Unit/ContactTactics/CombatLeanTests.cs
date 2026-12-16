@@ -17,7 +17,6 @@ internal static class CombatLeanTests
         }
 
         var c = new CombatLeanConfig();
-        c.Validate();
         var f = new CombatLeanFrame
         {
             Combat = new()
@@ -28,12 +27,7 @@ internal static class CombatLeanTests
                 Known = new(0, 0, 12),
             },
         };
-        f.SimplifiedSkeleton = true;
-        f.GeometryFresh = false;
-        Check(
-            CombatLean.Gate(f, c) == "",
-            "source does not require geometry or full skeleton evidence"
-        );
+        Check(CombatLean.Gate(f, c) == "", "source personal contact is enough");
         var denied = new CombatLeanFrame(new CombatStepFrame { Action = "other" })
         {
             HeadLateral = double.NaN,

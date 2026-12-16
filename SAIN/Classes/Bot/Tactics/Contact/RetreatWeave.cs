@@ -62,23 +62,6 @@ public sealed class RetreatWeaveConfig
     public double LandingJumpChance { get; set; } = 60;
     public double JumpMinSpeed { get; set; } = 3.8;
     public double Refresh { get; set; } = .1;
-
-    public void Validate()
-    {
-        TacticValue.Range(Angle, 5, 45, nameof(Angle));
-        TacticValue.Range(SwitchMin, .3, 1.5, nameof(SwitchMin));
-        TacticValue.Range(SwitchMax, .3, 2, nameof(SwitchMax));
-        if (SwitchMax < SwitchMin)
-        {
-            throw new ArgumentException("Switch maximum must be at least the minimum.");
-        }
-        TacticValue.Range(Pitch, 10, 65, nameof(Pitch));
-        TacticValue.Range(Distance, 10, 150, nameof(Distance));
-        TacticValue.Range(SwitchJumpChance, 0, 100, nameof(SwitchJumpChance));
-        TacticValue.Range(LandingJumpChance, 0, 100, nameof(LandingJumpChance));
-        TacticValue.Range(JumpMinSpeed, 3, 6, nameof(JumpMinSpeed));
-        TacticValue.Range(Refresh, .05, .2, nameof(Refresh));
-    }
 }
 
 public sealed class RetreatWeaveFrame
@@ -98,7 +81,6 @@ public sealed class RetreatWeaveFrame
     public string Action = "";
     public string Target = "";
     public string Context = "";
-    public string Source = "";
     public string Block = "";
     public ContactPoint Position;
     public ContactPoint Known;
@@ -117,35 +99,18 @@ public sealed class RetreatWeaveFrame
 public sealed class RetreatWeaveTrace
 {
     public string State = "native";
-    public string Reason = "";
-    public string Action = "";
-    public string Target = "";
     public string Context = "";
-    public string Source = "";
     public string Jump = "";
     public string JumpOutcome = "none";
 
-    // X/Y/Z remain the destination for existing replay readers.
-    public double SampleTime;
     public double BotX;
     public double BotY;
     public double BotZ;
-    public double LateralMeters;
     public int ObservedSwitches;
     public double ValidFor;
     public double Yaw;
     public double Pitch;
-    public double Speed;
-    public double ObservedYaw;
-    public double ObservedPitch;
-    public double ContactAge;
-    public double GoalDistance;
-    public double KnownX;
-    public double KnownY;
-    public double KnownZ;
     public double X;
-    public double Y;
-    public double Z;
     public int Switches;
     public int JumpRequests;
     public int AcceptedJumps;
@@ -153,9 +118,7 @@ public sealed class RetreatWeaveTrace
     public int Landings;
     public bool MoveRequested;
     public bool GazeRequested;
-    public bool Grounded;
     public bool LandingRollSpent;
-    public string[] Alternatives = Array.Empty<string>();
 }
 
 // R_F's alternating sprint weave and two jump opportunities, using frozen personal evidence.
@@ -180,7 +143,6 @@ public sealed class RetreatWeavePolicy
             return false;
         }
         bool changed = _motion.Record(_last, new(Trace.BotX, Trace.BotY, Trace.BotZ), forward, Math.Sign(Trace.Yaw), out double lateral);
-        Trace.LateralMeters = lateral;
         if (changed)
         {
             _observedSwitches++;
@@ -217,15 +179,6 @@ public sealed class RetreatWeavePolicy
     private double _straightUntil;
     private double _pendingUntil;
     private double _acceptedAt = -1000;
-    private double _progressAt;
-    private double _bestDistance;
-    private static readonly string[] _choices =
-    {
-        "Zigzag: clear side on the native escape route",
-        "Straight sprint: obstacle, flight or no fresh clearance",
-        "Jump: forward speed, native permission and verified landing",
-        "SAIN: firing, changed action, stop or no progress",
-    };
     private int _sign = 1;
     private int _switches;
     private int _requests;
@@ -235,7 +188,6 @@ public sealed class RetreatWeavePolicy
     private bool _landingSpent;
     private bool _awaitingTakeoff;
     private bool _airborne;
-    private bool _stuck;
     private string _outcome = "none";
 
     public static string Gate(RetreatWeaveFrame f, RetreatWeaveConfig c)
@@ -298,10 +250,10 @@ public sealed class RetreatWeavePolicy
     {
         if (_context != f.Context || _target != f.Target)
         {
-            End("weave-new-context");
+            End();
             _context = f.Context;
             _target = f.Target;
-            _landingSpent = _stuck = false;
+            _landingSpent = false;
             _observedSwitches = _switches = _requests = _accepted = _takeoffs = _landings = 0;
             _awaitingTakeoff = _airborne = false;
             _outcome = "none";
@@ -342,8 +294,6 @@ public sealed class RetreatWeavePolicy
                 _sign = random() < .5 ? -1 : 1;
                 _nextSwitch = f.Now + Interval(c, random);
                 _headUntil = f.Now + .8;
-                _progressAt = f.Now;
-                _bestDistance = f.GoalDistance;
             }
             {
                 Active = true;
@@ -433,42 +383,25 @@ public sealed class RetreatWeavePolicy
         _last = f.Now;
         // Tick runs every frame, so the trace is reused
         var trace = Trace ??= new();
-        trace.SampleTime = Safe(f.Now);
         trace.BotX = Safe(f.Position.X);
         trace.BotY = Safe(f.Position.Y);
         trace.BotZ = Safe(f.Position.Z);
         trace.ObservedSwitches = _observedSwitches;
         trace.State = Active ? "ready" : "native";
-        trace.Reason = reason;
-        trace.Action = f.Action;
-        trace.Target = f.Target;
         trace.Context = f.Context;
-        trace.Source = f.Source;
         trace.Yaw = yaw;
         trace.Pitch = pitch;
         trace.Jump = jump;
         trace.JumpOutcome = _outcome;
-        trace.Speed = Safe(f.Speed);
-        trace.ObservedYaw = Safe(f.ObservedYaw);
-        trace.ObservedPitch = Safe(f.ObservedPitch);
-        trace.ContactAge = Safe(Math.Min(f.VisionAge, f.FireAge));
-        trace.GoalDistance = Safe(f.GoalDistance);
-        trace.Grounded = f.Grounded;
         trace.LandingRollSpent = _landingSpent;
         trace.Switches = _switches;
         trace.JumpRequests = _requests;
         trace.AcceptedJumps = _accepted;
         trace.Takeoffs = _takeoffs;
         trace.Landings = _landings;
-        trace.KnownX = Safe(f.Known.X);
-        trace.KnownY = Safe(f.Known.Y);
-        trace.KnownZ = Safe(f.Known.Z);
         trace.X = Safe(f.Goal.X);
-        trace.Y = Safe(f.Goal.Y);
-        trace.Z = Safe(f.Goal.Z);
-        trace.Alternatives = _choices;
         trace.MoveRequested = trace.GazeRequested = false;
-        trace.LateralMeters = trace.ValidFor = 0;
+        trace.ValidFor = 0;
         return Active;
     }
 
@@ -501,7 +434,6 @@ public sealed class RetreatWeavePolicy
             Trace.JumpOutcome = _outcome;
             Trace.Takeoffs = _takeoffs;
             Trace.Landings = _landings;
-            Trace.Grounded = grounded;
         }
         return changed;
     }
@@ -540,7 +472,7 @@ public sealed class RetreatWeavePolicy
         Trace.ValidFor = applied ? Math.Min(.25, c.Refresh + .1) : 0;
     }
 
-    public void End(string reason)
+    public void End()
     {
         Active = false;
         _motion = default;
@@ -548,7 +480,6 @@ public sealed class RetreatWeavePolicy
         if (Trace != null)
         {
             Trace.State = "ended";
-            Trace.Reason = reason;
             Trace.ValidFor = Trace.Yaw = Trace.Pitch = 0;
             Trace.MoveRequested = Trace.GazeRequested = false;
             Trace.Jump = "";

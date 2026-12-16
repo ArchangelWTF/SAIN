@@ -80,7 +80,6 @@ namespace SAIN.Components
 {
     internal sealed class BotComponent
     {
-        internal DiagnosticJournalStub DiagnosticJournal { get; set; }
         internal void ReplayExecution(string feature, string stage) => ReplayReceipts.Add((feature, stage));
         internal readonly List<(string, string)> ReplayReceipts = new();
         public bool Supported { get; set; } = true;

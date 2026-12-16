@@ -125,7 +125,7 @@ public sealed class TacticalRaidJournal : IDisposable
         get { return DiskEnabled && !Settings.QuietLogging && Settings.LogLevel != DiagnosticLogLevel.Warnings; }
     }
 
-    internal bool WritesDebug
+    private bool WritesDebug
     {
         get { return WritesActions && Settings.LogLevel == DiagnosticLogLevel.Debug; }
     }
@@ -135,29 +135,11 @@ public sealed class TacticalRaidJournal : IDisposable
         get { return SAINPlugin.LoadedPreset?.GlobalSettings.General; }
     }
 
-    private readonly Dictionary<(string Actor, string Feature), float> _nextSample = new();
     private readonly Dictionary<string, int> _writtenKinds = new();
     private object _writtenPreset;
     private object _writtenTactics;
     private bool _previousQuiet;
     private DiagnosticLogLevel _previousLevel;
-
-    // Rate-limit measurements before constructing their payload. Never throttle confirmed actions.
-    internal bool Sample(string actor, string feature, float interval = 5f)
-    {
-        if (!WritesDebug)
-        {
-            return false;
-        }
-        float now = Time.time;
-        var key = (actor, feature);
-        if (_nextSample.TryGetValue(key, out float next) && now < next)
-        {
-            return false;
-        }
-        _nextSample[key] = now + interval;
-        return true;
-    }
 
     internal string LocalProfile { get; private set; }
 
@@ -362,23 +344,6 @@ public sealed class TacticalRaidJournal : IDisposable
             return;
         }
         WriteEntry(entry);
-    }
-
-    internal void Detail(BotComponent bot, string feature, string stage, object data, string target = null)
-    {
-        if (!WritesDebug || bot == null)
-        {
-            return;
-        }
-        WriteEntry(new Entry(Raid, ++_sequence, Time.time, bot.ProfileId, target, "diagnostic", stage, "", 0f, feature, data: data));
-    }
-
-    internal void RaidDetail(string feature, string stage, object data)
-    {
-        if (WritesDebug)
-        {
-            WriteEntry(new Entry(Raid, ++_sequence, Time.time, null, null, "diagnostic", stage, "", 0f, feature, data: data));
-        }
     }
 
     internal void Fault(BotComponent bot, object fault)

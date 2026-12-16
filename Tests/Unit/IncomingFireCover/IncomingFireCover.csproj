@@ -8,5 +8,4 @@
     <Compile Include="../../../SAIN/Classes/Bot/Medical/IncomingFireCover.cs" Link="IncomingFireCover.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Medical/BotHitByEnemyClass.IncomingFire.cs" Link="BotHitByEnemyClass.IncomingFire.cs" />
   </ItemGroup>
-  <ItemGroup><Compile Include="../../Harnesses/DiagnosticJournalStub.cs" /></ItemGroup>
 </Project>

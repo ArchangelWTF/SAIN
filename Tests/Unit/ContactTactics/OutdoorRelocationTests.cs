@@ -12,21 +12,7 @@ internal static class OutdoorRelocationTests
                 throw new Exception("M13: " + why);
             n++;
         }
-        void Invalid(Action action)
-        {
-            try
-            {
-                action();
-            }
-            catch (ArgumentException)
-            {
-                n++;
-                return;
-            }
-            throw new Exception("M13 accepted invalid input");
-        }
         var c = new OutdoorRelocationConfig();
-        c.Validate();
         RelocationFrame F(double now = 10) =>
             new()
             {
@@ -40,14 +26,12 @@ internal static class OutdoorRelocationTests
                 Known = new(0, 0, 30),
                 Outdoor = true,
                 InCover = true,
-                HandsReady = true,
                 NativeMoveStarted = true,
                 Route = RelocationRoute.ToSelectedCover,
             };
         RelocationCandidate C() =>
             new()
             {
-                Id = "west-cover",
                 Position = new(10, 0, 0),
                 Distance = 10,
                 PathLength = 11,
@@ -288,33 +272,27 @@ internal static class OutdoorRelocationTests
         p = P();
         p.Begin(F(), c, Low);
         for (int i = 0; i < 80; i++)
-            p.Candidate(new() { Id = "bad-" + i, Refusal = "blocked" }, c);
+            p.Candidate(new() { Refusal = "blocked" }, c);
         Check(
-            p.Trace!.Candidates == 80 && p.Trace.Rejected == 80 && p.Trace.Alternatives.Length == 8,
-            "diagnostics bounded during candidate search"
+            p.Trace!.Candidates == 80 && p.Trace.Rejected == 80,
+            "every refused candidate is counted"
         );
         p = P();
         p.Begin(F(), c, Low);
         p.Select(C(), c);
-        p.Throw(true, 10.1, "native-accepted");
+        p.Throw(true, 10.1);
         Check(!p.CanMove(F(11)), "native throw acceptance is not release");
         p.Projectile(10.3);
         Check(!p.CanMove(F(10.49)), "minimum delay after observed release");
         f = F(10.6);
-        f.HandsReady = false;
         Check(
             p.CanMove(f),
             "source release delay is sufficient without an additional hands-ready veto"
         );
-        f.HandsReady = true;
-        Check(
-            p.CanMove(f),
-            "move after real release and ready hands without waiting for explosion"
-        );
         p = P();
         p.Begin(F(), c, Low);
         p.Select(C(), c);
-        p.Throw(true, 10.1, "native-accepted");
+        p.Throw(true, 10.1);
         Check(
             p.Observe(F(16.2), c) && p.CanMove(F(16.2)),
             "source proceeds after four seconds even without projectile callback"
@@ -322,7 +300,7 @@ internal static class OutdoorRelocationTests
         p = P();
         p.Begin(F(), c, Low);
         p.Select(C(), c);
-        p.Throw(false, 10.1, "native-refused");
+        p.Throw(false, 10.1);
         Check(p.CanMove(F(10.2)), "refused grenade falls back to grenade-free movement");
         foreach (
             var scenario in new[]
@@ -449,22 +427,6 @@ internal static class OutdoorRelocationTests
         p.Begin(F(), c, Low);
         p.Clear("ghost");
         Check(!p.Active && p.History.Count == 0, "scope release clears history");
-        foreach (
-            var prop in typeof(OutdoorRelocationConfig)
-                .GetProperties()
-                .Where(x => x.PropertyType == typeof(double))
-        )
-        foreach (double value in new[] { double.NaN, double.PositiveInfinity, -1, 1000 })
-        {
-            var cfg = new OutdoorRelocationConfig();
-            prop.SetValue(cfg, value);
-            Invalid(cfg.Validate);
-        }
-        Invalid(() => new OutdoorRelocationConfig { MinDistance = 15, MaxDistance = 5 }.Validate());
-        Invalid(() => new OutdoorRelocationConfig { MaxPath = 10 }.Validate());
-        Invalid(() =>
-            new OutdoorRelocationConfig { MoveTimeout = 20, SessionTimeout = 10 }.Validate()
-        );
         return n;
     }
 }

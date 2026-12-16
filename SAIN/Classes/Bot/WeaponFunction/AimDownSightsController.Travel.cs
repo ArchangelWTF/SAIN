@@ -106,25 +106,6 @@ public partial class AimDownSightsController
             speed.magnitude,
             now - _lastFire
         );
-        var journal = Bot.DiagnosticJournal;
-        if (journal?.Sample(Bot.ProfileId, "M10") == true)
-        {
-            journal.Detail(
-                Bot,
-                "M10",
-                "evaluated",
-                new
-                {
-                    route = route.ToString(),
-                    safe,
-                    owned,
-                    speed = speed.magnitude,
-                    secondsSinceFire = now - _lastFire,
-                    lower,
-                },
-                Bot.GoalEnemy?.EnemyProfileId
-            );
-        }
         if (!lower)
         {
             if (owned)

@@ -293,26 +293,10 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
             {
                 var target = shooter.ManualShoot?.ObservedShotTarget ?? shooter.GoalEnemy;
                 string action =
-                    journal.WritesDebug || SAINPlugin.LoadedPreset?.GlobalSettings.General.RecordExtendedTactics == true
+                    SAINPlugin.LoadedPreset?.GlobalSettings.General.RecordExtendedTactics == true
                         ? shooter.Decision?.CurrentCombatDecision.ToString()
                         : null;
-                journal.Record(
-                    shooter,
-                    "combat",
-                    "shot",
-                    target: target?.EnemyProfileId ?? "",
-                    action: action,
-                    data: journal.WritesDebug
-                        ? new
-                        {
-                            weapon = WeaponInfo?.Weapon?.Id.ToString(),
-                            name = shooter.Player?.Profile?.Nickname,
-                            range = target?.RealDistance,
-                            layer = shooter.ActiveLayer.ToString(),
-                            manualReason = shooter.ManualShoot?.Reason.ToString(),
-                        }
-                        : null
-                );
+                journal.Record(shooter, "combat", "shot", target: target?.EnemyProfileId ?? "", action: action);
             }
             BotComponent?.ContactMotion?.Shot();
             BotComponent?.ReplaySquadShot();

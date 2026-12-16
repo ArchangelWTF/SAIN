@@ -88,27 +88,6 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
                     OcclusionModifier,
                     sound.IsGunShot
                 );
-                var journal = Bot.DiagnosticJournal;
-                if (journal?.Sample(Bot.ProfileId, "P04") == true)
-                {
-                    journal.Detail(
-                        Bot,
-                        "P04",
-                        "evaluated",
-                        new
-                        {
-                            height,
-                            environment = EnvironmentModifier,
-                            occlusion = OcclusionModifier,
-                            originalRange = FinalRange,
-                            range,
-                            distance = sound.PlayerDistance,
-                            sound.IsGunShot,
-                            heard = sound.PlayerDistance <= range,
-                        },
-                        sound.Sound.ProfileId
-                    );
-                }
                 return sound.PlayerDistance <= range;
             }
         }
@@ -161,27 +140,6 @@ public class HearingAnalysis(HearingSensor hearingSensor) : BotSubClass<HearingS
         float chance = FootstepAudibility.Chance(sound.PlayerDistance, range, gear.HasEarPiece);
         float? roll = chance is > 0f and < 1f ? UnityEngine.Random.value : null;
         bool heard = chance >= 1f || roll < chance;
-        var journal = Bot.DiagnosticJournal;
-        if (journal?.Sample(Bot.ProfileId, "P01") == true)
-        {
-            journal.Detail(
-                Bot,
-                "P01",
-                "evaluated",
-                new
-                {
-                    environment,
-                    occlusion,
-                    range,
-                    chance,
-                    roll,
-                    heard,
-                    distance = sound.PlayerDistance,
-                    sound = sound.SoundType.ToString(),
-                },
-                sound.Sound.ProfileId
-            );
-        }
         return heard;
     }
 

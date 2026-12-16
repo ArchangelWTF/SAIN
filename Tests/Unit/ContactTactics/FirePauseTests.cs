@@ -17,9 +17,8 @@ internal static class FirePauseTests
         }
 
         var c = new FirePauseConfig();
-        c.Validate();
         var p = new FirePause();
-        p.Begin(1, "e", 10, 0, 0, c);
+        p.Begin("e", 10, 0, 0, c);
         var f = new FirePauseFrame
         {
             Now = 10,
@@ -59,13 +58,13 @@ internal static class FirePauseTests
         f.SinceHit = 0;
         Check(!p.Observe(f, c), "source recent hit cancels plant");
 
-        p.Begin(2, "e", 12, 0, 0, c);
+        p.Begin("e", 12, 0, 0, c);
         f.Now = 12;
         f.SinceHit = 10;
         Check(p.TryStart(f, c), "new contact starts an independent plant");
         f.CanFire = false;
         Check(!p.Observe(f, c), "an unavailable weapon cancels an active plant");
-        p.Begin(3, "e", 13, 0, 0, c);
+        p.Begin("e", 13, 0, 0, c);
         f.Now = 13;
         f.CanFire = true;
         Check(p.TryStart(f, c), "third plant starts with an available weapon");

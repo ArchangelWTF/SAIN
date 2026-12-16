@@ -10,5 +10,4 @@
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/AimDownSightsController.Travel.cs" Link="AimDownSightsController.Travel.cs" />
     <Compile Include="obj/NativeAds.cs" />
   </ItemGroup>
-  <ItemGroup><Compile Include="../DiagnosticJournalStub.cs" /></ItemGroup>
 </Project>

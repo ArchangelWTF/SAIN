@@ -41,7 +41,6 @@ internal static class ConflictAvoidanceTests
             Check(c.CargoThreshold(personality) == threshold, personality + " cargo threshold");
         var saved = System.Text.Json.JsonSerializer.Deserialize<ConflictAvoidanceConfig>(
             """{"ValuableLoot":400000,"Enabled":true,"ChanceScale":0.5}""")!;
-        saved.Validate();
         Check(saved.CargoThreshold("Rat") == 800_000 && saved.CargoThreshold("Chad") == 2_000_000
             && saved.ChanceScale == .5, "custom base in an existing preset");
         c.ValuableLoot = 10_000_000;

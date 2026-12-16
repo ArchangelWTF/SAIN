@@ -5,7 +5,7 @@ using SAIN.Preset.Shared.GlobalSettings.Categories;
 using SAIN.SAINComponent.Classes.WeaponFunction;
 using UnityEngine;
 
-var bot = new BotComponent { DiagnosticJournal = new DiagnosticJournalStub() };
+var bot = new BotComponent();
 var gun = new Weapon();
 var lamp = gun.Add("lamp", true, 3);
 var laser = gun.Add("laser", false, 1);
@@ -76,8 +76,6 @@ Check(Tick(0, true) && Batch(("laser", true, 1)), "Only the disagreeing laser re
 Tick(.1f, true);
 Check(hand.Sent.Count == 1 && laser.IsActive && lamp.IsActive, "Confirmed devices remain quiet");
 Check(bot.ReplayReceipts.SequenceEqual(new[] { ("W08", "devices on") }), "One ON receipt and no duplicate on the settled poll");
-Check(bot.DiagnosticJournal.Entries.Any(e => e.Feature == "L02" && e.Stage == "confirmed"),
-    "Debug records the confirmed lamp change after observing the physical devices");
 hand.Ignores = "laser";
 Tick(.3f, false);
 Check(hand.Sent.Count == 1, "Rapid inversion does not cause a second click");

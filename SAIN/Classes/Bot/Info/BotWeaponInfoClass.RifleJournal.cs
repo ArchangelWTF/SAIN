@@ -11,9 +11,6 @@ namespace SAIN.SAINComponent.Classes.Info;
 public partial class BotWeaponInfoClass
 {
     private Weapon _lastObservedRifle;
-    private float _nextFirstCaller;
-    private float _nextSecondCaller;
-    private float _nextHolsterCaller;
     private float _nextBlockedRecord;
     private bool _reportedRetainedRifle;
 
@@ -42,32 +39,6 @@ public partial class BotWeaponInfoClass
             return;
         }
         string detail = slot + " target=" + Describe(target);
-        // Sample each direction separately so competing callers can be identified without a stack walk per draw.
-        ref float next = ref (
-            slot == EquipmentSlot.Holster
-                ? ref _nextHolsterCaller
-                : ref (slot == EquipmentSlot.FirstPrimaryWeapon ? ref _nextFirstCaller : ref _nextSecondCaller)
-        );
-        if (Bot.DiagnosticJournal != null && Time.time >= next)
-        {
-            next = Time.time + 10f;
-            var stack = new StackTrace(1, false);
-            var caller = new StringBuilder();
-            for (int i = 0; i < stack.FrameCount && i < 12; i++)
-            {
-                var method = stack.GetFrame(i)?.GetMethod();
-                if (method == null)
-                {
-                    continue;
-                }
-                if (caller.Length > 0)
-                {
-                    caller.Append(" <- ");
-                }
-                caller.Append(method.DeclaringType?.Name).Append('.').Append(method.Name);
-            }
-            detail += " caller=" + caller;
-        }
         RecordRifle("accepted", detail);
     }
 

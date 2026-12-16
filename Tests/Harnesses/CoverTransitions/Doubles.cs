@@ -63,10 +63,8 @@ namespace SAIN.SAINComponent.SubComponents.CoverFinder {
     internal static partial class SeasonalCover { internal static bool FoliageCoverCollider(Collider c)=>false; internal static bool SeasonalCoverUsable(BotComponent bot,CoverPoint point)=>true;}
 }
 namespace SAIN.Components {
-    internal class TestJournal { internal void Detail(BotComponent bot, string feature, string stage, object data) { } }
     internal class BotComponent {
         internal string ProfileId => "observer";
-        internal TestJournal DiagnosticJournal => null;
         public SAIN.SAINComponent.Classes.SAINCoverClass Cover;
         public BotComponent(){Cover=new(this);}
         public object CurrentAction;public Enemy GoalEnemy=new();public ECombatDecision CurrentCombatDecision; public ESelfActionType CurrentSelfDecision;

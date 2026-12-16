@@ -17,7 +17,6 @@ internal static class CornerPeekTests
         }
 
         var c = new CornerPeekConfig();
-        c.Validate();
         Check(
             c.ExposedMin == .25 && c.ExposedMax == .45 && c.HiddenMin == .18 && c.HiddenMax == .32,
             "source tap timing"
@@ -31,7 +30,7 @@ internal static class CornerPeekTests
             Distance = 12,
         };
         var p = new CornerPeek();
-        Check(p.Begin(f, 1, c, 0, .99, 0, 0, true), "source peek start");
+        Check(p.Begin(f, c, 0, .99, 0, 0, true), "source peek start");
         var hidden = new ContactPoint(21, 2, 30);
         Check(p.Plan(hidden, "step", 10), "opening prepared");
         var view = new CornerPeekFrame { Combat = f, RouteValid = true, GeometryFresh = true, Open = true };

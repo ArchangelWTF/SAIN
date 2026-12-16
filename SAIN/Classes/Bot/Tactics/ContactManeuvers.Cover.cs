@@ -172,7 +172,6 @@ internal sealed partial class ContactManeuvers
         r.Visible = e.IsVisible;
         r.Hurt = hurt;
         r.MatesEngaging = support;
-        r.HandsReady = HandsFree;
         r.HealthyPusher = !hurt && bot.Info.Personality.CachedName() is "Chad" or "GigaChad" or "Wreckless";
         r.Source =
             e.Seen ? "personal-vision"
@@ -207,7 +206,6 @@ internal sealed partial class ContactManeuvers
         f.AmmoRatio = SAINBotSuppressClass.CalcAmmoRatio(bot.BotOwner, out _);
         f.Position = r.Position;
         f.Known = r.Known;
-        f.Outdoor = outdoor;
         f.Cover = protectedHere;
         f.Ready = HandsFree;
         f.Healthy = !hurt;
@@ -216,11 +214,9 @@ internal sealed partial class ContactManeuvers
         f.Coming = heardApproach(e);
         f.Mates = support;
         f.Grounded = Ground;
-        f.RouteValid = r.Route != RelocationRoute.Replaced;
         var feintThreat = _feint?.Active == true ? V(_feint.Known) : known;
         f.Protected = Physics.Linecast(feintThreat + Vector3.up * 1.3f, bot.Transform.EyePosition, Mask);
         f.Exposed = !f.Protected;
-        f.MagazineAudible = r.Distance <= 30;
         f.AtGoal = _feint?.Active == true && _feint.AtHorizontalGoal(Flat(bot.Position - V(_feint.Goal)).sqrMagnitude, f.Protected);
     }
 
@@ -277,7 +273,7 @@ internal sealed partial class ContactManeuvers
                 {
                     _relocationItem = item.Id.ToString();
                     bool thrown = bot.Grenade.GrenadeThrowDecider.TryPreparedRelocation(e, V(_relocation.Goal), out _expectedBlast);
-                    _relocation.Throw(thrown, Now, thrown ? "native-accepted" : "no-safe-prepared-throw");
+                    _relocation.Throw(thrown, Now);
                     if (!thrown)
                     {
                         _relocationItem = null;

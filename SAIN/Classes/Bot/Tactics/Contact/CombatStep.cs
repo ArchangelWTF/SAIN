@@ -11,10 +11,6 @@ public sealed class CombatStepConfig
     public double Radius { get; set; } = 1.5;
     public double StepMin { get; set; } = .35;
     public double StepMax { get; set; } = .7;
-    public double SequenceMin { get; set; } = 1.5;
-    public double SequenceMax { get; set; } = 3;
-    public double CooldownMin { get; set; } = 2;
-    public double CooldownMax { get; set; } = 4;
 
     public Dictionary<string, double> Chances { get; set; } =
         new()
@@ -28,50 +24,6 @@ public sealed class CombatStepConfig
             ["Coward"] = 0,
             ["Timmy"] = 0,
         };
-
-    public void Validate()
-    {
-        static void Range(double v, double min, double max, string name)
-        {
-            if (!TacticValue.Finite(v) || v < min || v > max)
-            {
-                throw new ArgumentException("Combat movement: invalid " + name);
-            }
-        }
-
-        Range(MinDistance, 1.5, 15, nameof(MinDistance));
-        Range(MaxDistance, 5, 40, nameof(MaxDistance));
-        Range(Radius, .5, 2, nameof(Radius));
-        Range(StepMin, .25, 1, nameof(StepMin));
-        Range(StepMax, .25, 1, nameof(StepMax));
-        Range(SequenceMin, 1, 5, nameof(SequenceMin));
-        Range(SequenceMax, 1, 5, nameof(SequenceMax));
-        Range(CooldownMin, 1, 15, nameof(CooldownMin));
-        Range(CooldownMax, 1, 15, nameof(CooldownMax));
-        if (
-            MinDistance >= MaxDistance
-            || StepMin > StepMax
-            || SequenceMin > SequenceMax
-            || CooldownMin > CooldownMax
-            || StepMax > SequenceMin
-        )
-        {
-            throw new ArgumentException("Combat movement: minimum must not exceed maximum.");
-        }
-        var names = new[] { "Normal", "Chad", "GigaChad", "Wreckless", "Rat", "SnappingTurtle", "Coward", "Timmy" };
-        if (Chances == null || Chances.Count != names.Length)
-        {
-            throw new ArgumentException("Combat movement requires all eight personalities.");
-        }
-        foreach (var name in names)
-        {
-            if (!Chances.TryGetValue(name, out var v))
-            {
-                throw new ArgumentException("Combat movement: missing " + name);
-            }
-            Range(v, 0, 100, name);
-        }
-    }
 }
 
 public sealed class CombatStepFrame
@@ -82,14 +34,10 @@ public sealed class CombatStepFrame
     public bool Active = true;
     public bool Ghost;
     public bool Visible = true;
-    public bool Ready = true;
-    public bool Grounded = true;
     public bool NativeRouteValid = true;
     public bool Urgent;
     public bool Busy;
-    public bool ProtectedCover;
     public bool Immobile;
-    public bool Sprinting;
     public string Target = "";
     public string Action = "StandAndShoot";
     public string Personality = "Normal";
@@ -104,37 +52,13 @@ public sealed class CombatStepFrame
 public sealed class CombatStepTrace
 {
     public string State = "planning";
-    public string Reason = "movement-selected";
     public string Target = "";
-    public string Action = "";
-    public string Personality = "";
-    public string Source = "";
-    public string Direction = "";
-    public double Chance;
-    public double Roll;
-    public double Remaining;
-    public double StepRemaining;
-    public double ValidFor;
     public double ActualDistance;
-    public double Displacement;
-    public double ContactAge;
-    public double KnownX;
-    public double KnownY;
-    public double KnownZ;
-    public double AnchorX;
-    public double AnchorY;
-    public double AnchorZ;
-    public double GoalX;
-    public double GoalY;
-    public double GoalZ;
-    public double Duration;
     public int Requests;
     public int Episode;
     public int CompletedSteps;
-    public bool Rolled;
     public bool Requested;
     public bool MovementObserved;
-    public string[] Alternatives = Array.Empty<string>();
 }
 
 // Pure, bounded policy. An accepted movement request never counts as observed movement.
@@ -154,8 +78,6 @@ public sealed class CombatStep
     private ContactPoint _previous;
     private ContactPoint _progress;
     private double _last;
-    private double _started;
-    private double _progressAt;
     private double _cooldown;
     private int _episode;
     private double _stepTravel;
@@ -214,41 +136,22 @@ public sealed class CombatStep
         NextAttempt = f.Now;
         string gate = Gate(f, c);
         double chance = c.Chances.TryGetValue(f.Personality, out var value) ? value : 0;
-        Trace = new()
-        {
-            Episode = ++_episode,
-            Target = f.Target,
-            Action = f.Action,
-            Personality = f.Personality,
-            Chance = chance,
-            Roll = roll * 100,
-            Source = f.Source,
-            ContactAge = f.ContactAge,
-            KnownX = f.Known.X,
-            KnownY = f.Known.Y,
-            KnownZ = f.Known.Z,
-            AnchorX = f.Position.X,
-            AnchorY = f.Position.Y,
-            AnchorZ = f.Position.Z,
-        };
+        Trace = new() { Episode = ++_episode, Target = f.Target };
         if (gate.Length > 0)
         {
-            End(gate, f.Now);
+            End(f.Now);
             return false;
         }
-        Trace.Rolled = true;
         if (roll * 100 >= chance)
         {
-            End("movement-roll-declined", f.Now);
+            End(f.Now);
             return false;
         }
         Anchor = _previous = _progress = f.Position;
-        _last = _started = _progressAt = f.Now;
+        _last = f.Now;
         // DiamondStepper runs for the engagement, not short COMET sequences.
         Deadline = double.MaxValue;
         StepDeadline = f.Now;
-        Trace.Duration = Trace.Remaining = Deadline - f.Now;
-        Trace.ValidFor = .4;
         return true;
     }
 
@@ -261,17 +164,17 @@ public sealed class CombatStep
         string gate = Gate(f, c);
         if (gate.Length > 0)
         {
-            End(gate, f.Now);
+            End(f.Now);
             return false;
         }
         if (f.Target != Trace!.Target)
         {
-            End("movement-contact-replaced", f.Now);
+            End(f.Now);
             return false;
         }
         if (f.Now < _last)
         {
-            End("movement-observation-gap", f.Now);
+            End(f.Now);
             return false;
         }
 
@@ -289,32 +192,22 @@ public sealed class CombatStep
             Trace.CompletedSteps++;
             _stepCounted = true;
         }
-        Trace.Displacement = (f.Position - Anchor).Length;
         Trace.MovementObserved |= Trace.Requested && Trace.ActualDistance >= .1;
-        Trace.Action = f.Action;
-        Trace.ContactAge = f.ContactAge;
-        Trace.KnownX = f.Known.X;
-        Trace.KnownY = f.Known.Y;
-        Trace.KnownZ = f.Known.Z;
         _previous = f.Position;
         _last = f.Now;
         if ((f.Position - _progress).Length >= .08)
         {
             _progress = f.Position;
-            _progressAt = f.Now;
         }
-        Trace.Remaining = Math.Max(0, Deadline - f.Now);
-        Trace.StepRemaining = Math.Max(0, StepDeadline - f.Now);
-        Trace.ValidFor = Math.Min(.4, Trace.Remaining);
         if (f.Now >= Deadline)
         {
-            End(Trace.MovementObserved ? "movement-sequence-finished" : "movement-no-motion-observed", f.Now);
+            End(f.Now);
             return false;
         }
         return true;
     }
 
-    public bool Request(ContactPoint goal, string direction, double now, double durationRoll, CombatStepConfig c)
+    public bool Request(ContactPoint goal, double now, double durationRoll, CombatStepConfig c)
     {
         if (
             !Active
@@ -329,41 +222,24 @@ public sealed class CombatStep
             return false;
         }
         Trace!.State = "moving";
-        Trace.Reason = "movement-step-requested";
-        Trace.Direction = direction;
         _stepTravel = 0;
         _stepCounted = false;
-        Trace.GoalX = goal.X;
-        Trace.GoalY = goal.Y;
-        Trace.GoalZ = goal.Z;
         Trace.Requested = true;
         Trace.Requests++;
         StepDeadline = Math.Min(Deadline, now + Mix(c.StepMin, c.StepMax, durationRoll));
-        Trace.StepRemaining = StepDeadline - now;
-        Trace.ValidFor = Math.Min(.4, Deadline - now);
         return true;
     }
 
-    public void End(string reason, double now)
+    public void End(double now)
     {
         if (Trace == null)
         {
             return;
         }
         Trace.State = "ended";
-        Trace.Reason = reason;
-        Trace.ValidFor = Trace.StepRemaining = Trace.Remaining = 0;
         if (TacticValue.Finite(now))
         {
             NextAttempt = Math.Max(NextAttempt, now + _cooldown);
-        }
-    }
-
-    public void DeferUntil(double now)
-    {
-        if (TacticValue.Finite(now))
-        {
-            NextAttempt = Math.Max(NextAttempt, now);
         }
     }
 
@@ -373,8 +249,6 @@ public sealed class CombatStep
         {
             return;
         }
-        // Pause consumes the parent sequence, but cannot be counted as a stuck moving step.
-        _progressAt = now;
         _progress = _previous;
         StepDeadline = now;
         _stepTravel = 0;
@@ -415,16 +289,6 @@ public sealed class CombatStep
         return position + axis * (Math.Min(.85, radius * .75) / axis.Length);
     }
 
-    public static bool Inside(ContactPoint anchor, ContactPoint p, double radius)
-    {
-        return Finite(anchor)
-            && Finite(p)
-            && TacticValue.Finite(radius)
-            && radius > 0
-            && Math.Abs(p.Y - anchor.Y) <= .6
-            && (p - anchor).Length <= radius;
-    }
-
     public static bool Route(ContactPoint anchor, ContactPoint start, ContactPoint end, ContactPoint[] route, bool complete, double radius)
     {
         if (!complete || route == null || route.Length < 2 || !Finite(start) || !Finite(end))
@@ -439,11 +303,6 @@ public sealed class CombatStep
             }
         }
         return true;
-    }
-
-    public static bool UsefulCover(int mask)
-    {
-        return mask >= 0 && mask <= 7 && (mask & 3) != 0;
     }
 
     private static bool Finite(ContactPoint p)

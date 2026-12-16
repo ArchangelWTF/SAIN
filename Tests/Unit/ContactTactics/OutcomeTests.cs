@@ -24,7 +24,6 @@ internal static class OutcomeTests
             "future or unknown contact age");
         Check(!Recognized(lifetime: double.PositiveInfinity, visible: true, sight: 0), "invalid lifetime");
         var c = new OutcomeConfig();
-        c.Validate();
         Check(
             c.Enabled
                 && c.EvaluationWindow == 6
@@ -34,31 +33,6 @@ internal static class OutcomeTests
                 && c.Retention == 30,
             "defaults"
         );
-        foreach (
-            var edit in new Action<OutcomeConfig>[]
-            {
-                x => x.EvaluationWindow = double.NaN,
-                x => x.EvaluationWindow = 13,
-                x => x.MinimumResults = 1,
-                x => x.PenaltyCap = 21,
-                x => x.BonusCap = -1,
-                x => x.Retention = double.PositiveInfinity,
-            }
-        )
-        {
-            var bad = new OutcomeConfig();
-            edit(bad);
-            bool ok = false;
-            try
-            {
-                bad.Validate();
-            }
-            catch (ArgumentException)
-            {
-                ok = true;
-            }
-            Check(ok, "invalid settings");
-        }
         OutcomeFrame F(double t, string action = "Cover") =>
             new()
             {

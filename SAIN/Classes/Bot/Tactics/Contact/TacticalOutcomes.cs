@@ -5,26 +5,12 @@ namespace SAIN.SAINComponent.Classes.Tactics.Contact;
 
 public sealed class OutcomeConfig
 {
-    internal OutcomeConfig CopyForReplay()
-    {
-        return (OutcomeConfig)MemberwiseClone();
-    }
-
     public bool Enabled { get; set; } = true;
     public double EvaluationWindow { get; set; } = 6;
     public int MinimumResults { get; set; } = 2;
     public double PenaltyCap { get; set; } = 10;
     public double BonusCap { get; set; } = 5;
     public double Retention { get; set; } = 30;
-
-    public void Validate()
-    {
-        TacticValue.Range(EvaluationWindow, 2, 12, nameof(EvaluationWindow));
-        TacticValue.Range(MinimumResults, 2, 8, nameof(MinimumResults));
-        TacticValue.Range(PenaltyCap, 0, 20, nameof(PenaltyCap));
-        TacticValue.Range(BonusCap, 0, 10, nameof(BonusCap));
-        TacticValue.Range(Retention, 5, 60, nameof(Retention));
-    }
 }
 
 // Own state and already perceived contact only. No enemy health or live hidden position.
@@ -67,11 +53,8 @@ public sealed class OutcomeEffect
 {
     public string Action { get; set; } = "";
     public int Results { get; set; }
-    public int Favorable { get; set; }
-    public int Unfavorable { get; set; }
     public double Delta { get; set; }
     public double Applied { get; set; }
-    public string Refusal { get; set; } = "";
 
     public OutcomeEffect Copy()
     {
@@ -83,30 +66,16 @@ public sealed class OutcomeTrace
 {
     public string State { get; set; } = "idle";
     public string Reason { get; set; } = "outcome-no-attempt";
-    public string Target { get; set; } = "";
-    public int Instance { get; set; }
-    public int Episode { get; set; }
-    public string Action { get; set; } = "";
     public string Result { get; set; } = "pending";
-    public double Elapsed { get; set; }
     public double Remaining { get; set; }
-    public double ValidFor { get; set; }
     public double Age { get; set; }
-    public double HealthLoss { get; set; }
     public double RecognizedDamage { get; set; }
-    public bool Ambiguous { get; set; }
-    public double X { get; set; }
-    public double Y { get; set; }
-    public double Z { get; set; }
-    public string Choice { get; set; } = "";
-    public string[] Alternatives { get; set; } = Array.Empty<string>();
     public OutcomeEffect[] Effects { get; set; } = Array.Empty<OutcomeEffect>();
 
     public OutcomeTrace Copy()
     {
         var t = (OutcomeTrace)MemberwiseClone();
         t.Effects = Array.ConvertAll(Effects, x => x.Copy());
-        t.Alternatives = (string[])Alternatives.Clone();
         return t;
     }
 }
@@ -124,7 +93,6 @@ public sealed class TacticalOutcomes
         internal double Damage;
         internal double HealthLoss;
         internal bool Ambiguous;
-        internal int Id;
     }
 
     private sealed class Result
@@ -140,7 +108,6 @@ public sealed class TacticalOutcomes
     private double _last = -1;
     private double _detachedSince = -1;
     private double _lastResultAt = -1;
-    private int _nextEpisode;
     public OutcomeTrace Trace { get; private set; } = new();
 
     public int HistoryCount
@@ -247,7 +214,7 @@ public sealed class TacticalOutcomes
         Trace.Reason = reason;
         Trace.Result = "neutral";
         Trace.Effects = Array.Empty<OutcomeEffect>();
-        Trace.ValidFor = Trace.Remaining = 0;
+        Trace.Remaining = 0;
     }
 
     public void Retain(ISet<string> known)
@@ -422,11 +389,9 @@ public sealed class TacticalOutcomes
                 Began = f.Now,
                 Deadline = f.Now + c.EvaluationWindow,
                 Last = f.Now,
-                Id = ++_nextEpisode,
             };
             Trace = Snapshot(_active, f, c);
         }
-        Trace.ValidFor = Trace.State == "ended" || Trace.Target != f.Target || Trace.Instance != f.Instance ? 0 : .35;
         if (_active == null && _lastResultAt >= 0)
         {
             Trace.Age = Math.Max(0, f.Now - _lastResultAt);
@@ -441,19 +406,8 @@ public sealed class TacticalOutcomes
         {
             State = "observing",
             Reason = "outcome-observed-execution",
-            Target = a.Start.Target,
-            Instance = a.Start.Instance,
-            Episode = a.Id,
-            Action = a.Start.Action,
-            Elapsed = Math.Max(0, f.Now - a.Began),
             Remaining = Math.Max(0, c.EvaluationWindow - (f.Now - a.Began)),
-            ValidFor = .35,
-            HealthLoss = a.HealthLoss,
             RecognizedDamage = a.Damage,
-            Ambiguous = a.Ambiguous,
-            X = a.Start.Origin.X,
-            Y = a.Start.Origin.Y,
-            Z = a.Start.Origin.Z,
         };
     }
 
@@ -491,13 +445,7 @@ public sealed class TacticalOutcomes
         {
             State = "review",
             Reason = "outcome-comparable-results",
-            Target = f.Target,
-            Instance = f.Instance,
-            ValidFor = .35,
             Remaining = Math.Min(c.Retention, Math.Max(0, f.ContactLifetime - f.ContactAge)),
-            X = f.Origin.X,
-            Y = f.Origin.Y,
-            Z = f.Origin.Z,
         };
         if (
             !c.Enabled
@@ -513,7 +461,7 @@ public sealed class TacticalOutcomes
             || f.Target.Length == 0
         )
         {
-            t.ValidFor = t.Remaining = 0;
+            t.Remaining = 0;
             return t;
         }
         var effects = new List<OutcomeEffect>(7);
@@ -551,10 +499,7 @@ public sealed class TacticalOutcomes
                 {
                     Action = q.Action,
                     Results = matches,
-                    Favorable = good,
-                    Unfavorable = bad,
                     Delta = delta,
-                    Refusal = matches < c.MinimumResults ? "outcome-insufficient-comparable-results" : "",
                 }
             );
         }

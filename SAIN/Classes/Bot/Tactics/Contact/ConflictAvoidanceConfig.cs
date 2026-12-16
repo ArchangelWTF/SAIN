@@ -87,26 +87,4 @@ public sealed class ConflictAvoidanceConfig
             _ => NormalCargo,
         };
     }
-
-    public void Validate()
-    {
-        TacticValue.Range(ValuableLoot, 1, 10000000, nameof(ValuableLoot));
-        TacticValue.Range(CowardWithdrawal, 0, 100, nameof(CowardWithdrawal));
-        TacticValue.Range(RatWithdrawal, 0, 100, nameof(RatWithdrawal));
-        TacticValue.Range(NormalWithdrawal, 0, 100, nameof(NormalWithdrawal));
-        TacticValue.Range(AggressiveWithdrawal, 0, 100, nameof(AggressiveWithdrawal));
-        TacticValue.Range(WithdrawalCargoBonus, 0, 100, nameof(WithdrawalCargoBonus));
-        TacticValue.Range(WithdrawalExtractBonus, 0, 100, nameof(WithdrawalExtractBonus));
-        TacticValue.Range(WithdrawalTime, 1, 90, nameof(WithdrawalTime));
-        TacticValue.Range(WithdrawalAmmo, 1, 30, nameof(WithdrawalAmmo));
-        TacticValue.Range(SupplyFightTime, 0, 120, nameof(SupplyFightTime));
-        TacticValue.Range(RatCargo, 1, 80_000_000, nameof(RatCargo));
-        TacticValue.Range(CowardCargo, 1, 80_000_000, nameof(CowardCargo));
-        TacticValue.Range(SnappingTurtleCargo, 1, 80_000_000, nameof(SnappingTurtleCargo));
-        TacticValue.Range(NormalCargo, 1, 80_000_000, nameof(NormalCargo));
-        TacticValue.Range(ChadCargo, 1, 80_000_000, nameof(ChadCargo));
-        TacticValue.Range(WrecklessCargo, 1, 80_000_000, nameof(WrecklessCargo));
-        TacticValue.Range(GigaChadCargo, 1, 80_000_000, nameof(GigaChadCargo));
-        TacticValue.Range(ChanceScale, 0, 2, nameof(ChanceScale));
-    }
 }

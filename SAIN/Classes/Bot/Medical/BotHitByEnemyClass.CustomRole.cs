@@ -59,23 +59,5 @@ public partial class BotHitByEnemyClass
         enemy.KnownPlaces.UpdatePersonalHeardPosition(report, Time.time);
         Bot.Memory.SetUnderFire(enemy, position);
         CustomRoleInjuryCount++;
-        var journal = SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
-        if (journal?.WritesDebug == true)
-        {
-            journal.Detail(
-                Bot,
-                "P07",
-                "injury-contact",
-                new
-                {
-                    reportedUnderFire = true,
-                    reports = CustomRoleInjuryCount,
-                    position.x,
-                    position.y,
-                    position.z,
-                },
-                shooter.ProfileId
-            );
-        }
     }
 }

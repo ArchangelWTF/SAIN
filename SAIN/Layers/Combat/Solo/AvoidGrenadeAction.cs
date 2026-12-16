@@ -223,7 +223,6 @@ internal class AvoidGrenadeAction(BotOwner bot) : BotAction(bot, "Avoid Grenade"
         Bot.Mover.SetTargetMoveSpeed(1f);
     }
 
-    private float _nextFailLogTime;
     private float _nextRepathTime;
     private Vector3? _destination;
     private Vector3 _committedDanger;

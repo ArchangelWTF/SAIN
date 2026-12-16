@@ -197,7 +197,7 @@ namespace EFT.InventoryLogic {
     class Stimulator():Meds(EDamageEffectType.Fracture,0,0) {}
 }
 namespace SAIN.Components {
-    class BotComponent { public Journal DiagnosticJournal => null; public class Journal { public void Detail(object bot,string key,string stage,object info,string target=null) {} } public Player Player=new(); public BotOwner BotOwner=new(); public bool Allowed=true; public Enemies EnemyController=new(); }
+    class BotComponent { public Player Player=new(); public BotOwner BotOwner=new(); public bool Allowed=true; public Enemies EnemyController=new(); }
     class Enemies { public Enemy GoalEnemy; public List<Enemy> VisibleEnemies = []; }
     class Player {
         public Health HealthController=new(); public Inventory InventoryController=new();

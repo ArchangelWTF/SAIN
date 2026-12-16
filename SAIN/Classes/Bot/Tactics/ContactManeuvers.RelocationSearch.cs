@@ -85,7 +85,6 @@ internal sealed partial class ContactManeuvers
             var path = new PathData();
             var candidate = new RelocationCandidate
             {
-                Id = "radial-" + rank,
                 Position = P(goal),
                 Distance = Flat(goal - origin).magnitude,
                 Angle = Vector3.Angle(Flat(origin - known), Flat(goal - known)),
@@ -104,7 +103,6 @@ internal sealed partial class ContactManeuvers
                     candidate.Refusal = "relocate-no-complete-bounded-route";
                 }
             }
-            _relocation.DescribeAlternatives = bot.DiagnosticJournal != null;
             _relocation.Candidate(candidate, _relocateConfig);
             if (_relocation.Select(candidate, _relocateConfig))
             {

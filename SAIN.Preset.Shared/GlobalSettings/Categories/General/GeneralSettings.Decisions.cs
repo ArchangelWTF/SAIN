@@ -54,7 +54,7 @@ public partial class GeneralSettings
     public bool QuietLogging = true;
 
     [Description(
-        "Warnings logs warnings and errors. Info adds action requests and what actually happened. Debug also records decisions, refusal reasons and sampled measurements. Quiet mode takes priority. BepInEx can further filter its own output."
+        "Warnings logs warnings and errors. Info adds action requests and what actually happened. Debug also records decisions and refusal reasons. Quiet mode takes priority. BepInEx can further filter its own output."
     )]
     [DataMember, Category("Diagnostics"), Name("Log level")]
     public DiagnosticLogLevel LogLevel = DiagnosticLogLevel.Warnings;

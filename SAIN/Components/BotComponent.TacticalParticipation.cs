@@ -116,20 +116,6 @@ public partial class BotComponent
             previous,
             _ownerSince.HasValue ? now - _ownerSince.Value : 0f
         );
-        DiagnosticJournal?.Detail(
-            this,
-            owner == "downed" || previous == "downed" ? "C09" : "I02",
-            "owner-changed",
-            new
-            {
-                previous,
-                owner,
-                layer = _tacticalLayer,
-                generation = _participation.Generation,
-                released = release,
-                name = Player?.Profile?.Nickname,
-            }
-        );
         _ownerSince = now;
         if (owner is "sleep" or "external" or "downed" or "dead" or "removed" or "ending" or "inactive")
         {

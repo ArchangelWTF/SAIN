@@ -59,8 +59,8 @@ internal partial class Scene
         Check(HearingTiming.FlyByFactor(2.01f, 2, 2) == 1, "audible source");
         Check(HearingTiming.FlyByFactor(1, 2, 2) == 2 && HearingTiming.FlyByFactor(3, 2, 2) == 2, "unrelated sounds");
 
-        scene._pendingImpacts.Add((12, scene.current, null, 0, 0));
-        scene._pendingImpacts.Add((11, new Enemy(), null, 0, 0));
+        scene._pendingImpacts.Add((12, scene.current, null));
+        scene._pendingImpacts.Add((11, new Enemy(), null));
         Time.time = 11;
         scene.ProcessImpacts();
         Check(scene.reactions == 1 && scene._pendingImpacts.Count == 1, "discard stale sources and keep future impacts");
@@ -68,7 +68,7 @@ internal partial class Scene
         scene.ProcessImpacts();
         Check(scene.reactions == 2 && scene._pendingImpacts.Count == 0, "delayed impact arrives once");
         scene.HasEnemy = true;
-        scene._pendingImpacts.Add((12, scene.current, null, 0, 0));
+        scene._pendingImpacts.Add((12, scene.current, null));
         scene.ProcessImpacts();
         Check(scene.reactions == 2 && scene._pendingImpacts.Count == 0, "drop at-peace impacts after entering combat");
 

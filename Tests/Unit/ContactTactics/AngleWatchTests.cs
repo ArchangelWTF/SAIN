@@ -17,7 +17,6 @@ internal static class AngleWatchTests
         }
 
         var c = new AngleWatchConfig();
-        c.Validate();
         var f = new AngleWatchFrame
         {
             Now = 20,
@@ -29,7 +28,6 @@ internal static class AngleWatchTests
             Origin = new(0, 1.2, 0),
             NativeDirection = new(0, 0, 1),
             ObservedDirection = new(0, 0, 1),
-            Moving = true,
             Candidates = new[]
             {
                 new AngleCandidate

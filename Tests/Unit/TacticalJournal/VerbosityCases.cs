@@ -25,14 +25,11 @@ internal static class VerbosityCases
                 journal.Record(bot, "combat", "shot");
                 journal.Record(bot, "decision", "rejected", "Cover", feature: "A02", data: "unreachable");
                 bool debug = !quiet && level == DiagnosticLogLevel.Debug;
-                if (journal.Sample(bot.ProfileId, "A02") != debug || journal.Sample(bot.ProfileId, "A02"))
-                    throw new Exception($"Sampling gate failed for {quiet}/{level}");
-                journal.Detail(bot, "X-OPEN", "settled", new { seconds = 0.75f });
                 if (debug)
                 {
                     var cycle = new object[1];
                     cycle[0] = cycle;
-                    journal.Detail(bot, "test", "invalid-payload", cycle);
+                    journal.Record(bot, "test", "invalid-payload", data: cycle);
                 }
                 journal.Fault(bot, new { module = "test" });
                 journal.Dispose();
@@ -43,13 +40,11 @@ internal static class VerbosityCases
                 if (stages.First() != "raid-start" || stages.Last() != "diagnostics-end" || !stages.Contains("summary")
                     || !stages.Contains("module-fault") || !stages.Contains("configuration")
                     || stages.Contains("shot") != (!quiet && level != DiagnosticLogLevel.Warnings)
-                    || stages.Contains("rejected") != debug || stages.Contains("settled") != debug
-                    || !observed.SequenceEqual(new[] { "shot", "rejected" }))
+                    || stages.Contains("rejected") != debug
+                    || !observed.SequenceEqual(debug ? new[] { "shot", "rejected", "invalid-payload" } : new[] { "shot", "rejected" }))
                     throw new Exception($"Journal or observer filter failed for {quiet}/{level}");
-                if (debug && (rows.Single(row => row.TryGetProperty("Feature", out var f) && f.GetString() == "X-OPEN")
-                    .GetProperty("Data").GetProperty("seconds").GetSingle() != 0.75f
-                    || rows.Single(row => row.TryGetProperty("droppedPayloads", out _)).GetProperty("droppedPayloads").GetInt32() != 1))
-                    throw new Exception("Lost the structured detail or failed to isolate a bad entry");
+                if (debug && rows.Single(row => row.TryGetProperty("droppedPayloads", out _)).GetProperty("droppedPayloads").GetInt32() != 1)
+                    throw new Exception("Failed to isolate a bad entry");
             }
             using (var live = new TacticalRaidJournal())
             {
@@ -61,7 +56,7 @@ internal static class VerbosityCases
                 live.Record(bot, "combat", "debug-shot");
                 settings.LogLevel = DiagnosticLogLevel.Info;
                 live.UpdateLocation("factory4_day");
-                live.Detail(bot, "test", "info-detail", new { });
+                live.Record(bot, "decision", "rejected", "info-detail");
                 live.Dispose();
                 var path = Path.Combine(root.FullName, "SAIN", "TacticalJournal", live.Raid + ".jsonl");
                 var rows = File.ReadAllText(path);

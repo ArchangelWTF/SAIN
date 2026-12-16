@@ -125,25 +125,6 @@ public partial class SAINShootData
                 VisibleSince = sightStart,
             };
             _openingShots.Add(enemy, aim);
-            if (special)
-            {
-                bot.DiagnosticJournal?.Detail(
-                    bot,
-                    "X-OPEN",
-                    "prepared",
-                    new
-                    {
-                        marksman = true,
-                        actor = "PMC",
-                        errorScale = MarksmanRules.OpeningErrorScale,
-                        exposed,
-                        head,
-                        distance = enemy.RealDistance,
-                        settleSeconds = aim.Shot.SettleSeconds,
-                    },
-                    enemy.EnemyProfileId
-                );
-            }
         }
         if (aim.Shot.Head)
         {
@@ -275,19 +256,5 @@ public partial class SAINShootData
                 $"Opening shot {bot.ProfileId} -> {target.EnemyProfileId}, aim={(aim.Shot.Head ? "head" : "SAIN")}, settle target={aim.Shot.SettleSeconds:F2}s"
             );
         }
-        bot.DiagnosticJournal?.Detail(
-            bot,
-            "X-OPEN",
-            "fired",
-            new
-            {
-                aim = aim.Shot.Head ? "head" : "SAIN",
-                settleSeconds = aim.Shot.SettleSeconds,
-                distance = target.RealDistance,
-                marksman = aim.Repeatable,
-                errorScale = MarksmanRules.OpeningError(1f, aim.Repeatable),
-            },
-            target.EnemyProfileId
-        );
     }
 }

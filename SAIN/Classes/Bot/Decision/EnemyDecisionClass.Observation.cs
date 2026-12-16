@@ -83,11 +83,6 @@ public partial class EnemyDecisionClass
 
     private void NotifyProgress(string target, string feature, CombatPlanSample sample)
     {
-        var journal = Bot.DiagnosticJournal;
-        if (journal?.Sample(Bot.ProfileId, "action-progress", 1f) == true)
-        {
-            journal.Detail(Bot, feature, "execution-check", sample, target);
-        }
         var readers = ProgressObserved;
         if (readers == null)
         {

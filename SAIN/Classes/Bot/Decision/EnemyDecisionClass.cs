@@ -585,11 +585,6 @@ public partial class EnemyDecisionClass : BotBase
                 _nextShiftDiagnostic = Time.time + 5f;
                 Logger.LogDebug($"{Bot.ProfileId} kept SeekCover: {reason}");
             }
-            var journal = Bot.DiagnosticJournal;
-            if (journal?.Sample(Bot.ProfileId, "cover-shift") == true)
-            {
-                journal.Detail(Bot, "cover-shift", reason, new { candidates = Bot.Cover.CoverPoints.Count });
-            }
             return false;
         }
         float waitFactor = Bot.Info.PersonalitySettings.Cover.ShiftCoverTimeMultiplier;

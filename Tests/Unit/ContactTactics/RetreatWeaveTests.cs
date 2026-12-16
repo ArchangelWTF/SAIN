@@ -12,19 +12,6 @@ internal static class RetreatWeaveTests
                 throw new Exception("M11: " + why);
             n++;
         }
-        void Invalid(Action a)
-        {
-            try
-            {
-                a();
-            }
-            catch (ArgumentException)
-            {
-                n++;
-                return;
-            }
-            throw new Exception("M11 accepted invalid config");
-        }
         var c = new RetreatWeaveConfig();
         var routes = new RetreatWeavePolicy();
         string first = routes.RouteContext("contact", new(1,0,1));
@@ -33,7 +20,6 @@ internal static class RetreatWeaveTests
         string second = routes.RouteContext("contact", new(3.1,0,1));
         Check(first != second, "destination displacement is measured from the original cover");
         Check(second != routes.RouteContext("other contact", new(3.1,0,1)), "new contact starts a fresh context");
-        c.Validate();
         RetreatWeaveFrame F(double now = 10, double goal = 20) =>
             new()
             {
@@ -49,7 +35,6 @@ internal static class RetreatWeaveTests
                 Action = "Retreat",
                 Target = "seen-enemy",
                 Context = "cover-A",
-                Source = "personal-vision",
                 Position = new(now, 0, 0),
                 Known = new(-20, 0, 0),
                 Goal = new(40, 0, 0),
@@ -101,7 +86,7 @@ internal static class RetreatWeaveTests
         Check(measured.Trace!.BotX == -.36 && measured.Trace.X == 40, "position and goal remain distinct");
         Check(measured.Fresh(11.9) && !measured.Fresh(12.1) && !measured.Fresh(10), "sample expires even without another callback");
         Check(!Advance(19,-.18,"another") && measured.Trace!.ObservedSwitches == 0, "do not mix routes");
-        measured.End("test");
+        measured.End();
         Check(!measured.Fresh(11.9), "an ended action cannot be published again");
         var motion = new RetreatMotion();
         var axis = new ContactPoint(0,0,1);
@@ -126,7 +111,7 @@ internal static class RetreatWeaveTests
         var original=F();
         original.Context=switched.RouteContext(original.Target,original.Goal);
         Check(switched.Tick(original,c,Zero), "first contact runs toward native cover");
-        switched.End("native retreat ended");
+        switched.End();
         var replacement=F(12);
         replacement.Target="replacement";
         replacement.Context=switched.RouteContext(replacement.Target,replacement.Goal);
@@ -186,7 +171,7 @@ internal static class RetreatWeaveTests
             "arrival jump uses one roll at 3-5 m"
         );
         p.JumpResult(false, 10);
-        p.End("interrupted");
+        p.End();
         p.Tick(F(11, 3.2), c, Zero);
         Check(
             p.Trace!.JumpRequests == 1 && p.Trace.Jump == "",
@@ -269,7 +254,6 @@ internal static class RetreatWeaveTests
         var low = F();
         low.VisionAge = 2.1;
         Check(!p.Tick(low, c, Zero), "old sight does not start retreat");
-        low.Source = "personal-fire";
         low.FireAge = 2.9;
         Check(p.Tick(low, c, Zero), "personally located incoming fire starts it");
         low.Now = 11;
@@ -338,9 +322,8 @@ internal static class RetreatWeaveTests
                 "wire distinguishes native acceptance from observation"
             );
             Check(
-                wire.RootElement.GetProperty("validFor").GetDouble() <= .25
-                    && wire.RootElement.GetProperty("source").GetString() == "personal-vision",
-                "wire lease and evidence"
+                wire.RootElement.GetProperty("validFor").GetDouble() <= .25,
+                "wire lease"
             );
         }
         var cfg = new RetreatWeaveConfig { HeadDown = false, Jumps = false };
@@ -356,7 +339,7 @@ internal static class RetreatWeaveTests
             p.Trace.ValidFor > 0 && p.Trace.GazeRequested && !p.Trace.MoveRequested,
             "gaze request distinct"
         );
-        p.End("raid-ended");
+        p.End();
         Check(
             p.Trace.State == "ended" && p.Trace.ValidFor == 0 && !p.Trace.GazeRequested,
             "cleanup expires overlay"
@@ -369,18 +352,6 @@ internal static class RetreatWeaveTests
             p.Trace!.Takeoffs == 0 && p.Trace.JumpOutcome == "takeoff-not-observed",
             "failed actual takeoff stays distinct"
         );
-        foreach (
-            var prop in typeof(RetreatWeaveConfig)
-                .GetProperties()
-                .Where(x => x.PropertyType == typeof(double))
-        )
-        foreach (double v in new[] { double.NaN, double.PositiveInfinity, -1, 999 })
-        {
-            cfg = new();
-            prop.SetValue(cfg, v);
-            Invalid(cfg.Validate);
-        }
-        Invalid(() => new RetreatWeaveConfig { SwitchMin = 1, SwitchMax = .5 }.Validate());
         return n;
     }
 }

@@ -251,20 +251,6 @@ public partial class EnemyDecisionClass
         _pressAfterLoss = identified && Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal;
         _lossStarted = -1f;
         _lossArrived = -1f;
-        Bot.DiagnosticJournal?.Detail(
-            Bot,
-            "S05",
-            "witnessed-loss",
-            new
-            {
-                ally = mate.ProfileId,
-                survivors,
-                identified,
-                pressAfterLoss = _pressAfterLoss,
-                distance = to.magnitude,
-            },
-            _lossContact
-        );
         Bot.OnTacticalManeuver("S05", identified ? "witnessed identified attacker" : "witnessed loss, known sector only");
     }
 
@@ -447,24 +433,6 @@ public partial class EnemyDecisionClass
                     {
                         Logger.LogDebug($"A14 {Bot.ProfileId} withdrawal={cause} chance={chance:F2} roll={roll:F2}");
                     }
-                    Bot.DiagnosticJournal?.Detail(
-                        Bot,
-                        "A14",
-                        "withdrawal",
-                        new
-                        {
-                            cause = cause.ToString(),
-                            chance,
-                            roll,
-                            accepted = roll < chance,
-                            threats,
-                            friends,
-                            lowAmmo = _lowAmmo,
-                            untreated = _untreated,
-                            personality,
-                        },
-                        e.EnemyProfileId
-                    );
                 }
             }
         }
@@ -516,25 +484,6 @@ public partial class EnemyDecisionClass
                         $"A14 {Bot.ProfileId} vs {e.EnemyProfileId} personality={personality} valuable={hasCargo} chance={chance:F2} roll={roll:F2} action={choice.Action}"
                     );
                 }
-                Bot.DiagnosticJournal?.Detail(
-                    Bot,
-                    "A14",
-                    "avoidance",
-                    new
-                    {
-                        personality,
-                        cargoThreshold = cfg.CargoThreshold(personality),
-                        hasCargo,
-                        hurt,
-                        leaving,
-                        looking,
-                        chance,
-                        roll,
-                        choice.Reason,
-                        action = choice.Action.ToString(),
-                    },
-                    e.EnemyProfileId
-                );
                 var journal = SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
                 if (journal?.Recording == true)
                 {
@@ -662,11 +611,6 @@ public partial class EnemyDecisionClass
         sample.HasContact &= _retainedContacts.Contains(sample.Target);
         sample.Owned &= !actionInterrupted;
         _outcomes.Observe(sample, OutcomeDefaults);
-        var diagnostics = Bot.DiagnosticJournal;
-        if (diagnostics?.Sample(Bot.ProfileId, "E04") == true)
-        {
-            diagnostics.Detail(Bot, "E04", "evaluated", _outcomes.Trace, e.EnemyProfileId);
-        }
     }
 
     internal void RecordEncounterDamage(DamageInfo damage, float amount)

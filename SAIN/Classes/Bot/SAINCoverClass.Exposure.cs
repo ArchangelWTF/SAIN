@@ -191,31 +191,6 @@ public partial class SAINCoverClass
             return false;
         }
         route ??= e.FirstOpenRoute;
-        if (b.DiagnosticJournal is { } journal)
-        {
-            journal.Detail(
-                b,
-                "C16",
-                "escape-probe",
-                new
-                {
-                    probes = e.Candidate,
-                    origin = new
-                    {
-                        e.Anchor.x,
-                        e.Anchor.y,
-                        e.Anchor.z,
-                    },
-                    requested = new
-                    {
-                        x = e.Anchor.x + offset.x * distance,
-                        y = e.Anchor.y + offset.y * distance,
-                        z = e.Anchor.z + offset.z * distance,
-                    },
-                    routeFound = route != null,
-                }
-            );
-        }
         if (route != null && b.Mover.RunToPointByWay(route, true, .75f, SAIN.Models.Enums.ESprintUrgency.High, false))
         {
             var corners = route.corners;

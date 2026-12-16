@@ -7,7 +7,6 @@
   <ItemGroup>
     <Compile Include="obj/NativeMethods.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Sense/Hearing/HearingTiming.cs" />
-    <Compile Include="../DiagnosticJournalStub.cs" />
     <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
   </ItemGroup>
 </Project>

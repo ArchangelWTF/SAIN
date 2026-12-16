@@ -124,16 +124,6 @@ public partial class EnemyDecisionClass
                 {
                     BeginPost(e, known);
                 }
-                if (!_postApproachBlocked)
-                {
-                    Bot.DiagnosticJournal?.Detail(
-                        Bot,
-                        "X-OPEN",
-                        "avoid route below post",
-                        new { fromRange = Range(here, known), toRange = Range(next, known) },
-                        _postId
-                    );
-                }
                 _postApproachBlocked = true;
                 _postSeenAt = e.Vision.TimeLastSeen;
                 return true;
@@ -263,7 +253,6 @@ public partial class EnemyDecisionClass
         if (_postProbe >= 12 || now - _postBegan >= 12f)
         {
             _postFailed = true;
-            Bot.DiagnosticJournal?.Detail(Bot, "X-OPEN", "post unreachable", new { postProbe = _postProbe }, _postId);
             return true;
         }
 
@@ -319,18 +308,6 @@ public partial class EnemyDecisionClass
         _postProgress = here;
         _postProgressAt = now;
         _postEnd = end;
-        Bot.DiagnosticJournal?.Detail(
-            Bot,
-            "X-OPEN",
-            outside ? "detour around post" : "move away from post",
-            new
-            {
-                range,
-                length,
-                postProbe = _postProbe,
-            },
-            _postId
-        );
         return true;
     }
 

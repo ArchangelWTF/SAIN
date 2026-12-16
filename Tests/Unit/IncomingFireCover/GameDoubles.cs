@@ -150,7 +150,6 @@ namespace SAIN.SAINComponent.Classes
     }
     public class BotDouble
     {
-        internal DiagnosticJournalStub DiagnosticJournal => null;
         public IPlayer Player = new() { ProfileId = "subject" };
         public Vector3 Position => Player.Position;
         public string ProfileId => Player.ProfileId;

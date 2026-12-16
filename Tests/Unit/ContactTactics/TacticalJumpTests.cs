@@ -12,21 +12,7 @@ internal static class TacticalJumpTests
                 throw new Exception("M12: " + why);
             n++;
         }
-        void Invalid(Action a)
-        {
-            try
-            {
-                a();
-            }
-            catch (ArgumentException)
-            {
-                n++;
-                return;
-            }
-            throw new Exception("M12 accepted invalid config");
-        }
         var c = new TacticalJumpConfig();
-        c.Validate();
         int rolls = 0;
         double Low()
         {
@@ -45,7 +31,6 @@ internal static class TacticalJumpTests
                 Feature = "M11",
                 Kind = "retreat-switch",
                 Target = target,
-                Action = "Retreat",
                 Speed = 5,
                 ForwardSpeed = 4.8,
                 MinSpeed = 3.8,
@@ -322,17 +307,6 @@ internal static class TacticalJumpTests
         {
             p = new();
             Check(!p.Request(F(), c, () => value) && !p.Active, "bad random source refuses");
-        }
-        foreach (
-            var prop in typeof(TacticalJumpConfig)
-                .GetProperties()
-                .Where(x => x.PropertyType == typeof(double))
-        )
-        foreach (double v in new[] { double.NaN, double.PositiveInfinity, -1, 999 })
-        {
-            var cfg = new TacticalJumpConfig();
-            prop.SetValue(cfg, v);
-            Invalid(cfg.Validate);
         }
         return n;
     }

@@ -17,7 +17,6 @@ internal static class CornerPrefireTests
         }
 
         var c = new CornerPrefireConfig();
-        c.Validate();
         Check(
             c.FireLimit == 1.5 && c.Reserve(30) == 9 && c.Start(30) == 12,
             "source ammo and burst limits"
@@ -33,7 +32,6 @@ internal static class CornerPrefireTests
             Target = "e",
             Weapon = "rifle",
             Mode = "automatic",
-            Automatic = true,
             Ammo = 30,
             Capacity = 30,
             Known = new(3, 0, 3),
@@ -42,7 +40,7 @@ internal static class CornerPrefireTests
             KnownCornerDistance = 1,
         };
         var p = new CornerPrefire();
-        Check(p.Begin(f, c, 0), "parent already selected prefire");
+        Check(p.Begin(f, c), "parent already selected prefire");
         Check(p.Request(f, c), "native request without additional safety approval");
         p.Result(false);
         f.Now = 10.1;
@@ -59,11 +57,11 @@ internal static class CornerPrefireTests
         f.Now = 11;
         f.ParentEpisode++;
         f.Ammo = 11;
-        Check(!p.Begin(f, c, 0) && p.Trace!.Reason == "prefire-start-ammo",
+        Check(!p.Begin(f, c) && p.Trace!.Reason == "prefire-start-ammo",
             "eleven total rounds are below the start threshold");
         f.ParentEpisode++;
         f.Ammo = 12;
-        Check(p.Begin(f, c, 0) && p.Request(f, c),
+        Check(p.Begin(f, c) && p.Request(f, c),
             "twelve total rounds allow the first shot");
         p.Result(true);
         f.Now += .1;

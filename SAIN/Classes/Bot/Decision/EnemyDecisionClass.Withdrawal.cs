@@ -201,18 +201,6 @@ public partial class EnemyDecisionClass
         _progressAt = now;
         _escape = path;
         Bot.Mover.SetTargetMoveSpeed(1f);
-        Bot.DiagnosticJournal?.Detail(
-            Bot,
-            "A14",
-            "leaving area",
-            new
-            {
-                startRange = _startRange,
-                distance,
-                length,
-            },
-            e.EnemyProfileId
-        );
         return true;
     }
 
@@ -278,19 +266,6 @@ public partial class EnemyDecisionClass
             }
             _avoiding = null;
         }
-        Bot.DiagnosticJournal?.Detail(
-            Bot,
-            "A14",
-            "contact released",
-            new
-            {
-                distance,
-                quiet,
-                stale,
-                remote,
-            },
-            _passed
-        );
         return true;
     }
 }

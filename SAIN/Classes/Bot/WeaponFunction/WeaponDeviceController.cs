@@ -151,24 +151,6 @@ internal sealed class WeaponDeviceController
             enemy?.RealDistance ?? -1f,
             speed
         );
-        var journal = bot.DiagnosticJournal;
-        if (journal?.Sample(bot.ProfileId, resting ? "L03" : "L01") == true)
-        {
-            journal.Detail(
-                bot,
-                resting ? "L03" : "L01",
-                "evaluated",
-                new
-                {
-                    resting,
-                    restDue,
-                    ambush,
-                    speed,
-                    desired,
-                },
-                enemy?.EnemyProfileId
-            );
-        }
         if (ambush || restDue)
         {
             if (restDue || now >= _nextAmbushRequest)
@@ -177,7 +159,7 @@ internal sealed class WeaponDeviceController
                 {
                     _nextAmbushRequest = now + .5f;
                 }
-                TurnOffActive(bot, hand, held, now, settings, rest: restDue);
+                TurnOffActive(bot, hand, held, now, settings);
             }
             return true;
         }
@@ -198,24 +180,6 @@ internal sealed class WeaponDeviceController
         bool offWithoutEnemy = bot.Info.Profile.IsPlayerScav ? flash.TurnLightOffNoEnemySCAV : flash.TurnLightOffNoEnemyPMC;
         bool blockedByNative = desired ? !native.CanUseBySettings || !dark && owner.Memory.GoalEnemy == null && offWithoutEnemy : dark;
         bool readyToApply = !blockedByNative && HandsReady(bot, hand);
-        if (journal?.Sample(bot.ProfileId, "L02") == true)
-        {
-            journal.Detail(
-                bot,
-                "L02",
-                "evaluated",
-                new
-                {
-                    desired,
-                    dark,
-                    blockedByNative,
-                    readyToApply,
-                    weapon = held.Id.ToString(),
-                    devices = _current.Count,
-                },
-                enemy?.EnemyProfileId
-            );
-        }
         if (!readyToApply)
         {
             SuspendCommands();
@@ -235,24 +199,8 @@ internal sealed class WeaponDeviceController
             foreach (var e in _current)
             {
                 var light = e.Light;
-                bool yielding = e.Clock.Yielding;
                 if (!e.Clock.ShouldSend(desired, light.IsActive, now, settings))
                 {
-                    if (!yielding && e.Clock.Yielding)
-                    {
-                        journal?.Detail(
-                            bot,
-                            "L02",
-                            "device-overridden",
-                            new
-                            {
-                                weapon = held.Id.ToString(),
-                                device = light.Item.Id.ToString(),
-                                desired,
-                                observed = light.IsActive,
-                            }
-                        );
-                    }
                     continue;
                 }
                 _commands.Add(
@@ -265,7 +213,7 @@ internal sealed class WeaponDeviceController
                 );
                 e.Clock.Sent(now, settings);
             }
-            ApplyCommands(bot, hand, desired, "combat");
+            ApplyCommands(bot, hand, desired);
             return true;
         }
         catch (Exception ex)
@@ -283,8 +231,7 @@ internal sealed class WeaponDeviceController
         Weapon held,
         float now,
         TacticalDeviceSettings settings,
-        bool holster = false,
-        bool rest = false
+        bool holster = false
     )
     {
         if (!holster && (!HandsReady(bot, hand) || !_transition.Allow(false, now)))
@@ -318,14 +265,7 @@ internal sealed class WeaponDeviceController
                 );
                 e.Clock.Sent(now, settings);
             }
-            ApplyCommands(
-                bot,
-                hand,
-                false,
-                holster ? "holster"
-                    : rest ? "rest"
-                    : "ambush"
-            );
+            ApplyCommands(bot, hand, false);
         }
         catch (Exception ex)
         {
@@ -335,7 +275,7 @@ internal sealed class WeaponDeviceController
         }
     }
 
-    private void ApplyCommands(BotComponent bot, Player.FirearmController hand, bool active, string source)
+    private void ApplyCommands(BotComponent bot, Player.FirearmController hand, bool active)
     {
         if (_commands.Count == 0)
         {
@@ -364,19 +304,6 @@ internal sealed class WeaponDeviceController
         {
             return;
         }
-        bot.DiagnosticJournal?.Detail(
-            bot,
-            "L02",
-            "confirmed",
-            new
-            {
-                active,
-                devices = _commands.Count,
-                source,
-                weapon = ((Weapon)hand.Item).Id.ToString(),
-                changed = _commands.ConvertAll(x => x.Id.ToString()),
-            }
-        );
         bot.ReplayExecution("W08", active ? "devices on" : "devices dark");
     }
 

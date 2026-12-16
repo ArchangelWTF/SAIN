@@ -83,24 +83,6 @@ public partial class GrenadeThrowDecider
             chance -= 20;
         }
         float threshold = Mathf.Clamp(chance, 10f, 95f);
-        var journal = Bot.DiagnosticJournal;
-        if (journal?.Sample(Bot.ProfileId, "G01") == true)
-        {
-            journal.Detail(
-                Bot,
-                "G01",
-                "evaluated",
-                new
-                {
-                    chance = threshold,
-                    roll = _previousRoll,
-                    nextRoll = _nextRoll,
-                    contactAge = enemy.TimeSinceLastKnownUpdated,
-                    accepted = _previousRoll < threshold,
-                },
-                enemy.EnemyProfileId
-            );
-        }
         if (_previousRoll < threshold)
         {
             return true;

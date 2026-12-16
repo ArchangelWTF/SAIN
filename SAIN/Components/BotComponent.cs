@@ -233,7 +233,6 @@ public partial class BotComponent : BotComponentBase, ISPlayer
 
                 bool active = BotActive;
                 SyncReplay(active);
-                SyncJournalObservers(active);
                 if (active)
                 {
                     if (!_appliedSpawnTactics && currentTime >= _nextSpawnPresetCheck)
@@ -264,11 +263,6 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                     TickClassGroup(_tickWhenCombatClasses, currentTime);
                 }
                 _replay?.Sample();
-                var journal = DiagnosticJournal;
-                if (inCombat && ContactMotion != null && journal?.Sample(ProfileId, "contact-maneuvers", 2f) == true)
-                {
-                    ContactMotion.RecordDiagnostics(journal);
-                }
             }
         }
     }
@@ -629,7 +623,6 @@ public partial class BotComponent : BotComponentBase, ISPlayer
             return;
         }
         _disposed = true;
-        StopJournalObservers();
         StopReplay();
         DetachTacticalParticipation();
         base.Dispose();

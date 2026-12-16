@@ -63,7 +63,7 @@ internal sealed partial class ContactManeuvers
     {
         if (_chase.Active)
         {
-            _chase.End(reason, Now);
+            _chase.End(Now);
         }
         if (_prefire.Active)
         {
@@ -125,7 +125,6 @@ internal sealed partial class ContactManeuvers
         cf.ObservationEpisode = _sight.Episode;
         cf.SeenAt = _sight.SeenAt;
         cf.Speed = Speed;
-        cf.Stamina = Stamina;
         f.Known = _sight.Known;
         if (!_chase.Active)
         {
@@ -138,7 +137,6 @@ internal sealed partial class ContactManeuvers
             _chaseCorner = visibleCorner ?? known;
             _chaseExit = known;
             cf.PathLength = e.Path.PathLength;
-            cf.RealCorner = true;
             cf.Healthy = bot.Memory.Health.HealthStatus == ETagStatus.Healthy;
             cf.Hurt = !cf.Healthy;
             cf.CanJump =
@@ -170,7 +168,7 @@ internal sealed partial class ContactManeuvers
             {
                 if (_chase.Trace.Style == "pie")
                 {
-                    _chase.Fallback("wide route unavailable");
+                    _chase.Fallback();
                 }
                 if (!RequestChaseLeg(_chaseExit))
                 {
@@ -214,7 +212,7 @@ internal sealed partial class ContactManeuvers
             && _chase.MayJump(Now, Speed, (_chaseCorner - bot.Position).magnitude, Ground, cf.CanJump, Stamina, _chaseConfig)
         )
         {
-            _chase.JumpResult(TryJump("M05", "chase", _chaseExit, (float)_chaseConfig.JumpMinSpeed), Now);
+            _chase.JumpResult(TryJump("M05", "chase", _chaseExit, (float)_chaseConfig.JumpMinSpeed));
         }
         if (_chase.Trace.Style == "prefire" && Environment.CornerPrefire)
         {
@@ -267,7 +265,7 @@ internal sealed partial class ContactManeuvers
         }
         _chaseRoute = plan;
         _chaseGoal = points[points.Length - 1];
-        _chase.Request(P(_chaseGoal));
+        _chase.Request();
         Report("M05", _chase.Trace.Style);
         return true;
     }
@@ -298,7 +296,6 @@ internal sealed partial class ContactManeuvers
         f.Capacity = capacity;
         f.Weapon = w.Id.ToString();
         f.Mode = w.SelectedFireMode.CachedName();
-        f.Automatic = w.SelectedFireMode == Weapon.EFireMode.fullauto;
         f.Aim = P(_chaseAim);
         f.Known = _chase.Known;
         f.Target = e.EnemyProfileId;
@@ -307,7 +304,7 @@ internal sealed partial class ContactManeuvers
         f.Clear = !Physics.Linecast(muzzle, _chaseAim, Mask);
         f.Aligned = bot.Steering.AngleToPointFromLookDir(_chaseAim) <= 10f;
         // TryShoot performs the live friendly-fire, aim and gun checks on the actual request.
-        if (!_prefire.Active && !_prefire.Begin(f, _prefireConfig, _draw()))
+        if (!_prefire.Active && !_prefire.Begin(f, _prefireConfig))
         {
             ReleasePrefire();
             return;
@@ -356,7 +353,6 @@ internal sealed partial class ContactManeuvers
             _nextExposureCheck = 0;
         }
         var eye = bot.Transform.EyePosition;
-        var muzzle = bot.Transform.WeaponData.FirePort;
         var pos = bot.Position;
         var aim = place.Position + Vector3.up * 1.2f;
         var source = ReferenceEquals(place, seen) ? "personal-vision" : "personal-hearing";
@@ -377,7 +373,7 @@ internal sealed partial class ContactManeuvers
             _angles[1].Aim = P(aim);
             _angles[1].Clear = !Physics.Linecast(eye, aim, Mask);
             var wf = _watchFrame ??= new();
-            wf.Now = wf.GeometryAt = Now;
+            wf.Now = Now;
             wf.ObservedAt = Now - place.TimeSincePositionUpdated;
             wf.Target = e.EnemyProfileId;
             wf.Source = source;
@@ -387,26 +383,21 @@ internal sealed partial class ContactManeuvers
             wf.Origin = P(eye);
             wf.NativeDirection = P(direction);
             wf.ObservedDirection = P((aim - eye).normalized);
-            wf.Moving = Speed > .3f;
             wf.WallBlocked = Physics.Raycast(eye, direction, (float)_watchConfig.StillWall, Mask);
             wf.Candidates = _angles;
-            _watch.DescribeAlternatives = bot.DiagnosticJournal != null;
             if (Environment.WatchApproach)
             {
                 newWatchSample = _watch.Tick(wf, _watchConfig);
             }
             var hf = _holdFrame ??= new();
-            hf.Now = hf.GeometryAt = Now;
+            hf.Now = Now;
             hf.ObservedAt = wf.ObservedAt;
             hf.Target = wf.Target;
-            hf.Source = source;
             hf.Position = wf.Position;
             hf.Known = wf.Known;
             hf.HoldStarted = _holdSince;
             hf.Pose = bot.Player.PoseLevel;
             hf.Speed = Speed;
-            hf.EyesClear = _angles[0].Clear;
-            hf.MuzzleClear = !Physics.Linecast(muzzle, approach, Mask);
             if (Environment.OpenAngles && e.VisiblePathPoint.HasValue && !_hold.Active)
             {
                 _hold.Begin(hf, _holdConfig);
@@ -427,7 +418,7 @@ internal sealed partial class ContactManeuvers
             {
                 bot.Mover.SetTargetPose(1f);
             }
-            _hold.SourceObservation(moving, standing, P(spot.Destination ?? pos), spot.Attempts);
+            _hold.SourceObservation(moving, standing, spot.Attempts);
             _hold.Requested(standing, moving);
             if (
                 moving
@@ -504,7 +495,7 @@ internal sealed partial class ContactManeuvers
         {
             if (_weave.Active)
             {
-                _weave.End("native retreat ended");
+                _weave.End();
             }
             return null;
         }
@@ -516,7 +507,7 @@ internal sealed partial class ContactManeuvers
         }
         if (_weave.Active && !_weave.Fresh(Now))
         {
-            _weave.End("movement sample expired");
+            _weave.End();
         }
         var context = _weave.RouteContext(e.EnemyProfileId, P(destination));
         if (context != f.Context)
@@ -545,7 +536,6 @@ internal sealed partial class ContactManeuvers
         f.GoalHeight = Mathf.Abs(destination.y - bot.Position.y);
         f.Action = bot.Decision.CurrentCombatDecision.CachedName();
         f.Target = e.EnemyProfileId;
-        f.Source = "personal-vision";
         f.Context = context;
         f.Position = P(bot.Position);
         f.Known = P(seen.Position);
@@ -585,7 +575,6 @@ internal sealed partial class ContactManeuvers
             _confirmedWeaveUntil = Now + 2f;
             _confirmedWeaveTarget = e.EnemyProfileId;
             _confirmedWeaveContext = context;
-            bot.DiagnosticJournal?.Detail(bot, "M11", "observed turn", t, t.Target);
             Report("M11", "weave");
             bot.ReplayExecution("M11", "direction changed");
         }

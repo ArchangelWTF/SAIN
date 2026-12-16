@@ -185,12 +185,6 @@ internal static class Program
                 throw new Exception("Magazine marker position or stage");
         }
         Events.Tick(false);
-        var offlineBot = new BotComponent { DiagnosticJournal = new Journal() };
-        offlineBot.Start();
-        offlineBot.Receipt("M06", "first shot");
-        offlineBot.End();
-        if (TacticalReplayFeed.Observed || offlineBot.DiagnosticJournal.Writes == 0)
-            throw new Exception("The debug file must observe confirmed gestures without a Satellite reader");
         return 0;
     }
 }

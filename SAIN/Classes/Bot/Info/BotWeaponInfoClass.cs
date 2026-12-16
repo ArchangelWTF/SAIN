@@ -110,7 +110,6 @@ public partial class BotWeaponInfoClass : BotBase
         var mag = operation != null ? held.GetCurrentMagazine() : null;
         if (_magazineProgress.Stalled(Time.timeAsDouble, operation, mag, mag?.Count ?? -1, operation != null ? (int)operation.State : -1))
         {
-            Bot.DiagnosticJournal?.Detail(Bot, "W10", "stalled magazine operation", new { seconds = 24, rounds = mag?.Count });
             gun.FastForwardCurrentState();
             return;
         }
@@ -122,12 +121,6 @@ public partial class BotWeaponInfoClass : BotBase
         if (_reloadWatchdog.IsStale(Time.timeAsDouble, idle, nativeReload, cfg?.StaleReloadSeconds ?? 6f))
         {
             reload.Reloading = false;
-            Bot.DiagnosticJournal?.Detail(
-                Bot,
-                "W10",
-                "stale-reload-cleared",
-                new { nativeReload, timeoutSeconds = cfg?.StaleReloadSeconds ?? 6f }
-            );
         }
     }
 
@@ -149,20 +142,6 @@ public partial class BotWeaponInfoClass : BotBase
                     _nextRecalcTime = Time.time + _recalcFreq;
                     _lastCheckedWeapon = currentWeapon;
                     calculateCurrentWeapon(currentWeapon);
-                    Bot.DiagnosticJournal?.Detail(
-                        Bot,
-                        "W06",
-                        "weapon-info-refreshed",
-                        new
-                        {
-                            weapon = currentWeapon.Id.ToString(),
-                            weaponClass = EWeaponClass.ToString(),
-                            Caliber,
-                            FinalModifier,
-                            SwapToSemiDist,
-                            SwapToAutoDist,
-                        }
-                    );
                 }
             }
         }

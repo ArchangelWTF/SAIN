@@ -785,24 +785,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
                     //    leftStance.ToggleLeftStance();
                     //    return;
                     //}
-                    bool before = movementContext._isInPatrol;
                     movementContext.SetPatrol(wantToPatrolStance && CanSetPatrol());
-                    var journal = Bot.DiagnosticJournal;
-                    if (journal != null && (before != movementContext._isInPatrol || journal.Sample(Bot.ProfileId, "H05")))
-                    {
-                        journal.Detail(
-                            Bot,
-                            "H05",
-                            "patrol-stance",
-                            new
-                            {
-                                requested = wantToPatrolStance,
-                                before,
-                                observed = movementContext._isInPatrol,
-                                postCombatHold = HoldingPostCombatReady,
-                            }
-                        );
-                    }
                     return;
                 }
 
@@ -813,41 +796,6 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
                 }
             }
         }
-    }
-
-    private void CheckSetBotToNavMesh()
-    {
-        if (Player.UpdateQueue != EUpdateQueue.Update)
-        {
-            return;
-        }
-        // Is the bot currently Moving somewhere?
-        if (Moving || BotOwner.Mover.HasPathAndNoComplete)
-        {
-            _movingTime = Time.time + 1f;
-            return;
-        }
-        if (_movingTime > Time.time)
-        {
-            return;
-        }
-        // Did the bot jump recently?
-        if (Time.time - TimeLastJumped < _timeAfterJumpVaultReset)
-        {
-            return;
-        }
-        // Did the bot vault recently?
-        if (Time.time - TimeLastVaulted < _timeAfterJumpVaultReset)
-        {
-            return;
-        }
-        // Is the bot currently falling?
-        if (!Player.MovementContext.IsGrounded)
-        {
-            _ungroundedTime = Time.time + 1f;
-            return;
-        }
-        if (_ungroundedTime < Time.time) { }
     }
 
     public void PathCornerSet(BotPathCorner corner, int index, int totalCorners)
@@ -865,11 +813,6 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         Bot.CurrentAction?.OnSteeringTicked();
         Bot.Steering.TickPlayerSteering();
     }
-
-    private float _ungroundedTime;
-    private float _movingTime;
-
-    private readonly float _timeAfterJumpVaultReset = 1.25f;
 
     private bool _wantLeftStance
     {

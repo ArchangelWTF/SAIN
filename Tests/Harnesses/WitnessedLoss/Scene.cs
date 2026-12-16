@@ -32,7 +32,6 @@ static class TacticalIntegration { public static bool Allows(Actor b)=>true; pub
 partial class Squad { public Dictionary<string,Actor> Members=new(); }
 class Actor(string id,Squad team)
 {
-    internal DiagnosticJournalStub DiagnosticJournal => null;
     public Player Player=new(id); public bool IsDead=>!Player.IsAlive; public Squad Squad=team;
     public Vector3 EyePosition,Position; public bool CanRushEnemyReloadHeal=true,Reloading,Using;
     public ESelfActionType CurrentSelfDecision; public ESquadDecision CurrentSquadDecision;

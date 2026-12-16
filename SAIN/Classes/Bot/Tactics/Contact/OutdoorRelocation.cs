@@ -16,23 +16,6 @@ public sealed class OutdoorRelocationConfig
     public double MoveTimeout { get; set; } = 12;
     public double SessionTimeout { get; set; } = 30;
     public double RetryDelay { get; set; } = 20;
-
-    public void Validate()
-    {
-        TacticValue.Range(Chance, 0, 100, nameof(Chance));
-        TacticValue.Range(SightLoss, .5, 5, nameof(SightLoss));
-        TacticValue.Range(MinDistance, 3, 15, nameof(MinDistance));
-        TacticValue.Range(MaxDistance, 5, 25, nameof(MaxDistance));
-        TacticValue.Range(MaxPath, 5, 40, nameof(MaxPath));
-        TacticValue.Range(PreferredAngle, 5, 60, nameof(PreferredAngle));
-        TacticValue.Range(MoveTimeout, 3, 20, nameof(MoveTimeout));
-        TacticValue.Range(SessionTimeout, 10, 45, nameof(SessionTimeout));
-        TacticValue.Range(RetryDelay, 10, 90, nameof(RetryDelay));
-        if (MaxDistance < MinDistance || MaxPath < MaxDistance || SessionTimeout < MoveTimeout)
-        {
-            throw new ArgumentException("Relocation distance and time limits must be ordered.");
-        }
-    }
 }
 
 // First contact and the single relocation roll belong to this bot/enemy pair for the raid.
@@ -100,12 +83,10 @@ public sealed class RelocationFrame
     public bool MatesEngaging;
     public bool OtherTactic;
     public bool NativeMoveStarted;
-    public bool HandsReady;
 }
 
 public sealed class RelocationCandidate
 {
-    public string Id = "";
     public string Refusal = "";
     public ContactPoint Position;
     public double Distance;
@@ -115,11 +96,6 @@ public sealed class RelocationCandidate
     public int Protection;
     public int OriginalProtection;
     public bool Safe;
-
-    public double Score(OutdoorRelocationConfig c)
-    {
-        return -Distance;
-    }
 }
 
 public sealed class RelocationTrace
@@ -127,53 +103,27 @@ public sealed class RelocationTrace
     public string State = "planning";
     public string Reason = "";
     public string Target = "";
-    public string Source = "";
-    public string Destination = "";
-    public string GrenadeOutcome = "not-tried";
-    public string Action = "Freeze";
-    public int Episode;
     public int MoveOrders;
     public int OrdersAwaitingPath;
     public int Samples;
     public int ConcealedPoints;
     public int Candidates;
     public int Rejected;
-    public int Protection;
-    public int OriginalProtection;
     public double ValidFor;
     public double Chance;
     public double Roll = -1;
     public double Elapsed;
     public double HoldSeconds;
     public double HoldElapsed;
-    public double SharedCooldownUntil;
-    public double ContactAge;
-    public double SightAge;
-    public double PathLength;
-    public double Angle;
-    public double Exposure;
-    public double Score;
-    public double Speed;
     public double DistanceMoved;
-    public double X;
-    public double Y;
-    public double Z;
-    public double KnownX;
-    public double KnownY;
-    public double KnownZ;
-    public double DestinationX;
-    public double DestinationY;
-    public double DestinationZ;
     public bool Requested;
     public bool Accepted;
     public bool MoveRequested;
-    public bool NativePathReused;
     public bool MovementObserved;
     public bool Arrived;
     public bool HoldApplied;
     public bool ThrowAccepted;
     public bool ProjectileObserved;
-    public string[] Alternatives = Array.Empty<string>();
 }
 
 public sealed class OutdoorRelocation
@@ -190,7 +140,6 @@ public sealed class OutdoorRelocation
 
     public readonly RelocationHistory History = new();
     public RelocationTrace? Trace { get; private set; }
-    public bool DescribeAlternatives { get; set; } = true;
 
     public bool Holding
     {
@@ -208,14 +157,12 @@ public sealed class OutdoorRelocation
     private double _started;
     private double _movingAt;
     private double _holdAt;
-    private double _progressAt;
     private double _bestRemaining;
     private double _lastTime;
     private double _throwAt;
     private double _releaseAt = -1;
     private double _nextMoveOrder;
     private Func<double>? _holdRoll;
-    private int _episode;
 
     public static bool Valid(double v)
     {
@@ -286,19 +233,9 @@ public sealed class OutdoorRelocation
         _releaseAt = -1;
         Trace = new()
         {
-            Episode = ++_episode,
             Target = f.Target,
-            Source = f.Source,
             Chance = Chance(f, c),
             Roll = roll * 100,
-            ContactAge = f.ContactAge,
-            SightAge = f.SightAge,
-            X = Origin.X,
-            Y = Origin.Y,
-            Z = Origin.Z,
-            KnownX = Known.X,
-            KnownY = Known.Y,
-            KnownZ = Known.Z,
             Requested = true,
         };
         if (Trace.Roll >= Trace.Chance)
@@ -354,30 +291,10 @@ public sealed class OutdoorRelocation
         }
         var t = Trace!;
         t.Candidates++;
-        string why = Reject(v, c);
-        if (why.Length > 0)
+        if (Reject(v, c).Length > 0)
         {
             t.Rejected++;
         }
-        if (!DescribeAlternatives)
-        {
-            return;
-        }
-        var list = new List<string>(t.Alternatives);
-        if (list.Count >= 8)
-        {
-            list.RemoveAt(0);
-        }
-        list.Add(
-            v.Id
-                + ": "
-                + (
-                    why.Length > 0
-                        ? why
-                        : "safe alternative; score " + v.Score(c).ToString("F2", System.Globalization.CultureInfo.InvariantCulture)
-                )
-        );
-        t.Alternatives = list.ToArray();
     }
 
     public bool Select(RelocationCandidate v, OutdoorRelocationConfig c)
@@ -392,16 +309,6 @@ public sealed class OutdoorRelocation
         t.HoldSeconds = 5 + 5 * _holdRoll!();
         _holdRoll = null;
         t.Reason = "relocate-better-cover-selected";
-        t.Destination = v.Id;
-        t.DestinationX = Goal.X;
-        t.DestinationY = Goal.Y;
-        t.DestinationZ = Goal.Z;
-        t.Protection = v.Protection;
-        t.OriginalProtection = v.OriginalProtection;
-        t.PathLength = v.PathLength;
-        t.Angle = v.Angle;
-        t.Exposure = v.Exposure;
-        t.Score = v.Score(c);
         return true;
     }
 
@@ -413,18 +320,16 @@ public sealed class OutdoorRelocation
         }
     }
 
-    public void Throw(bool accepted, double now, string outcome)
+    public void Throw(bool accepted, double now)
     {
         if (Trace?.State != "ready")
         {
             return;
         }
         Trace.ThrowAccepted = accepted;
-        Trace.GrenadeOutcome = outcome;
         if (accepted)
         {
             Trace.State = "throwing";
-            Trace.Action = "ThrowGrenade";
             _throwAt = now;
             Trace.Reason = "relocate-wait-for-projectile-and-hands";
         }
@@ -436,7 +341,6 @@ public sealed class OutdoorRelocation
         {
             Trace.ProjectileObserved = true;
             _releaseAt = now;
-            Trace.GrenadeOutcome = "release-observed";
         }
     }
 
@@ -496,12 +400,11 @@ public sealed class OutdoorRelocation
             return;
         }
         Trace!.State = "moving";
-        Trace.Action = "SeekCover";
         Trace.MoveRequested = true;
         Trace.Accepted = false;
         _moveOrigin = position;
         Trace.Reason = "relocate-native-cover-move";
-        _movingAt = _progressAt = now;
+        _movingAt = now;
         _nextMoveOrder = now;
         _bestRemaining = (Goal - Origin).Length;
     }
@@ -556,7 +459,6 @@ public sealed class OutdoorRelocation
                 else if (remaining < _bestRemaining - .25)
                 {
                     _bestRemaining = remaining;
-                    _progressAt = f.Now;
                 }
             }
         }
@@ -570,8 +472,6 @@ public sealed class OutdoorRelocation
                 why = "relocate-hold-complete";
             }
         }
-        t.Speed = Valid(f.Speed) ? f.Speed : 0;
-        t.ContactAge = Valid(f.ContactAge) ? f.ContactAge : 0;
         _lastTime = f.Now;
         if (why.Length > 0)
         {
@@ -593,7 +493,7 @@ public sealed class OutdoorRelocation
         {
             if (Active && (Trace.ThrowAccepted || Trace.MoveRequested))
             {
-                Trace.SharedCooldownUntil = _cooldown.AfterSession(now);
+                _cooldown.AfterSession(now);
             }
             Trace.State = Trace.Arrived ? "arrived" : "ended";
             Trace.Reason = reason;

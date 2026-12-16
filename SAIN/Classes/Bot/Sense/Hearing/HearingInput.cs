@@ -446,15 +446,15 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
         );
         if (delay == 0f)
         {
-            ReportImpact(enemy, report, currentTime, sqrDistance, dispersion);
+            ReportImpact(enemy, report, currentTime);
         }
         else
         {
-            (_pendingImpacts ??= new()).Add((currentTime + delay, enemy, report, sqrDistance, dispersion));
+            (_pendingImpacts ??= new()).Add((currentTime + delay, enemy, report));
         }
     }
 
-    private List<(float Due, Enemy Source, SAINHearingReport Report, float DistanceSqr, float Dispersion)> _pendingImpacts;
+    private List<(float Due, Enemy Source, SAINHearingReport Report)> _pendingImpacts;
 
     private void ProcessImpacts()
     {
@@ -480,29 +480,13 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
             {
                 continue;
             }
-            ReportImpact(pending.Source, pending.Report, now, pending.DistanceSqr, pending.Dispersion);
+            ReportImpact(pending.Source, pending.Report, now);
         }
     }
 
-    private void ReportImpact(Enemy enemy, SAINHearingReport report, float currentTime, float sqrDistance, float dispersion)
+    private void ReportImpact(Enemy enemy, SAINHearingReport report, float currentTime)
     {
         enemy.Hearing.SetHeard(report, currentTime);
-        var estimatedPos = report.position;
-        Bot.DiagnosticJournal?.Detail(
-            Bot,
-            "bullet-impact",
-            "heard-impact",
-            new
-            {
-                distance = Mathf.Sqrt(sqrDistance),
-                dispersion,
-                estimateX = estimatedPos.x,
-                estimateY = estimatedPos.y,
-                estimateZ = estimatedPos.z,
-                report.isDanger,
-            },
-            enemy.EnemyProfileId
-        );
     }
 
     private bool SoundListenerStarted(PlayerComponent player)

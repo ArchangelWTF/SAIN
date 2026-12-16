@@ -274,24 +274,6 @@ public class CoverFinderComponent : BotComponentBase
                 {
                     _results.Complete();
                 }
-                var journal = Bot.DiagnosticJournal;
-                if (journal?.Sample(Bot.ProfileId, "C07") == true)
-                {
-                    journal.Detail(
-                        Bot,
-                        "C07",
-                        "scan",
-                        new
-                        {
-                            mode = mode.ToString(),
-                            availableColliders = validCount,
-                            candidates = candidateCount,
-                            published = CoverPoints.Count,
-                            max,
-                        },
-                        target
-                    );
-                }
 #if DEBUG
                 log(CoverPoints.Count);
 #endif

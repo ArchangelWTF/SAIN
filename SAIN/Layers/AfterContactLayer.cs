@@ -569,19 +569,6 @@ internal sealed class AfterContactRecovery
         }
         _feature = id;
         _phase = next;
-        bot.DiagnosticJournal?.Detail(
-            bot,
-            id,
-            next,
-            new
-            {
-                secondsSinceFight = Time.time - _lastFight,
-                triedCover = _triedCover,
-                triedReload = _triedReload,
-                support = _supporting?.ProfileId,
-                routeActive = _route != null,
-            }
-        );
         bot.OnTacticalManeuver(id, next);
     }
 

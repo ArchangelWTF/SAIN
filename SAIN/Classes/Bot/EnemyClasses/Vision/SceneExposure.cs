@@ -73,11 +73,6 @@ internal sealed class SceneExposure
         get { return _pendingAi.Count; }
     }
 
-    internal int FixtureCount
-    {
-        get { return _fixtures.Count; }
-    }
-
     private static Light[] FindSceneLights()
     {
         // Switched off lamps are inactive at raid start, so one search has to include them

@@ -21,7 +21,7 @@ fault.Clear();
 Require(fault.Ready(a,"mover",0,out _),"raid teardown resets isolation");
 var policy=new MovementRecoveryPolicy();
 var config=new MovementRecoveryConfig();
-var frame=new MovementRecoveryFrame { Intent=true,Owner="sain" };
+var frame=new MovementRecoveryFrame { Intent=true };
 var steps=new List<string>();
 for (int tick=0;tick<=40;tick++)
 {
@@ -41,14 +41,14 @@ frame.X=double.NaN;
 Require(policy.Observe(frame,config)=="" && policy.Trace.State=="ended","invalid position");
 policy = new MovementRecoveryPolicy();
 config.Teleport = true;
-frame = new MovementRecoveryFrame { Intent = true, Owner = "sain" };
+frame = new MovementRecoveryFrame { Intent = true };
 int relocations = 0;
 for (int tick = 0; tick <= 40; tick++)
 {
     frame.Now = tick * .5;
     if (policy.Observe(frame,config) != "teleport") continue;
     relocations++;
-    policy.Result(true, "local relocation");
+    policy.Result(true);
     frame.X += 1.8;
 }
 Require(relocations == 1 && policy.Trace.State == "exhausted", "correction alone cannot restart a stalled route");

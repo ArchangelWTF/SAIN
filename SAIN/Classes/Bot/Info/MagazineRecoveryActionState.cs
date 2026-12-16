@@ -543,19 +543,6 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     {
         bool valid = loot != null && loot.gameObject.activeInHierarchy;
         var at = valid ? loot.transform.position : default;
-        bot.DiagnosticJournal?.Detail(
-            bot,
-            "W04/W11",
-            stage,
-            new
-            {
-                item,
-                hasPosition = valid,
-                at.x,
-                at.y,
-                at.z,
-            }
-        );
         SAIN.Interop.SAINExternal.RecordTacticalMagazine(
             bot.ProfileId,
             bot.Player?.Profile?.Nickname,

@@ -320,25 +320,6 @@ public class SelfActionDecisionClass : BotBase
                 Bot.Medical.TimeSinceShot < 1.5f
             )
             : default;
-        var journal = Bot.DiagnosticJournal;
-        if (rankReload && journal?.Sample(Bot.ProfileId, "W01") == true)
-        {
-            journal.Detail(
-                Bot,
-                "W01",
-                "evaluated",
-                new
-                {
-                    ammoRatio,
-                    options.ReloadBeforeHold,
-                    options.PistolFirst,
-                    options.PistolBeforeHold,
-                    distance = enemy.RealDistance,
-                    visible = enemy.IsVisible,
-                },
-                enemy.EnemyProfileId
-            );
-        }
         bool mayDraw = rankReload && GlobalSettings.General.TacticalLoadout.TacticalWeaponSwitch;
         bool fallback =
             mayDraw
@@ -653,37 +634,6 @@ public class SelfActionDecisionClass : BotBase
             {
                 _treatment.Begin(now, operating);
             }
-        }
-        var journal = Bot.DiagnosticJournal;
-        if (journal?.Sample(Bot.ProfileId, "H01") == true)
-        {
-            journal.Detail(
-                Bot,
-                "H01",
-                "evaluated",
-                new
-                {
-                    aid,
-                    stim,
-                    surgery,
-                    waiting,
-                    choice = choice.ToString(),
-                    result = result.ToString(),
-                    frame.Health,
-                    frame.Cover,
-                    frame.Quiet,
-                    frame.Distance,
-                    frame.SinceHit,
-                    frame.Meds,
-                    frame.Visible,
-                    frame.Footsteps,
-                    frame.Running,
-                    frame.LegsHold,
-                    frame.Exposed,
-                    frame.CoverTowardEnemy,
-                },
-                Bot.GoalEnemy?.EnemyProfileId
-            );
         }
         return result;
     }

@@ -119,7 +119,6 @@ internal class SelfActions {
     public bool TryStartFirstAid(Vector3? threat){CheckedThreat=threat;return CanTreat;}
 }
 internal class BotComponent {
-    internal DiagnosticJournalStub DiagnosticJournal => null;
     public string ProfileId="bot";public bool IsDead,BotActive=true,SAINLayersActive=true,Local=true,Supported=true;
     public Vector3 Position;
     public Treatment Medical=new();public Memory Memory=new();public Owner BotOwner=new();public Mover Mover=new();public Player Player=new();

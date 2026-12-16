@@ -92,17 +92,6 @@ public partial class SAINCoverClass
             {
                 Logger.LogDebug($"{Bot.ProfileId} ShiftCover used previous SeekCover origin {result.Position}");
             }
-            Bot.DiagnosticJournal?.Detail(
-                Bot,
-                "cover-shift",
-                "previous-seek-origin",
-                new
-                {
-                    result.Position.x,
-                    result.Position.y,
-                    result.Position.z,
-                }
-            );
         }
         ClearShift();
         return result;

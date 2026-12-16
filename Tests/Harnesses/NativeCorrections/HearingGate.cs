@@ -21,7 +21,6 @@ internal partial class HearingGate
     }
     private sealed class Actor
     {
-        internal DiagnosticJournalStub DiagnosticJournal => null;
         internal string ProfileId => "observer";
         public Actor Info=>this; public Actor Difficulty=>this; public Actor PlayerComponent=>this;
         public Actor Equipment=>this; public Actor GearInfo=>this; public Actor GoalEnemy=>this;

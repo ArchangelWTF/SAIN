@@ -8,7 +8,6 @@ internal partial class Scene
 {
     private static class Time { public static float time { get; set; } = 10f; }
     private static class Logger { public static bool DebugEnabled => false; public static void LogDebug(string text) { } }
-    private DiagnosticJournalStub DiagnosticJournal => null;
     private string ProfileId => "observer";
     private Scene Bot => this;
     private Scene Info => this;
@@ -133,8 +132,8 @@ internal partial class Scene
     private Enemy GetEnemy(string id, bool active) => current;
     private bool HasEnemy;
     private bool IsIgnoringSounds(bool includingGunfire) => false;
-    private readonly List<(float Due, Enemy Source, object Report, float DistanceSqr, float Dispersion)> _pendingImpacts = [];
-    private void ReportImpact(Enemy source, object report, float time, float distance, float dispersion) => reactions++;
+    private readonly List<(float Due, Enemy Source, object Report)> _pendingImpacts = [];
+    private void ReportImpact(Enemy source, object report, float time) => reactions++;
 
     private const float MIN_DISTANCE_LAST_KNOWN_NO_RANDOMIZATION = 3, MAX_DISTANCE_LASTKNOWN_REDUCE_RANDOM = 50,
         MIN_COEF_LASTKNOWN_REDUCE_RANDOM = .05f;

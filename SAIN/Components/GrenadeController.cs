@@ -156,22 +156,6 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
                             shallReportToSquad = true,
                         };
                         enemy.Hearing.SetHeard(report, currentTime);
-                        bot.DiagnosticJournal?.Detail(
-                            bot,
-                            "G10",
-                            "heard-explosion",
-                            new
-                            {
-                                distance,
-                                range,
-                                dispersion,
-                                estimatedX = estimatedThrowPosition.x,
-                                estimatedY = estimatedThrowPosition.y,
-                                estimatedZ = estimatedThrowPosition.z,
-                                report.isDanger,
-                            },
-                            playerProfileID
-                        );
                     }
                 }
             }

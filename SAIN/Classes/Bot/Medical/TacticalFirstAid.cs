@@ -45,7 +45,6 @@ internal sealed class TacticalFirstAid
     private Meds _attempted;
     private EBodyPart _limb;
     private double _hpBefore;
-    private double _resourceBefore;
     private int _effectsBefore;
     private float _retryAfter;
     private float _nextThreatCheck;
@@ -108,13 +107,6 @@ internal sealed class TacticalFirstAid
         // FirstAid.CancelCurrent() alone can return the hands while Medecine.Using stays set.
         Interrupted = true;
         hands.CurrentOperation.Remove();
-        bot.DiagnosticJournal?.Detail(
-            bot,
-            "H01",
-            "first-aid-interrupted",
-            new { distance = threat.RealDistance, part = _limb.ToString() },
-            threat.EnemyProfileId
-        );
         return true;
     }
 
@@ -146,7 +138,6 @@ internal sealed class TacticalFirstAid
         _limb = part;
         _hpBefore = bot.Player.HealthController.GetBodyPartHealth(part, false).Current;
         _effectsBefore = Effects(bot, part);
-        _resourceBefore = med.MedKitComponent?.HpResource ?? med.StackObjectsCount;
         _nextThreatCheck = 0f;
         Interrupted = false;
         Pending = true;
@@ -157,32 +148,10 @@ internal sealed class TacticalFirstAid
         Pending = false;
         double hp = bot.Player.HealthController.GetBodyPartHealth(_limb, false).Current;
         int effects = Effects(bot, _limb);
-        double remaining = _attempted.MedKitComponent?.HpResource ?? _attempted.StackObjectsCount;
         bool useful = hp > _hpBefore || (_effectsBefore & ~effects) != 0;
         bool interrupted = Interrupted;
         Interrupted = false;
         _retryAfter = useful || interrupted ? 0f : now + 12f;
-        bot.DiagnosticJournal?.Detail(
-            bot,
-            "H01",
-            "first-aid-result",
-            new
-            {
-                part = _limb.ToString(),
-                hpBefore = _hpBefore,
-                hp,
-                effectsBefore = _effectsBefore,
-                effects,
-                woundsBefore = Describe(_effectsBefore),
-                woundsAfter = Describe(effects),
-                cleared = Describe(_effectsBefore & ~effects),
-                added = Describe(effects & ~_effectsBefore),
-                depletedWithoutChange = remaining < _resourceBefore && hp == _hpBefore && effects == _effectsBefore,
-                spent = _resourceBefore - remaining,
-                useful,
-                interrupted,
-            }
-        );
         if (useful || interrupted)
         {
             _attempted = null;

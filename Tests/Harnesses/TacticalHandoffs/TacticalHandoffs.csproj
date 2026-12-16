@@ -5,5 +5,4 @@
     <Compile Include="../../../SAIN/Classes/Bot/Tactics/DoorContactWindow.cs" />
     <Compile Include="../../../SAIN/Layers/AfterContactWindow.cs" />
   </ItemGroup>
-  <ItemGroup><Compile Include="../DiagnosticJournalStub.cs" /></ItemGroup>
 </Project>

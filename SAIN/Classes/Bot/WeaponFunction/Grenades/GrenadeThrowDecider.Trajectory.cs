@@ -40,7 +40,6 @@ public partial class GrenadeThrowDecider
 
     private void RecordThrow(Enemy enemy, string phase)
     {
-        Bot.DiagnosticJournal?.Detail(Bot, "G01", phase, new { target = enemy.EnemyProfileId }, enemy.EnemyProfileId);
         try
         {
             OnTacticalThrow?.Invoke(enemy.EnemyProfileId, phase);

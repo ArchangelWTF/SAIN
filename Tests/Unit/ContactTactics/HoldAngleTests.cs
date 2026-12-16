@@ -25,20 +25,19 @@ internal static class HoldAngleTests
             Pose = .6,
             Target = "enemy",
             Known = new(10, 0, 0),
-            Source = "shared-hearing",
         };
         Check(p.Begin(f, c), "shared known contact is usable without extra age or origin veto");
-        p.SourceObservation(true, false, new(.3, 0, 0), 1);
+        p.SourceObservation(true, false, 1);
         Check(
             p.Active && p.Trace!.MoveRequested && p.Trace.Candidate == "peek-try-1",
             "source peek step is displayed"
         );
-        p.SourceObservation(false, true, new(.3, 0, 0), 2);
+        p.SourceObservation(false, true, 2);
         Check(p.Pose == 1 && p.Trace!.Arrived, "source standing adjustment");
         f.Now = 40;
-        p.SourceObservation(false, false, new(.3, 0, 0), 2);
+        p.SourceObservation(false, false, 2);
         Check(p.Active, "no COMET four-second action deadline");
-        p.End("native-ended", f, c, true);
+        p.End();
         Check(!p.Active, "source action release");
         Check(p.Begin(f, c), "no extra failed-attempt cooldown");
         c.Enabled = false;

@@ -18,19 +18,6 @@ internal static class CoverFeintTests
             && probes[8] == (-1.1f, 0f) && probes[7] == (2f, 1.2f), "full two-sided peek search");
         Check(probes.Select((p, i) => CoverFeintPolicy.PeekOffset(i, -1) == (-p.Lateral, p.Forward)).All(x => x),
             "first side mirrors the whole search");
-        void Invalid(Action a)
-        {
-            try
-            {
-                a();
-            }
-            catch (ArgumentException)
-            {
-                n++;
-                return;
-            }
-            throw new Exception("M14 accepted invalid settings");
-        }
         CoverFeintFrame F(double now = 10) =>
             new()
             {
@@ -41,8 +28,6 @@ internal static class CoverFeintTests
                 Key = "contact:1",
                 Known = new(0, 0, 12),
                 Position = new(0, 0, 0),
-                MagazineAudible = true,
-                Outdoor = true,
                 Cover = true,
                 Ready = true,
                 Healthy = true,
@@ -53,7 +38,6 @@ internal static class CoverFeintTests
                 AmmoRatio = .8,
             };
         var c = new CoverFeintConfig();
-        c.Validate();
         CheckMoveOrders();
         CheckJumpLegs();
         var sheltered = new CoverFeintPolicy();
@@ -578,12 +562,12 @@ internal static class CoverFeintTests
         p.MagazineObserved(false, true, 10.3);
         Check(p.Trace.State == "mag-check", "no observed operation cannot start ready hold");
         p.MagazineObserved(true, false, 10.4);
-        p.Sound("check-magazine", false);
+        p.Sound(false);
         Check(
             p.Trace.SoundEvents == 1 && p.Trace.PlaybackSubmissions == 0,
             "sound event is not playback"
         );
-        p.Sound("", true);
+        p.Sound(true);
         p.MagazineObserved(false, false, 11);
         Check(p.Trace.State == "mag-check" && p.TargetPeekPose == null,
             "no hold pose before the magazine phase ends");
@@ -838,7 +822,6 @@ internal static class CoverFeintTests
                 "ghost",
                 "client",
                 "non-PMC",
-                "indoor",
                 "visible",
                 "old",
                 "too-close",
@@ -862,9 +845,6 @@ internal static class CoverFeintTests
                 case "client":
                 case "non-PMC":
                     f.Block = scenario;
-                    break;
-                case "indoor":
-                    f.Outdoor = false;
                     break;
                 case "visible":
                     f.Visible = true;
@@ -893,7 +873,7 @@ internal static class CoverFeintTests
             }
             int before = rolls;
             bool allowed = p.Begin(f, cfg, Low);
-            bool sourceAllows = scenario is "indoor" or "hands" or "air";
+            bool sourceAllows = scenario is "hands" or "air";
             Check(
                 sourceAllows ? allowed : !allowed && rolls == before,
                 "source encounter eligibility: " + scenario
@@ -922,9 +902,6 @@ internal static class CoverFeintTests
             {
                 case "emergency":
                     f.Block = "urgent";
-                    break;
-                case "route":
-                    f.RouteValid = false;
                     break;
                 case "clock":
                     f.Now = 9;
@@ -982,21 +959,6 @@ internal static class CoverFeintTests
         Check(p.HistoryCount == 0, "removed encounter evidence ledger retains no history");
         p.Clear("raid-ended");
         Check(p.HistoryCount == 0 && !p.Active, "raid/scope cleanup");
-        foreach (
-            var prop in typeof(CoverFeintConfig)
-                .GetProperties()
-                .Where(x => x.PropertyType == typeof(double))
-        )
-        foreach (double value in new[] { double.NaN, double.PositiveInfinity, -1, 1000 })
-        {
-            var cfg = new CoverFeintConfig();
-            prop.SetValue(cfg, value);
-            Invalid(cfg.Validate);
-        }
-        Invalid(() => new CoverFeintConfig { ExposureMin = .5, ExposureMax = .2 }.Validate());
-        Invalid(() => new CoverFeintConfig { MinStep = 2, MaxStep = 1 }.Validate());
-        Invalid(() => new CoverFeintConfig { HoldMin = 8, HoldMax = 2 }.Validate());
-        Invalid(() => new CoverFeintConfig { Peeks = 3 }.Validate());
         return n;
     }
 }

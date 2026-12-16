@@ -74,7 +74,6 @@ namespace SAIN.SAINComponent.Classes.Decision
         public Scene WeaponManager => this;
         public Scene Reload => this;
         public Scene Mover => this;
-        public Scene DiagnosticJournal => this;
         public List<Enemy> VisibleEnemies = [];
         public ESelfActionType CurrentSelfDecision;
         public ESquadDecision CurrentSquadDecision;

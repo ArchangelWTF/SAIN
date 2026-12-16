@@ -8,67 +8,22 @@ public sealed class CornerPeekConfig
     public double Chance { get; set; } = 50;
     public double MinDistance { get; set; } = 5;
     public double MaxDistance { get; set; } = 25;
-    public double MaxStep { get; set; } = 1;
     public double ExposedMin { get; set; } = .25;
     public double ExposedMax { get; set; } = .45;
     public double HiddenMin { get; set; } = .18;
     public double HiddenMax { get; set; } = .32;
-    public int MaxPeeks { get; set; } = 2;
-    public double SequenceLimit { get; set; } = 4;
-    public double CooldownMin { get; set; } = 4;
-    public double CooldownMax { get; set; } = 6;
     public double SightGrace { get; set; } = 1.2;
     public double JumpShare { get; set; } = 25;
     public double RunShare { get; set; } = 15;
-
-    public void Validate()
-    {
-        void Range(double x, double a, double b, string n)
-        {
-            if (!TacticValue.Finite(x) || x < a || x > b)
-            {
-                throw new ArgumentException("Corner peek: invalid " + n);
-            }
-        }
-
-        Range(Chance, 0, 100, nameof(Chance));
-        Range(MinDistance, 3, 20, nameof(MinDistance));
-        Range(MaxDistance, 5, 40, nameof(MaxDistance));
-        Range(MaxStep, .5, 1, nameof(MaxStep));
-        Range(ExposedMin, .2, 1, nameof(ExposedMin));
-        Range(ExposedMax, .2, 1, nameof(ExposedMax));
-        Range(HiddenMin, .1, .6, nameof(HiddenMin));
-        Range(HiddenMax, .1, .6, nameof(HiddenMax));
-        Range(MaxPeeks, 1, 2, nameof(MaxPeeks));
-        Range(SequenceLimit, 2, 5, nameof(SequenceLimit));
-        Range(CooldownMin, 2, 15, nameof(CooldownMin));
-        Range(CooldownMax, 2, 15, nameof(CooldownMax));
-        Range(SightGrace, .5, 1.2, nameof(SightGrace));
-        Range(JumpShare, 0, 100, nameof(JumpShare));
-        Range(RunShare, 0, 100, nameof(RunShare));
-        if (
-            MinDistance >= MaxDistance
-            || ExposedMin > ExposedMax
-            || HiddenMin > HiddenMax
-            || CooldownMin > CooldownMax
-            || JumpShare + RunShare > 100
-            || HiddenMax >= SightGrace
-        )
-        {
-            throw new ArgumentException("Corner peek: inconsistent ranges or style shares.");
-        }
-    }
 }
 
 public sealed class CornerPeekFrame
 {
     public CombatStepFrame Combat = new();
     public bool GeometryFresh;
-    public bool LaneSafe;
     public bool AtGoal;
     public bool Hidden;
     public bool Open;
-    public bool Grounded = true;
     public bool RouteValid = true;
     public double Speed;
     public double SinceHit = 10;
@@ -76,55 +31,27 @@ public sealed class CornerPeekFrame
 
 public sealed class CornerPeekTrace
 {
-    internal int LastOpenPeek;
     public string State = "planning";
     public string Reason = "corner-selected";
     public string Target = "";
     public string Action = "";
     public string Style = "step";
     public string RequestedStyle = "step";
-    public string Source = "personal-vision";
-    public int Episode;
     public int Peeks;
     public int Shots;
     public int ExposedShots;
     public int Jumps;
-    public double Chance;
-    public double Roll;
-    public double StyleRoll;
-    public double Remaining;
-    public double PhaseRemaining;
-    public double ValidFor;
-    public double ContactAge;
-    public double KnownX;
-    public double KnownY;
-    public double KnownZ;
-    public double ExposedX;
-    public double ExposedY;
-    public double ExposedZ;
-    public double HiddenX;
-    public double HiddenY;
-    public double HiddenZ;
-    public double GoalX;
-    public double GoalY;
-    public double GoalZ;
     public double Travel;
     public bool Selected;
     public bool Requested;
     public bool Arrived;
     public bool HiddenObserved;
     public bool OpenObserved;
-    public bool AirborneObserved;
-    public bool LandedObserved;
-    public bool Grace;
-    public string[] Alternatives = Array.Empty<string>();
 }
 
 // zzap DiamondStepper: one corner style for the engagement; timed taps continue while contact remains eligible.
 public sealed class CornerPeek
 {
-    public readonly PreparationWait Preparation = new();
-
     public CornerPeekTrace? Trace { get; private set; }
 
     public bool Active
@@ -152,25 +79,19 @@ public sealed class CornerPeek
     public ContactPoint Exposed { get; private set; }
     public ContactPoint HiddenPoint { get; private set; }
     public ContactPoint Goal { get; private set; }
-    public ContactPoint Known { get; private set; }
     private double _last;
-    private double _started;
     private double _lastVisible;
     private double _phaseEnd;
     private double _cooldown;
-    private double _progressAt;
     private ContactPoint _previous;
     private ContactPoint _progress;
     private double _exposedDuration;
     private double _hiddenDuration;
-    private ContactPoint _selectionOrigin;
-    private bool _originSettled;
     private double _nextJump;
     private double _jumpWindow;
 
     public bool Begin(
         CombatStepFrame f,
-        int episode,
         CornerPeekConfig c,
         double roll,
         double styleRoll,
@@ -193,15 +114,7 @@ public sealed class CornerPeek
         }
         _cooldown = 0;
         NextAttempt = f.Now;
-        Trace = new()
-        {
-            Episode = episode,
-            Target = f.Target,
-            Action = f.Action,
-            Chance = c.Chance,
-            Roll = roll * 100,
-            StyleRoll = styleRoll * 100,
-        };
+        Trace = new() { Target = f.Target, Action = f.Action };
         if (!c.Enabled || roll * 100 >= c.Chance)
         {
             End(!c.Enabled ? "corner-disabled" : "corner-roll-declined", f.Now);
@@ -220,18 +133,11 @@ public sealed class CornerPeek
                 : "step"
             )
             : "step";
-        Preparation.Clear();
-        Exposed = _previous = _progress = _selectionOrigin = f.Position;
-        _originSettled = false;
-        Known = f.Known;
-        _last = _started = _lastVisible = _progressAt = f.Now;
+        Exposed = _previous = _progress = f.Position;
+        _last = _lastVisible = f.Now;
         Deadline = double.MaxValue;
         _exposedDuration = Mix(c.ExposedMin, c.ExposedMax, durationRoll);
         _hiddenDuration = Mix(c.HiddenMin, c.HiddenMax, 1 - durationRoll);
-        Trace.ExposedX = Exposed.X;
-        Trace.ExposedY = Exposed.Y;
-        Trace.ExposedZ = Exposed.Z;
-        Update(f.Now);
         return true;
     }
 
@@ -248,11 +154,7 @@ public sealed class CornerPeek
             End("corner-invalid-planning-origin", now);
             return false;
         }
-        _originSettled = true;
         Exposed = position;
-        Trace.ExposedX = position.X;
-        Trace.ExposedY = position.Y;
-        Trace.ExposedZ = position.Z;
         Trace.Reason = "corner-planning-origin-settled";
         return true;
     }
@@ -272,24 +174,12 @@ public sealed class CornerPeek
             return false;
         }
         HiddenPoint = hidden;
-        Trace.HiddenX = hidden.X;
-        Trace.HiddenY = hidden.Y;
-        Trace.HiddenZ = hidden.Z;
         Trace.Style = style;
         Trace.State = "exposed";
         Trace.Reason = "corner-plan-validated";
         _phaseEnd = now + .6;
         _last = now;
-        Update(now);
         return true;
-    }
-
-    public void Alternative(string reason)
-    {
-        if (Trace != null)
-        {
-            Trace.Alternatives = TacticValue.KeepLast(Trace.Alternatives, reason, 6);
-        }
     }
 
     public bool Request(double now)
@@ -310,11 +200,8 @@ public sealed class CornerPeek
         {
             _jumpWindow = now + .45;
         }
-        Trace.GoalX = Goal.X;
-        Trace.GoalY = Goal.Y;
-        Trace.GoalZ = Goal.Z;
         _progress = _previous;
-        _progressAt = _last = now;
+        _last = now;
         _phaseEnd =
             now
             + (
@@ -323,7 +210,6 @@ public sealed class CornerPeek
                 : phase == "peek-pending" ? _exposedDuration
                 : _hiddenDuration
             );
-        Update(now);
         return true;
     }
 
@@ -376,7 +262,6 @@ public sealed class CornerPeek
         if (b.Visible)
         {
             _lastVisible = now;
-            Known = b.Known;
         }
         else if (!MayKeep(now, c))
         {
@@ -391,23 +276,12 @@ public sealed class CornerPeek
         if ((b.Position - _progress).Length >= .06)
         {
             _progress = b.Position;
-            _progressAt = now;
         }
         _previous = b.Position;
         _last = now;
-        Trace.Grace = !b.Visible;
         if (Trace.State == "planning")
         {
-            Update(now);
             return Active;
-        }
-        if (Trace.State == "peek" && Trace.Jumps > 0 && !f.Grounded)
-        {
-            Trace.AirborneObserved = true;
-        }
-        if (Trace.AirborneObserved && f.Grounded)
-        {
-            Trace.LandedObserved = true;
         }
         if (Moving)
         {
@@ -430,7 +304,6 @@ public sealed class CornerPeek
                     if (f.Open)
                     {
                         Trace.OpenObserved = true;
-                        Trace.LastOpenPeek = Trace.Peeks;
                     }
                     Trace.State = "exposed";
                     Trace.Reason = f.AtGoal ? "corner-exposure-arrived" : "corner-exposure-timer";
@@ -455,7 +328,6 @@ public sealed class CornerPeek
             if (f.Open)
             {
                 Trace.OpenObserved = true;
-                Trace.LastOpenPeek = Trace.Peeks;
             }
             if (now >= _phaseEnd)
             {
@@ -473,7 +345,6 @@ public sealed class CornerPeek
                 Trace.Reason = "corner-next-peek";
             }
         }
-        Update(now);
         return Active;
     }
 
@@ -510,18 +381,17 @@ public sealed class CornerPeek
             }
             else
             {
-                Fallback("jump refused by native mover");
+                Fallback();
             }
         }
     }
 
-    public void Fallback(string why)
+    public void Fallback()
     {
         if (Trace == null)
         {
             return;
         }
-        Alternative(Trace.Style + ": " + why + "; using lateral step");
         Trace.Style = "step";
     }
 
@@ -546,50 +416,10 @@ public sealed class CornerPeek
         }
         Trace.State = "ended";
         Trace.Reason = why;
-        Trace.ValidFor = Trace.Remaining = Trace.PhaseRemaining = 0;
-        Trace.Grace = false;
         if (Finite(now))
         {
             NextAttempt = Math.Max(NextAttempt, now + _cooldown);
         }
-    }
-
-    private void Update(double now)
-    {
-        if (!Active)
-        {
-            return;
-        }
-        var t = Trace!;
-        t.Remaining = 0;
-        t.PhaseRemaining = Holding ? Math.Max(0, _phaseEnd - now) : 0;
-        t.ValidFor = .2;
-        t.ContactAge = Math.Max(0, now - _lastVisible);
-        t.KnownX = Known.X;
-        t.KnownY = Known.Y;
-        t.KnownZ = Known.Z;
-    }
-
-    public static bool Lane(ContactPoint start, ContactPoint end, ContactPoint p, bool airborne = false)
-    {
-        if (!Point(start) || !Point(end) || !Point(p))
-        {
-            return false;
-        }
-        var d = end - start;
-        double len = d.X * d.X + d.Z * d.Z;
-        if (len < .01)
-        {
-            return (p - start).Length <= .2;
-        }
-        double u = ((p.X - start.X) * d.X + (p.Z - start.Z) * d.Z) / len;
-        double x = start.X + u * d.X;
-        double z = start.Z + u * d.Z;
-        return u >= -.15
-            && u <= 1.15
-            && Math.Sqrt((p.X - x) * (p.X - x) + (p.Z - z) * (p.Z - z)) <= .25
-            && p.Y >= Math.Min(start.Y, end.Y) - .3
-            && p.Y <= Math.Max(start.Y, end.Y) + (airborne ? 1.2 : .3);
     }
 
     public static string Scope(CombatStepFrame f, bool ownedAir = false, bool ownedSprint = false)

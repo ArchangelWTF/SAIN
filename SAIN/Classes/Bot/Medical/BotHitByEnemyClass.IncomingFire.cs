@@ -20,7 +20,6 @@ public partial class BotHitByEnemyClass
 
     private static bool _reportedIncomingFireDecisionError;
 
-    public float LastIncomingFireHitTime { get; private set; } = -1f;
     public float LastIncomingFireSelectionTime { get; private set; } = -1f;
     public float LastIncomingFireAcceptedTime { get; private set; } = -1f;
     public string LastIncomingFireShooterId { get; private set; }
@@ -79,7 +78,6 @@ public partial class BotHitByEnemyClass
             return false;
         }
         float now = Time.time;
-        int? recordedSector = null;
         if (!enemy.LastKnownPosition.HasValue)
         {
             Vector3 direction = hit.Direction;
@@ -88,7 +86,6 @@ public partial class BotHitByEnemyClass
             {
                 return false;
             }
-            recordedSector = sector;
             float yaw = sector.Value * Mathf.Deg2Rad;
             enemy.KnownPlaces.UpdatePersonalHeardPosition(
                 new SAINHearingReport
@@ -103,20 +100,7 @@ public partial class BotHitByEnemyClass
             );
         }
         LastIncomingFireShooterId = enemy.EnemyProfileId;
-        LastIncomingFireHitTime = now;
         _incomingFire.Remember(enemy.EnemyProfileId, now);
-        Bot.DiagnosticJournal?.Detail(
-            Bot,
-            "A15",
-            "distant-hit",
-            new
-            {
-                newSector = recordedSector,
-                thresholdMetres = settings.DistantHitMinimumDistance,
-                previousContactKept = !recordedSector.HasValue,
-            },
-            enemy.EnemyProfileId
-        );
         return true;
     }
 
@@ -237,18 +221,6 @@ public partial class BotHitByEnemyClass
         {
             LastIncomingFireSelectionTime = Time.time;
             _incomingFire.Selected = true;
-            Bot.DiagnosticJournal?.Detail(
-                Bot,
-                "A15",
-                "cover-selected",
-                new
-                {
-                    secondsSinceHit = Time.time - LastIncomingFireHitTime,
-                    coverCandidates = cover.CoverPoints.Count,
-                    squadDecision = squadDecision.ToString(),
-                },
-                enemy.EnemyProfileId
-            );
         }
         return true;
     }

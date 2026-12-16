@@ -5,6 +5,6 @@
     <Compile Include="../../../SAIN.Preset.Shared/GlobalSettings/Categories/General/DiagnosticLogLevel.cs" />
     <Compile Include="../../../SAIN/Components/TacticalRaidJournal.cs" />
     <Compile Include="../../../SAIN/Components/TacticalActionSample.cs" />
-    <Reference Include="Newtonsoft.Json" HintPath="../../../References/Newtonsoft.Json.dll" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

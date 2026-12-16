@@ -6,7 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Newtonsoft.Json" HintPath="../../../References/Newtonsoft.Json.dll" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <Compile Include="../../../SAIN/Classes/Bot/Tactics/Contact/*.cs" />
   </ItemGroup>
 </Project>

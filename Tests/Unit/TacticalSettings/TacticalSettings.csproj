@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
-    <Reference Include="Newtonsoft.Json" HintPath="../../../References/Newtonsoft.Json.dll" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <Compile Include="../../../SAIN/Classes/Bot/SAINAILimit.cs" Link="SAINAILimit.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/TacticalRoleScope.cs" Link="TacticalRoleScope.cs" />
   </ItemGroup>

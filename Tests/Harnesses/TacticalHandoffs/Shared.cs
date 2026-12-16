@@ -77,6 +77,7 @@ internal class Player {public EnvironmentType Environment; public Hands HandsCon
         internal bool IsHandsProcessing()=>false;
     }}
 internal class Weapon {}
+internal static class ReloadMagazineGain {internal static bool HasRoomForLooseAmmo(object weapon)=>true;}
 internal class Hands {public object Item=new Weapon();}
 internal class MedHands : Hands, IMedsController {}
 internal interface IMedsController {}

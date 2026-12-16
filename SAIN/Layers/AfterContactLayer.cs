@@ -270,7 +270,8 @@ internal sealed class AfterContactRecovery
         {
             triedReload=true;
             using var rifleCheck = new RifleReloadCheck(bot);
-            if (reload.CanReload(true,out var magazine,out var rounds) && (magazine!=null || rounds?.Count>0))
+            if (reload.CanReload(true,out var magazine,out var rounds) && (magazine!=null ||
+                rounds?.Count>0 && ReloadMagazineGain.HasRoomForLooseAmmo(ready.Item)))
             {
                 owner.ShootData.EndShoot();
                 reload.Reloading=true;

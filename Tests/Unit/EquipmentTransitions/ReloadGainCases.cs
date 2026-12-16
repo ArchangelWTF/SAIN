@@ -6,6 +6,16 @@ internal static class ReloadGainCases
 {
     internal static void Run(Action<bool, string> check)
     {
+        var pump = new Weapon { Magazine = new Magazine { Count = 7, MaxCount = 7 } };
+        check(ReloadMagazineGain.HasRoomForLooseAmmo(pump), "An empty chamber takes a loose round");
+        pump.Chambers[0].ContainedItem = new Ammo();
+        check(!ReloadMagazineGain.HasRoomForLooseAmmo(pump), "A full pump shotgun does not start a loose ammo reload");
+        pump.Magazine.Count = 6;
+        check(ReloadMagazineGain.HasRoomForLooseAmmo(pump), "One free place in the tube is enough");
+        pump.Magazine = null;
+        check(!ReloadMagazineGain.HasRoomForLooseAmmo(pump), "A loaded chamber without a magazine has no room");
+        check(!ReloadMagazineGain.HasRoomForLooseAmmo(null), "Empty hands have no room");
+
         var inventory = new InventoryController();
         var gun = new Weapon { Magazine = new Magazine { Count = 22, MaxCount = 30 } };
         var spare = new Magazine { Count = 10, MaxCount = 30 };

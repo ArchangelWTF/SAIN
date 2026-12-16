@@ -60,6 +60,18 @@ namespace EFT.InventoryLogic
         internal Magazine Magazine;
         internal Malfunction MalfState = new();
         internal Slot[] Chambers = [new()];
+        internal int ChamberAmmoCount
+        {
+            get
+            {
+                int count = 0;
+                foreach (var chamber in Chambers)
+                {
+                    if (chamber.ContainedItem != null) count++;
+                }
+                return count;
+            }
+        }
         internal Magazine GetCurrentMagazine() => Magazine;
         internal Slot GetMagazineSlot() => new() { MagazineSlot=true };
     }

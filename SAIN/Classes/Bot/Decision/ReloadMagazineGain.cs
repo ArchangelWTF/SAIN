@@ -69,6 +69,11 @@ internal static class ReloadMagazineGain
         finally { buffer.Clear(); }
     }
 
+    // EFT's loose ammo reload starts nothing and calls nothing back unless the chamber is empty or the loaded magazine has room
+    internal static bool HasRoomForLooseAmmo(Weapon weapon) =>
+        weapon != null && (weapon.ChamberAmmoCount == 0 ||
+            weapon.GetCurrentMagazine() is { } mag && mag.MaxCount > mag.Count);
+
     internal static int Loaded(Weapon weapon)
     {
         int rounds = weapon.GetCurrentMagazine() is { } mag ? Feedable(weapon, mag) : 0;

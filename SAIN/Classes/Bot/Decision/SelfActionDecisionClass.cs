@@ -215,7 +215,8 @@ public class SelfActionDecisionClass : BotBase
             if (fallback) Bot.Info.WeaponInfo.TryRankedSidearm();
             return false;
         }
-        if (reload.CanReload(true, out var Magazine, out var list) && (Magazine != null || list?.Count > 0))
+        if (reload.CanReload(true, out var Magazine, out var list) && (Magazine != null ||
+            list?.Count > 0 && ReloadMagazineGain.HasRoomForLooseAmmo(Player.HandsController?.Item as Weapon)))
         {
             if (GlobalSettings.General.TacticalLoadout.CheckMagazineGain && TacticalRoleScope.Supports(Bot) &&
                 TacticalIntegration.Allows(Bot) && Player.HandsController?.Item is Weapon current &&
@@ -899,7 +900,8 @@ public class SelfActionDecisionClass : BotBase
                     BotOwner.WeaponManager.CurrentWeapon is Weapon held && ReloadMagazineGain.NonfeedingMagazine(held))
                     currentAmmo = held.ChamberAmmoCount;
                 int maxAmmo = reload.MaxBulletCount;
-                ratio = (float)currentAmmo / maxAmmo;
+                // The game reports a capacity of 0 when no firearm is in the hands
+                ratio = maxAmmo > 0 ? (float)currentAmmo / maxAmmo : 0f;
             }
         }
         catch

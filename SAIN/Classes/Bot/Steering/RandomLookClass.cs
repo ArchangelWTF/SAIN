@@ -56,7 +56,7 @@ public class RandomLookClass : BotSubClass<SAINSteeringClass>
             }
             for (int i = 0; i < Mathf.Min(enemyCount, 4); i++)
             {
-                if (BaseClass.FindLastKnownTarget(KnownEnemies[Random.Range(0, enemyCount - 1)], out EnemyPosition))
+                if (BaseClass.FindLastKnownTarget(KnownEnemies[Random.Range(0, enemyCount)], out EnemyPosition))
                 {
                     return EnemyPosition;
                 }

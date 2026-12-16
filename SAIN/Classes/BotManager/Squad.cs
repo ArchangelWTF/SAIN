@@ -471,7 +471,7 @@ public class Squad
             {
                 _recheckSquadTime = currentTime + 3f;
 
-                if (TimeThatLeaderDied < currentTime + LEADER_KILL_COOLDOWN)
+                if (TimeThatLeaderDied + LEADER_KILL_COOLDOWN < currentTime)
                 {
                     findSquadLeader();
                 }
@@ -497,12 +497,13 @@ public class Squad
 
     public void Dispose()
     {
-        if (MemberInfos.Count > 0)
+        // First, because the static event would keep a half disposed squad alive for the rest of the session
+        PresetHandler.OnPresetUpdated -= updateSettings;
+
+        // Removing a member changes the dictionary, so it cannot be walked directly
+        foreach (string id in new List<string>(MemberInfos.Keys))
         {
-            foreach (var id in MemberInfos.Keys)
-            {
-                RemoveMember(id);
-            }
+            RemoveMember(id);
         }
 
         if (BotsGroup != null)
@@ -510,7 +511,6 @@ public class Squad
             BotsGroup.OnMemberRemove -= removeMember;
         }
 
-        PresetHandler.OnPresetUpdated -= updateSettings;
         MemberInfos.Clear();
         Members.Clear();
     }

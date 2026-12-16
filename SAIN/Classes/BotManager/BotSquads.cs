@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Text;
 using EFT;
 using SAIN.Components;
@@ -151,6 +152,25 @@ public class BotSquads(BotManagerComponent botController) : BotManagerBase(botCo
             squad.Dispose();
             _squadsToRemove.Add(squad);
         }
+    }
+
+    internal void Dispose()
+    {
+        foreach (Squad squad in SquadArray)
+        {
+            squad.OnSquadEmpty -= RemoveSquad;
+            try
+            {
+                squad.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Dispose squad error: {ex}");
+            }
+        }
+        SquadArray.Clear();
+        Squads.Clear();
+        _squadsToRemove.Clear();
     }
 
     private readonly HashSet<Squad> _squadsToRemove = [];

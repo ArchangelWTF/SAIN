@@ -72,7 +72,7 @@ public class DebugGizmos
 
     public static void OnGUI()
     {
-        if (DebugSettings.Instance.Logs.DrawDebugLabels)
+        if (SAINPlugin.DebugSettings.Logs.DrawDebugLabels)
         {
             foreach (DebugGizmo gizmo in _gizmos)
             {

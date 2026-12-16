@@ -63,6 +63,11 @@ public class EnemyPartsClass
         var parts = enemyPlayer.BodyParts.Parts;
         foreach (var bodyPart in parts)
         {
+            // Zombie skeletons do not have every collider, and a part without one cannot be sampled
+            if (bodyPart.Value.Colliders.Count == 0)
+            {
+                continue;
+            }
             Parts.Add(bodyPart.Key, new EnemyPartDataClass(bodyPart.Key, bodyPart.Value.Transform, bodyPart.Value.Colliders) { Owner = this });
         }
     }

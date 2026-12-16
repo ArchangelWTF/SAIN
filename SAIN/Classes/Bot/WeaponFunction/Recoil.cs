@@ -13,7 +13,11 @@ public class Recoil(BotComponent sain) : BotBase(sain)
 {
     public float ArmInjuryModifier
     {
-        get { return calcModFromInjury(Bot.Medical.HitReaction.LeftArmInjury) * calcModFromInjury(Bot.Medical.HitReaction.RightArmInjury); }
+        get
+        {
+            var hitEffect = Bot.Medical.HitReaction.BodyHitEffect;
+            return calcModFromInjury(hitEffect.LeftArmInjury) * calcModFromInjury(hitEffect.RightArmInjury);
+        }
     }
 
     private static bool _debugRecoilLogs

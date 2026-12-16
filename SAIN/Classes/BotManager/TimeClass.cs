@@ -62,7 +62,7 @@ public class TimeClass : BotManagerBase
 
     private static float calcTime(DateTime dateTime)
     {
-        return (dateTime.Hour + (dateTime.Minute / 59f)).Round100();
+        return (dateTime.Hour + (dateTime.Minute / 60f)).Round100();
     }
 
     private static float getModifier(float time, ETimeOfDay timeOfDay, out float visibilityRatio)

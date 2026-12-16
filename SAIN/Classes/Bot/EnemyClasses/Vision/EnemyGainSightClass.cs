@@ -316,6 +316,13 @@ public static class EnemyGainSightClass
         float maxDist = usingNVGS ? TIME_MAX_DIST_CLAMP_NVGS : TIME_MAX_DIST_CLAMP;
         float minDist = usingNVGS ? TIME_MIN_DIST_CLAMP_NVGS : TIME_MIN_DIST_CLAMP;
 
+        float enemyVelocity = Enemy.Vision.EnemyVelocity;
+        bool moving = enemyVelocity > 0.1f;
+        if (!moving)
+        {
+            max += 1f;
+        }
+
         if (enemyDist >= maxDist)
         {
             return max;
@@ -324,13 +331,6 @@ public static class EnemyGainSightClass
         if (enemyDist < minDist)
         {
             return min;
-        }
-
-        float enemyVelocity = Enemy.Vision.EnemyVelocity;
-        bool moving = enemyVelocity > 0.1f;
-        if (!moving)
-        {
-            max += 1f;
         }
 
         float num = maxDist - minDist;

@@ -114,7 +114,10 @@ public class EnemyList(string name) : List<Enemy>
             return;
         }
 
-        this.Remove(enemy);
+        if (!this.Remove(enemy))
+        {
+            return;
+        }
 
         if (!enemy.IsAI)
         {

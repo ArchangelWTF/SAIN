@@ -136,6 +136,7 @@ public class BotManagerComponent : MonoBehaviour
         try { BotSpawnController?.Dispose(); }
         finally
         {
+            BotSquads?.Dispose();
             ActiveRaidOwner<SAINWeatherClass>.Release(WeatherVision);
             if (destroyComponent) Destroy(this);
         }

@@ -215,14 +215,14 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
     {
         // Direction vector from start to end
         Vector3 lineDir = end - start;
-        float lineLength = lineDir.sqrMagnitude;
-        if (lineLength < 0.01f)
+        float lineLengthSqr = lineDir.sqrMagnitude;
+        if (lineLengthSqr < 0.01f)
         {
-            return (position - start).magnitude <= maxDistanceSqr;
+            return (position - start).sqrMagnitude <= maxDistanceSqr;
         }
 
         // Project position onto the line (clamped to segment)
-        float t = Vector3.Dot(position - start, lineDir.normalized) / lineLength;
+        float t = Vector3.Dot(position - start, lineDir) / lineLengthSqr;
         t = Mathf.Clamp01(t); // Clamp between 0 and 1 for segment
 
         Vector3 closestPoint = start + t * lineDir;

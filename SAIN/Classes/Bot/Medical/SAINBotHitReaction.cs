@@ -46,9 +46,6 @@ public class SAINBotHitReaction : BotBase
         base.ManualUpdate();
     }
 
-    public EInjurySeverity LeftArmInjury { get; private set; }
-    public EInjurySeverity RightArmInjury { get; private set; }
-
     public bool ArmsInjured
     {
         get { return BodyHitEffect.LeftArmInjury != EInjurySeverity.None || BodyHitEffect.RightArmInjury != EInjurySeverity.None; }

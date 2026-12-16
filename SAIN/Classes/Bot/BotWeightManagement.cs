@@ -39,7 +39,6 @@ public class BotWeightManagement : BotComponentClassBase
     private float GetBotTotalWeight()
     {
         float result = InventoryEquipment.GetTotalWeight(_slots);
-        _slots.Clear();
         // Logger.LogWarning(result);
         return result;
     }

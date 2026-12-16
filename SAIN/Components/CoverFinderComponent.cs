@@ -239,6 +239,8 @@ public class CoverFinderComponent : BotComponentBase
                         if (point != null)
                         {
                             point.CoverData.IsBad = !valid;
+                            // A point that did not move would otherwise be checked again in every scan
+                            point.CoverData.TimeLastUpdated = Time.time;
                         }
                         if (valid)
                         {

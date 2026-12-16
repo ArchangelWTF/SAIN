@@ -71,7 +71,8 @@ public class SainBotCoverData()
             }
             else
             {
-                data.SqrMagnitude = (data.CurrentPosition - origin).sqrMagnitude;
+                // A long wall is near when its closest side is, wherever its pivot is
+                data.SqrMagnitude = data.Bounds.SqrDistance(origin);
                 // Preserve List.Sort's tie ordering whenever two distances compare equal.
                 strictlyOrdered &= data.SqrMagnitude < next;
                 next = data.SqrMagnitude;

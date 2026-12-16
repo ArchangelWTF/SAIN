@@ -8,20 +8,14 @@ public struct SainBotColliderData(Collider collider)
     private const float RETRY_MOVE_DISTANCE_SQR = 2f * 2f;
 
     public Collider Collider = collider;
+
+    // Cover colliders do not move, so the bounds are read once
+    internal readonly Bounds Bounds = collider != null ? collider.bounds : default;
     public CoverPoint CoverPoint = null;
     public float SqrMagnitude;
-    private readonly Collider _originalCollider = collider;
-    private readonly Transform _originalTransform = collider != null ? collider.transform : null;
     private float _retryTime;
     private Vector3 _failedBotPosition;
     private Vector3 _failedTargetPosition;
-
-    // Components keep their Transform even when a door moves or gets reparented.
-    // The public Collider field can still be replaced by an external caller.
-    internal readonly Vector3 CurrentPosition
-    {
-        get { return ReferenceEquals(Collider, _originalCollider) ? _originalTransform.position : Collider.transform.position; }
-    }
 
     public void SetRetry(float time, Vector3 botPosition, Vector3 targetPosition)
     {

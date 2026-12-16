@@ -1,6 +1,8 @@
 global using EFTMath = MyExtensions;
 using BepInEx;
 using System;
+using System.IO;
+using SAIN.Burst;
 using SAIN.Components.BotController;
 using SAIN.Components;
 using SAIN.SAINComponent.Classes.Decision;
@@ -80,8 +82,24 @@ public partial class SAINPlugin : BaseUnityPlugin
         }
     }
 
+    private void LoadBurstLibrary()
+    {
+        EBurstLoadResult result = BurstBootstrap.Load(Path.GetDirectoryName(Info.Location));
+        if (result == EBurstLoadResult.Compiled)
+        {
+            Logger.LogInfo("[SAIN] Burst library loaded");
+        }
+        else
+        {
+            Logger.LogWarning($"[SAIN] Burst jobs will run as managed code: {result}");
+        }
+    }
+
     private void InitializeClient()
     {
+        _startupStep = "burst-library";
+        LoadBurstLibrary();
+        _startupStep = "patch-manager";
         _patchManager = new(this, true);
 
         _startupStep = "presets";

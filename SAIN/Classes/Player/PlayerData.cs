@@ -12,7 +12,7 @@ public class OtherPlayerData(string id, PlayerComponent Component)
 {
     public readonly string ProfileId = id;
     public readonly PlayerComponent OtherPlayerComponent = Component;
-    public PlayerDistanceData DistanceData { get; } = new PlayerDistanceData(Component);
+    public PlayerDistanceData DistanceData { get; } = new PlayerDistanceData();
     public OtherPlayerLoSData LoSData { get; } = new OtherPlayerLoSData(Component.Player);
 
     public bool IsInHearingRadius_Footsteps

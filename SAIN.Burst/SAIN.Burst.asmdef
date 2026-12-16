@@ -1,0 +1,11 @@
+{
+  "name": "SAIN.Burst",
+  "rootNamespace": "SAIN.Burst",
+  "references": ["Unity.Burst", "Unity.Mathematics"],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true,
+  "noEngineReferences": false
+}

@@ -1,0 +1,9 @@
+{
+  "name": "com.sain.burst",
+  "version": "0.1.0",
+  "displayName": "SAIN Burst",
+  "unity": "2022.3",
+  "dependencies": {
+    "com.unity.burst": "1.8.21"
+  }
+}

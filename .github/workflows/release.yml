@@ -101,6 +101,8 @@ jobs:
           files: |
             ${{ env.PLUGIN_DIR }}/SAIN.dll
             ${{ env.PLUGIN_DIR }}/SAIN.Preset.Shared.dll
+            ${{ env.PLUGIN_DIR }}/SAIN.Burst.dll
+            ${{ env.PLUGIN_DIR }}/SAIN.Burst_win_x86_64.dll
             ${{ env.SERVER_MOD_DIR }}/SAINServerMod.dll
 
       - name: Build release notes

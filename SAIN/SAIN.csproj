@@ -56,6 +56,9 @@
       <HintPath>..\References\Sirenix.Serialization.dll</HintPath>
     </Reference>
     <Reference Include="websocket-sharp" HintPath="..\References\websocket-sharp.dll" Private="false" />
+    <Reference Include="SAIN.Burst">
+      <HintPath>..\References\SAIN.Burst.dll</HintPath>
+    </Reference>
     <Reference Include="spt-common">
       <HintPath>..\References\spt-common.dll</HintPath>
     </Reference>
@@ -106,10 +109,11 @@
     <ItemGroup>
       <UnwantedFiles
         Include="$(OutputPath)*.pdb; $(OutputPath)*.deps.json; $(OutputPath)*.dll"
-        Exclude="$(OutputPath)SAIN.dll;$(OutputPath)SAIN.Preset.Shared.dll"
+        Exclude="$(OutputPath)SAIN.dll;$(OutputPath)SAIN.Preset.Shared.dll;$(OutputPath)SAIN.Burst.dll"
       />
     </ItemGroup>
     <Delete Files="@(UnwantedFiles)" />
+    <Copy SourceFiles="..\References\SAIN.Burst_win_x86_64.dll" DestinationFolder="$(OutputPath)" />
   </Target>
   <Target Name="CopyBuildOutput" AfterTargets="CleanUnwantedFiles" Condition="'$(BuildingFikaReference)' != 'true'">
     <Delete Files="$(ReleaseOutputDir)SAIN.Fika.Doors.dll" />

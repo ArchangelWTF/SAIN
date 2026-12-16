@@ -1,0 +1,10 @@
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+Assets/Empty.unity
+ProjectSettings/*
+!ProjectSettings/ProjectVersion.txt
+*.csproj
+*.sln
+!Packages/*

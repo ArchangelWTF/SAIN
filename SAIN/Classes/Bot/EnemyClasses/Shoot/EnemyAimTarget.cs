@@ -42,6 +42,13 @@ public class EnemyAimTarget(EnemyData enemyData) : EnemyBase(enemyData, enemyDat
             return null;
         }
 
+        // Infected heads have a small part of their torso health, 10 against 180 for infectedAssault
+        if (Enemy.IsZombie && CanShoot(EAimTargetPart.Head))
+        {
+            _chosen = EAimTargetPart.Head;
+            return AimPoint(EAimTargetPart.Head);
+        }
+
         float distance = Enemy.RealDistance;
         if (distance < Settings.CloseRangeTorsoDistance)
         {
@@ -49,7 +56,6 @@ public class EnemyAimTarget(EnemyData enemyData) : EnemyBase(enemyData, enemyDat
             return TorsoPoint();
         }
 
-        var parts = Enemy.Vision.EnemyParts;
         if (_chosen == null || _repickTime < Time.time || !CanShoot(_chosen.Value))
         {
             if (!allowRepick)
@@ -61,12 +67,12 @@ public class EnemyAimTarget(EnemyData enemyData) : EnemyBase(enemyData, enemyDat
             _repickTime = Time.time + Random.Range(Settings.RepickTimeMin, Settings.RepickTimeMax);
         }
 
-        if (_chosen == null)
-        {
-            return null;
-        }
+        return _chosen == null ? null : AimPoint(_chosen.Value);
+    }
 
-        var part = parts.Parts[_chosen.Value.ToBodyPart()];
+    private Vector3? AimPoint(EAimTargetPart chosen)
+    {
+        var part = Enemy.Vision.EnemyParts.Parts[chosen.ToBodyPart()];
         Vector3? point = part.ShootPoint;
         if (point == null)
         {

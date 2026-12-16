@@ -58,6 +58,10 @@ public partial class SAINEnemyController : BotComponentClassBase
     }
 
     private const float CHANGE_ENEMY_DIST_RATIO_MELEE = 0.9f;
+    private const float ZOMBIE_THREAT_DISTANCE = 10f;
+    private const float ZOMBIE_STRIKE_DISTANCE = 4f;
+    private const float ZOMBIE_HEARD_TIME = 1f;
+    private const float ZOMBIE_SWITCH_MARGIN = 1.5f;
 
     public SAINEnemyController(BotComponent sain)
         : base(sain)
@@ -254,12 +258,44 @@ public partial class SAINEnemyController : BotComponentClassBase
 
     private readonly List<Enemy> _preAllocList = [];
 
+    // A zombie this close reaches the bot in a second or two, so it beats any target further away
+    private Enemy FindCloseZombie()
+    {
+        Enemy closest = null;
+        float closestDistance = float.MaxValue;
+        foreach (Enemy enemy in KnownEnemies)
+        {
+            if (!enemy.IsZombie || enemy.LastKnownPosition == null)
+            {
+                continue;
+            }
+            float distance = enemy.KnownDistance;
+            bool threat = enemy.IsVisible
+                ? distance < ZOMBIE_THREAT_DISTANCE
+                : distance < ZOMBIE_STRIKE_DISTANCE && enemy.TimeSinceLastKnownUpdated < ZOMBIE_HEARD_TIME;
+            // The current target keeps a margin so two zombies at about the same range don't swap every tick
+            float ranked = enemy == _goalEnemy ? distance - ZOMBIE_SWITCH_MARGIN : distance;
+            if (threat && ranked < closestDistance)
+            {
+                closest = enemy;
+                closestDistance = ranked;
+            }
+        }
+        return closest;
+    }
+
     private Enemy SelectEnemy()
     {
+        Enemy closeZombie = FindCloseZombie();
         if (Bot.Decision.DogFightDecision.CheckShallDogFight(KnownEnemies, out Enemy dogFightEnemy))
         {
             _chosenThreat = null;
-            return dogFightEnemy;
+            return closeZombie != null && closeZombie.KnownDistance < dogFightEnemy.KnownDistance ? closeZombie : dogFightEnemy;
+        }
+        if (closeZombie != null)
+        {
+            _chosenThreat = null;
+            return closeZombie;
         }
         if (PrioritizeThreat() is { } tacticalEnemy)
         {
@@ -463,6 +499,18 @@ public partial class SAINEnemyController : BotComponentClassBase
         VisibleEnemies.FilterByPredicateNonAlloc(visibleShooters, x => x.IsShooter());
         if (visibleShooters.Count > 0)
         {
+            // Zombies close enough to matter were taken before this point
+            if (_goalEnemy.IsZombie || closestVisibleEnemy.IsZombie)
+            {
+                foreach (Enemy shooter in visibleShooters)
+                {
+                    if (shooter.Status.ShotMeRecently || shooter.Status.ShotAtMeRecently)
+                    {
+                        return shooter;
+                    }
+                }
+            }
+
             Enemy visibleShooter = visibleShooters[0];
             if (
                 closestVisibleEnemy != visibleShooter

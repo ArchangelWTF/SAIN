@@ -15,6 +15,8 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses;
 
 public class Enemy : BotBase, ISPlayer
 {
+    private const float ZOMBIE_FORGET_TIME = 30f;
+
     public PredictivePositionSmoother PositionSmoother { get; } = new PredictivePositionSmoother();
 
     public bool ShallCheckLook(float currentTime, out float deltaTime)
@@ -112,7 +114,8 @@ public class Enemy : BotBase, ISPlayer
             IsSniper = RealDistance > Bot.Info.PersonalitySettings.General.ENEMYSNIPER_DISTANCE_END;
         }
 
-        KnownChecker.TickEnemy(currentTime, forgetEnemyTime, botSearching);
+        // Zombies are not searched for, so one that stays out of sight and quiet is dropped soon
+        KnownChecker.TickEnemy(currentTime, IsZombie ? Mathf.Min(forgetEnemyTime, ZOMBIE_FORGET_TIME) : forgetEnemyTime, botSearching);
         Vision.TickEnemy(currentTime);
         Hearing.TickEnemy(currentTime);
         KnownPlaces.TickEnemy(currentTime);
@@ -137,12 +140,7 @@ public class Enemy : BotBase, ISPlayer
         return IsScavMarksman
             && Seen
             && Bot.Player.HandsController?.Item is EFT.InventoryLogic.Weapon item
-            && MarksmanRules.OutOfRange(
-                IsScavMarksman,
-                Bot.Info.Profile.IsPMC,
-                item.WeapClass,
-                IsVisible ? RealDistance : KnownPlaces.BotDistanceFromLastKnown
-            )
+            && MarksmanRules.OutOfRange(IsScavMarksman, Bot.Info.Profile.IsPMC, item.WeapClass, KnownDistance)
             && TacticalRoleScope.Supports(Bot, EnemyPlayer)
             && TacticalIntegration.Allows(Bot);
     }
@@ -158,9 +156,15 @@ public class Enemy : BotBase, ISPlayer
         get { return EnemyPlayer.IsAI; }
     }
 
-    public bool IsZombie
+    // Infected Tagilla uses the normal skeleton, so the role is checked as well
+    public bool IsZombie { get; }
+
+    /// <summary>
+    ///     Distance to the enemy while it is visible, otherwise to where the bot last knew it was
+    /// </summary>
+    public float KnownDistance
     {
-        get { return EnemyPlayer.UsedSimplifiedSkeleton; }
+        get { return IsVisible ? RealDistance : KnownPlaces.BotDistanceFromLastKnown; }
     }
 
     /// <summary>
@@ -350,6 +354,7 @@ public class Enemy : BotBase, ISPlayer
         EnemyPlayerComponent = enemyComponent;
         EnemyPlayer = enemyComponent.Player;
         IsScavMarksman = EnemyPlayer.IsAI && EnemyPlayer.Profile?.Info?.Settings?.Role == WildSpawnType.marksman;
+        IsZombie = EnemyPlayer.UsedSimplifiedSkeleton || (EnemyPlayer.IsAI && EnemyPlayer.Profile.Info.Settings.Role.IsInfected());
         EnemyTransform = enemyComponent.Transform;
         EnemyName = $"{enemyComponent.Name} ({enemyComponent.Player.Profile.Nickname})";
         EnemyInfo = enemyInfo;

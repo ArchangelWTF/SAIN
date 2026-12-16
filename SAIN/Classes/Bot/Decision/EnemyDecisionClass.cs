@@ -203,7 +203,7 @@ public partial class EnemyDecisionClass : BotBase
         }
         _tacticalEnemy = null;
 
-        bool shallShoot = shallStandAndShoot(enemy, out reason, knownEnemies);
+        bool shallShoot = shallStandAndShoot(enemy, out reason);
 #if DEBUG
         if (SAINPlugin.DebugMode)
         {
@@ -730,7 +730,7 @@ public partial class EnemyDecisionClass : BotBase
         return shallSearch;
     }
 
-    private bool shallStandAndShoot(Enemy enemy, out string reason, EnemyList KnownEnemies)
+    private bool shallStandAndShoot(Enemy enemy, out string reason)
     {
         if (!enemy.IsVisible)
         {
@@ -751,22 +751,6 @@ public partial class EnemyDecisionClass : BotBase
         {
             reason = "outOfRange";
             return false;
-        }
-        if (enemy.IsZombie)
-        {
-            bool hasShooterContact = false;
-            foreach (var knownEnemy in KnownEnemies)
-            {
-                if (knownEnemy?.IsZombie != true)
-                {
-                    hasShooterContact = true;
-                }
-            }
-            if (!hasShooterContact)
-            {
-                reason = "shootZombie";
-                return true;
-            }
         }
         bool searchingForEnemy = enemy.Events.OnSearch.Value;
         float holdGroundInterval = Bot.Info.HoldGroundDelay;

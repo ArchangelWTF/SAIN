@@ -210,24 +210,11 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
             RequestMainWeapon();
         }
 
-        if (enemy != null && enemy.IsZombie)
+        // Target selection already weighs zombies against armed enemies. Cover, search, rush and squad plans all assume an enemy that shoots back.
+        if (enemy.IsZombie)
         {
-            bool hasShooterContact = false;
-            foreach (var knownEnemy in Bot.EnemyController.KnownEnemies)
-            {
-                if (knownEnemy?.IsZombie != true)
-                {
-                    hasShooterContact = true;
-                }
-            }
-
-            if (!hasShooterContact)
-            {
-                BaseClass.SelfActionDecisions.GetDecision(out ESelfActionType zombieDecision, enemy);
-                BaseClass.SquadDecisions.GetDecision(out ESquadDecision zombieSqdDecision, enemy);
-                SetDecisions(ECombatDecision.FightZombies, zombieSqdDecision, zombieDecision, enemy);
-                return;
-            }
+            SetDecisions(ECombatDecision.FightZombies, ESquadDecision.None, ESelfActionType.None, enemy);
+            return;
         }
         if (Bot.Decision.DogFightDecision.DogFightActive)
         {

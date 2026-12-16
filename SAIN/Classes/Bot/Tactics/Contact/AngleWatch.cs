@@ -101,6 +101,7 @@ public sealed class AngleWatchTrace
 public sealed class AngleWatch
 {
     public AngleWatchTrace? Trace { get; private set; }
+    public bool DescribeAlternatives { get; set; } = true;
     public bool Active => Trace?.State == "watching";
     public ContactPoint Aim { get; private set; }
     public int Side { get; private set; }
@@ -255,6 +256,8 @@ public sealed class AngleWatch
         t.Aligned = t.AngleError <= 8;
         t.Requested = true;
         t.LeanRequested = false;
+        if (!DescribeAlternatives)
+            return true;
         var alt = new string[Math.Min(6, f.Candidates.Length) + 1];
         alt[0] = "Native SAIN gaze; no firing or movement requested";
         for (int i = 1; i < alt.Length; i++)

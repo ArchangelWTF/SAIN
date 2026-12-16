@@ -117,7 +117,7 @@ public partial class DoorTacticClass : BotComponentClassBase
                 reason = "sessionTimeout";
                 return false;
             }
-            reason = $"active:{_session.Plan}/{_session.Step}";
+            reason = _session.ActiveReason;
             return true;
         }
 

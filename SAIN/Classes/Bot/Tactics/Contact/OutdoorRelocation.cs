@@ -163,6 +163,7 @@ public sealed class OutdoorRelocation
 
     public readonly RelocationHistory History = new();
     public RelocationTrace? Trace { get; private set; }
+    public bool DescribeAlternatives { get; set; } = true;
     public bool Holding => Trace?.State == "holding";
     public bool Active => Trace?.State is "planning" or "ready" or "throwing" or "moving" or "holding";
     public ContactPoint Origin,
@@ -301,6 +302,8 @@ public sealed class OutdoorRelocation
         string why = Reject(v, c);
         if (why.Length > 0)
             t.Rejected++;
+        if (!DescribeAlternatives)
+            return;
         var list = new List<string>(t.Alternatives);
         if (list.Count >= 8)
             list.RemoveAt(0);

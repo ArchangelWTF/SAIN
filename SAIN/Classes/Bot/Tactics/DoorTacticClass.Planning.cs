@@ -22,6 +22,24 @@ public partial class DoorTacticClass
 {
     private sealed class Session
     {
+        private string _activeReason;
+        private EPlan _reasonPlan;
+        private EStep _reasonStep;
+
+        public string ActiveReason
+        {
+            get
+            {
+                if (_activeReason == null || _reasonPlan != Plan || _reasonStep != Step)
+                {
+                    _reasonPlan = Plan;
+                    _reasonStep = Step;
+                    _activeReason = $"active:{Plan}/{Step}";
+                }
+                return _activeReason;
+            }
+        }
+
         public bool ApproachObserved, RunBySprintObserved;
         public EPlan Plan;
         public Enemy Enemy;

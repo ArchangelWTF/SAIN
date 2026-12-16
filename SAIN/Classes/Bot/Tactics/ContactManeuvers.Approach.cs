@@ -1,5 +1,6 @@
 using System;
 using EFT.InventoryLogic;
+using SAIN.Helpers;
 using SAIN.Models.Enums;
 using SAIN.SAINComponent.Classes.WeaponFunction;
 using SAIN.Preset.Shared.Enums;
@@ -163,7 +164,7 @@ internal sealed partial class ContactManeuvers
         var f=prefireFrame??=new();
         f.Now=Now; f.SeenAt=cf.SeenAt; f.ParentDeadline=chase.Deadline; f.ParentEpisode=chase.Trace.Episode;
         f.ParentActive=chase.Active; f.ParentStyle=chase.Trace.Style; f.Ammo=loaded; f.Capacity=capacity;
-        f.Weapon=w.Id.ToString(); f.Mode=w.SelectedFireMode.ToString(); f.Automatic=w.SelectedFireMode==Weapon.EFireMode.fullauto;
+        f.Weapon=w.Id.ToString(); f.Mode=w.SelectedFireMode.CachedName(); f.Automatic=w.SelectedFireMode==Weapon.EFireMode.fullauto;
         f.Aim=P(chaseAim); f.Known=chase.Known; f.Target=e.EnemyProfileId;
         f.CornerDistance=(corner-bot.Position).magnitude; f.KnownCornerDistance=(corner-V(cf.Combat.Known)).magnitude;
         f.Clear=!Physics.Linecast(muzzle,chaseAim,Mask); f.Aligned=bot.Steering.AngleToPointFromLookDir(chaseAim)<=10f;
@@ -210,6 +211,7 @@ internal sealed partial class ContactManeuvers
             wf.Source=source; wf.Action="Freeze"; wf.Known=P(place.Position); wf.Position=P(pos); wf.Origin=P(eye);
             wf.NativeDirection=P(direction); wf.ObservedDirection=P((aim-eye).normalized); wf.Moving=Speed>.3f;
             wf.WallBlocked=Physics.Raycast(eye,direction,(float)Watch.StillWall,Mask); wf.Candidates=angles;
+            watch.DescribeAlternatives = bot.DiagnosticJournal != null;
             if (Environment.WatchApproach) newWatchSample = watch.Tick(wf,Watch);
             var hf=holdFrame??=new();
             hf.Now=hf.GeometryAt=Now; hf.ObservedAt=wf.ObservedAt; hf.Target=wf.Target; hf.Source=source;
@@ -293,7 +295,7 @@ internal sealed partial class ContactManeuvers
         f.Distance=(seen.Position-bot.Position).magnitude; f.RearAngle=Vector3.Angle(heading,Flat(seen.Position-bot.Position));
         f.Speed=Speed; f.ForwardDot=Vector3.Dot(heading,Flat(bot.Player.Velocity).normalized);
         f.GoalDistance=(destination-bot.Position).magnitude; f.GoalHeight=Mathf.Abs(destination.y-bot.Position.y);
-        f.Action=bot.Decision.CurrentCombatDecision.ToString(); f.Target=e.EnemyProfileId; f.Source="personal-vision"; f.Context=context;
+        f.Action=bot.Decision.CurrentCombatDecision.CachedName(); f.Target=e.EnemyProfileId; f.Source="personal-vision"; f.Context=context;
         f.Position=P(bot.Position); f.Known=P(seen.Position); f.Goal=P(destination); f.Sprinting=true; f.Grounded=Ground;
         f.CanJump=bot.Player.MovementContext.CanJump; f.AtCover=bot.Cover.CoverInUse?.BotInThisCover==true;
         float yaw = Vector3.SignedAngle(heading, Flat(bot.Player.Velocity), Vector3.up);

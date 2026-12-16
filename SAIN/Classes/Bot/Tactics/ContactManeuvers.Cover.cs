@@ -110,10 +110,10 @@ internal sealed partial class ContactManeuvers
         r.Now=Now; r.Target=r.Key=e.EnemyProfileId; r.Position=P(bot.Position); r.Known=P(known); r.ContactAge=e.TimeSinceLastKnownUpdated;
         r.SightAge=e.TimeSinceSeen; r.Distance=(known-bot.Position).magnitude; r.Speed=Speed; r.Outdoor=outdoor;
         r.InCover=protectedHere; r.Visible=e.IsVisible; r.Hurt=hurt; r.MatesEngaging=support; r.HandsReady=HandsFree;
-        r.HealthyPusher=!hurt && bot.Info.Personality.ToString() is "Chad" or "GigaChad" or "Wreckless";
+        r.HealthyPusher=!hurt && bot.Info.Personality.CachedName() is "Chad" or "GigaChad" or "Wreckless";
         r.Source=e.Seen?"personal-vision":e.Heard?"personal-hearing":"";
         var weapon=e.EnemyPlayerComponent?.Equipment?.CurrentWeaponInfo;
-        r.LongWeapon=weapon!=null && (weapon.HasOptic || weapon.WeaponClass.ToString() is "marksmanRifle" or "sniperRifle");
+        r.LongWeapon=weapon!=null && (weapon.HasOptic || weapon.WeaponClass.CachedName() is "marksmanRifle" or "sniperRifle");
         var active = bot.Mover.ActivePath;
         var requested = bot.Mover.FindTacticalRoute(relocationRoute);
         r.Route = RelocationRoute.AwaitingPath;
@@ -132,7 +132,7 @@ internal sealed partial class ContactManeuvers
         f.Heard=e.KnownPlaces.LastHeardPlace is {} heard ? Now-heard.TimeSincePositionUpdated : -1;
         f.Speed=Speed; f.AmmoRatio=SAINBotSuppressClass.CalcAmmoRatio(bot.BotOwner,out _);
         f.Position=r.Position; f.Known=r.Known; f.Outdoor=outdoor; f.Cover=protectedHere; f.Ready=HandsFree;
-        f.Healthy=!hurt; f.Bold=bot.Info.Personality.ToString() is "Chad" or "GigaChad" or "Wreckless";
+        f.Healthy=!hurt; f.Bold=bot.Info.Personality.CachedName() is "Chad" or "GigaChad" or "Wreckless";
         f.Visible=e.IsVisible; f.Coming=heardApproach(e); f.Mates=support; f.Grounded=Ground; f.RouteValid=r.Route!=RelocationRoute.Replaced;
         var feintThreat = feint?.Active == true ? V(feint.Known) : known;
         f.Protected=Physics.Linecast(feintThreat+Vector3.up*1.3f,bot.Transform.EyePosition,Mask);

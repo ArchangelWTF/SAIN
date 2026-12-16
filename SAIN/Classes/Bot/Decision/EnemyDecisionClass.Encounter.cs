@@ -202,7 +202,7 @@ public partial class EnemyDecisionClass
         float now = Time.time;
         bool hurt = Bot.Memory.Health.HealthStatus != ETagStatus.Healthy;
         bool danger = ImmediateDanger(e);
-        string personality = Bot.Info.Personality.ToString();
+        string personality = Bot.Info.Personality.CachedName();
         var cfg = AvoidanceDefaults;
         int group = Bot.Squad == null ? 0 : RuntimeHelpers.GetHashCode(Bot.Squad);
         if (e.IsVisible || e.EnemyKnown && e.TimeSinceLastKnownUpdated <= 20)
@@ -307,7 +307,7 @@ public partial class EnemyDecisionClass
         result.Origin = Point(Bot.Position); result.Known = mark.HasValue ? Point(mark.Value) : default; result.Visible = e.IsVisible;
         result.Health = Bot.Player.HealthController.GetBodyPartHealth(EBodyPart.Common, false).Normalized;
         result.Hurt = Bot.Memory.Health.HealthStatus != ETagStatus.Healthy;
-        result.Action = acceptedTactic.ToString(); result.Owned = ReferenceEquals(acceptedEnemy,e) && Bot.SAINLayersActive
+        result.Action = acceptedTactic.CachedName(); result.Owned = ReferenceEquals(acceptedEnemy,e) && Bot.SAINLayersActive
             && Bot.Decision.CurrentCombatDecision == acceptedDecision && actualObserved && ReferenceEquals(observationEnemy,e)
             && observationFeature is "A01" or "A02" or "A03";
         result.ForcedRetreat = Bot.Decision.CurrentSelfDecision != ESelfActionType.None;

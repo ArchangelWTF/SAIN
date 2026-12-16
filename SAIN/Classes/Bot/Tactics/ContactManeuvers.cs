@@ -2,6 +2,7 @@ using System;
 using EFT;
 using EFT.InventoryLogic;
 using SAIN.Components;
+using SAIN.Helpers;
 using SAIN.Models.Enums;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -102,7 +103,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         if (hold.Trace is { } holdTrace && holdTrace.Target == target)
             journal.Detail(bot, "M08", "snapshot", holdTrace, holdTrace.Target);
         if (weave.Fresh(Now) && weave.Trace is { } weaveTrace && weaveTrace.Target == target &&
-            (!weave.Active || bot.Player.IsSprintEnabled && weaveTrace.Action == bot.Decision.CurrentCombatDecision.ToString()))
+            (!weave.Active || bot.Player.IsSprintEnabled && weaveTrace.Action == bot.Decision.CurrentCombatDecision.CachedName()))
             journal.Detail(bot, "M11", "snapshot", weaveTrace, weaveTrace.Target);
         if (jump.Trace is { } jumpTrace && jumpTrace.Target == target)
             journal.Detail(bot, "M12", "snapshot", jumpTrace, jumpTrace.Target);
@@ -135,7 +136,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         frame.ContactAge = e.IsVisible ? 0 : e.TimeSinceSeen;
         frame.Source = known == null ? "" : "personal-vision";
         frame.Action = action;
-        frame.Personality = bot.Info.Personality.ToString();
+        frame.Personality = bot.Info.Personality.CachedName();
         frame.Grounded = Ground;
         frame.Sprinting = bot.Player.IsSprintEnabled;
         frame.Ready = HandsFree;
@@ -390,7 +391,7 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         if (jump.Active) jump.Observe(Ground,Now,P(bot.Position),Speed,Stamina,Jump);
         if (!ClearWalk(bot.Position,landing,out var sampled)
             || HasLowCeiling()) return false;
-        var f=new TacticalJumpFrame { Now=Now,Feature=feature,Kind=kind,Action=bot.Decision.CurrentCombatDecision.ToString(),
+        var f=new TacticalJumpFrame { Now=Now,Feature=feature,Kind=kind,Action=bot.Decision.CurrentCombatDecision.CachedName(),
             Target=bot.GoalEnemy?.EnemyProfileId??"",Speed=Speed,ForwardSpeed=Vector3.Dot(Flat(bot.Player.Velocity),Flat(landing-bot.Position).normalized),
             MinSpeed=minSpeed,Stamina=Stamina,Position=P(bot.Position),Landing=P(sampled),Grounded=Ground,
             CanJump=bot.Player.MovementContext.CanJump,Clearance=true,ClearanceDetail="clear" };

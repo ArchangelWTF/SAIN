@@ -73,6 +73,7 @@ internal sealed partial class ContactManeuvers
                 candidate.Safe = path.Path.status == NavMeshPathStatus.PathComplete && path.Path.corners.Length >= 2;
                 if (!candidate.Safe) candidate.Refusal = "relocate-no-complete-bounded-route";
             }
+            relocation.DescribeAlternatives = bot.DiagnosticJournal != null;
             relocation.Candidate(candidate,Relocate);
             if (relocation.Select(candidate,Relocate))
                 relocationCover = new CoverPoint(bot, wall, path, goal);

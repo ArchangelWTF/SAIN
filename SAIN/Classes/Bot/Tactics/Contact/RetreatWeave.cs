@@ -389,43 +389,44 @@ public sealed class RetreatWeavePolicy
         }
         if (!Active) motion = default;
         last = f.Now;
-        Trace = new()
-        {
-            SampleTime = Safe(f.Now),
-            BotX = Safe(f.Position.X),
-            BotY = Safe(f.Position.Y),
-            BotZ = Safe(f.Position.Z),
-            ObservedSwitches = observedSwitches,
-            State = Active ? "ready" : "native",
-            Reason = reason,
-            Action = f.Action,
-            Target = f.Target,
-            Context = f.Context,
-            Source = f.Source,
-            Yaw = yaw,
-            Pitch = pitch,
-            Jump = jump,
-            JumpOutcome = outcome,
-            Speed = Safe(f.Speed),
-            ObservedYaw = Safe(f.ObservedYaw),
-            ObservedPitch = Safe(f.ObservedPitch),
-            ContactAge = Safe(Math.Min(f.VisionAge, f.FireAge)),
-            GoalDistance = Safe(f.GoalDistance),
-            Grounded = f.Grounded,
-            LandingRollSpent = landingSpent,
-            Switches = switches,
-            JumpRequests = requests,
-            AcceptedJumps = accepted,
-            Takeoffs = takeoffs,
-            Landings = landings,
-            KnownX = Safe(f.Known.X),
-            KnownY = Safe(f.Known.Y),
-            KnownZ = Safe(f.Known.Z),
-            X = Safe(f.Goal.X),
-            Y = Safe(f.Goal.Y),
-            Z = Safe(f.Goal.Z),
-            Alternatives = Choices,
-        };
+        // Tick runs every frame, so the trace is reused
+        var trace = Trace ??= new();
+        trace.SampleTime = Safe(f.Now);
+        trace.BotX = Safe(f.Position.X);
+        trace.BotY = Safe(f.Position.Y);
+        trace.BotZ = Safe(f.Position.Z);
+        trace.ObservedSwitches = observedSwitches;
+        trace.State = Active ? "ready" : "native";
+        trace.Reason = reason;
+        trace.Action = f.Action;
+        trace.Target = f.Target;
+        trace.Context = f.Context;
+        trace.Source = f.Source;
+        trace.Yaw = yaw;
+        trace.Pitch = pitch;
+        trace.Jump = jump;
+        trace.JumpOutcome = outcome;
+        trace.Speed = Safe(f.Speed);
+        trace.ObservedYaw = Safe(f.ObservedYaw);
+        trace.ObservedPitch = Safe(f.ObservedPitch);
+        trace.ContactAge = Safe(Math.Min(f.VisionAge, f.FireAge));
+        trace.GoalDistance = Safe(f.GoalDistance);
+        trace.Grounded = f.Grounded;
+        trace.LandingRollSpent = landingSpent;
+        trace.Switches = switches;
+        trace.JumpRequests = requests;
+        trace.AcceptedJumps = accepted;
+        trace.Takeoffs = takeoffs;
+        trace.Landings = landings;
+        trace.KnownX = Safe(f.Known.X);
+        trace.KnownY = Safe(f.Known.Y);
+        trace.KnownZ = Safe(f.Known.Z);
+        trace.X = Safe(f.Goal.X);
+        trace.Y = Safe(f.Goal.Y);
+        trace.Z = Safe(f.Goal.Z);
+        trace.Alternatives = Choices;
+        trace.MoveRequested = trace.GazeRequested = false;
+        trace.LateralMeters = trace.ValidFor = 0;
         return Active;
     }
 

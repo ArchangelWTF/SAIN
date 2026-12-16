@@ -185,6 +185,7 @@ namespace SAIN.SAINComponent.Classes.Mover
     public static class DoorSwingSpace
     {
         public static Door Touching;
+        internal static List<UnityEngine.Collider> LivePanels(Door door) => door.CollisionColliders.FindAll(p => p != null && p.enabled && !p.isTrigger && p.gameObject.activeInHierarchy);
         internal static bool TryGetSwing(Door door, out DoorSwing swing) =>
             DoorSwing.TryCreate(new(-.5f,0,0), new(1,0,0), new(0,0,-1), out swing);
         internal static Door NearestPhysicalLeaf(Vector3 start, Vector3 end, float radius, Func<Door,bool> eligible, out float distance)
@@ -216,6 +217,8 @@ namespace SAIN.SAINComponent.Classes.Mover
         public List<DoorDataStruct> Candidates => _interactionDoors;
         public bool ProtectEntryPath, HasTacticalEntry;
         private static bool Movable(Door door) => true;
+        private static bool CanClosePhysicalLeaf(Door door, NavMeshDoorLink link) => door.DoorState == EDoorState.Open;
+        private static bool DoorBusy(Door door, int linkId, bool ignoreOwnAnimation) => false;
         public bool Animating;
         private bool InNativeDoorAnimation() => Animating;
         public void SetOwnInteraction(bool value) => Interacting = value;

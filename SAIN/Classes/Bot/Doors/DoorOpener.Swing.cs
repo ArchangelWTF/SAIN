@@ -19,6 +19,10 @@ public partial class DoorOpener
     private const float DETOUR_NAVMESH_RANGE = .5f;
     private const float DETOUR_MEMORY = 20f;
     private const int MAX_DETOURS = 2;
+    private const float TRAPPED_TIME = 4f;
+
+    // Two open leaves can hold a bot between them, so attempts count for the place and not for one door
+    private const float TRAPPED_RANGE = 1.5f;
 
     /// <summary>
     ///     Where the bot walks to get clear of a door leaf. Null while it has nothing to avoid or only waits for others to move.
@@ -34,7 +38,8 @@ public partial class DoorOpener
     private float _waitStart;
     private float _waitSeen;
 
-    private Door _detourDoor;
+    private Vector3 _trapPosition;
+    private float _trapStart;
     private object _detourAction;
     private Vector3 _detourTarget;
     private Vector3? _detourNext;
@@ -119,11 +124,11 @@ public partial class DoorOpener
     }
 
     /// <summary>
-    ///     Start walking round the free end of an open leaf that holds the bot up
+    ///     Get a stuck bot past the open leaf that holds it up. It walks round the leaf first and shuts it when that does not help.
     /// </summary>
     /// <param name="path">Path the bot is stuck on</param>
     /// <param name="time">Current game time</param>
-    /// <returns>True if the bot now walks round the leaf</returns>
+    /// <returns>True if the bot now walks round the leaf or shuts it</returns>
     public bool TryWalkRoundLeaf(BotPathDataManual path, float time)
     {
         if (Interacting || !MayMakeRoom)
@@ -147,28 +152,55 @@ public partial class DoorOpener
         {
             return false;
         }
-        if (_detourDoor != door || time - _detourStart > DETOUR_MEMORY)
+        if (time - _detourStart > DETOUR_MEMORY || (position - _trapPosition).sqrMagnitude > TRAPPED_RANGE * TRAPPED_RANGE)
         {
-            _detourDoor = door;
+            _trapPosition = position;
+            _trapStart = time;
             _detours = 0;
         }
-        if (_detours >= MAX_DETOURS || !swing.TryPassEnd(PointOf(position), PointOf(corner), out var near, out var far))
+        if (_detours >= MAX_DETOURS)
         {
-            return false;
-        }
-        if (
-            !NavMesh.SamplePosition(VectorOf(near), out var nearHit, DETOUR_NAVMESH_RANGE, NavMesh.AllAreas)
-            || !NavMesh.SamplePosition(VectorOf(far), out var farHit, DETOUR_NAVMESH_RANGE, NavMesh.AllAreas)
-        )
-        {
-            return false;
+            return time - _trapStart > TRAPPED_TIME && TryShutLeaf(door, time);
         }
         _detours++;
         _detourStart = time;
         _detourAction = Bot.CurrentAction;
-        _detourNext = farHit.position;
-        BeginDetourLeg(nearHit.position, time);
+        if (
+            swing.TryPassEnd(PointOf(position), PointOf(corner), out var near, out var far)
+            && NavMesh.SamplePosition(VectorOf(near), out var nearHit, DETOUR_NAVMESH_RANGE, NavMesh.AllAreas)
+            && NavMesh.SamplePosition(VectorOf(far), out var farHit, DETOUR_NAVMESH_RANGE, NavMesh.AllAreas)
+        )
+        {
+            _detourNext = farHit.position;
+            BeginDetourLeg(nearHit.position, time);
+        }
+        else
+        {
+            _detourNext = null;
+            BeginDetourLeg(VectorOf(swing.StepOut(PointOf(position))), time);
+        }
         return true;
+    }
+
+    // This is the last way out, so it does not depend on the option to close blocking doors.
+    // The bot opens the door again afterwards if it has to go through.
+    private bool TryShutLeaf(Door door, float time)
+    {
+        for (int i = 0; i < _interactionDoors.Count; i++)
+        {
+            DoorDataStruct data = _interactionDoors[i];
+            if (data.Door != door)
+            {
+                continue;
+            }
+            if (!CanClosePhysicalLeaf(door, data.Link) || DoorBusy(door, data.Id, false))
+            {
+                return false;
+            }
+            _interactionDoorIndex = i;
+            return TryUseDoor(EInteractionType.Close, time, data);
+        }
+        return false;
     }
 
     internal bool FollowDetour(float time)

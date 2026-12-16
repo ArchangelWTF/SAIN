@@ -11,18 +11,19 @@ internal static class DoorPanelClearance
 
     internal static bool CanStandAt(Door door, Vector3 feet)
     {
-        var colliders = door?.CollisionColliders;
-        if (colliders == null || colliders.Count > 16)
+        if (door == null)
+        {
+            return false;
+        }
+        var colliders = DoorSwingSpace.LivePanels(door);
+        if (colliders.Count > 16)
         {
             return false;
         }
         float bottom = float.PositiveInfinity;
         foreach (var panel in colliders)
         {
-            if (panel != null && panel.enabled && !panel.isTrigger && panel.gameObject.activeInHierarchy)
-            {
-                bottom = Math.Min(bottom, panel.bounds.min.y);
-            }
+            bottom = Math.Min(bottom, panel.bounds.min.y);
         }
         return Math.Abs(feet.y - bottom) <= .6f && IsClear(feet);
     }

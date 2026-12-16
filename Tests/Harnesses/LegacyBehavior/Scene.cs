@@ -18,6 +18,8 @@ internal partial class Scene
     private Scene Cover => this;
     private Scene DoorOpener => this;
     private bool detour;
+    private const float STATIONARY_DISTANCE = .1f;
+    private Vector3 _lastStuckPosition;
     private bool TryWalkRoundLeaf(Scene path, float time) => detour;
     private Scene Prone => this;
     private Scene Player => this;
@@ -83,6 +85,8 @@ internal partial class Scene
     {
         public float y;
         public Vector3 normalized => this;
+        public float sqrMagnitude => y * y;
+        public static Vector3 operator -(Vector3 a, Vector3 b) => new() { y = a.y - b.y };
         public static float Angle(Vector3 a, Vector3 b) => 35;
     }
     private enum EBotSprintStatus { Canceling, Pausing, CantSprint, NoStamina, Running, Turning, None }

@@ -275,7 +275,10 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
         GameWorldComponent.Instance?.Doors?.OpenLeaves?.Stamp(this, Time.time);
     }
 
+    private const float STATIONARY_DISTANCE = 0.1f;
+
     private float _lastCheckStuckTime;
+    private Vector3 _lastStuckPosition;
     private float _timeNotMoving;
     private CornerMoveData _lastCheckedMoveData;
     private float _unpauseTime;
@@ -487,11 +490,19 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             return false;
         }
         _lastCheckStuckTime = Time.time;
+        Vector3 position = BotPosition();
+        bool stationary = (position - _lastStuckPosition).sqrMagnitude < STATIONARY_DISTANCE * STATIONARY_DISTANCE;
+        _lastStuckPosition = position;
         if (Time.time - activeCorner.TimeStarted > 1f)
         {
             var currentMoveData = CurrentCornerMoveData;
             if (currentMoveData.Dot < 0.75f)
             {
+                // A bot pressed against a leaf sits off its path line, and a new path would lead into the leaf again
+                if (stationary && Bot.DoorOpener.TryWalkRoundLeaf(this, Time.time))
+                {
+                    return true;
+                }
                 //Logger.LogDebug($"[{Bot.name}]:[{Id}]: recalc from Dot MoveData: " +
                 //    $"{currentMoveData.CornerDirectionFromBot}:" +
                 //    $"{currentMoveData.CornerDirectionFromBotNormal}:" +
@@ -517,7 +528,7 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                     _timeNotMoving = -1f;
                     return true;
                 }
-                if (CheckObjectInWay(BotPosition(), CurrentCornerMoveData.CornerDirectionFromBot, 1f, 0.2f, 1f))
+                if (CheckObjectInWay(position, CurrentCornerMoveData.CornerDirectionFromBot, 1f, 0.2f, 1f))
                 {
                     //Logger.LogDebug($"[{Bot.name}]:[{Id}]: recalc from object in way: " +
                     //    $"{currentMoveData.CornerDirectionFromBot}:" +

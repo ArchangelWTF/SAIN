@@ -92,7 +92,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         )
         {
             _openLeaves ??= new OpenLeafCarver(currentTime, message => Logger.LogInfo(message), ResolveController);
-            _openLeaves.Tick(currentTime, world);
+            _openLeaves.Tick(currentTime);
         }
         else if (_openLeaves != null)
         {

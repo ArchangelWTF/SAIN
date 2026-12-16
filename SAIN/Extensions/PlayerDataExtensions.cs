@@ -10,6 +10,10 @@ public static class PlayerDataExtensions
 {
     private const float ON_NAVMESH_BUFFER_INTERVAL = 0.15F;
     private const float NAV_SAMPLE_RANGE = 1f;
+
+    // Under a staircase the nearest walkable point is on the steps overhead
+    private const float NAV_MAX_HEIGHT_ABOVE = 0.75f;
+    private const float NAV_SAME_FLOOR_SAMPLE_RANGE = 0.6f;
     private const float NAVMESH_CHECK_FREQUENCY = 0.5f;
     private const float NAVMESH_CHECK_FREQUENCY_AI = 1f / 60f;
     private const float NAVMESH_DISTANCE_ON = 0.35f;
@@ -94,10 +98,15 @@ public static class PlayerDataExtensions
             playerNavData.NextCheckTime = time + delay;
 
             bool sampled = NavMesh.SamplePosition(playerPosition, out var hit, NAV_SAMPLE_RANGE, -1);
+            if (sampled && hit.position.y - playerPosition.y > NAV_MAX_HEIGHT_ABOVE)
+            {
+                sampled = NavMesh.SamplePosition(playerPosition, out hit, NAV_SAME_FLOOR_SAMPLE_RANGE, -1);
+            }
             if (sampled)
             {
                 playerNavData.LastValidHit = hit;
-                playerNavData.Position = new Vector3(playerPosition.x, hit.position.y, playerPosition.z);
+                // A bot needs the point itself, because a path has to start on the navmesh
+                playerNavData.Position = isAI ? hit.position : new Vector3(playerPosition.x, hit.position.y, playerPosition.z);
             }
 
             if (isAI)
@@ -112,6 +121,7 @@ public static class PlayerDataExtensions
             if (playerNavData.Status == EPlayerNavMeshDistance.OnNavMesh)
             {
                 playerNavData.TimeLastOnNavMesh = time;
+                playerNavData.LastOnNavMeshPosition = playerNavData.Position;
             }
             //if (DebugSettings.Instance.Gizmos.DrawNavMeshSamplingGizmos)
             //{

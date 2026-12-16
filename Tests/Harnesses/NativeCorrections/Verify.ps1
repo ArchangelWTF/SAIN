@@ -47,8 +47,10 @@ $methods = @(
     (Read-Method 'Classes/Bot/EnemyClasses/Enemy.cs' 'public static bool IsEnemyValid')
     (Read-Method 'Classes/Bot/Mover/SAINMoverClass.cs' 'internal Vector3 PathOrigin')
     '}'
+    'internal partial class ReturnProbe {'
+    (Read-Method 'Classes/Bot/Mover/SAINMoverClass.cs' 'private bool ReturnToNavMesh')
+    '}'
     'internal partial class DoorRecoveryScene {'
-    (Read-Method 'Classes/Bot/Doors/OpenLeafCarver.cs' 'private static bool SomeoneNear')
     (Read-Method 'Classes/Bot/Doors/OpenLeafCarver.cs' 'internal void Stamp')
     (Read-Method 'Classes/Bot/Doors/OpenLeafCarver.cs' 'internal bool CrossesNewCut')
     (Read-Method 'Classes/Bot/Decision/EnemyDecisionClass.CombatUtility.cs' 'private bool HoldWithoutCover')
@@ -92,7 +94,7 @@ $methods = @(
     '}'
 )
 # System.Numerics provides equivalent vector math without loading Unity in the test process.
-$body = ($methods -join [Environment]::NewLine).Replace('.sqrMagnitude', '.LengthSquared()').Replace('.magnitude', '.Length()').Replace('Vector3.zero','Vector3.Zero').Replace('Position.y', 'Position.Y').Replace('direction.normalized', 'Vector3.Normalize(direction)')
+$body = ($methods -join [Environment]::NewLine).Replace('.sqrMagnitude', '.LengthSquared()').Replace('.magnitude', '.Length()').Replace('Vector3.zero','Vector3.Zero').Replace('Position.y', 'Position.Y').Replace('toTarget.y', 'toTarget.Y').Replace('direction.normalized', 'Vector3.Normalize(direction)')
 $generated = Join-Path $PSScriptRoot 'obj/NativeMethods.cs'
 [void](New-Item -ItemType Directory -Force (Split-Path $generated))
 Set-Content -LiteralPath $generated -Encoding utf8 -Value $body

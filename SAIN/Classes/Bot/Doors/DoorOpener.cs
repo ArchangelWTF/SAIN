@@ -63,7 +63,12 @@ public partial class DoorOpener : BotComponentClassBase
         {
             CheckClosingRequest(data, ref allowed);
         }
-        if (!allowed || !IsSwingFree(data.Door, interactionType, time))
+        return allowed && TryUseDoor(interactionType, time, data);
+    }
+
+    private bool TryUseDoor(EInteractionType interactionType, float time, DoorDataStruct data)
+    {
+        if (!IsSwingFree(data.Door, interactionType, time))
         {
             return false;
         }

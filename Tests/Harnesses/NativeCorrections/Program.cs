@@ -19,6 +19,7 @@ EnemyProjectile.Verify(Require);
 FeedGate.Verify(Require);
 EquipmentProbe.Verify(Require);
 DoorRecoveryScene.Verify(Require);
+ReturnProbe.Verify(Require);
 SceneSegments.VerifyNested(Require);
 var paths = new Paths();
 Require(SceneSegments.Sample(1)==(3,3) && SceneSegments.Queries.Count==1,"shared first hit");

@@ -19,16 +19,27 @@ internal sealed class OpenLeafCarver
     private const float LateDiscovery = 60f;
     private const float RetryInterval = 5f;
     private const float CutLifetime = 60f;
-    private const float ClearanceSquared = 2f * 2f;
     private const float PathRangeSquared = 2.5f * 2.5f;
     private const int CutsPerCheck = 16;
+
+    // Carving waits for the obstacle to sit still for half a second before it cuts
+    private const float CutDelay = .75f;
+    private const float RoomCheckDelay = 1.5f;
+    private const float CutHeight = 2f;
+    private const float DoorwayProbeDistance = .8f;
+    private const float ProbeOffWall = .4f;
+    private const float ProbeRange = .5f;
+    private const float MaxExtraWalk = 4f;
     private readonly Dictionary<Door, List<NavMeshDoorLink>> _linksByDoor = new();
     private readonly HashSet<Door> _enabledAtStart = new();
     private readonly List<NavMeshDoorLink> _waiting = new();
     private readonly List<NavMeshDoorLink> _gone = new();
-    private readonly Dictionary<NavMeshDoorLink, (NavMeshObstacle open, NavMeshObstacle breached)> _carved = new();
+    private readonly Dictionary<NavMeshDoorLink, NavMeshObstacle> _carved = new();
+    private readonly List<(NavMeshDoorLink link, float time)> _roomChecks = new();
+    private readonly HashSet<NavMeshDoorLink> _withoutRoom = new();
+    private readonly NavMeshPath _probePath = new();
     private readonly List<(float time, Vector3 middle)> _cuts = new();
-    private readonly Dictionary<NavMeshObstacle, (bool enabled, bool carving, int links)> _owned = new();
+    private readonly Dictionary<NavMeshObstacle, (bool enabled, bool carving, Vector3 center, Vector3 size, int links)> _owned = new();
 
     private sealed class PathStamp
     {
@@ -50,7 +61,6 @@ internal sealed class OpenLeafCarver
     private int _activated;
     private int _closed;
     private int _repaths;
-    private int _deferredNearby;
 
     internal bool HasCuts
     {
@@ -64,7 +74,7 @@ internal sealed class OpenLeafCarver
         _resolveController = resolveController;
     }
 
-    internal void Tick(float now, GameWorld world)
+    internal void Tick(float now)
     {
         if (now < _nextCheck)
         {
@@ -94,7 +104,8 @@ internal sealed class OpenLeafCarver
             }
         }
         _gone.Clear();
-        // Cuts are chronological. Unity applies a new cut on the following frame.
+        CheckRoom(now);
+        // Cuts are chronological. A path only counts as stale once its cut is in the navmesh.
         int expired = 0;
         while (expired < _cuts.Count && now - _cuts[expired].time > CutLifetime)
         {
@@ -119,16 +130,15 @@ internal sealed class OpenLeafCarver
             {
                 continue;
             }
-            if (SomeoneNear(link.MidOpen, world))
+            _waiting.RemoveAt(i);
+            if (_withoutRoom.Contains(link) || !TryFindObstacle(link, out var obstacle))
             {
-                _deferredNearby++;
                 continue;
             }
-            _waiting.RemoveAt(i);
-            _carved.Add(link, (link.Carver_Opened, link.Carver_Breached));
-            Acquire(link.Carver_Opened);
-            Acquire(link.Carver_Breached);
-            _cuts.Add((now, link.MidOpen));
+            _carved.Add(link, obstacle);
+            Acquire(obstacle);
+            _roomChecks.Add((link, now + RoomCheckDelay));
+            _cuts.Add((now + CutDelay, link.MidOpen));
             _activated++;
             applied++;
         }
@@ -217,21 +227,98 @@ internal sealed class OpenLeafCarver
         return door.gameObject.activeInHierarchy && (door.enabled || !_enabledAtStart.Contains(door));
     }
 
-    private static bool SomeoneNear(Vector3 point, GameWorld world)
+    // The link has an obstacle for each position of the leaf. The one the leaf now lies on is the one to cut.
+    private static bool TryFindObstacle(NavMeshDoorLink link, out NavMeshObstacle obstacle)
     {
-        var players = world.AllAlivePlayersList;
-        if (players != null)
+        obstacle = null!;
+        var door = link.Door;
+        if (!DoorSwingSpace.LeafFrame(door, out var local, out _))
         {
-            for (int i = 0; i < players.Count; i++)
+            return false;
+        }
+        var middle = door.transform.position + door.transform.rotation * local;
+        float nearest = float.MaxValue;
+        Consider(link.Carver_Opened, middle, ref nearest, ref obstacle);
+        Consider(link.Carver_Breached, middle, ref nearest, ref obstacle);
+        Consider(link.Carver_Closed, middle, ref nearest, ref obstacle);
+        return obstacle != null;
+    }
+
+    private static void Consider(NavMeshObstacle candidate, Vector3 middle, ref float nearest, ref NavMeshObstacle obstacle)
+    {
+        if (candidate == null)
+        {
+            return;
+        }
+        var offset = candidate.transform.position - middle;
+        offset.y = 0f;
+        if (offset.sqrMagnitude < nearest)
+        {
+            nearest = offset.sqrMagnitude;
+            obstacle = candidate;
+        }
+    }
+
+    // A leaf that leaves no way past would close the room off, so its cut is taken back for the rest of the raid
+    private void CheckRoom(float now)
+    {
+        for (int i = _roomChecks.Count - 1; i >= 0; i--)
+        {
+            var (link, time) = _roomChecks[i];
+            if (time > now)
             {
-                var player = players[i];
-                if (player != null && (player.Position - point).sqrMagnitude < ClearanceSquared)
-                {
-                    return true;
-                }
+                continue;
+            }
+            _roomChecks.RemoveAt(i);
+            if (link != null && link.Door != null && _carved.ContainsKey(link) && !HasRoom(link.Door))
+            {
+                _withoutRoom.Add(link);
+                Close(link);
             }
         }
-        return false;
+    }
+
+    private bool HasRoom(Door door)
+    {
+        if (!DoorSwingSpace.TryGetLeaf(door, out var hinge, out var shut, out var open))
+        {
+            return true;
+        }
+        var normal = open.normalized;
+        var doorway = hinge + shut * .5f;
+        if (!IsShortWalk(doorway + normal * DoorwayProbeDistance, doorway - normal * DoorwayProbeDistance))
+        {
+            return false;
+        }
+        // Along the wall on the side the leaf opened to, from in front of the doorway to past the hinge
+        var offWall = normal * ProbeOffWall;
+        return IsShortWalk(hinge + shut + offWall, hinge - shut + offWall);
+    }
+
+    // A probe that is not on the navmesh has nothing to reach, so it does not count against the door
+    private bool IsShortWalk(Vector3 from, Vector3 to)
+    {
+        if (
+            !NavMesh.SamplePosition(from, out var start, ProbeRange, NavMesh.AllAreas)
+            || !NavMesh.SamplePosition(to, out var end, ProbeRange, NavMesh.AllAreas)
+        )
+        {
+            return true;
+        }
+        if (
+            !NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, _probePath)
+            || _probePath.status != NavMeshPathStatus.PathComplete
+        )
+        {
+            return false;
+        }
+        float length = 0f;
+        var corners = _probePath.corners;
+        for (int i = 1; i < corners.Length; i++)
+        {
+            length += Vector3.Distance(corners[i - 1], corners[i]);
+        }
+        return length <= Vector3.Distance(start.position, end.position) + MaxExtraWalk;
     }
 
     private void DoorChanged(WorldInteractiveObject obj, EDoorState previous, EDoorState next)
@@ -259,27 +346,26 @@ internal sealed class OpenLeafCarver
 
     private void Close(NavMeshDoorLink link)
     {
-        if (!_carved.Remove(link, out var obstacles))
+        if (!_carved.Remove(link, out var obstacle))
         {
             return;
         }
-        Release(obstacles.open);
-        Release(obstacles.breached);
+        Release(obstacle);
         _closed++;
     }
 
     private void Acquire(NavMeshObstacle obstacle)
     {
-        if (obstacle == null)
-        {
-            return;
-        }
         if (_owned.TryGetValue(obstacle, out var state))
         {
-            _owned[obstacle] = (state.enabled, state.carving, state.links + 1);
+            state.links++;
+            _owned[obstacle] = state;
             return;
         }
-        _owned.Add(obstacle, (obstacle.enabled, obstacle.carving, 1));
+        _owned.Add(obstacle, (obstacle.enabled, obstacle.carving, obstacle.center, obstacle.size, 1));
+        // The game puts the obstacle at handle height, where it does not reach the floor it has to cut
+        obstacle.center = new Vector3(0f, -.5f, 0f);
+        obstacle.size = new Vector3(obstacle.size.x, CutHeight, obstacle.size.z);
         obstacle.carving = true;
         obstacle.enabled = true;
     }
@@ -292,7 +378,8 @@ internal sealed class OpenLeafCarver
         }
         if (state.links > 1)
         {
-            _owned[obstacle] = (state.enabled, state.carving, state.links - 1);
+            state.links--;
+            _owned[obstacle] = state;
             return;
         }
         _owned.Remove(obstacle);
@@ -300,6 +387,8 @@ internal sealed class OpenLeafCarver
         {
             obstacle.carving = false;
             obstacle.enabled = false;
+            obstacle.center = state.center;
+            obstacle.size = state.size;
         }
     }
 
@@ -360,6 +449,8 @@ internal sealed class OpenLeafCarver
             {
                 pair.Key.carving = pair.Value.carving;
                 pair.Key.enabled = pair.Value.enabled;
+                pair.Key.center = pair.Value.center;
+                pair.Key.size = pair.Value.size;
             }
         }
         _owned.Clear();
@@ -369,6 +460,7 @@ internal sealed class OpenLeafCarver
         _gone.Clear();
         _carved.Clear();
         _cuts.Clear();
-        _log($"SAIN open door leaves: {_activated} cuts, {_closed} removed, {_repaths} stale paths, {_deferredNearby} actor deferrals.");
+        _roomChecks.Clear();
+        _log($"SAIN open door leaves: {_activated} cuts, {_closed} removed, {_repaths} stale paths, {_withoutRoom.Count} without room.");
     }
 }

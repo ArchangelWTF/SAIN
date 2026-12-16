@@ -153,15 +153,11 @@ public partial class DoorOpener
         if (custom || !(Math.Abs(frameY - bottom) <= .6f))
         {
             float measured = float.PositiveInfinity;
-            var panels = link.Door.CollisionColliders;
-            if (panels != null && panels.Count <= 16)
+            var panels = DoorSwingSpace.LivePanels(link.Door);
+            if (panels.Count <= 16)
             {
                 foreach (var panel in panels)
                 {
-                    if (panel == null || panel.isTrigger || !panel.enabled || !panel.gameObject.activeInHierarchy)
-                    {
-                        continue;
-                    }
                     float floor = panel.bounds.min.y;
                     if (Math.Abs(frameY - floor) <= 4f)
                     {

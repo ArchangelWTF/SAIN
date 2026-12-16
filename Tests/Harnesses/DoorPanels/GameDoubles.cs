@@ -19,7 +19,7 @@ namespace UnityEngine
         public Bounds bounds => new() { min = Root };
         public T GetComponentInParent<T>() where T : class => Parent as T;
     }
-    public class GameObject { public bool activeInHierarchy = true; }
+    public class GameObject { public bool activeInHierarchy = true; public int layer; }
     public struct Bounds
     {
         public Vector3 min;
@@ -59,7 +59,15 @@ namespace UnityEngine
 }
 namespace EFT.Interactive
 {
-    public class Door { public List<UnityEngine.Collider> CollisionColliders = []; }
+    public class Door
+    {
+        public List<UnityEngine.Collider> CollisionColliders = [], Children = [];
+        public void GetComponentsInChildren(bool inactive, List<UnityEngine.Collider> found)
+        {
+            found.Clear();
+            foreach (var child in Children) if (inactive || child.gameObject.activeInHierarchy) found.Add(child);
+        }
+    }
 }
 public class LayersMaskController { public static int DoorLayer=1; public static int PlayerStaticCollisionsMask = 1; }
 namespace SAIN

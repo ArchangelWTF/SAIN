@@ -11,6 +11,11 @@ namespace SAIN.SAINComponent.Classes.Mover;
 
 public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 {
+    private const float OFF_NAVMESH_GRACE_TIME = 0.5f;
+    private const float OFF_NAVMESH_DIRECT_TIME = 1.75f;
+    private const float OFF_NAVMESH_GIVE_UP_TIME = 3f;
+    private const float OFF_NAVMESH_MIN_PROGRESS = 0.2f;
+
     internal Vector3 PathOrigin(Vector3 original)
     {
         var nav = Bot.Transform.NavData;
@@ -125,7 +130,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
             }
 #endif
             Bot.CurrentAction?.UpdateMovement();
-            if (!CheckTickPath())
+            if (ReturnToNavMesh() || !CheckTickPath())
             {
                 Bot.CurrentAction?.OnSteeringTicked();
                 Bot.Steering.TickPlayerSteering();
@@ -133,6 +138,59 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         }
         UpdateStance(Time.time);
         base.ManualUpdate();
+    }
+
+    // A bot that has left the navmesh cannot get a path, so it walks straight back
+    private bool ReturnToNavMesh()
+    {
+        var navData = Bot.Transform.NavData;
+        if (navData.IsOnNavMesh)
+        {
+            _offNavMeshSince = -1f;
+            return false;
+        }
+        float time = Time.time;
+        if (_offNavMeshSince < 0f)
+        {
+            _offNavMeshSince = time;
+            _returnStartDistance = -1f;
+            _returnToLastSpot = false;
+        }
+        float offFor = time - _offNavMeshSince;
+        if (offFor > OFF_NAVMESH_GIVE_UP_TIME)
+        {
+            // The way back can be blocked. The bot's action gets a moment, then the walk back starts over.
+            _offNavMeshSince = -1f;
+            return false;
+        }
+        if (offFor < OFF_NAVMESH_GRACE_TIME)
+        {
+            return false;
+        }
+
+        Vector3 target = navData.Position;
+        Vector3 toTarget = target - Bot.Position;
+        toTarget.y = 0f;
+        float distance = toTarget.magnitude;
+        if (_returnStartDistance < 0f)
+        {
+            _returnStartDistance = distance;
+        }
+        // The closest navmesh can be up a ledge or behind a rail, so the spot the bot left it from is tried next
+        if (
+            offFor > OFF_NAVMESH_DIRECT_TIME
+            && _returnStartDistance - distance < OFF_NAVMESH_MIN_PROGRESS
+            && navData.TimeLastOnNavMesh > 0f
+        )
+        {
+            _returnToLastSpot = true;
+        }
+        if (_returnToLastSpot)
+        {
+            target = navData.LastOnNavMeshPosition;
+        }
+        Bot.PlayerComponent.CharacterController.SetTargetMoveDirection(target - Bot.Position, target, Bot.PlayerComponent, 0.33f, 1.33f);
+        return true;
     }
 
     private bool CheckTickPath()
@@ -209,6 +267,9 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         }
     }
 
+    private float _offNavMeshSince = -1f;
+    private float _returnStartDistance = -1f;
+    private bool _returnToLastSpot;
     private BotPathDataManual _activePath;
     private readonly BotPathDataManual _preparedPath1;
     private readonly BotPathDataManual _preparedPath2;

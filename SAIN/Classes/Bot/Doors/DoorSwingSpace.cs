@@ -25,21 +25,18 @@ internal static partial class DoorSwingSpace
         {
             return false;
         }
-        var panels = door.CollisionColliders;
-        if (panels == null || panels.Count > 16)
+        var panels = LivePanels(door);
+        if (panels.Count > 16)
         {
             return false;
         }
         foreach (var panel in panels)
         {
-            if (panel == null || !panel.enabled || panel.isTrigger || !panel.gameObject.activeInHierarchy)
-            {
-                continue;
-            }
             bounds = panel.bounds;
-            local = Quaternion.Inverse(door.transform.rotation) * (bounds.center - door.transform.position);
-            var flat = local;
+            // Some door models lie on their side, so only world space tells which way is up
+            var flat = bounds.center - door.transform.position;
             flat.y = 0;
+            local = Quaternion.Inverse(door.transform.rotation) * flat;
             half = flat.magnitude;
             if (half >= .15f && half <= 2)
             {
@@ -52,15 +49,28 @@ internal static partial class DoorSwingSpace
     internal static bool TryGetSwing(Door door, out DoorSwing swing)
     {
         swing = default;
+        return TryGetLeaf(door, out var hinge, out var shut, out var open)
+            && DoorSwing.TryCreate(new(hinge.x, hinge.y, hinge.z), new(shut.x, 0f, shut.z), new(open.x, 0f, open.z), out swing);
+    }
+
+    // The hinge is at floor height. Both leaves run from the hinge to the free end.
+    internal static bool TryGetLeaf(Door door, out Vector3 hinge, out Vector3 shut, out Vector3 open)
+    {
+        hinge = default;
+        shut = default;
+        open = default;
         if (door == null || door is SlidingDoor || !LeafFrame(door, out var local, out _, out var bounds))
         {
             return false;
         }
         var parent = door.transform.parent.rotation;
-        var shut = door.GetDoorRotation(door.GetAngle(EDoorState.Shut)) * parent * (local * 2f);
-        var open = door.GetDoorRotation(door.GetAngle(EDoorState.Open)) * parent * (local * 2f);
-        var hinge = door.transform.position;
-        return DoorSwing.TryCreate(new(hinge.x, bounds.min.y, hinge.z), new(shut.x, 0f, shut.z), new(open.x, 0f, open.z), out swing);
+        shut = door.GetDoorRotation(door.GetAngle(EDoorState.Shut)) * parent * (local * 2f);
+        open = door.GetDoorRotation(door.GetAngle(EDoorState.Open)) * parent * (local * 2f);
+        shut.y = 0f;
+        open.y = 0f;
+        hinge = door.transform.position;
+        hinge.y = bounds.min.y;
+        return true;
     }
 
     internal static bool StandsInSwing(Door door, Vector3 position)
@@ -115,7 +125,6 @@ internal static partial class DoorSwingSpace
             }
             nearby[nearbyCount++] = position;
         }
-        local.y = 0;
         int steps = Math.Max(1, (int)Math.Ceiling(delta / 10));
         var q0 = door.transform.rotation;
         var baseRotation = door.transform.parent.rotation;

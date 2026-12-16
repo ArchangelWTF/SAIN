@@ -10,11 +10,10 @@ internal partial class DoorRecoveryScene
         public object CoverInUse;
         public List<Entity> CoverPoints = new();
     }
-    private sealed class GameWorld { public List<Entity> AllAlivePlayersList = new(); }
     internal sealed class BotPathDataManual { public int CurrentIndex; public List<Entity> PathCorners = new(); }
     private sealed class StampTime { public float Time; }
     private readonly ConditionalWeakTable<BotPathDataManual,StampTime> _pathTimes = new();
-    private const float ClearanceSquared=4,PathRangeSquared=6.25f;
+    private const float PathRangeSquared=6.25f;
     private readonly List<(float time,Vector3 middle)> _cuts = new();
     private int _repaths;
     private static class Mathf { internal static float Clamp01(float n)=>Math.Clamp(n,0,1); }
@@ -28,16 +27,9 @@ internal partial class DoorRecoveryScene
     internal static void Verify(Action<bool,string> check)
     {
         var scene=new DoorRecoveryScene();
-        var actor=new Entity();
-        var world=new GameWorld(); world.AllAlivePlayersList.Add(actor);
         var path=new BotPathDataManual();path.PathCorners.Add(new(){Position=Vector3.UnitX*5});
         var start=Vector3.UnitX*-5;
         scene.Stamp(path,1);
-        foreach (float distance in new[]{1.99f,2f,2.01f})
-        {
-            actor.Position=Vector3.UnitX*distance;
-            check(SomeoneNear(Vector3.Zero,world)==(distance<2),"Open leaf strict two metre boundary");
-        }
         check(!scene.CrossesNewCut(path,start,3),"Waiting leaf leaves the route valid");
         scene._cuts.Add((3,Vector3.Zero));
         check(!scene.CrossesNewCut(path,start,3) && scene.CrossesNewCut(path,start,4),"Crossing route invalid on the following tick");

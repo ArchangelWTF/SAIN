@@ -303,8 +303,10 @@ foreach (string owner in new[] { "entry", "tactic", "setting" })
     opener.Bot.Position = new(-1,0,-.5f);
     route.PathCorners = [new(new(1,0,-.5f))];
     UnityEngine.AI.NavMesh.HasRoom = false;
-    Expect(!opener.TryWalkRoundLeaf(route, Time.time), "no detour without room past the leaf");
+    Expect(opener.TryWalkRoundLeaf(route, Time.time) && opener.FollowDetour(Time.time), "step aside without room past the leaf");
+    Expect(DoorSwingSpace.TryGetSwing(link.Door, out var held) && opener.StepOutTarget is Vector3 aside && !held.Contains(new(aside.x,aside.y,aside.z)), "and end up clear of the leaf");
     UnityEngine.AI.NavMesh.HasRoom = true;
+    Time.time += 21f;
     Expect(opener.TryWalkRoundLeaf(route, Time.time) && opener.FollowDetour(Time.time) && opener.StepOutTarget?.x < -.5f, "walk to the end of the leaf");
     opener.Bot.Position = opener.StepOutTarget.Value;
     Expect(opener.FollowDetour(Time.time) && opener.StepOutTarget?.x > -.5f, "then step across");
@@ -315,6 +317,15 @@ foreach (string owner in new[] { "entry", "tactic", "setting" })
     opener.Bot.CurrentAction = new();
     Expect(!opener.FollowDetour(Time.time), "a new action ends the detour");
     Expect(!opener.TryWalkRoundLeaf(route, Time.time), "attempts are bounded");
+    DoorSwingSpace.Touching = Link("opposite", -2f, 0f).Door;
+    DoorSwingSpace.Touching.DoorState = EDoorState.Open;
+    Expect(!opener.TryWalkRoundLeaf(route, Time.time), "a second leaf at the same place does not restart the count");
+    DoorSwingSpace.Touching = link.Door;
+    Time.time += 2.9f;
+    Expect(!opener.TryWalkRoundLeaf(route, Time.time) && !opener.Interacting, "the leaf stays open at first");
+    Time.time += 2.9f;
+    opener.SelectDoor(out _, out _, route);
+    Expect(opener.TryWalkRoundLeaf(route, Time.time) && opener.Interacting && opener.InteractionType == EInteractionType.Close, "a trapped bot shuts the leaf");
 }
 Physics.Hit = null;
 world.AllAlivePlayersList.Clear();

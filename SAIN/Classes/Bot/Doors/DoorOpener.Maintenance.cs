@@ -242,7 +242,6 @@ public partial class DoorOpener
         {
             return "open-leaf-clear";
         }
-        local.y = 0;
         var hinge = d.transform.position;
         var tip = hinge + d.GetDoorRotation(d.GetAngle(EDoorState.Shut)) * d.transform.parent.rotation * (local * 2);
         var from = Bot.Position;

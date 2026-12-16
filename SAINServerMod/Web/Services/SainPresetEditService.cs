@@ -149,13 +149,27 @@ public sealed class SainPresetEditService(
         bundle.Info.IsCustom = true;
         bundle.Info.CanEditName = true;
 
+        var renamed = renamedFrom != null && renamedFrom != bundle.Info.Name && CustomExists(renamedFrom);
+        var sameFile = renamed && presetService.MoveIfSameFile(renamedFrom!, bundle.Info.Name);
+
         var json = SAINJsonUtil.Serialize(bundle);
         await presetService.SaveCustomAsync(bundle.Info.Name, json);
         await webSocket.BroadcastPresetChanged(bundle.Info.Name, EPresetSyncChange.Saved);
-        if (renamedFrom != null && renamedFrom != bundle.Info.Name && CustomExists(renamedFrom))
+        if (!renamed)
         {
-            if (renamedFrom == ActiveName) await ActivateAsync(bundle.Info.Name);
-            await DeleteAsync(renamedFrom);
+            return;
+        }
+        if (renamedFrom == ActiveName)
+        {
+            await ActivateAsync(bundle.Info.Name);
+        }
+        if (sameFile)
+        {
+            await webSocket.BroadcastPresetChanged(renamedFrom!, EPresetSyncChange.Deleted);
+        }
+        else
+        {
+            await DeleteAsync(renamedFrom!);
         }
     }
 

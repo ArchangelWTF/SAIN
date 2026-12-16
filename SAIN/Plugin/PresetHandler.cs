@@ -371,7 +371,7 @@ internal class PresetHandler
         for (int i = 0; i < CustomPresetOptions.Count; i++)
         {
             var presetDef = CustomPresetOptions[i];
-            if (presetDef.Name.Contains(presetName) || presetDef.Name == presetName)
+            if (presetDef.Name == presetName)
             {
                 definition = presetDef;
                 return true;

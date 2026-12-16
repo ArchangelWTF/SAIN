@@ -183,6 +183,19 @@ public sealed class PresetService(ModHelper modHelper, JsonFileStoreUtil jsonFil
         CustomPresetsChanged?.Invoke();
     }
 
+    // Windows ignores casing in file names, so two such names share one file that must not be deleted after a save
+    internal bool MoveIfSameFile(string oldName, string newName)
+    {
+        string oldPath = CustomPathFor(oldName);
+        string newPath = CustomPathFor(newName);
+        if (!string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+        File.Move(oldPath, newPath, overwrite: true);
+        return true;
+    }
+
     public bool DeleteCustom(string name)
     {
         string path = CustomPathFor(name);

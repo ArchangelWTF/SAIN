@@ -7,14 +7,14 @@ namespace SAIN.Classes.Bot.Search;
 // COMET P02/P08 and R_F's zzap remix d8655293, FootstepDiscipline and SearchDecider.
 internal sealed class TacticalSearchRules
 {
-    private object quietTarget;
-    private double started;
-    private double lastApplied;
-    private bool quietRoll;
+    private object _quietTarget;
+    private double _started;
+    private double _lastApplied;
+    private bool _quietRoll;
 
     public void Reset()
     {
-        quietTarget = null;
+        _quietTarget = null;
     }
 
     internal static float DefaultChance(EPersonality p)
@@ -59,14 +59,14 @@ internal sealed class TacticalSearchRules
             return false;
         }
 
-        if (!ReferenceEquals(target, quietTarget) || now < lastApplied || now - lastApplied > 30d)
+        if (!ReferenceEquals(target, _quietTarget) || now < _lastApplied || now - _lastApplied > 30d)
         {
-            quietTarget = target;
-            started = now;
-            quietRoll = roll() < (enemyLooting ? 1f : chance);
+            _quietTarget = target;
+            _started = now;
+            _quietRoll = roll() < (enemyLooting ? 1f : chance);
         }
-        lastApplied = now;
-        if (!quietRoll || now - started > config.QuietBudget)
+        _lastApplied = now;
+        if (!_quietRoll || now - _started > config.QuietBudget)
         {
             return false;
         }
@@ -101,22 +101,22 @@ internal sealed class TacticalSearchRules
 // Short movement pauses and a new path to the same contact are one search.
 internal sealed class SearchEpisode
 {
-    private string target;
-    private double last;
+    private string _target;
+    private double _last;
 
     internal bool Enter(string id, double now)
     {
-        bool started = target != id || now < last || now - last >= 12;
-        target = id;
-        last = now;
+        bool started = _target != id || now < _last || now - _last >= 12;
+        _target = id;
+        _last = now;
         return started;
     }
 
     internal void Finish(string id)
     {
-        if (id == target)
+        if (id == _target)
         {
-            target = null;
+            _target = null;
         }
     }
 }

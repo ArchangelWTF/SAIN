@@ -9,16 +9,16 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
 {
     internal sealed class Positions
     {
-        private readonly List<Lease> reserved = new();
+        private readonly List<Lease> _reserved = new();
 
         internal bool Reserve(Lease lease, Vector3 point, float now)
         {
-            for (int i = reserved.Count - 1; i >= 0; i--)
+            for (int i = _reserved.Count - 1; i >= 0; i--)
             {
-                var other = reserved[i];
+                var other = _reserved[i];
                 if (!other.IsLive(now))
                 {
-                    reserved.RemoveAt(i);
+                    _reserved.RemoveAt(i);
                 }
                 else if (Vector3.DistanceSquared(other.Point, point) < 2.25f)
                 {
@@ -26,7 +26,7 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
                 }
             }
             lease.Point = point;
-            reserved.Add(lease);
+            _reserved.Add(lease);
             return true;
         }
     }
@@ -70,8 +70,8 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
     }
 
     internal readonly float Deadline = deadline;
-    private Lease first;
-    private Lease second;
+    private Lease _first;
+    private Lease _second;
 
     internal Lease Offer(Slot recipient, bool rear, float now, float offerSeconds)
     {
@@ -86,7 +86,7 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
         {
             return null;
         }
-        var incumbent = rear ? second : first;
+        var incumbent = rear ? _second : _first;
         if (incumbent?.IsLive(now) == true || recipient.Current?.IsLive(now) == true)
         {
             return null;
@@ -95,11 +95,11 @@ internal sealed class DoorSupportOperation(float deadline, int maximum)
         recipient.Current = lease;
         if (rear)
         {
-            second = lease;
+            _second = lease;
         }
         else
         {
-            first = lease;
+            _first = lease;
         }
         return lease;
     }

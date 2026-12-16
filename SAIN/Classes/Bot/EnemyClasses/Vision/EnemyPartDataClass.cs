@@ -88,12 +88,12 @@ public class EnemyPartDataClass
     // replaces the entry and never treats a different collider as a hit.
     internal sealed class BatchColliders
     {
-        private readonly int[] ids = new int[256];
-        private readonly bool[] clear = new bool[256];
+        private readonly int[] _ids = new int[256];
+        private readonly bool[] _clear = new bool[256];
 
         internal void Clear()
         {
-            System.Array.Clear(ids, 0, ids.Length);
+            System.Array.Clear(_ids, 0, _ids.Length);
         }
 
         internal bool IsClear(int id, in RaycastHit hit)
@@ -103,12 +103,12 @@ public class EnemyPartDataClass
                 return true;
             }
             int slot = (id ^ (id >> 8)) & 255;
-            if (ids[slot] != id)
+            if (_ids[slot] != id)
             {
-                clear[slot] = hit.collider == null;
-                ids[slot] = id;
+                _clear[slot] = hit.collider == null;
+                _ids[slot] = id;
             }
-            return clear[slot];
+            return _clear[slot];
         }
     }
 
@@ -184,13 +184,13 @@ public class EnemyPartDataClass
     internal readonly struct ColliderSample
     {
         private readonly Collider collider;
-        private readonly Vector3 position;
+        private readonly Vector3 _position;
         private readonly float size;
 
         internal ColliderSample(BodyPartCollider bodyPart)
         {
             collider = bodyPart.Collider;
-            position = bodyPart.transform.position;
+            _position = bodyPart.transform.position;
             var bounds = collider == null ? default : collider.bounds.size;
             size = bounds.x;
             if (bounds.y < size)
@@ -205,7 +205,7 @@ public class EnemyPartDataClass
 
         internal Vector3 ClosestPoint()
         {
-            return collider.ClosestPoint(position + UnityEngine.Random.insideUnitSphere * size);
+            return collider.ClosestPoint(_position + UnityEngine.Random.insideUnitSphere * size);
         }
     }
 }

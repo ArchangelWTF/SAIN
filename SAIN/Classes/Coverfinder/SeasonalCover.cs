@@ -18,7 +18,7 @@ internal static class SeasonalCover
         internal bool Protected;
     }
 
-    private static readonly ConditionalWeakTable<CoverPoint, SeasonalPositionCheck> seasonalCoverPositions = new();
+    private static readonly ConditionalWeakTable<CoverPoint, SeasonalPositionCheck> _seasonalCoverPositions = new();
 
     internal static bool FilterEnabled
     {
@@ -81,7 +81,7 @@ internal static class SeasonalCover
         }
         // Retained/custom points may predate the seasonal change or bypass the
         // native analyzer. Cache static occupancy by point/position/season.
-        var check = seasonalCoverPositions.GetOrCreateValue(point);
+        var check = _seasonalCoverPositions.GetOrCreateValue(point);
         var season = SeasonsController.Controller!.Season;
         if (!check.Checked || check.Season != season || check.Position != point.Position)
         {

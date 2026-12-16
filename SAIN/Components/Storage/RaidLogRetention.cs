@@ -66,22 +66,22 @@ internal sealed class RaidLogRetention
         }
     }
 
-    private static readonly Regex LogName = new(@"^(?<id>[a-fA-F0-9]{32})(?:\.part\d{4,})?\.jsonl$", RegexOptions.CultureInvariant);
-    private readonly string root;
+    private static readonly Regex _logName = new(@"^(?<id>[a-fA-F0-9]{32})(?:\.part\d{4,})?\.jsonl$", RegexOptions.CultureInvariant);
+    private readonly string _root;
     private const string mod = "SAIN";
-    private readonly Options options;
-    private readonly Action<string>? progress;
+    private readonly Options _options;
+    private readonly Action<string>? _progress;
 
     internal RaidLogRetention(string root, Options? options = null, Action<string>? progress = null)
     {
-        this.root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        this.options = options ?? new Options();
-        this.progress = progress;
-        if (this.options.KeepRaids < 1 || this.options.MaxBytes < 1)
+        _root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        _options = options ?? new Options();
+        _progress = progress;
+        if (_options.KeepRaids < 1 || _options.MaxBytes < 1)
         {
             throw new ArgumentException("Invalid retention settings");
         }
-        CheckPath(this.root, true);
+        CheckPath(_root, true);
     }
 
     private string Full(string relative)
@@ -90,7 +90,7 @@ internal sealed class RaidLogRetention
         {
             throw new IOException("Invalid relative path");
         }
-        string path = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        string path = Path.GetFullPath(Path.Combine(_root, relative.Replace('/', Path.DirectorySeparatorChar)));
         CheckPath(path, false);
         return path;
     }
@@ -98,8 +98,8 @@ internal sealed class RaidLogRetention
     private void CheckPath(string path, bool allowRoot)
     {
         if (
-            !(allowRoot && path.Equals(root, StringComparison.OrdinalIgnoreCase))
-            && !path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+            !(allowRoot && path.Equals(_root, StringComparison.OrdinalIgnoreCase))
+            && !path.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
         )
         {
             throw new IOException("Path leaves the diagnostic folder");
@@ -116,12 +116,12 @@ internal sealed class RaidLogRetention
 
     private string Relative(string path)
     {
-        return Path.GetRelativePath(root, path).Replace('\\', '/');
+        return Path.GetRelativePath(_root, path).Replace('\\', '/');
     }
 
     private IEnumerable<string> Files(string relative, string pattern)
     {
-        string path = relative.Length == 0 ? root : Full(relative);
+        string path = relative.Length == 0 ? _root : Full(relative);
         CheckPath(path, true);
         if (!Directory.Exists(path))
         {
@@ -145,7 +145,7 @@ internal sealed class RaidLogRetention
 
     private bool OwnedRaw(string path)
     {
-        return LogName.IsMatch(path);
+        return _logName.IsMatch(path);
     }
 
     private void Add(Group group, string path)
@@ -168,7 +168,7 @@ internal sealed class RaidLogRetention
         var groups = new Dictionary<string, Group>(StringComparer.OrdinalIgnoreCase);
         foreach (string path in Files("", "*.jsonl"))
         {
-            var match = LogName.Match(Path.GetFileName(path));
+            var match = _logName.Match(Path.GetFileName(path));
             if (!match.Success)
             {
                 continue;
@@ -236,7 +236,7 @@ internal sealed class RaidLogRetention
             || record.Files.Count == 0
             || record.Files.Exists(f =>
                 !OwnedRaw(f.Path)
-                || !LogName.Match(f.Path).Groups["id"].Value.Equals(record.Id, StringComparison.OrdinalIgnoreCase)
+                || !_logName.Match(f.Path).Groups["id"].Value.Equals(record.Id, StringComparison.OrdinalIgnoreCase)
                 || f.Bytes < 0
                 || !Regex.IsMatch(f.Sha256, "^[A-F0-9]{64}$")
                 || !paths.Add(f.Path)
@@ -367,7 +367,7 @@ internal sealed class RaidLogRetention
                 File.Delete(file.Path);
                 report.RemovedOriginals++;
             }
-            progress?.Invoke("Archived raid " + group.Id);
+            _progress?.Invoke("Archived raid " + group.Id);
         }
         finally
         {
@@ -387,7 +387,7 @@ internal sealed class RaidLogRetention
     {
         long bytes = 0;
         var pending = new Stack<string>();
-        pending.Push(root);
+        pending.Push(_root);
         while (pending.Count != 0)
         {
             var directory = pending.Pop();
@@ -422,10 +422,10 @@ internal sealed class RaidLogRetention
 
     internal Report Plan()
     {
-        var report = new Report { BeforeBytes = Size(), LimitBytes = options.MaxBytes };
+        var report = new Report { BeforeBytes = Size(), LimitBytes = _options.MaxBytes };
         var groups = Discover(report);
         report.Raids = groups.Count;
-        report.KeptRaids = Math.Min(options.KeepRaids, groups.Count);
+        report.KeptRaids = Math.Min(_options.KeepRaids, groups.Count);
         report.KeptIds = new string[report.KeptRaids];
         for (int i = 0; i < report.KeptRaids; i++)
         {
@@ -438,14 +438,14 @@ internal sealed class RaidLogRetention
     internal Report Run(CancellationToken cancel = default)
     {
         var report = Plan();
-        if (!Directory.Exists(root))
+        if (!Directory.Exists(_root))
         {
             return report;
         }
         string lockPath = Full(".retention.lock");
         using var exclusive = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var groups = Discover(report);
-        for (int i = options.KeepRaids; i < groups.Count; i++)
+        for (int i = _options.KeepRaids; i < groups.Count; i++)
         {
             var group = groups[i];
             if (group.Pinned || group.Files.Count == 0)
@@ -468,11 +468,11 @@ internal sealed class RaidLogRetention
         }
         report.AfterBytes = Size();
         groups = Discover(report);
-        for (int i = groups.Count - 1; i >= options.KeepRaids; i--)
+        for (int i = groups.Count - 1; i >= _options.KeepRaids; i--)
         {
             var group = groups[i];
             cancel.ThrowIfCancellationRequested();
-            if (report.AfterBytes <= options.MaxBytes)
+            if (report.AfterBytes <= _options.MaxBytes)
             {
                 break;
             }

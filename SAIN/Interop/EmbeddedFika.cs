@@ -15,24 +15,24 @@ public interface IFikaBridge : IDisposable
 // Only the embedded assembly references Fika types. Solo clients never load it.
 internal sealed class EmbeddedFika : IDisposable
 {
-    private IFikaBridge? bridge;
-    private ManualLogSource? logger;
-    private bool started;
+    private IFikaBridge? _bridge;
+    private ManualLogSource? _logger;
+    private bool _started;
 
     internal void Start(bool fikaPresent, bool legacyPresent, ManualLogSource log)
     {
-        if (started || !fikaPresent)
+        if (_started || !fikaPresent)
         {
             return;
         }
-        started = true;
+        _started = true;
         if (legacyPresent)
         {
             log.LogWarning("SAIN is using the old Fika plugin. Remove SAIN.Fika.Doors.dll to use built-in sync.");
             return;
         }
 
-        logger = log;
+        _logger = log;
         try
         {
             const string resource = "SAIN.Fika.Integration.dll";
@@ -43,8 +43,8 @@ internal sealed class EmbeddedFika : IDisposable
             stream.CopyTo(buffer);
             var assembly = Assembly.Load(buffer.ToArray());
             var type = assembly.GetType("SAIN.FikaInterop.DoorBridge", throwOnError: true)!;
-            bridge = (IFikaBridge)Activator.CreateInstance(type)!;
-            bridge.Initialize(log);
+            _bridge = (IFikaBridge)Activator.CreateInstance(type)!;
+            _bridge.Initialize(log);
             log.LogInfo("SAIN embedded Fika integration active.");
         }
         catch (Exception ex)
@@ -56,32 +56,32 @@ internal sealed class EmbeddedFika : IDisposable
 
     internal void Update()
     {
-        if (bridge == null)
+        if (_bridge == null)
         {
             return;
         }
         try
         {
-            bridge.Update();
+            _bridge.Update();
         }
         catch (Exception ex)
         {
             Dispose();
-            logger?.LogError("SAIN stopped Fika sync after an update failure: " + ex);
+            _logger?.LogError("SAIN stopped Fika sync after an update failure: " + ex);
         }
     }
 
     public void Dispose()
     {
-        var current = bridge;
-        bridge = null;
+        var current = _bridge;
+        _bridge = null;
         try
         {
             current?.Dispose();
         }
         catch (Exception ex)
         {
-            logger?.LogError("SAIN could not fully stop Fika sync: " + ex);
+            _logger?.LogError("SAIN could not fully stop Fika sync: " + ex);
         }
     }
 }

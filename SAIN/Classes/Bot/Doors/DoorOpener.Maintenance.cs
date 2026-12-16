@@ -25,9 +25,9 @@ public partial class DoorOpener
         internal float Time;
     }
 
-    private static readonly ConditionalWeakTable<Door, DoorHistory> Histories = new();
-    private static readonly DoorTransitBudget MaintenanceBudget = new();
-    private static readonly bool FikaPresent = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fika.core");
+    private static readonly ConditionalWeakTable<Door, DoorHistory> _histories = new();
+    private static readonly DoorTransitBudget _maintenanceBudget = new();
+    private static readonly bool _fikaPresent = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fika.core");
 
     private static DoorSettings DoorOptions
     {
@@ -41,12 +41,12 @@ public partial class DoorOpener
 
     internal static DoorHistory History(Door door)
     {
-        return Histories.GetOrCreateValue(door);
+        return _histories.GetOrCreateValue(door);
     }
 
     internal static void AdvanceDoorGeneration(WorldInteractiveObject door)
     {
-        if (door is Door hinged && Histories.TryGetValue(hinged, out var history))
+        if (door is Door hinged && _histories.TryGetValue(hinged, out var history))
         {
             ++history.Generation;
         }
@@ -59,7 +59,7 @@ public partial class DoorOpener
 
     internal static bool CanSyncDoor(Door door)
     {
-        return !FikaPresent || (!door.ForceLocalInteraction && DoorMotionNetwork.Ready?.Invoke() == true);
+        return !_fikaPresent || (!door.ForceLocalInteraction && DoorMotionNetwork.Ready?.Invoke() == true);
     }
 
     private bool IsUsablePath(BotPathDataManual path)
@@ -201,7 +201,7 @@ public partial class DoorOpener
                 : ClosingRefusal(data, _selectedPath);
         if (why == null)
         {
-            if (MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
+            if (_maintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
             {
                 long start = Stopwatch.GetTimestamp();
                 try
@@ -210,7 +210,7 @@ public partial class DoorOpener
                 }
                 finally
                 {
-                    MaintenanceBudget.Charge(Stopwatch.GetTimestamp() - start);
+                    _maintenanceBudget.Charge(Stopwatch.GetTimestamp() - start);
                 }
             }
             else
@@ -377,7 +377,7 @@ public partial class DoorOpener
         {
             return;
         }
-        if (!MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
+        if (!_maintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
         {
             return;
         }
@@ -396,7 +396,7 @@ public partial class DoorOpener
         }
         finally
         {
-            MaintenanceBudget.Charge(Stopwatch.GetTimestamp() - before);
+            _maintenanceBudget.Charge(Stopwatch.GetTimestamp() - before);
         }
     }
 
@@ -426,7 +426,7 @@ public partial class DoorOpener
             && !w.Native.IsInProgress
             && Math.Abs(DoorMotion.Delta(d.CurrentAngle, w.TargetAngle)) <= .5;
         bool busy = !coherent && DoorBusy(d, w.Data.Id, w.Own && now - w.Started >= DoorOptions.DoorAnimationGrace);
-        bool safe = CanSyncDoor(d) && (!FikaPresent || w.Own) && History(d).ConsumedGeneration != w.Generation;
+        bool safe = CanSyncDoor(d) && (!_fikaPresent || w.Own) && History(d).ConsumedGeneration != w.Generation;
         var state = w.Monitor.Sample(
             w.Started,
             now,

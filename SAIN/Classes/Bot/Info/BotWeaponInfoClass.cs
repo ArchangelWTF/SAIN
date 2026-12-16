@@ -62,8 +62,8 @@ public partial class BotWeaponInfoClass : BotBase
     }
 
     private readonly ReloadWatchdog _reloadWatchdog = new();
-    private readonly MagazineProgress magazineProgress = new();
-    private float nextReloadCheck;
+    private readonly MagazineProgress _magazineProgress = new();
+    private float _nextReloadCheck;
     private readonly CombatWeaponSelection _selection = new();
 
     internal bool OwnsReturn(Weapon held)
@@ -83,11 +83,11 @@ public partial class BotWeaponInfoClass : BotBase
 
     private void CheckStaleReload()
     {
-        if (Time.time < nextReloadCheck)
+        if (Time.time < _nextReloadCheck)
         {
             return;
         }
-        nextReloadCheck = Time.time + .5f;
+        _nextReloadCheck = Time.time + .5f;
         var reload = BotOwner.WeaponManager?.Reload;
         var cfg = GlobalSettings.General.TacticalLoadout;
         bool watching =
@@ -108,7 +108,7 @@ public partial class BotWeaponInfoClass : BotBase
             && !gun.IsInRemoveOperation();
         var operation = canObserve && nativeReload && held.ReloadMode == Weapon.EReloadMode.ExternalMagazine ? gun.CurrentOperation : null;
         var mag = operation != null ? held.GetCurrentMagazine() : null;
-        if (magazineProgress.Stalled(Time.timeAsDouble, operation, mag, mag?.Count ?? -1, operation != null ? (int)operation.State : -1))
+        if (_magazineProgress.Stalled(Time.timeAsDouble, operation, mag, mag?.Count ?? -1, operation != null ? (int)operation.State : -1))
         {
             Bot.DiagnosticJournal?.Detail(Bot, "W10", "stalled magazine operation", new { seconds = 24, rounds = mag?.Count });
             gun.FastForwardCurrentState();

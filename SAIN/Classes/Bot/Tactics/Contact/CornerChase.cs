@@ -5,7 +5,7 @@ namespace SAIN.SAINComponent.Classes.Tactics.Contact;
 
 public sealed class CornerChaseConfig
 {
-    private static readonly string[] Personalities =
+    private static readonly string[] _personalities =
     {
         "GigaChad",
         "Wreckless",
@@ -62,7 +62,7 @@ public sealed class CornerChaseConfig
         {
             throw new ArgumentException("Corner chase: incomplete personality chances.");
         }
-        foreach (string personality in Personalities)
+        foreach (string personality in _personalities)
         {
             if (!Chances.ContainsKey(personality))
             {
@@ -86,7 +86,7 @@ public sealed class ChaseObservation
     public double Speed { get; private set; }
     public int Episode { get; private set; }
     public bool Lost { get; private set; }
-    private bool visible;
+    private bool _visible;
 
     public void Sample(string target, bool seen, ContactPoint point, double now)
     {
@@ -102,12 +102,12 @@ public sealed class ChaseObservation
         }
         if (!seen)
         {
-            if (visible)
+            if (_visible)
             {
                 Episode++;
                 Lost = true;
             }
-            visible = false;
+            _visible = false;
             return;
         }
         if (string.IsNullOrEmpty(target) || !CornerChase.Point(point))
@@ -115,7 +115,7 @@ public sealed class ChaseObservation
             return;
         }
         double dt = now - SeenAt;
-        if (visible && dt >= .05 && dt <= .3)
+        if (_visible && dt >= .05 && dt <= .3)
         {
             var delta = point - Known;
             delta = new(delta.X, 0, delta.Z);
@@ -126,14 +126,14 @@ public sealed class ChaseObservation
                 Speed = 0;
             }
         }
-        else if (!visible || dt > .3)
+        else if (!_visible || dt > .3)
         {
             Direction = default;
             Speed = 0;
         }
         Known = point;
         SeenAt = now;
-        visible = true;
+        _visible = true;
         Lost = false;
     }
 
@@ -143,7 +143,7 @@ public sealed class ChaseObservation
         SeenAt = -1000;
         Direction = default;
         Speed = 0;
-        visible = Lost = false;
+        _visible = Lost = false;
     }
 }
 
@@ -247,13 +247,13 @@ public sealed class CornerChase
     public double Deadline { get; private set; }
     public double NextAttempt { get; private set; }
     public ContactPoint Known { get; private set; }
-    private double last;
-    private double seenAt;
-    private double cooldown;
-    private double jumpAt;
-    private int consumed = -1;
-    private int episode;
-    private ContactPoint previous;
+    private double _last;
+    private double _seenAt;
+    private double _cooldown;
+    private double _jumpAt;
+    private int _consumed = -1;
+    private int _episode;
+    private ContactPoint _previous;
 
     public static string Gate(CornerChaseFrame f, CornerChaseConfig c, bool starting)
     {
@@ -297,7 +297,7 @@ public sealed class CornerChase
 
     public bool Eligible(CornerChaseFrame f, CornerChaseConfig c)
     {
-        return !Active && f.Combat.Now >= NextAttempt && f.ObservationEpisode != consumed && Gate(f, c, true).Length == 0;
+        return !Active && f.Combat.Now >= NextAttempt && f.ObservationEpisode != _consumed && Gate(f, c, true).Length == 0;
     }
 
     public bool Begin(CornerChaseFrame f, CornerChaseConfig c, double roll, double styleRoll, int side)
@@ -306,17 +306,17 @@ public sealed class CornerChase
         {
             return false;
         }
-        consumed = f.ObservationEpisode;
-        cooldown = c.Cooldown;
-        NextAttempt = f.Combat.Now + cooldown;
+        _consumed = f.ObservationEpisode;
+        _cooldown = c.Cooldown;
+        NextAttempt = f.Combat.Now + _cooldown;
         Known = f.Combat.Known;
-        seenAt = f.SeenAt;
-        last = f.Combat.Now;
-        previous = f.Combat.Position;
+        _seenAt = f.SeenAt;
+        _last = f.Combat.Now;
+        _previous = f.Combat.Position;
         Trace = new()
         {
-            Episode = ++episode,
-            ObservationEpisode = consumed,
+            Episode = ++_episode,
+            ObservationEpisode = _consumed,
             Target = f.Combat.Target,
             Chance = c.Chances.TryGetValue(f.Combat.Personality, out var chance) ? chance : 0,
             Roll = roll * 100,
@@ -339,20 +339,20 @@ public sealed class CornerChase
         }
         if (roll * 100 >= Trace.Chance)
         {
-            End("chase-roll-declined", last);
+            End("chase-roll-declined", _last);
             return false;
         }
         if (!TacticValue.Finite(f.PathLength) || f.PathLength > c.PathLimit)
         {
-            End("chase-no-real-reachable-corner", last);
+            End("chase-no-real-reachable-corner", _last);
             return false;
         }
         Trace.Selected = true;
-        Deadline = seenAt + c.ObservationMaxAge;
+        Deadline = _seenAt + c.ObservationMaxAge;
         bool bold = f.Combat.Personality is "GigaChad" or "Chad" or "Wreckless";
         double prefire =
             f.PrefireEnabled && f.PrefireChance > 0 && f.Confident && f.AmmoOk
-                ? 1.5 * f.PrefireChance / 60 + (last - seenAt < 1.5 ? 1.5 : 0) + (f.AngleHeld ? 1 : 0)
+                ? 1.5 * f.PrefireChance / 60 + (_last - _seenAt < 1.5 ? 1.5 : 0) + (f.AngleHeld ? 1 : 0)
                 : 0;
         double jump = bold && f.CanJump ? (f.JumpChance / 30 + (f.AngleHeld ? 1.5 : 0)) * (f.Hurt ? .4 : 1) : 0;
         double lean =
@@ -395,7 +395,7 @@ public sealed class CornerChase
             End(gate, b.Now);
             return false;
         }
-        if (b.Target != Trace!.Target || f.ObservationEpisode != Trace.ObservationEpisode || b.Now < last)
+        if (b.Target != Trace!.Target || f.ObservationEpisode != Trace.ObservationEpisode || b.Now < _last)
         {
             End("chase-contact-or-callback-expired", b.Now);
             return false;
@@ -417,14 +417,14 @@ public sealed class CornerChase
                 Trace.LandingObserved = true;
             }
         }
-        var delta = (b.Position - previous).Length;
+        var delta = (b.Position - _previous).Length;
         if (Trace.Requested)
         {
             Trace.Travel += delta;
             Trace.MovementObserved |= Trace.Travel >= .2;
         }
-        previous = b.Position;
-        last = b.Now;
+        _previous = b.Position;
+        _last = b.Now;
         Snapshot(f);
         return true;
     }
@@ -468,7 +468,7 @@ public sealed class CornerChase
         Trace.JumpRequested = true;
         Trace.JumpAccepted = accepted;
         Trace.Jumps = accepted ? 1 : 0;
-        jumpAt = now;
+        _jumpAt = now;
         if (!accepted)
         {
             Fallback("Native jump refused");
@@ -497,7 +497,7 @@ public sealed class CornerChase
     private void Snapshot(CornerChaseFrame f)
     {
         var t = Trace!;
-        t.ContactAge = Math.Max(0, f.Combat.Now - seenAt);
+        t.ContactAge = Math.Max(0, f.Combat.Now - _seenAt);
         t.KnownX = Known.X;
         t.KnownY = Known.Y;
         t.KnownZ = Known.Z;
@@ -517,7 +517,7 @@ public sealed class CornerChase
         Trace.ValidFor = Trace.Remaining = 0;
         if (TacticValue.Finite(now))
         {
-            NextAttempt = Math.Max(NextAttempt, now + cooldown);
+            NextAttempt = Math.Max(NextAttempt, now + _cooldown);
         }
     }
 

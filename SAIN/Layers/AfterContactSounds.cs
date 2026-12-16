@@ -9,11 +9,14 @@ namespace SAIN.Layers;
 // Keep recent sound positions even after the last combat target dies.
 internal sealed class AfterContactSounds
 {
-    private readonly (PlayerComponent source, Vector3 position, float at, bool shot)[] sounds = new (PlayerComponent, Vector3, float, bool)[
-        256
-    ];
-    private int next;
-    private int count;
+    private readonly (PlayerComponent source, Vector3 position, float at, bool shot)[] _sounds = new (
+        PlayerComponent,
+        Vector3,
+        float,
+        bool
+    )[256];
+    private int _next;
+    private int _count;
 
     internal void Record(PlayerComponent source, SAINSoundType type, Vector3 position)
     {
@@ -46,11 +49,11 @@ internal sealed class AfterContactSounds
         {
             source.LastRecoveryShot = now;
         }
-        sounds[next] = (source, position, now, shot);
-        next = (next + 1) % sounds.Length;
-        if (count < sounds.Length)
+        _sounds[_next] = (source, position, now, shot);
+        _next = (_next + 1) % _sounds.Length;
+        if (_count < _sounds.Length)
         {
-            count++;
+            _count++;
         }
     }
 
@@ -60,9 +63,9 @@ internal sealed class AfterContactSounds
         float nearestShot = 4900f;
         Vector3? step = null;
         Vector3? shot = null;
-        for (int i = 1; i <= count; i++)
+        for (int i = 1; i <= _count; i++)
         {
-            var sound = sounds[(next - i + sounds.Length) % sounds.Length];
+            var sound = _sounds[(_next - i + _sounds.Length) % _sounds.Length];
             float age = Time.time - sound.at;
             if (age > 6f)
             {

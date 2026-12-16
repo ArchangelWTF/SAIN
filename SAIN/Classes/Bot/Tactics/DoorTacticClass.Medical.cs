@@ -25,7 +25,7 @@ public partial class DoorTacticClass
     }
 
     private MedicalUse _medicalUse;
-    private static readonly ConditionalWeakTable<Item, DoorMedicalReceipt> Receipts = new();
+    private static readonly ConditionalWeakTable<Item, DoorMedicalReceipt> _receipts = new();
 
     private bool HasMedicalPriority()
     {
@@ -39,7 +39,7 @@ public partial class DoorTacticClass
 
     internal static void ObserveConsumedMedical(Item item)
     {
-        if (item != null && Receipts.TryGetValue(item, out var receipt))
+        if (item != null && _receipts.TryGetValue(item, out var receipt))
         {
             receipt.Observe(null, true);
         }
@@ -87,8 +87,8 @@ public partial class DoorTacticClass
         }
         var use = new MedicalUse(item, item is Stimulator, _session.Door.Id);
         _medicalUse = use;
-        Receipts.Remove(item);
-        Receipts.Add(item, use.Receipt);
+        _receipts.Remove(item);
+        _receipts.Add(item, use.Receipt);
         if (use.Stim)
         {
             Player.SetInHands(

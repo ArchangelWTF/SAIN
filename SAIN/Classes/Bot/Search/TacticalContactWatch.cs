@@ -6,67 +6,67 @@ namespace SAIN.Classes.Bot.Search;
 // excursions, not frames. A route to a new area starts its own window.
 internal struct CoverCircuit
 {
-    private bool started;
-    private bool away;
-    private Vector3 origin;
-    private Vector3 known;
-    private float stamp;
-    private float since;
-    private float last;
-    private int returns;
+    private bool _started;
+    private bool _away;
+    private Vector3 _origin;
+    private Vector3 _known;
+    private float _stamp;
+    private float _since;
+    private float _last;
+    private int _returns;
 
     internal bool Repeating(float now, float evidence, Vector3 position, Vector3 destination)
     {
-        float offset = Vector3.DistanceSquared(position, origin);
+        float offset = Vector3.DistanceSquared(position, _origin);
         if (
-            !started
-            || stamp != evidence
-            || known != destination
-            || now < last
-            || now - last > 2f
-            || now - since > 120f
+            !_started
+            || _stamp != evidence
+            || _known != destination
+            || now < _last
+            || now - _last > 2f
+            || now - _since > 120f
             || offset > 40f * 40f
         )
         {
             this = new CoverCircuit
             {
-                started = true,
-                stamp = evidence,
-                origin = position,
-                known = destination,
-                since = now,
-                last = now,
+                _started = true,
+                _stamp = evidence,
+                _origin = position,
+                _known = destination,
+                _since = now,
+                _last = now,
             };
             return false;
         }
-        last = now;
+        _last = now;
         if (offset >= 8f * 8f)
         {
-            away = true;
+            _away = true;
         }
         if (offset > 4f * 4f)
         {
             return false;
         }
-        if (away)
+        if (_away)
         {
-            returns++;
-            away = false;
+            _returns++;
+            _away = false;
         }
-        return returns >= 2 && now - since >= 45f && now - stamp >= 90f;
+        return _returns >= 2 && now - _since >= 45f && now - _stamp >= 90f;
     }
 }
 
 // COMET P09: measure uninterrupted idleness against the same actual piece of evidence.
 internal struct TacticalContactWatch
 {
-    private bool observing;
-    private object subject;
-    private float lastTick;
-    private float started;
-    private float stamp;
-    private Vector3 origin;
-    private Vector3 destination;
+    private bool _observing;
+    private object _subject;
+    private float _lastTick;
+    private float _started;
+    private float _stamp;
+    private Vector3 _origin;
+    private Vector3 _destination;
 
     internal void Clear()
     {
@@ -89,24 +89,24 @@ internal struct TacticalContactWatch
             return 0f;
         }
         if (
-            !observing
-            || !ReferenceEquals(target, subject)
-            || stamp != evidenceStamp
-            || now < lastTick
-            || now - lastTick > 2f
-            || Vector3.DistanceSquared(origin, position) >= movementThreshold * movementThreshold
-            || destination != knownPoint
+            !_observing
+            || !ReferenceEquals(target, _subject)
+            || _stamp != evidenceStamp
+            || now < _lastTick
+            || now - _lastTick > 2f
+            || Vector3.DistanceSquared(_origin, position) >= movementThreshold * movementThreshold
+            || _destination != knownPoint
         )
         {
-            observing = true;
-            subject = target;
-            started = now;
-            stamp = evidenceStamp;
-            origin = position;
-            destination = knownPoint;
+            _observing = true;
+            _subject = target;
+            _started = now;
+            _stamp = evidenceStamp;
+            _origin = position;
+            _destination = knownPoint;
         }
-        lastTick = now;
-        return now - started;
+        _lastTick = now;
+        return now - _started;
     }
 
     internal static bool DistantHold(float distance, float silence, float stationary)

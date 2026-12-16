@@ -11,28 +11,28 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 
 public partial class EnemyKnownChecker
 {
-    private CoverCircuit circuit;
-    private TacticalContactWatch emptyRetreat;
-    private TacticalContactWatch unstarted;
-    private TacticalContactWatch staleCover;
-    private TacticalContactWatch distantHold;
-    private TacticalContactWatch passiveHold;
-    private TacticalContactWatch refusedHold;
+    private CoverCircuit _circuit;
+    private TacticalContactWatch _emptyRetreat;
+    private TacticalContactWatch _unstarted;
+    private TacticalContactWatch _staleCover;
+    private TacticalContactWatch _distantHold;
+    private TacticalContactWatch _passiveHold;
+    private TacticalContactWatch _refusedHold;
     public string LastSearchRelease { get; private set; }
 
-    private float? releasedScavEvidence;
-    private float? releasedPmcEvidence;
-    private float unsuitableSince = -1f;
+    private float? _releasedScavEvidence;
+    private float? _releasedPmcEvidence;
+    private float _unsuitableSince = -1f;
 
     private void ClearSearchWatch()
     {
-        distantHold.Clear();
-        passiveHold.Clear();
-        emptyRetreat.Clear();
-        refusedHold.Clear();
-        circuit = default;
-        unstarted.Clear();
-        staleCover.Clear();
+        _distantHold.Clear();
+        _passiveHold.Clear();
+        _emptyRetreat.Clear();
+        _refusedHold.Clear();
+        _circuit = default;
+        _unstarted.Clear();
+        _staleCover.Clear();
     }
 
     private string CheckTacticalSearch(float now)
@@ -52,7 +52,7 @@ public partial class EnemyKnownChecker
             }
             if (
                 MarksmanRules.Defer(
-                    ref unsuitableSince,
+                    ref _unsuitableSince,
                     now,
                     Enemy.UnsuitedForPost(),
                     postDanger,
@@ -78,11 +78,11 @@ public partial class EnemyKnownChecker
                 || b.BotOwner.ShootData.Shooting
                 || Enemy.Status.ShotAtMeRecently
                 || Enemy.Status.ShotMeRecently;
-            if (!danger && releasedScavEvidence == evidence)
+            if (!danger && _releasedScavEvidence == evidence)
             {
                 return "scav-contact-exhausted";
             }
-            releasedScavEvidence = null;
+            _releasedScavEvidence = null;
             bool searching = b.Decision.CurrentCombatDecision == ECombatDecision.Search;
             if (
                 danger
@@ -97,11 +97,11 @@ public partial class EnemyKnownChecker
                 || searching && b.Search.CurrentState == ESearchMove.Wait
             )
             {
-                distantHold.Clear();
+                _distantHold.Clear();
                 return null;
             }
             float range = Enemy.KnownPlaces.BotDistanceFromLastKnown;
-            float still = distantHold.Observe(
+            float still = _distantHold.Observe(
                 Enemy,
                 now,
                 evidence,
@@ -113,7 +113,7 @@ public partial class EnemyKnownChecker
             string release = TacticalContactWatch.ScavRelease(searching, Enemy.Seen, range, now - evidence, still);
             if (release != null)
             {
-                releasedScavEvidence = evidence;
+                _releasedScavEvidence = evidence;
             }
             return release;
         }
@@ -141,13 +141,13 @@ public partial class EnemyKnownChecker
                 || b.Medical.TimeSinceShot < 5f;
         }
 
-        if (releasedPmcEvidence.HasValue)
+        if (_releasedPmcEvidence.HasValue)
         {
-            if (releasedPmcEvidence == stamp && !Threatened())
+            if (_releasedPmcEvidence == stamp && !Threatened())
             {
                 return "pmc-contact-exhausted";
             }
-            releasedPmcEvidence = null;
+            _releasedPmcEvidence = null;
         }
         // A bot with no usable selection can have no move order to recover.
         // Look at physical progress even when an abandoned path still says Moving.
@@ -178,7 +178,7 @@ public partial class EnemyKnownChecker
         {
             // An unobserved, remote contact must not hold up surgery through
             // several minutes of changing covers (AbsenseG on Streets).
-            float stationaryFor = emptyRetreat.Observe(
+            float stationaryFor = _emptyRetreat.Observe(
                 Enemy,
                 now,
                 stamp,
@@ -189,14 +189,14 @@ public partial class EnemyKnownChecker
             );
             if ((distantCover && !owned || dry && stationaryFor >= 12f && silence >= 12f) && !OtherThreat())
             {
-                releasedPmcEvidence = stamp;
+                _releasedPmcEvidence = stamp;
                 ClearSearchWatch();
                 return dry ? "pmc-empty-retreat-stalled" : "pmc-remote-cover-expired";
             }
         }
         else
         {
-            emptyRetreat.Clear();
+            _emptyRetreat.Clear();
         }
 
         bool OtherThreat()
@@ -264,11 +264,11 @@ public partial class EnemyKnownChecker
             || b.Search.CurrentState == ESearchMove.Wait
         )
         {
-            circuit = default;
+            _circuit = default;
         }
-        else if (circuit.Repeating(now, stamp, position, point))
+        else if (_circuit.Repeating(now, stamp, position, point))
         {
-            releasedPmcEvidence = stamp;
+            _releasedPmcEvidence = stamp;
             ClearSearchWatch();
             return "pmc-stale-cover-circuit";
         }
@@ -281,7 +281,7 @@ public partial class EnemyKnownChecker
             && b.Search.CurrentState != ESearchMove.Wait;
         // An old path can still report Moving while every new search and flank fails.
         // Require continuous refusal and measure displacement independently of the mover.
-        float denied = refusedHold.Observe(
+        float denied = _refusedHold.Observe(
             Enemy,
             now,
             stamp,
@@ -292,7 +292,7 @@ public partial class EnemyKnownChecker
         );
         if (fallback && denied >= 15f && silence >= System.Math.Max(15f, cfg.ForgetAfterSilence))
         {
-            releasedPmcEvidence = stamp;
+            _releasedPmcEvidence = stamp;
             ClearSearchWatch();
             return "pmc-refused-cover-idle";
         }
@@ -301,17 +301,17 @@ public partial class EnemyKnownChecker
             && quietContact
             && (refused || !reachable)
             && b.Mover.ActivePath?.Status is null or EBotMoveStatus.None or EBotMoveStatus.Complete;
-        float stationary = passiveHold.Observe(Enemy, now, stamp, position, point, 1.5f, passive);
+        float stationary = _passiveHold.Observe(Enemy, now, stamp, position, point, 1.5f, passive);
         if (fallback && stationary >= 60f && silence >= 90f)
         {
-            releasedPmcEvidence = stamp;
+            _releasedPmcEvidence = stamp;
             ClearSearchWatch();
             return "pmc-stale-cover-no-progress";
         }
         if (freeze)
         {
-            unstarted.Clear();
-            staleCover.Clear();
+            _unstarted.Clear();
+            _staleCover.Clear();
             return null;
         }
         bool idle =
@@ -324,7 +324,7 @@ public partial class EnemyKnownChecker
             && ReferenceEquals(b.Search.PathFinder.TargetPlace, place)
             && b.Mover.ActivePath?.Status is null or EBotMoveStatus.None or EBotMoveStatus.Complete
             && b.CurrentAction is SearchAction;
-        float duration = unstarted.Observe(Enemy, now, stamp, position, point, 1f, idle);
+        float duration = _unstarted.Observe(Enemy, now, stamp, position, point, 1f, idle);
         reason = TacticalContactWatch.ForgetReason(false, visited, silence, cfg.ForgetAfterSilence, duration);
         if (reason != null)
         {
@@ -343,7 +343,7 @@ public partial class EnemyKnownChecker
             && (!reachable || knownDistance > ambushRadius && !inCover)
             && !(inCover && knownDistance <= ambushRadius);
         float wait = reachable ? 90f : 45f;
-        duration = staleCover.Observe(Enemy, now, stamp, position, point, .5f, cover && fallback && (!reachable || refused));
+        duration = _staleCover.Observe(Enemy, now, stamp, position, point, .5f, cover && fallback && (!reachable || refused));
         if (duration >= wait && silence >= wait)
         {
             ClearSearchWatch();

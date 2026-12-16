@@ -10,27 +10,27 @@ namespace SAIN.SAINComponent.Classes.Info;
 
 public partial class BotWeaponInfoClass
 {
-    private Weapon lastObservedRifle;
-    private float nextFirstCaller;
-    private float nextSecondCaller;
-    private float nextHolsterCaller;
-    private float nextBlockedRecord;
-    private bool reportedRetainedRifle;
+    private Weapon _lastObservedRifle;
+    private float _nextFirstCaller;
+    private float _nextSecondCaller;
+    private float _nextHolsterCaller;
+    private float _nextBlockedRecord;
+    private bool _reportedRetainedRifle;
 
     internal void ReportRetainedRifle(Weapon held, Weapon other, string reason)
     {
-        if (!reportedRetainedRifle)
+        if (!_reportedRetainedRifle)
         {
-            reportedRetainedRifle = true;
+            _reportedRetainedRifle = true;
             Logger.LogInfo(
                 $"Kept {held.ShortName} for {Bot.Player.Profile.Nickname} ({Bot.ProfileId}), skipped {other.ShortName} ({reason})."
             );
         }
-        if (GameWorldComponent.Instance?.TacticalJournal.Recording != true || Time.time < nextBlockedRecord)
+        if (GameWorldComponent.Instance?.TacticalJournal.Recording != true || Time.time < _nextBlockedRecord)
         {
             return;
         }
-        nextBlockedRecord = Time.time + 5f;
+        _nextBlockedRecord = Time.time + 5f;
         RecordRifle("blocked", reason + " held=" + Describe(held) + " target=" + Describe(other));
     }
 
@@ -45,8 +45,8 @@ public partial class BotWeaponInfoClass
         // Sample each direction separately so competing callers can be identified without a stack walk per draw.
         ref float next = ref (
             slot == EquipmentSlot.Holster
-                ? ref nextHolsterCaller
-                : ref (slot == EquipmentSlot.FirstPrimaryWeapon ? ref nextFirstCaller : ref nextSecondCaller)
+                ? ref _nextHolsterCaller
+                : ref (slot == EquipmentSlot.FirstPrimaryWeapon ? ref _nextFirstCaller : ref _nextSecondCaller)
         );
         if (Bot.DiagnosticJournal != null && Time.time >= next)
         {
@@ -75,14 +75,14 @@ public partial class BotWeaponInfoClass
     {
         if (Bot.Player.HandsController is not Player.FirearmController gun)
         {
-            lastObservedRifle = null;
+            _lastObservedRifle = null;
             return;
         }
-        if (gun.Item is not Weapon held || held == lastObservedRifle || BotOwner.WeaponManager?.Selector?.IsWeaponReady != true)
+        if (gun.Item is not Weapon held || held == _lastObservedRifle || BotOwner.WeaponManager?.Selector?.IsWeaponReady != true)
         {
             return;
         }
-        lastObservedRifle = held;
+        _lastObservedRifle = held;
         var equipment = Bot.Player.Inventory?.Equipment;
         if (equipment == null || !HasAlternative(equipment, held))
         {

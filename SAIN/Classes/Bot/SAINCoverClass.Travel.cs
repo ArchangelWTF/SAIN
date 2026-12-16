@@ -9,39 +9,39 @@ namespace SAIN.SAINComponent.Classes;
 public partial class SAINCoverClass
 {
     private const string FacingReason = "Facing a recent contact on the way to cover";
-    private IBotPathData facingPath;
-    private Vector3 facingPosition;
-    private Enemy facingEnemy;
+    private IBotPathData _facingPath;
+    private Vector3 _facingPosition;
+    private Enemy _facingEnemy;
 
     private bool WantsContactFacing
     {
         get
         {
-            return facingPath != null
-                && facingPath == Bot.Mover.ActivePath
-                && facingPath.SprintReason == FacingReason
+            return _facingPath != null
+                && _facingPath == Bot.Mover.ActivePath
+                && _facingPath.SprintReason == FacingReason
                 && !Player.IsSprintEnabled;
         }
     }
 
-    private FacingWindow travelFacing;
+    private FacingWindow _travelFacing;
 
     public bool FacingContactWhileWalking
     {
-        get { return travelFacing.Ready(Time.time) && PhysicallyFacingContact; }
+        get { return _travelFacing.Ready(Time.time) && PhysicallyFacingContact; }
     }
 
     private bool PhysicallyFacingContact
     {
         get
         {
-            if (!WantsContactFacing || !facingPath.Moving || !ReferenceEquals(facingEnemy, Bot.GoalEnemy))
+            if (!WantsContactFacing || !_facingPath.Moving || !ReferenceEquals(_facingEnemy, Bot.GoalEnemy))
             {
                 return false;
             }
             var velocity = Player.Velocity;
             var look = Bot.LookDirection;
-            var contact = facingPosition - Bot.Position;
+            var contact = _facingPosition - Bot.Position;
             return CoverTravelObservation.Facing(velocity.x * velocity.x + velocity.z * velocity.z, look.x, look.z, contact.x, contact.z);
         }
     }
@@ -111,22 +111,22 @@ public partial class SAINCoverClass
         {
             path.RequestEndSprint(ESprintUrgency.High, FacingReason);
         }
-        if (!ReferenceEquals(facingPath, path) || !ReferenceEquals(facingEnemy, enemy))
+        if (!ReferenceEquals(_facingPath, path) || !ReferenceEquals(_facingEnemy, enemy))
         {
-            travelFacing = default;
+            _travelFacing = default;
         }
-        facingPath = path;
-        facingEnemy = enemy;
-        facingPosition = sight.Position;
-        travelFacing.Observe(Time.time, PhysicallyFacingContact);
+        _facingPath = path;
+        _facingEnemy = enemy;
+        _facingPosition = sight.Position;
+        _travelFacing.Observe(Time.time, PhysicallyFacingContact);
     }
 
     private void ReleaseTravelFacing(Enemy enemy)
     {
-        var prior = facingPath;
-        travelFacing = default;
-        facingPath = null;
-        facingEnemy = null;
+        var prior = _facingPath;
+        _travelFacing = default;
+        _facingPath = null;
+        _facingEnemy = null;
         if (
             prior == null
             || !ReferenceEquals(prior, Bot.Mover.ActivePath)
@@ -161,14 +161,14 @@ public partial class SAINCoverClass
             return false;
         }
         if (
-            ReferenceEquals(enemy, facingEnemy)
+            ReferenceEquals(enemy, _facingEnemy)
             && WantsContactFacing
             && !Bot.ManualShoot.Shooting
             && Bot.ManualShoot.Reason == EShootReason.None
             && Bot.Aim.AimStatus == AimStatus.NoTarget
         )
         {
-            Bot.Steering.LookToPoint(facingPosition + Vector3.up * 1.3f);
+            Bot.Steering.LookToPoint(_facingPosition + Vector3.up * 1.3f);
             return true;
         }
         if (busy)

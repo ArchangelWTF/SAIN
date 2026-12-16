@@ -7,29 +7,29 @@ namespace RaidDiagnostics;
 
 internal static class JournalMaintenance
 {
-    private static readonly object Gate = new();
-    private static CancellationTokenSource running;
-    private static int worlds;
-    private static string pendingDirectory;
+    private static readonly object _gate = new();
+    private static CancellationTokenSource _running;
+    private static int _worlds;
+    private static string _pendingDirectory;
 
     internal static void EnterRaid()
     {
-        lock (Gate)
+        lock (_gate)
         {
-            worlds++;
-            running?.Cancel();
+            _worlds++;
+            _running?.Cancel();
         }
     }
 
     internal static void ExitRaid(string writtenDirectory)
     {
-        lock (Gate)
+        lock (_gate)
         {
             if (writtenDirectory != null)
             {
-                pendingDirectory = writtenDirectory;
+                _pendingDirectory = writtenDirectory;
             }
-            if (--worlds != 0)
+            if (--_worlds != 0)
             {
                 return;
             }
@@ -39,13 +39,13 @@ internal static class JournalMaintenance
 
     private static void StartIfIdle()
     {
-        if (running != null || pendingDirectory == null || worlds != 0)
+        if (_running != null || _pendingDirectory == null || _worlds != 0)
         {
             return;
         }
-        var directory = pendingDirectory;
-        pendingDirectory = null;
-        var source = running = new CancellationTokenSource();
+        var directory = _pendingDirectory;
+        _pendingDirectory = null;
+        var source = _running = new CancellationTokenSource();
         Task.Run(() =>
         {
             try
@@ -65,13 +65,13 @@ internal static class JournalMaintenance
             }
             finally
             {
-                lock (Gate)
+                lock (_gate)
                 {
                     if (source.IsCancellationRequested)
                     {
-                        pendingDirectory ??= directory;
+                        _pendingDirectory ??= directory;
                     }
-                    running = null;
+                    _running = null;
                     source.Dispose();
                     StartIfIdle();
                 }

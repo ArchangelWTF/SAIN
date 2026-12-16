@@ -33,22 +33,22 @@ internal static class BotFrameTiming
 internal struct VisionSweepClock(double start)
 {
     internal const double Interval = 1d / 20d;
-    private double next = start + Interval;
+    private double _next = start + Interval;
 
     internal bool TryStart(double now, out double sweepTime)
     {
-        sweepTime = next;
-        if (now + 1e-8 < next)
+        sweepTime = _next;
+        if (now + 1e-8 < _next)
         {
             return false;
         }
         // Evaluate each enemy on the same game-time grid, even if a frame arrives late.
         // After a hitch, skip missed sweeps instead of issuing a burst of raycasts.
-        if (now + 1e-8 >= next + Interval)
+        if (now + 1e-8 >= _next + Interval)
         {
             sweepTime = now;
         }
-        next = sweepTime + Interval;
+        _next = sweepTime + Interval;
         return true;
     }
 }
@@ -56,15 +56,15 @@ internal struct VisionSweepClock(double start)
 // Incremental geometry searches historically examined one candidate per frame at 60 FPS.
 internal struct CandidateProbeClock
 {
-    private long lastSlot;
-    private bool started;
+    private long _lastSlot;
+    private bool _started;
 
     internal int Take(double now)
     {
         long slot = (long)Math.Floor(now * 60d + 1e-8);
-        int count = started && slot >= lastSlot ? (int)Math.Min(2L, slot - lastSlot) : 1;
-        lastSlot = slot;
-        started = true;
+        int count = _started && slot >= _lastSlot ? (int)Math.Min(2L, slot - _lastSlot) : 1;
+        _lastSlot = slot;
+        _started = true;
         return count;
     }
 }

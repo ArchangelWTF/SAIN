@@ -52,7 +52,7 @@ public partial class AimDownSightsController : BotComponentClassBase
 
         bool wasAiming = AimingDownSights;
         AimingDownSights = ShallAimDownSights(Enemy?.KnownPlaces.LastKnownPosition, Enemy);
-        nativeTravelWish = AimingDownSights;
+        _nativeTravelWish = AimingDownSights;
         if (AimingDownSights != wasAiming)
         {
             _timeLastCheckedStatus = Time.time;

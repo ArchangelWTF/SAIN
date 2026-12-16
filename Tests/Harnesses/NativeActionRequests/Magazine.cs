@@ -3,17 +3,17 @@ using System.Numerics;
 
 internal partial class Recover
 {
-    private readonly State state = new();
+    private readonly State _state = new();
     private readonly Actor bot = new();
-    private object dropping;
-    private void FinishMagazineTransaction() { Finishes++; state.Transaction = null; state.Pending.Clear(); }
+    private object _dropping;
+    private void FinishMagazineTransaction() { Finishes++; _state.Transaction = null; _state.Pending.Clear(); }
     private void FinishMagazineRecovery(string stage,string reason) => throw new Exception(stage);
-    private void PauseMagazineRecovery(string reason,bool clear) { state.Active=false; state.Token++; if (clear) state.Pending.Clear(); }
+    private void PauseMagazineRecovery(string reason,bool clear) { _state.Active=false; _state.Token++; if (clear) _state.Pending.Clear(); }
     int Finishes;
     internal static void Verify()
     {
         var probe=new Recover();
-        var r=probe.state;
+        var r=probe._state;
         r.Pending.Item = new(); r.Active=true; r.Path=probe.bot.Mover.ActivePath=new();
         if (!probe.Steer() || probe.bot.Steering.Move!=1 || probe.bot.Steering.Point!=0) throw new Exception("Path gaze");
         probe.bot.Mover.ActivePath=new();

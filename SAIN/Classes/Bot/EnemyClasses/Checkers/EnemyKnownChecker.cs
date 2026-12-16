@@ -7,7 +7,7 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
 {
     private readonly Enemy Enemy = enemyData.Enemy;
 
-    private bool searchWatchUsed;
+    private bool _searchWatchUsed;
 
     public void Init(BotComponent bot)
     {
@@ -29,11 +29,11 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
         // transition instead of clearing seven structs every frame for every pair.
         bool monitor = enemyKnown && !watching;
         LastSearchRelease = monitor ? CheckTacticalSearch(currentTime) : null;
-        if (!monitor && searchWatchUsed)
+        if (!monitor && _searchWatchUsed)
         {
             ClearSearchWatch();
         }
-        searchWatchUsed = monitor;
+        _searchWatchUsed = monitor;
         bool released = LastSearchRelease != null && Enemy.Events.OnEnemyKnownChanged.Value;
         SetEnemyKnown(enemyKnown && LastSearchRelease == null, currentTime);
         if (released)
@@ -52,7 +52,7 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
         if (!botActive)
         {
             ClearSearchWatch();
-            searchWatchUsed = false;
+            _searchWatchUsed = false;
             SetEnemyKnown(false, Time.time);
         }
     }

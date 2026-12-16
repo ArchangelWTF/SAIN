@@ -4,9 +4,9 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
 internal sealed class LightDiscipline
 {
-    private float restStart = -1;
-    private float nextRest;
-    private float last = -1;
+    private float _restStart = -1;
+    private float _nextRest;
+    private float _last = -1;
 
     internal static bool StayDark(
         TacticalDeviceSettings settings,
@@ -32,33 +32,33 @@ internal sealed class LightDiscipline
 
     internal bool RestDue(TacticalDeviceSettings settings, float now, bool eligible, float speed)
     {
-        if (now < last)
+        if (now < _last)
         {
-            nextRest = 0;
+            _nextRest = 0;
         }
-        if (now < last || !float.IsFinite(now) || now < 0)
+        if (now < _last || !float.IsFinite(now) || now < 0)
         {
             Release();
         }
-        last = now;
+        _last = now;
         if (!float.IsFinite(now) || now < 0 || !eligible || !settings.RestLights || !(speed >= 0 && speed <= settings.RestSpeed))
         {
-            restStart = -1;
+            _restStart = -1;
             return false;
         }
-        if (restStart < 0)
+        if (_restStart < 0)
         {
-            restStart = now;
+            _restStart = now;
         }
-        if (now - restStart <= settings.RestDelay || now < nextRest)
+        if (now - _restStart <= settings.RestDelay || now < _nextRest)
         {
             return false;
         }
-        nextRest = now + settings.RestInterval;
+        _nextRest = now + settings.RestInterval;
         return true;
     }
 
-    private float holdUntil = -1;
+    private float _holdUntil = -1;
 
     // A walking animation crosses HoldSpeed repeatedly. Keep the lights off until movement
     // is sustained, but release the hold immediately when combat or search takes over.
@@ -81,18 +81,18 @@ internal sealed class LightDiscipline
             || !StayDark(settings, known, visible, searching, age, distance, 0)
         )
         {
-            holdUntil = -1;
+            _holdUntil = -1;
             return false;
         }
         if (speed < settings.HoldSpeed)
         {
-            holdUntil = now + .6f;
+            _holdUntil = now + .6f;
         }
-        return now < holdUntil;
+        return now < _holdUntil;
     }
 
     internal void Release()
     {
-        restStart = holdUntil = -1;
+        _restStart = _holdUntil = -1;
     }
 }

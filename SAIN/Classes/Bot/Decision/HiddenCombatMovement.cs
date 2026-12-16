@@ -6,14 +6,14 @@ namespace SAIN.SAINComponent.Classes.Decision;
 // R_F's movement watch follows a real Search, Rush or tactical FallBack across decision changes.
 internal sealed class HiddenCombatMovement
 {
-    private float since = -1;
-    private Vector3 origin;
+    private float _since = -1;
+    private Vector3 _origin;
     internal float MoveBanUntil { get; private set; }
     internal float FallBackBanUntil { get; private set; }
 
     internal void Reset()
     {
-        since = -1f;
+        _since = -1f;
         MoveBanUntil = FallBackBanUntil = 0f;
     }
 
@@ -22,24 +22,24 @@ internal sealed class HiddenCombatMovement
         bool fallingBack = action == ECombatDecision.SeekCover && utilityFallBack && !inCover;
         if (!fallingBack && action != ECombatDecision.Search && action != ECombatDecision.RushEnemy)
         {
-            since = -1f;
+            _since = -1f;
             return false;
         }
-        if (since < 0f || now < since || Vector3.DistanceSquared(origin, position) > .25f)
+        if (_since < 0f || now < _since || Vector3.DistanceSquared(_origin, position) > .25f)
         {
-            since = now;
-            origin = position;
+            _since = now;
+            _origin = position;
             return false;
         }
         float limit =
             fallingBack ? 5f
             : action == ECombatDecision.Search && distanceToContact < 2f ? 2f
             : 6f;
-        if (now - since < limit)
+        if (now - _since < limit)
         {
             return false;
         }
-        since = -1f;
+        _since = -1f;
         FallBackBanUntil = now + 15f;
         if (fallingBack)
         {

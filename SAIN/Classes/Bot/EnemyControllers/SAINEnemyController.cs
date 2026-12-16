@@ -8,13 +8,13 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses;
 
 public partial class SAINEnemyController : BotComponentClassBase
 {
-    private float nextOpponentSample;
+    private float _nextOpponentSample;
 
     internal void ObserveVisibleOpponent(Enemy enemy)
     {
         if (enemy.IsCurrentEnemy && !enemy.IsZombie)
         {
-            enemy.Events.ObserveVisibleOpponent(enemy.RealDistance, ref nextOpponentSample);
+            enemy.Events.ObserveVisibleOpponent(enemy.RealDistance, ref _nextOpponentSample);
         }
     }
 
@@ -258,7 +258,7 @@ public partial class SAINEnemyController : BotComponentClassBase
     {
         if (Bot.Decision.DogFightDecision.CheckShallDogFight(KnownEnemies, out Enemy dogFightEnemy))
         {
-            chosenThreat = null;
+            _chosenThreat = null;
             return dogFightEnemy;
         }
         if (PrioritizeThreat() is { } tacticalEnemy)

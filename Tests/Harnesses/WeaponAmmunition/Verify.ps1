@@ -8,7 +8,7 @@ $client = Join-Path $PSScriptRoot '../../../SAIN'
 $uses = @(
     @('Classes/Bot/Tactics/DoorTacticClass.Planning.cs', 'CalcAmmoRatio'), # S02
     @('Classes/Bot/Tactics/SquadCombatClass.cs', 'CalcAmmoRatio'), # S03/S06
-    @('Classes/Bot/Tactics/ContactManeuvers.Approach.cs', 'ReadPrefireOpportunity(Prefire, loaded, capacity,'), # M05
+    @('Classes/Bot/Tactics/ContactManeuvers.Approach.cs', 'ReadPrefireOpportunity(_prefireConfig, loaded, capacity,'), # M05
     @('Classes/Bot/Tactics/ContactManeuvers.Approach.cs', 'f.Ammo=loaded; f.Capacity=capacity;'), # M06
     @('Classes/Bot/Tactics/ContactManeuvers.Cover.cs', 'f.AmmoRatio=SAINBotSuppressClass.CalcAmmoRatio'), # M14
     @('Layers/AfterContactLayer.cs', 'AfterContactWindow.Reload(loaded, capacity)') # H04

@@ -26,7 +26,7 @@ public class BotLightController : BotComponentClassBase
 
     private void updateLightToggle()
     {
-        if (devices.Update(Bot, wantLightOn, SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDevices))
+        if (_devices.Update(Bot, wantLightOn, SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDevices))
         {
             return;
         }
@@ -69,16 +69,16 @@ public class BotLightController : BotComponentClassBase
     }
 
     private bool wantLightOn;
-    private readonly WeaponDeviceController devices = new();
+    private readonly WeaponDeviceController _devices = new();
 
     internal void InventoryChanged()
     {
-        devices.InventoryChanged();
+        _devices.InventoryChanged();
     }
 
     internal void BeforeHolster(Player.FirearmController hand)
     {
-        devices.BeforeHolster(Bot, hand, SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDevices);
+        _devices.BeforeHolster(Bot, hand, SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDevices);
     }
 
     public void ToggleLaser(bool value) { }

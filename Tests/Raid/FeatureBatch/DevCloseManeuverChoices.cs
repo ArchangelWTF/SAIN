@@ -14,8 +14,8 @@ internal sealed class DevCloseManeuverChoices
     private static readonly BindingFlags Static = BindingFlags.Static | BindingFlags.NonPublic;
     private static readonly BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic;
     private static readonly PropertyInfo Motion = typeof(BotComponent).GetProperty("ContactMotion",Instance);
-    private static readonly FieldInfo StepState = Motor.GetField("step",Instance);
-    private static readonly FieldInfo PeekState = AccessTools.Field(Motor,"peek");
+    private static readonly FieldInfo StepState = Motor.GetField("_step",Instance);
+    private static readonly FieldInfo PeekState = AccessTools.Field(Motor,"_peek");
     private Action restore;
     private GameObject screen;
     private static DevCloseManeuverChoices armed;
@@ -70,9 +70,9 @@ internal sealed class DevCloseManeuverChoices
     internal void Begin(string variant)
     {
         if (variant is not ("fire-pause-pair" or "peek-step-pair")) return;
-        var steps = (CombatStepConfig)Motor.GetField("Step",Static).GetValue(null);
-        var pauses = (FirePauseConfig)Motor.GetField("Pause",Static).GetValue(null);
-        var peeks = (CornerPeekConfig)Motor.GetField("Peek",Static).GetValue(null);
+        var steps = (CombatStepConfig)Motor.GetField("_stepConfig",Static).GetValue(null);
+        var pauses = (FirePauseConfig)Motor.GetField("_pauseConfig",Static).GetValue(null);
+        var peeks = (CornerPeekConfig)Motor.GetField("_peekConfig",Static).GetValue(null);
         var original=steps.Chances;
         var saved=(pauses.Chance,peeks.Chance);
         restore=()=>{steps.Chances=original;(pauses.Chance,peeks.Chance)=saved;};

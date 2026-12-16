@@ -82,7 +82,7 @@ public partial class DoorOpener
             return false;
         }
         target = (float)DoorMotion.Away(shut, open);
-        if (!MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
+        if (!_maintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
         {
             return false;
         }
@@ -96,7 +96,7 @@ public partial class DoorOpener
         }
         finally
         {
-            MaintenanceBudget.Charge(Stopwatch.GetTimestamp() - start);
+            _maintenanceBudget.Charge(Stopwatch.GetTimestamp() - start);
         }
         ObserveDoor("C04", d, "opposite-sweep-occupied");
         return false;
@@ -142,7 +142,7 @@ public partial class DoorOpener
             }
             if (_unjamming)
             {
-                if (!MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
+                if (!_maintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
                 {
                     return;
                 }
@@ -162,7 +162,7 @@ public partial class DoorOpener
                 }
                 finally
                 {
-                    MaintenanceBudget.Charge(Stopwatch.GetTimestamp() - start);
+                    _maintenanceBudget.Charge(Stopwatch.GetTimestamp() - start);
                 }
             }
             bool done = Math.Abs(DoorMotion.Delta(d.CurrentAngle, _swingTo)) <= .5;
@@ -192,7 +192,7 @@ public partial class DoorOpener
         if (
             now - _stuckSince < DoorOptions.DoorJamDelay
             || now < _nextUnjam
-            || !MaintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID())
+            || !_maintenanceBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID())
         )
         {
             return;
@@ -232,7 +232,7 @@ public partial class DoorOpener
         }
         finally
         {
-            MaintenanceBudget.Charge(Stopwatch.GetTimestamp() - before);
+            _maintenanceBudget.Charge(Stopwatch.GetTimestamp() - before);
         }
     }
 

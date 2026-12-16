@@ -22,12 +22,12 @@ internal sealed class ObservedSquadAssault
         internal readonly bool Advances = advances;
     }
 
-    private readonly Dictionary<string, Participant> participants = new(StringComparer.Ordinal);
-    private string target;
-    private string observer;
+    private readonly Dictionary<string, Participant> _participants = new(StringComparer.Ordinal);
+    private string _target;
+    private string _observer;
     internal string Reason { get; private set; }
-    private float expires;
-    private float nextEvaluation;
+    private float _expires;
+    private float _nextEvaluation;
 
     private bool CurrentMember(BotComponent bot, out Participant role)
     {
@@ -35,17 +35,17 @@ internal sealed class ObservedSquadAssault
         return bot?.Squad.SquadInfo != null
             && bot.Squad.SquadInfo.Members.TryGetValue(bot.ProfileId, out var current)
             && ReferenceEquals(current, bot)
-            && participants.TryGetValue(bot.ProfileId, out role)
+            && _participants.TryGetValue(bot.ProfileId, out role)
             && ReferenceEquals(role.Actor, bot)
             && ReferenceEquals(role.Group, bot.BotOwner.BotsGroup)
-            && Available(bot, target);
+            && Available(bot, _target);
     }
 
     internal bool HasRole(BotComponent bot, Enemy enemy)
     {
-        return Time.time <= expires
-            && target != null
-            && enemy?.EnemyProfileId == target
+        return Time.time <= _expires
+            && _target != null
+            && enemy?.EnemyProfileId == _target
             && CurrentMember(bot, out _)
             && Viable(bot.Squad.SquadInfo);
     }
@@ -64,19 +64,19 @@ internal sealed class ObservedSquadAssault
         }
         var squad = bot.Squad.SquadInfo;
         float now = Time.time;
-        if (participants.Count > 0 && (now > expires || !Viable(squad)))
+        if (_participants.Count > 0 && (now > _expires || !Viable(squad)))
         {
-            participants.Clear();
+            _participants.Clear();
         }
-        if (participants.Count == 0 && now >= nextEvaluation)
+        if (_participants.Count == 0 && now >= _nextEvaluation)
         {
-            nextEvaluation = now + .5f;
+            _nextEvaluation = now + .5f;
             if (FormPlan(squad, bot, enemy, now))
             {
-                nextEvaluation = now + SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDifficulty.AssaultRetry;
+                _nextEvaluation = now + SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDifficulty.AssaultRetry;
             }
         }
-        if (enemy.EnemyProfileId != target || !CurrentMember(bot, out var role))
+        if (enemy.EnemyProfileId != _target || !CurrentMember(bot, out var role))
         {
             return false;
         }
@@ -140,7 +140,7 @@ internal sealed class ObservedSquadAssault
             var decisions = m.Decision.SquadDecisions;
             double chance = Willingness(m.Info.Personality);
             bool advances = decisions.ChooseSquadRole(id, now, chance, m.Decision.EnemyDecisions.AssaultCaution(m.GoalEnemy));
-            participants[m.ProfileId] = new(m, m.BotOwner.BotsGroup, advances);
+            _participants[m.ProfileId] = new(m, m.BotOwner.BotsGroup, advances);
             if (advances)
             {
                 attackers++;
@@ -148,11 +148,11 @@ internal sealed class ObservedSquadAssault
         }
         if (attackers < 2)
         {
-            participants.Clear();
+            _participants.Clear();
             return false;
         }
-        target = id;
-        observer = witness.ProfileId;
+        _target = id;
+        _observer = witness.ProfileId;
         var clues = witness.GoalEnemy.Events.GetObservedOpponent();
         var injury = clues.Injury;
         Reason =
@@ -173,14 +173,14 @@ internal sealed class ObservedSquadAssault
             },
             id
         );
-        expires = now + 10f;
+        _expires = now + 10f;
         return true;
     }
 
     private bool Viable(Squad squad)
     {
         if (
-            !squad.Members.TryGetValue(observer, out var witness)
+            !squad.Members.TryGetValue(_observer, out var witness)
             || !CurrentMember(witness, out _)
             || witness.GoalEnemy.Events.PersonalOpportunity.IsInterrupted(Time.time)
         )
@@ -188,7 +188,7 @@ internal sealed class ObservedSquadAssault
             return false;
         }
         int count = 0;
-        foreach (var p in participants)
+        foreach (var p in _participants)
         {
             if (p.Value.Advances && squad.Members.TryGetValue(p.Key, out var m) && CurrentMember(m, out _) && ++count >= 2)
             {
@@ -226,8 +226,8 @@ internal sealed class ObservedSquadAssault
     internal string Display(BotComponent bot)
     {
         if (
-            Time.time > expires
-            || bot.GoalEnemy?.EnemyProfileId != target
+            Time.time > _expires
+            || bot.GoalEnemy?.EnemyProfileId != _target
             || !CurrentMember(bot, out var role)
             || !Viable(bot.Squad.SquadInfo)
         )
@@ -249,7 +249,7 @@ internal sealed class ObservedSquadAssault
             && bot.BotActivation.CurrentAction is FreezeAction
         )
         {
-            foreach (var p in participants)
+            foreach (var p in _participants)
             {
                 if (
                     p.Value.Advances

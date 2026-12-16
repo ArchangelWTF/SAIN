@@ -19,7 +19,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
     public DoorHandler(GameWorldComponent component)
         : base(component) { }
 
-    private readonly Dictionary<Collider, bool> coverDoorParts = new();
+    private readonly Dictionary<Collider, bool> _coverDoorParts = new();
 
     internal bool IsDoorCover(Collider collider)
     {
@@ -27,7 +27,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         {
             return false;
         }
-        if (coverDoorParts.TryGetValue(collider, out bool cached))
+        if (_coverDoorParts.TryGetValue(collider, out bool cached))
         {
             return cached;
         }
@@ -47,29 +47,29 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
                 break;
             }
         }
-        coverDoorParts.Add(collider, isDoor);
+        _coverDoorParts.Add(collider, isDoor);
         return isDoor;
     }
 
-    private OpenLeafCarver openLeaves;
-    private BotDoorsController controller;
-    private float nextControllerSearch;
+    private OpenLeafCarver _openLeaves;
+    private BotDoorsController _controller;
+    private float _nextControllerSearch;
 
     internal OpenLeafCarver OpenLeaves
     {
-        get { return openLeaves; }
+        get { return _openLeaves; }
     }
 
     internal SAINComponent.Classes.SquadPlay.SquadRoomIndex TacticalRooms { get; } = new();
 
     internal BotDoorsController ResolveController()
     {
-        if (controller != null || Time.time < nextControllerSearch)
+        if (_controller != null || Time.time < _nextControllerSearch)
         {
-            return controller;
+            return _controller;
         }
-        nextControllerSearch = Time.time + 5;
-        return controller = UnityEngine.Object.FindObjectOfType<BotDoorsController>();
+        _nextControllerSearch = Time.time + 5;
+        return _controller = UnityEngine.Object.FindObjectOfType<BotDoorsController>();
     }
 
     public void Init() { }
@@ -91,22 +91,22 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
             && (!ModDetection.ProjectFikaLoaded || ModDetection.FikaInterop.IsServer())
         )
         {
-            openLeaves ??= new OpenLeafCarver(currentTime, message => Logger.LogInfo(message), ResolveController);
-            openLeaves.Tick(currentTime, world);
+            _openLeaves ??= new OpenLeafCarver(currentTime, message => Logger.LogInfo(message), ResolveController);
+            _openLeaves.Tick(currentTime, world);
         }
-        else if (openLeaves != null)
+        else if (_openLeaves != null)
         {
-            openLeaves.Dispose();
-            openLeaves = null;
+            _openLeaves.Dispose();
+            _openLeaves = null;
         }
     }
 
     public void Dispose()
     {
-        openLeaves?.Dispose();
-        openLeaves = null;
-        controller = null;
-        coverDoorParts.Clear();
+        _openLeaves?.Dispose();
+        _openLeaves = null;
+        _controller = null;
+        _coverDoorParts.Clear();
         DoorMotionNetwork.Clear();
         foreach (var door in _doorsWithTriggers)
         {

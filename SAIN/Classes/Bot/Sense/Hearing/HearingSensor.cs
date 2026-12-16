@@ -95,7 +95,7 @@ public class HearingSensor : BotComponentClassBase
         }
     }
 
-    private readonly DistantGunfireReaction distantGunfire = new();
+    private readonly DistantGunfireReaction _distantGunfire = new();
 
     private bool ReactToGunshot(AISoundData sound)
     {
@@ -112,7 +112,7 @@ public class HearingSensor : BotComponentClassBase
         float now = Time.time;
         var enemy = sound.Enemy;
         var search = Bot.Info.PersonalitySettings.Search;
-        var reaction = distantGunfire.Decide(
+        var reaction = _distantGunfire.Decide(
             settings,
             now,
             sound.Sound.TimeCreated,

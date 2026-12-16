@@ -47,36 +47,36 @@ public sealed class TacticalSetting
 
     public bool IsBoolean
     {
-        get { return kind == typeof(bool); }
+        get { return _kind == typeof(bool); }
     }
 
     public double? Min { get; }
     public double? Max { get; }
-    private readonly FieldInfo[] chain;
-    private readonly object key;
-    private readonly Type kind;
-    private static readonly CultureInfo Culture = CultureInfo.InvariantCulture;
+    private readonly FieldInfo[] _chain;
+    private readonly object _key;
+    private readonly Type _kind;
+    private static readonly CultureInfo _culture = CultureInfo.InvariantCulture;
 
     internal TacticalSetting(List<FieldInfo> fields, object dictionaryKey, object defaultValue, double? min, double? max)
     {
-        chain = fields.ToArray();
-        key = dictionaryKey;
-        kind = defaultValue.GetType();
-        var field = chain[chain.Length - 1];
-        Path = string.Join(".", fields.ConvertAll(f => f.Name)) + (key == null ? "" : "." + key);
+        _chain = fields.ToArray();
+        _key = dictionaryKey;
+        _kind = defaultValue.GetType();
+        var field = _chain[_chain.Length - 1];
+        Path = string.Join(".", fields.ConvertAll(f => f.Name)) + (_key == null ? "" : "." + _key);
         var combined = field.GetCustomAttribute<NameAndDescriptionAttribute>();
         var difficulty = field.GetCustomAttribute<DifficultyValueAttribute>();
-        LegacyPath = difficulty == null ? null : difficulty.LegacyPath + (key == null ? "" : "." + key);
+        LegacyPath = difficulty == null ? null : difficulty.LegacyPath + (_key == null ? "" : "." + _key);
         Scale = difficulty?.Scale;
         Title =
             (field.GetCustomAttribute<NameAttribute>()?.Value ?? combined?.Name ?? Regex.Replace(field.Name, "(?<=[a-z0-9])(?=[A-Z])", " "))
-            + (key == null ? "" : " (" + key + ")");
+            + (_key == null ? "" : " (" + _key + ")");
         Description = field.GetCustomAttribute<DescriptionAttribute>()?.Value ?? combined?.Description ?? "";
-        HardValue = Convert.ToString(defaultValue, Culture);
+        HardValue = Convert.ToString(defaultValue, _culture);
         // Attributes store single precision. Parse their displayed decimal so typed boundary
         // values such as 0.1 are also legal for settings declared as double.
-        Min = min.HasValue ? double.Parse(((float)min.Value).ToString("R", Culture), Culture) : null;
-        Max = max.HasValue ? double.Parse(((float)max.Value).ToString("R", Culture), Culture) : null;
+        Min = min.HasValue ? double.Parse(((float)min.Value).ToString("R", _culture), _culture) : null;
+        Max = max.HasValue ? double.Parse(((float)max.Value).ToString("R", _culture), _culture) : null;
     }
 
     public object Parse(string value)
@@ -87,21 +87,21 @@ public sealed class TacticalSetting
         }
         if (
             !IsBoolean
-            && double.TryParse(value, NumberStyles.Float, Culture, out var number)
+            && double.TryParse(value, NumberStyles.Float, _culture, out var number)
             && double.IsFinite(number)
             && (!Min.HasValue || number >= Min.Value)
             && (!Max.HasValue || number <= Max.Value)
         )
         {
-            if (kind == typeof(double))
+            if (_kind == typeof(double))
             {
                 return number;
             }
-            if (kind == typeof(float) && float.IsFinite((float)number))
+            if (_kind == typeof(float) && float.IsFinite((float)number))
             {
                 return (float)number;
             }
-            if (kind == typeof(int) && number == Math.Truncate(number) && number >= int.MinValue && number <= int.MaxValue)
+            if (_kind == typeof(int) && number == Math.Truncate(number) && number >= int.MinValue && number <= int.MaxValue)
             {
                 return (int)number;
             }
@@ -112,45 +112,45 @@ public sealed class TacticalSetting
     internal object Read(GlobalSettingsClass root)
     {
         object value = root;
-        foreach (var field in chain)
+        foreach (var field in _chain)
         {
             value = field.GetValue(value);
         }
-        return key == null ? value : ((IDictionary)value)[key];
+        return _key == null ? value : ((IDictionary)value)[_key];
     }
 
     internal void Write(GlobalSettingsClass root, object value)
     {
         object parent = root;
-        for (int i = 0; i < chain.Length - 1; i++)
+        for (int i = 0; i < _chain.Length - 1; i++)
         {
-            parent = chain[i].GetValue(parent);
+            parent = _chain[i].GetValue(parent);
         }
-        var field = chain[chain.Length - 1];
-        if (key == null)
+        var field = _chain[_chain.Length - 1];
+        if (_key == null)
         {
             field.SetValue(parent, value);
         }
         else
         {
-            ((IDictionary)field.GetValue(parent))[key] = value;
+            ((IDictionary)field.GetValue(parent))[_key] = value;
         }
     }
 }
 
 public static class TacticalCatalog
 {
-    private static readonly HashSet<FieldInfo> OwnedRoots = new();
-    private static readonly Dictionary<string, TacticalSetting> ByPath = Build();
+    private static readonly HashSet<FieldInfo> _ownedRoots = new();
+    private static readonly Dictionary<string, TacticalSetting> _byPath = Build();
 
     public static IEnumerable<TacticalSetting> Settings
     {
-        get { return ByPath.Values; }
+        get { return _byPath.Values; }
     }
 
     public static bool OwnsField(FieldInfo field)
     {
-        return OwnedRoots.Contains(field);
+        return _ownedRoots.Contains(field);
     }
 
     public const string Off = "Off";
@@ -186,7 +186,7 @@ public static class TacticalCatalog
             foreach (var name in group.Value)
             {
                 var field = parent.GetType().GetField(name) ?? throw new MissingFieldException(parent.GetType().Name, name);
-                OwnedRoots.Add(field);
+                _ownedRoots.Add(field);
                 Visit(chain, field, parent);
             }
         }
@@ -315,7 +315,7 @@ public static class TacticalCatalog
             || profile.Name.Trim() != profile.Name
             || HasControlCharacter(profile.Name)
             || profile.Values == null
-            || profile.Values.Count > ByPath.Count
+            || profile.Values.Count > _byPath.Count
         )
         {
             throw new ArgumentException("Invalid tactical profile name, format, version or base.");
@@ -330,7 +330,7 @@ public static class TacticalCatalog
         }
         foreach (var pair in profile.Values)
         {
-            if (!ByPath.TryGetValue(pair.Key, out var field))
+            if (!_byPath.TryGetValue(pair.Key, out var field))
             {
                 throw new ArgumentException("Unrecognized tactical setting: " + pair.Key);
             }
@@ -342,7 +342,7 @@ public static class TacticalCatalog
         double Number(string key)
         {
             return Convert.ToDouble(
-                ByPath[key].Parse(profile.Values.TryGetValue(key, out var v) ? v : DefaultValue(profile.Base, ByPath[key])),
+                _byPath[key].Parse(profile.Values.TryGetValue(key, out var v) ? v : DefaultValue(profile.Base, _byPath[key])),
                 CultureInfo.InvariantCulture
             );
         }

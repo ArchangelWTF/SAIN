@@ -4,20 +4,20 @@ namespace Handoffs;
 
 internal partial class Recovery
 {
-    private Vector3? lastContact=new Vector3(12,0,0), heardAt;
+    private Vector3? _lastContact=new Vector3(12,0,0), _heardAt;
     internal Vector3? LookPoint;
-    private readonly AfterContactWindow recovery=new();
-    private float lastFight=2, nextAction, retryMove, nextMedicalAttempt;
-    private bool triedReload,triedCover,approaching;
-    private CoverPoint lastCombatCover;
-    private BotComponent supporting;
-    private string phase, feature;
-    private NavMeshPath route;
-    private CoverPoint routeCover;
-    private Vector3 routeTarget;
+    private readonly AfterContactWindow _recovery=new();
+    private float _lastFight=2, _nextAction, _retryMove, _nextMedicalAttempt;
+    private bool _triedReload,_triedCover,_approaching;
+    private CoverPoint _lastCombatCover;
+    private BotComponent _supporting;
+    private string _phase, _feature;
+    private NavMeshPath _route;
+    private CoverPoint _routeCover;
+    private Vector3 _routeTarget;
     private bool MedicalWork(BotComponent bot)=>bot.BotOwner.Medecine.Using || needsKit;
     private bool needsKit;
-    private bool Heard(BotComponent bot)=>heardAt.HasValue;
+    private bool Heard(BotComponent bot)=>_heardAt.HasValue;
     private bool Busy(BotComponent bot)=>false;
     private BotComponent FindPatient(BotComponent bot)=>null;
     private void Protect(BotComponent bot,BotComponent mate){}
@@ -27,9 +27,9 @@ internal partial class Recovery
     {
         var actor=new BotComponent();
         var patient=new Recovery();
-        patient.recovery.ObserveCombat(0);
-        patient.recovery.ObserveCombat(2);
-        patient.recovery.LeaveCombat();
+        patient._recovery.ObserveCombat(0);
+        patient._recovery.ObserveCombat(2);
+        patient._recovery.LeaveCombat();
         Time.time=3;
         actor.Squad.LeaderComponent=new(){Position=new(28,0,0)};
         patient.Act(actor);
@@ -61,38 +61,38 @@ internal partial class Recovery
         actor.Decision.CurrentSelfDecision=ESelfActionType.None;actor.Local=false;That(!patient.Available(actor),"third party reclaimed bot");
         actor.Local=true;Time.time=62;That(!patient.Available(actor),"return to normal objective after window");
         var wounded = new BotComponent();
-        var recovering = new Recovery {needsKit=true, triedReload=true, lastCombatCover=new CoverPoint {Position=new(6,0,0)}};
-        recovering.recovery.ObserveCombat(0);recovering.recovery.ObserveCombat(2);recovering.recovery.LeaveCombat();
+        var recovering = new Recovery {needsKit=true, _triedReload=true, _lastCombatCover=new CoverPoint {Position=new(6,0,0)}};
+        recovering._recovery.ObserveCombat(0);recovering._recovery.ObserveCombat(2);recovering._recovery.LeaveCombat();
         Time.time=12;recovering.Act(wounded);
         That(wounded.Events[^1]=="moving to cover" && !wounded.SelfActions.CheckedThreat.HasValue,"wounded bot starts the saved cover route");
         Time.time=19;recovering.Act(wounded);
         That(wounded.Mover.Paths.Count==1 && !wounded.SelfActions.CheckedThreat.HasValue,"long route remains active beyond the ordinary 14 seconds");
         wounded.Position=wounded.Mover.LastTarget;Time.time=20;recovering.Act(wounded);
-        That(wounded.SelfActions.CheckedThreat==recovering.lastContact && !wounded.Events.Contains("requested first aid"),"arrival still checks protection from the last contact");
+        That(wounded.SelfActions.CheckedThreat==recovering._lastContact && !wounded.Events.Contains("requested first aid"),"arrival still checks protection from the last contact");
         wounded.SelfActions.CanTreat=true;Time.time=22;recovering.Act(wounded);
         That(wounded.Events[^1]=="requested first aid" && wounded.Mover.Paths.Count==0,"treatment starts after reaching shelter");
         var refused=new BotComponent();
-        var delayed=new Recovery {needsKit=true,triedReload=true};
-        delayed.recovery.ObserveCombat(0);delayed.recovery.ObserveCombat(2);delayed.recovery.LeaveCombat();
+        var delayed=new Recovery {needsKit=true,_triedReload=true};
+        delayed._recovery.ObserveCombat(0);delayed._recovery.ObserveCombat(2);delayed._recovery.LeaveCombat();
         Time.time=3;delayed.Act(refused);
         Time.time=10;delayed.Act(refused);
         That(!delayed.Available(refused),"refused care alone must not extend an expired watch");
         var walker=new BotComponent();
-        var moveAid=new Recovery {needsKit=true,triedReload=true,lastCombatCover=new CoverPoint {Position=new(8,0,0)}};
-        moveAid.recovery.ObserveCombat(0);moveAid.recovery.ObserveCombat(2);moveAid.recovery.LeaveCombat();
+        var moveAid=new Recovery {needsKit=true,_triedReload=true,_lastCombatCover=new CoverPoint {Position=new(8,0,0)}};
+        moveAid._recovery.ObserveCombat(0);moveAid._recovery.ObserveCombat(2);moveAid._recovery.LeaveCombat();
         walker.SelfActions.CanTreat=true;
         Time.time=6;moveAid.Act(walker);
         var shelter=walker.Mover.LastPath;
         walker.Cover.Walking=true;
         Time.time=6.5f;moveAid.Act(walker);
-        That(walker.Events[^1]=="requested first aid" && walker.SelfActions.CheckedThreat==moveAid.lastContact &&
+        That(walker.Events[^1]=="requested first aid" && walker.SelfActions.CheckedThreat==moveAid._lastContact &&
              walker.Mover.Paths.ContainsKey(shelter),"first aid request preserves the walk to shelter");
         walker.BotOwner.Medecine.Using=walker.BotOwner.Medecine.FirstAid.Using=true;
         Time.time=6.6f;moveAid.Act(walker);
         That(walker.Events[^1]=="treating" && walker.Mover.Paths.ContainsKey(shelter),"keep walking during treatment");
         walker.Position=walker.Mover.LastTarget;
         Time.time=6.7f;moveAid.Act(walker);
-        That(walker.Mover.Paths.Count==0 && moveAid.routeCover==null,"stop at shelter, clear medical route ownership");
+        That(walker.Mover.Paths.Count==0 && moveAid._routeCover==null,"stop at shelter, clear medical route ownership");
         foreach(var name in new[]{"PMC","PmcUsec","PmcBear","Assault"})
         {
             var registry=new Registry();registry.Load();var entries=registry.BrainManager.Layers[name];
@@ -119,13 +119,13 @@ internal partial class ContactProbe
         public RelocationState Trace=>this;
         public string State="moving";
     }
-    private RelocationState Environment=new(),relocation=new();
-    private Enemy coverContact;
+    private RelocationState Environment=new(),_relocation=new();
+    private Enemy _coverContact;
     public static void Check()
     {
         var check=new ContactProbe();var enemy=new Enemy();
         check.bot.DoorTactic.Active=true;
-        check.coverContact=enemy;
+        check._coverContact=enemy;
         That(check.CanContinueRelocation(enemy) && !check.CanContinueRelocation(new Enemy()),"allow assigned relocation for the same contact only");
         check.Environment.Relocation=false;That(!check.CanContinueRelocation(enemy),"turning off the tactic ends the assigned route");
         check.Environment.Relocation=true;

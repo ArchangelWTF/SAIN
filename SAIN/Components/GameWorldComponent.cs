@@ -14,7 +14,7 @@ namespace SAIN.Components;
 
 public class GameWorldComponent : MonoBehaviour
 {
-    private readonly RaidCpuCapture cpuCapture = new();
+    private readonly RaidCpuCapture _cpuCapture = new();
     public TacticalRaidJournal TacticalJournal { get; } = new();
     internal SAINComponent.Classes.Tactics.DoorSupportOperation.Positions DoorSupportPositions { get; } = new();
 
@@ -187,7 +187,7 @@ public class GameWorldComponent : MonoBehaviour
     public void WorldTick(float deltaTime)
     {
         TacticalJournal.UpdateLocation(GameWorld?.LocationId, TacticalJournal.LocalProfile ?? GameWorld?.MainPlayer?.ProfileId);
-        cpuCapture.Tick(SAINPlugin.LoadedPreset?.GlobalSettings.General.CaptureTacticalCpu == true, TacticalJournal.Raid);
+        _cpuCapture.Tick(SAINPlugin.LoadedPreset?.GlobalSettings.General.CaptureTacticalCpu == true, TacticalJournal.Raid);
         float currentTime = Time.time;
         ManualUpdate(currentTime, deltaTime);
         SAINBotController.ManualUpdate(currentTime, deltaTime);
@@ -406,7 +406,7 @@ public class GameWorldComponent : MonoBehaviour
         try
         {
             DisposePart(() => PlayerTracker?.Dispose());
-            DisposePart(cpuCapture.Dispose);
+            DisposePart(_cpuCapture.Dispose);
             DisposePart(() => SAIN.SAINComponent.Classes.Decision.CombatEscortIdentities.ClearWorld(this));
             DisposePart(() => Doors?.Dispose());
             DisposePart(() => Location?.Dispose());

@@ -7,12 +7,12 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses;
 
 public partial class EnemyEvents
 {
-    private readonly OpponentObservationMemory observed = new();
-    private static int sampledFrame = -1;
+    private readonly OpponentObservationMemory _observed = new();
+    private static int _sampledFrame = -1;
 
     public OpponentObservation GetObservedOpponent()
     {
-        return observed.Read(Time.time, SAINPlugin.LoadedPreset.GlobalSettings.General.OpponentObservations);
+        return _observed.Read(Time.time, SAINPlugin.LoadedPreset.GlobalSettings.General.OpponentObservations);
     }
 
     private bool CanRecordOpponent()
@@ -25,7 +25,7 @@ public partial class EnemyEvents
     internal void ObserveVisibleOpponent(float distance, ref float nextSample)
     {
         float now = Time.time;
-        if (Time.frameCount == sampledFrame || now < nextSample || !Enemy.IsVisible || Enemy.Bot.Flashed.IsFlashed || !CanRecordOpponent())
+        if (Time.frameCount == _sampledFrame || now < nextSample || !Enemy.IsVisible || Enemy.Bot.Flashed.IsFlashed || !CanRecordOpponent())
         {
             return;
         }
@@ -36,11 +36,11 @@ public partial class EnemyEvents
         {
             return;
         }
-        sampledFrame = Time.frameCount;
+        _sampledFrame = Time.frameCount;
         nextSample = now + .5f;
         if (VisiblePart(EBodyPart.LeftArm, now) && VisiblePart(EBodyPart.RightArm, now))
         {
-            observed.RecordWeapon((Enemy.EnemyPlayer.HandsController?.Item as Weapon)?.WeapClass, now);
+            _observed.RecordWeapon((Enemy.EnemyPlayer.HandsController?.Item as Weapon)?.WeapClass, now);
         }
         if (distance > config.ProtectionRange)
         {
@@ -49,11 +49,11 @@ public partial class EnemyEvents
         if (VisiblePart(EBodyPart.Chest, now) && Enemy.EnemyPlayer.Inventory?.Equipment is { } torso)
         {
             var outer = torso.GetSlot(EquipmentSlot.TacticalVest)?.ContainedItem ?? torso.GetSlot(EquipmentSlot.ArmorVest)?.ContainedItem;
-            observed.Body = Protection(outer, "seen-torso", now);
+            _observed.Body = Protection(outer, "seen-torso", now);
         }
         if (VisiblePart(EBodyPart.Head, now) && Enemy.EnemyPlayer.Inventory?.Equipment is { } head)
         {
-            observed.Head = Protection(head.GetSlot(EquipmentSlot.Headwear)?.ContainedItem, "seen-head", now);
+            _observed.Head = Protection(head.GetSlot(EquipmentSlot.Headwear)?.ContainedItem, "seen-head", now);
         }
     }
 
@@ -84,7 +84,7 @@ public partial class EnemyEvents
         {
             return;
         }
-        observed.Injury = new("possibly-injured", type == SAINSoundType.Heal ? "heard-heal" : "heard-surgery", Time.time, .35f);
+        _observed.Injury = new("possibly-injured", type == SAINSoundType.Heal ? "heard-heal" : "heard-surgery", Time.time, .35f);
     }
 
     private void RecordSeenImpact(EBodyPart part)
@@ -99,7 +99,7 @@ public partial class EnemyEvents
             && VisiblePart(part, Time.time)
         )
         {
-            observed.Injury = new("possibly-injured", "seen-impact", Time.time, .45f);
+            _observed.Injury = new("possibly-injured", "seen-impact", Time.time, .45f);
         }
     }
 }

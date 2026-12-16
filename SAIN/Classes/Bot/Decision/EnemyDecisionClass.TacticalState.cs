@@ -6,63 +6,63 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public partial class EnemyDecisionClass
 {
-    private Enemy nativeFallbackEnemy;
-    private Enemy refusedRouteEnemy;
-    private float nativeFallbackAt = -100f;
-    private float refusedRouteStamp;
-    private float refusedRouteAt = -100f;
+    private Enemy _nativeFallbackEnemy;
+    private Enemy _refusedRouteEnemy;
+    private float _nativeFallbackAt = -100f;
+    private float _refusedRouteStamp;
+    private float _refusedRouteAt = -100f;
 
     internal bool RecentRouteRefusal(float now)
     {
-        return now >= refusedRouteAt && now - refusedRouteAt <= 2f;
+        return now >= _refusedRouteAt && now - _refusedRouteAt <= 2f;
     }
 
-    private Enemy tacticalEnemy;
-    private ECombatDecision tacticalChoice;
+    private Enemy _tacticalEnemy;
+    private ECombatDecision _tacticalChoice;
 
     internal bool TacticalDecisionOwnsMovement
     {
         get
         {
-            return tacticalEnemy != null
-                && ReferenceEquals(tacticalEnemy, Bot.GoalEnemy)
-                && Bot.Decision.CurrentCombatDecision == tacticalChoice;
+            return _tacticalEnemy != null
+                && ReferenceEquals(_tacticalEnemy, Bot.GoalEnemy)
+                && Bot.Decision.CurrentCombatDecision == _tacticalChoice;
         }
     }
 
     private void MarkNativeFallback(Enemy enemy)
     {
-        nativeFallbackEnemy = enemy;
-        nativeFallbackAt = Time.time;
-        tacticalEnemy = null;
+        _nativeFallbackEnemy = enemy;
+        _nativeFallbackAt = Time.time;
+        _tacticalEnemy = null;
     }
 
     internal bool IsNativeFallbackFor(Enemy enemy, float now)
     {
-        return ReferenceEquals(nativeFallbackEnemy, enemy) && now >= nativeFallbackAt && now - nativeFallbackAt <= 2f;
+        return ReferenceEquals(_nativeFallbackEnemy, enemy) && now >= _nativeFallbackAt && now - _nativeFallbackAt <= 2f;
     }
 
     internal bool AllSearchRoutesRefused(Enemy enemy, float stamp)
     {
-        return ReferenceEquals(refusedRouteEnemy, enemy) && refusedRouteStamp == stamp;
+        return ReferenceEquals(_refusedRouteEnemy, enemy) && _refusedRouteStamp == stamp;
     }
 
     public void ResetTacticalState()
     {
-        nativeFallbackEnemy = refusedRouteEnemy = tacticalEnemy = null;
-        rankedHidden = rankedVisible = lastAccepted = coverIntentEnemy = null;
-        hiddenRanking.Clear();
-        choiceVariation?.EndContact();
-        visibleRanking.Clear();
-        holdSince = bannedHoldStamp = -1f;
+        _nativeFallbackEnemy = _refusedRouteEnemy = _tacticalEnemy = null;
+        _rankedHidden = _rankedVisible = _lastAccepted = _coverIntentEnemy = null;
+        _hiddenRanking.Clear();
+        _choiceVariation?.EndContact();
+        _visibleRanking.Clear();
+        _holdSince = _bannedHoldStamp = -1f;
         ClearTacticalObservation();
-        escorts.Clear();
-        hiddenMovement.Reset();
-        hiddenFallback = false;
-        holdThreatBan = noCoverBan = 0f;
-        noCoverSince = -1f;
-        sight.Clear();
-        tacticalChoice = ECombatDecision.None;
+        _escorts.Clear();
+        _hiddenMovement.Reset();
+        _hiddenFallback = false;
+        _holdThreatBan = _noCoverBan = 0f;
+        _noCoverSince = -1f;
+        _sight.Clear();
+        _tacticalChoice = ECombatDecision.None;
         Bot.Search?.Decider?.ResetTacticalSearch();
     }
 }

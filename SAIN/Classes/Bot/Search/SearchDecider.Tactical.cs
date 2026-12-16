@@ -11,11 +11,11 @@ namespace SAIN.Classes.Bot.Search;
 
 public partial class SearchDecider
 {
-    private readonly TacticalSearchRules tacticalSearch = new();
-    private static readonly Func<float> DrawChance = () => UnityEngine.Random.value;
+    private readonly TacticalSearchRules _tacticalSearch = new();
+    private static readonly Func<float> _drawChance = () => UnityEngine.Random.value;
 
-    private readonly SearchEpisode silence = new();
-    private readonly SearchEpisode approach = new();
+    private readonly SearchEpisode _silence = new();
+    private readonly SearchEpisode _approach = new();
     public event Action<string, string, float, float> TacticalSearchObserved;
 
     internal void ReportTacticalSearch(Enemy enemy, string phase, float speed, float pose)
@@ -25,25 +25,25 @@ public partial class SearchDecider
             return;
         }
         var id = enemy.EnemyProfileId;
-        if (phase == "silent-search" && !silence.Enter(id, Time.timeAsDouble))
+        if (phase == "silent-search" && !_silence.Enter(id, Time.timeAsDouble))
         {
             return;
         }
-        if (phase == "quiet-search" && !approach.Enter(id, Time.timeAsDouble))
+        if (phase == "quiet-search" && !_approach.Enter(id, Time.timeAsDouble))
         {
             return;
         }
         if (phase == "search-check-position-empty")
         {
-            silence.Finish(id);
-            approach.Finish(id);
+            _silence.Finish(id);
+            _approach.Finish(id);
         }
         TacticalSearchObserved?.Invoke(id, phase, speed, pose);
     }
 
     internal void ResetTacticalSearch()
     {
-        tacticalSearch.Reset();
+        _tacticalSearch.Reset();
     }
 
     public bool QuietHeardSearch(Enemy enemy)
@@ -96,7 +96,7 @@ public partial class SearchDecider
         var settings = Bot.Info.PersonalitySettings.Search;
         var chance =
             settings.QuietApproachChance < 0f ? TacticalSearchRules.DefaultChance(Bot.Info.Personality) : settings.QuietApproachChance;
-        return tacticalSearch.TryQuiet(
+        return _tacticalSearch.TryQuiet(
             GlobalSettings.General.TacticalSearch,
             enemy,
             Time.time,
@@ -105,7 +105,7 @@ public partial class SearchDecider
             Time.time - BotOwner.Memory.UnderFireTime,
             chance,
             enemy.Status.VulnerableAction == EEnemyAction.Looting,
-            DrawChance,
+            _drawChance,
             out speed,
             out pose
         );

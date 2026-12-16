@@ -13,21 +13,21 @@ internal enum TravelAimRoute
 
 internal sealed class TravelAim
 {
-    private string target;
-    private TravelAimRoute route;
-    private float last = -1;
-    private float released = -1000;
+    private string _target;
+    private TravelAimRoute _route;
+    private float _last = -1;
+    private float _released = -1000;
     internal bool Active { get; private set; }
 
     internal void Release(float now)
     {
         if (Active)
         {
-            released = now;
+            _released = now;
         }
         Active = false;
-        target = null;
-        route = TravelAimRoute.None;
+        _target = null;
+        _route = TravelAimRoute.None;
     }
 
     internal bool Lower(
@@ -60,32 +60,32 @@ internal sealed class TravelAim
             || !safeToLower
             || speed < .15f
             || sinceShot < settings.SinceShot
-            || now < last
-            || Active && (route != action || target != opponent)
+            || now < _last
+            || Active && (_route != action || _target != opponent)
         )
         {
             if (float.IsFinite(now))
             {
-                if (now < last)
+                if (now < _last)
                 {
-                    released = now;
+                    _released = now;
                 }
-                last = now;
+                _last = now;
                 Release(now);
             }
             else
             {
-                Release(last);
+                Release(_last);
             }
             return false;
         }
-        last = now;
-        if (!Active && now - released < settings.Stability)
+        _last = now;
+        if (!Active && now - _released < settings.Stability)
         {
             return false;
         }
-        target = opponent;
-        route = action;
+        _target = opponent;
+        _route = action;
         return Active = true;
     }
 }

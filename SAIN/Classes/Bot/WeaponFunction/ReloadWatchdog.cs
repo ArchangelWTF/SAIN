@@ -25,31 +25,39 @@ internal sealed class ReloadWatchdog
 // external reload. Give EFT one chance to finish that exact operation.
 internal sealed class MagazineProgress
 {
-    private object operation;
-    private object magazine;
-    private double since;
-    private double last;
-    private int count;
-    private int state;
-    private bool attempted;
+    private object _operation;
+    private object _magazine;
+    private double _since;
+    private double _last;
+    private int _count;
+    private int _state;
+    private bool _attempted;
 
     internal bool Stalled(double now, object current, object mag, int rounds, int phase)
     {
-        if (current == null || operation != current || magazine != mag || rounds != count || phase != state || now < last || now - last > 2)
+        if (
+            current == null
+            || _operation != current
+            || _magazine != mag
+            || rounds != _count
+            || phase != _state
+            || now < _last
+            || now - _last > 2
+        )
         {
-            operation = current;
-            magazine = mag;
-            count = rounds;
-            state = phase;
-            since = now;
-            attempted = false;
+            _operation = current;
+            _magazine = mag;
+            _count = rounds;
+            _state = phase;
+            _since = now;
+            _attempted = false;
         }
-        last = now;
-        if (current == null || attempted || now - since < 24)
+        _last = now;
+        if (current == null || _attempted || now - _since < 24)
         {
             return false;
         }
-        attempted = true;
+        _attempted = true;
         return true;
     }
 }

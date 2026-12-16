@@ -5,23 +5,23 @@ namespace SAIN.SAINComponent.Classes.Decision;
 // Only a personally visible observation can update the stored point.
 internal sealed class LastSeenAngle<TPoint>
 {
-    private object subject;
-    private float lastVisible;
-    private TPoint observedPoint;
+    private object _subject;
+    private float _lastVisible;
+    private TPoint _observedPoint;
     internal float Until { get; private set; }
 
     internal void Observe(object target, float now, TPoint position, ECombatDecision action)
     {
-        if (!ReferenceEquals(subject, target))
+        if (!ReferenceEquals(_subject, target))
         {
             Clear();
         }
         Until = -1f;
         if (action is ECombatDecision.StandAndShoot or ECombatDecision.RushEnemy or ECombatDecision.DogFight)
         {
-            subject = target;
-            lastVisible = now;
-            observedPoint = position;
+            _subject = target;
+            _lastVisible = now;
+            _observedPoint = position;
         }
     }
 
@@ -45,13 +45,13 @@ internal sealed class LastSeenAngle<TPoint>
             : close ? closeDuration
             : mediumDuration;
         bool eligible =
-            subject != null
-            && ReferenceEquals(subject, target)
+            _subject != null
+            && ReferenceEquals(_subject, target)
             && !otherThreat
             && seenAge >= 0f
             && seenAge <= window
-            && now >= lastVisible
-            && now - lastVisible <= window + .4f
+            && now >= _lastVisible
+            && now - _lastVisible <= window + .4f
             && (jiggling || distance <= maxDistance)
             && (
                 action == ECombatDecision.StandAndShoot
@@ -69,14 +69,14 @@ internal sealed class LastSeenAngle<TPoint>
 
     internal bool TryAim(object target, float now, out TPoint point)
     {
-        point = observedPoint;
-        return subject != null && ReferenceEquals(subject, target) && Until >= now;
+        point = _observedPoint;
+        return _subject != null && ReferenceEquals(_subject, target) && Until >= now;
     }
 
     internal void Clear()
     {
-        subject = null;
-        observedPoint = default;
-        lastVisible = Until = -1f;
+        _subject = null;
+        _observedPoint = default;
+        _lastVisible = Until = -1f;
     }
 }

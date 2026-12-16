@@ -24,7 +24,7 @@ public partial class SAINShootData
 
     // SAIN creates a separate Enemy for each observer. Once forgotten/disposed, the
     // contact and its one-shot state are collected together, including across raids.
-    private readonly ConditionalWeakTable<Enemy, OpeningAim> openingShots = new();
+    private readonly ConditionalWeakTable<Enemy, OpeningAim> _openingShots = new();
 
     private static bool AllowsOpeningTarget(BotComponent b, Enemy enemy)
     {
@@ -53,7 +53,7 @@ public partial class SAINShootData
         }
         var now = Time.time;
         var bot = enemy.Bot;
-        openingShots.TryGetValue(enemy, out var aim);
+        _openingShots.TryGetValue(enemy, out var aim);
         bool special = enemy.IsScavMarksman && bot.Info.Profile.IsPMC;
         if (aim?.Shot.Finished == true && !special)
         {
@@ -87,7 +87,7 @@ public partial class SAINShootData
             {
                 return false;
             }
-            openingShots.Remove(enemy);
+            _openingShots.Remove(enemy);
             if (!eligible || bot.BotOwner.ShootData.Shooting)
             {
                 return false;
@@ -124,7 +124,7 @@ public partial class SAINShootData
                 Repeatable = special,
                 VisibleSince = sightStart,
             };
-            openingShots.Add(enemy, aim);
+            _openingShots.Add(enemy, aim);
             if (special)
             {
                 bot.DiagnosticJournal?.Detail(
@@ -156,7 +156,7 @@ public partial class SAINShootData
                 aim.Shot.Finish();
                 if (aim.Repeatable)
                 {
-                    openingShots.Remove(enemy);
+                    _openingShots.Remove(enemy);
                 }
                 return false;
             }
@@ -229,7 +229,7 @@ public partial class SAINShootData
     {
         if (
             !Enemy.IsAI
-            || !openingShots.TryGetValue(Enemy, out var aim)
+            || !_openingShots.TryGetValue(Enemy, out var aim)
             || aim.Shot.Finished
             || aim.AimFrame != Time.frameCount
             || bot.BotOwner.ShootData.Shooting
@@ -253,7 +253,7 @@ public partial class SAINShootData
             bot == null
             || target == null
             || !target.IsAI
-            || !openingShots.TryGetValue(target, out var aim)
+            || !_openingShots.TryGetValue(target, out var aim)
             || aim.Shot.Finished
             || !ReferenceEquals(aim.Weapon, weapon)
             || bot.ManualShoot.Reason != EShootReason.None
@@ -265,7 +265,7 @@ public partial class SAINShootData
         }
         if (aim.Repeatable)
         {
-            openingShots.Remove(target);
+            _openingShots.Remove(target);
         }
         bot.Shoot.EndShoot();
         bot.OnTacticalManeuver("X-OPEN", "opening shot fired");

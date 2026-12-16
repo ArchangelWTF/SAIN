@@ -147,9 +147,9 @@ public class SAINBotUnstuckClass : BotComponentClassBase
     public override void ManualUpdate()
     {
         float now = Time.time;
-        if (now >= nextRecoverySample)
+        if (now >= _nextRecoverySample)
         {
-            nextRecoverySample = now + .5f;
+            _nextRecoverySample = now + .5f;
             if (Bot.SAINLayersActive)
             {
                 Bot.DoorOpener?.ReconcileNativeInteraction(now);
@@ -159,10 +159,10 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         base.ManualUpdate();
     }
 
-    private float nextRecoverySample;
-    private MovementRecoveryPolicy recovery;
-    private readonly MovementRecoveryFrame recoveryFrame = new();
-    private static readonly MovementRecoveryConfig recoveryConfig = new();
+    private float _nextRecoverySample;
+    private MovementRecoveryPolicy _recovery;
+    private readonly MovementRecoveryFrame _recoveryFrame = new();
+    private static readonly MovementRecoveryConfig _recoveryConfig = new();
 
     private void SampleRecovery(float now)
     {
@@ -175,17 +175,17 @@ public class SAINBotUnstuckClass : BotComponentClassBase
             && TacticalIntegration.Allows(Bot);
         if (!eligible)
         {
-            recovery = null;
+            _recovery = null;
             return;
         }
         bool ownsPath = Bot.SAINLayersActive;
         bool orbit = Bot.TacticalOwner == "orbit";
         bool intent = ownsPath ? path?.Moving == true : orbit && BotOwner.Mover.IsMoving && BotOwner.Mover.HasPathAndNoComplete;
-        if (!intent && recovery == null)
+        if (!intent && _recovery == null)
         {
             return;
         }
-        var f = recoveryFrame;
+        var f = _recoveryFrame;
         var position = Bot.Position;
         f.Now = now;
         f.X = position.x;
@@ -199,10 +199,10 @@ public class SAINBotUnstuckClass : BotComponentClassBase
             : BotOwner.WeaponManager.Reload.Reloading ? "reload"
             : path?.Status == SAIN.Models.Enums.EBotMoveStatus.Paused ? "requested pause"
             : "";
-        recovery ??= new MovementRecoveryPolicy();
-        recoveryConfig.Teleport = GlobalSettings.General.AllowTacticalReposition;
-        string step = recovery.Observe(f, recoveryConfig);
-        var trace = recovery.Trace;
+        _recovery ??= new MovementRecoveryPolicy();
+        _recoveryConfig.Teleport = GlobalSettings.General.AllowTacticalReposition;
+        string step = _recovery.Observe(f, _recoveryConfig);
+        var trace = _recovery.Trace;
         trace.Reloading = BotOwner.WeaponManager.Reload.Reloading;
         trace.ReloadOperation = Bot.Player.HandsController is Player.FirearmController hand && hand.IsInReloadOperation();
         trace.Healing = BotOwner.Medecine.Using;
@@ -212,7 +212,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
             var journal = Bot.DiagnosticJournal;
             if (journal?.Sample(Bot.ProfileId, "C06") == true)
             {
-                journal.Detail(Bot, "C06", "evaluated", recovery.Trace);
+                journal.Detail(Bot, "C06", "evaluated", _recovery.Trace);
             }
             return;
         }
@@ -231,15 +231,15 @@ public class SAINBotUnstuckClass : BotComponentClassBase
                 applied = true;
                 break;
             case "teleport" when ownsPath && path?.Moving == true && path.CurrentIndex >= 0 && path.CurrentIndex < path.PathCorners.Count:
-                applied = TacticalReposition.TryMove(Bot, path.GetCurrentCorner().Position, recoveryConfig, out reason);
+                applied = TacticalReposition.TryMove(Bot, path.GetCurrentCorner().Position, _recoveryConfig, out reason);
                 break;
             case "stop" when ownsPath && path?.NavMeshPath != null:
                 Bot.Mover.CancelTacticalRoute(path.NavMeshPath);
                 applied = true;
                 break;
         }
-        recovery.Result(applied, reason ?? (applied ? "requested" : "owner retained route"));
-        Bot.DiagnosticJournal?.Detail(Bot, "C06", "recovery", recovery.Trace);
+        _recovery.Result(applied, reason ?? (applied ? "requested" : "owner retained route"));
+        Bot.DiagnosticJournal?.Detail(Bot, "C06", "recovery", _recovery.Trace);
         Bot.OnTacticalManeuver("C06", step + (applied ? " requested" : " declined"));
     }
 

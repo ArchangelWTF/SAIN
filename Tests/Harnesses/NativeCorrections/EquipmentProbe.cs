@@ -37,8 +37,8 @@ internal partial class EquipmentProbe
     private WeaponInfo CurrentWeaponInfo;
     private readonly Actor Player=new();
     private Actor PlayerComponent=>Player;
-    private float nextSlotCheck;
-    private bool inventoryDirty;
+    private float _nextSlotCheck;
+    private bool _inventoryDirty;
     private static class TacticalRoleScope { public static bool Supports(Actor a)=>a.Allowed; }
     private static class TacticalIntegration { public static bool Allows(Actor a)=>a.Allowed; }
     private static class UnityEngine { public static class Time {public static float time;} }
@@ -54,8 +54,8 @@ internal partial class EquipmentProbe
         check(p.EquipmentClass.Scans==scans,"Unrelated inventory changes avoid scans");
         p.OnInventoryChanged(new Mod());first.Fail=true;
         try { p.Update(); throw new Exception("Test did not inject a failure"); } catch(InvalidOperationException) { }
-        check(p.inventoryDirty,"Unfinished classification retry remains pending");
-        first.Fail=false;p.Update();check(!p.inventoryDirty && first.Changes==1,"Pending classification retries");
+        check(p._inventoryDirty,"Unfinished classification retry remains pending");
+        first.Fail=false;p.Update();check(!p._inventoryDirty && first.Changes==1,"Pending classification retries");
         var replacement=new Weapon();p.EquipmentClass.Slots[EquipmentSlot.Primary]=replacement;p.Player.Item=replacement;
         p.Update();check(first.Disposals==1 && p.CurrentWeaponInfo.Weapon==replacement,"Held item resynchronizes same slot");
         p.Player.Allowed=false;p.OnInventoryChanged(new Magazine());UnityEngine.Time.time+=10;scans=p.EquipmentClass.Scans;

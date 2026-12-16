@@ -60,7 +60,7 @@ namespace SAIN.SAINComponent.Classes.Decision
         private Scene BotOwner => Bot;
         private bool ImmediateDanger(Enemy e) => Bot.Pressure;
         private static float Range(Vector3 a,Vector3 b) => (a - new Vector3(b.x,a.y,b.z)).magnitude;
-        public bool Select(Enemy e) => selectedPost = ShouldRepositionForPost(e);
+        public bool Select(Enemy e) => _selectedPost = ShouldRepositionForPost(e);
     }
     public sealed class Scene
     {

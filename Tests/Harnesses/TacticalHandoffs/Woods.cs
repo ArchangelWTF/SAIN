@@ -2,11 +2,11 @@ using static Handoffs.Verify;
 namespace Handoffs {
     internal partial class Woods {
         private BotComponent Bot=new();
-        private string observationFeature="A01";
-        private ECombatDecision confirmedChoice=ECombatDecision.SeekCover;
-        private bool actualObserved=true;
-        private CoverPoint lastReportedCover;
-        private Vector3 lastReportedCoverPosition;
+        private string _observationFeature="A01";
+        private ECombatDecision _confirmedChoice=ECombatDecision.SeekCover;
+        private bool _actualObserved=true;
+        private CoverPoint _lastReportedCover;
+        private Vector3 _lastReportedCoverPosition;
         private Session _session;
         private Config Settings=new();
         private string _resumeEnemyId;
@@ -45,7 +45,7 @@ namespace Handoffs {
             That(!check.ShallClearOnSearch(target,out _) && check.TryStart(target,false,out _),"turning off search leaves regular door available");
             var log=SAIN.Components.GameWorldComponent.Instance.TacticalJournal;
             foreach(string id in new[]{"A01","A02"}) {
-                log.Events.Clear();check.observationFeature=id;
+                log.Events.Clear();check._observationFeature=id;
                 var cached=new CoverPoint{Position=new(3,0,8)};
                 var chosen=new CoverPoint{Position=new(7,3,9)};
                 check.Bot.Cover.CoverInUse=cached;check.Bot.Cover.CoverPoint_MovingTo=chosen;
@@ -55,7 +55,7 @@ namespace Handoffs {
                 That(log.Events.Count==2 && log.Events[^1]==id+"|one|7,4,9","tracked cover's destination changed");
                 chosen.CoverData.IsBad=true;check.ObserveNativeCover(true,target);
                 check.Bot.Cover.CoverPoint_MovingTo=null;check.Bot.Cover.CoverInUse=null;check.ObserveNativeCover(true,target);
-                That(check.lastReportedCover==null && check.observationFeature==id && log.Events.Count==2,"pending search preserves intent");
+                That(check._lastReportedCover==null && check._observationFeature==id && log.Events.Count==2,"pending search preserves intent");
                 check.Bot.Cover.CoverInUse=cached;check.ObserveNativeCover(false,target);
                 That(log.Events.Count==2,"native takeover has no tactical cover receipt");
                 check.ObserveNativeCover(true,target);That(log.Events[^1]==id+"|one|3,0,8","native fallback cover observed");

@@ -14,7 +14,7 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public partial class EnemyDecisionClass : BotBase
 {
-    private float nextShiftDiagnostic;
+    private float _nextShiftDiagnostic;
     private static readonly float RushEnemyMaxPathDistance = 10f;
     private static readonly float RushEnemyMaxPathDistanceSprint = 20f;
     private static readonly float RushEnemyLowAmmoRatio = 0.5f;
@@ -32,7 +32,7 @@ public partial class EnemyDecisionClass : BotBase
 
     public Vector3? FiringPosition
     {
-        get { return selectedLossDestination ?? _firingPositionFinder.Position; }
+        get { return _selectedLossDestination ?? _firingPositionFinder.Position; }
     }
 
     public EnemyDecisionClass(BotComponent sain)
@@ -46,8 +46,8 @@ public partial class EnemyDecisionClass : BotBase
     public bool GetDecision(out ECombatDecision result, Enemy enemy, EnemyList knownEnemies)
     {
         ReplayPush = null;
-        selectedLossDestination = null;
-        selectedPost = false;
+        _selectedLossDestination = null;
+        _selectedPost = false;
         LossWatchPoint = null;
         if (enemy == null)
         {
@@ -109,7 +109,7 @@ public partial class EnemyDecisionClass : BotBase
 
         if (nativeHandsBusy)
         {
-            sight.Clear();
+            _sight.Clear();
         }
         if (tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && Bot.ContactMotion?.FeintPullBack(enemy) == true)
         {
@@ -135,7 +135,7 @@ public partial class EnemyDecisionClass : BotBase
         }
         if (enemy.IsScavMarksman && tacticsAllowed && !nativeHandsBusy && !Bot.DoorTactic.Active && ShouldRepositionForPost(enemy))
         {
-            selectedPost = true;
+            _selectedPost = true;
             result = ECombatDecision.MoveToEngage;
             RequestTactic(enemy, result, "X-OPEN");
             return true;
@@ -196,12 +196,12 @@ public partial class EnemyDecisionClass : BotBase
                 enemy,
                 result,
                 result == ECombatDecision.DoorTactic ? "D01"
-                    : choseVisible ? "A02"
+                    : _choseVisible ? "A02"
                     : "A01"
             );
             return true;
         }
-        tacticalEnemy = null;
+        _tacticalEnemy = null;
 
         bool shallShoot = shallStandAndShoot(enemy, out reason, knownEnemies);
 #if DEBUG
@@ -344,7 +344,7 @@ public partial class EnemyDecisionClass : BotBase
             result = ECombatDecision.Freeze;
             return true;
         }
-        hiddenFallback = false;
+        _hiddenFallback = false;
         MarkNativeFallback(enemy);
         result = ECombatDecision.SeekCover;
         return true;
@@ -578,9 +578,9 @@ public partial class EnemyDecisionClass : BotBase
         if (Bot.Cover.WaitForShiftCandidate())
         {
             reason = "no-native-shift-candidate";
-            if (Logger.DebugEnabled && Time.time >= nextShiftDiagnostic)
+            if (Logger.DebugEnabled && Time.time >= _nextShiftDiagnostic)
             {
-                nextShiftDiagnostic = Time.time + 5f;
+                _nextShiftDiagnostic = Time.time + 5f;
                 Logger.LogDebug($"{Bot.ProfileId} kept SeekCover: {reason}");
             }
             var journal = Bot.DiagnosticJournal;

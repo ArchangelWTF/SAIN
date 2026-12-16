@@ -23,14 +23,14 @@ internal sealed class FightWithdrawal
     internal float NextSample;
     internal float NextSupplies;
     internal float Since;
-    private float lastEvidence = float.NegativeInfinity;
-    private float until;
-    private int group;
-    private WithdrawalCause rolled;
-    private WithdrawalCause loss;
-    private HashSet<string>? fallen;
-    private bool settled;
-    private float lastLossAt = float.NegativeInfinity;
+    private float _lastEvidence = float.NegativeInfinity;
+    private float _until;
+    private int _group;
+    private WithdrawalCause _rolled;
+    private WithdrawalCause _loss;
+    private HashSet<string>? _fallen;
+    private bool _settled;
+    private float _lastLossAt = float.NegativeInfinity;
     internal string Attacker { get; private set; } = "";
 
     internal void Finish()
@@ -40,35 +40,35 @@ internal sealed class FightWithdrawal
 
     internal bool Active(float now)
     {
-        return Reason.Length > 0 && now < until;
+        return Reason.Length > 0 && now < _until;
     }
 
     internal void Contact(float now, int squad)
     {
-        if (group != squad || now - lastEvidence > 60 || now < lastEvidence)
+        if (_group != squad || now - _lastEvidence > 60 || now < _lastEvidence)
         {
-            group = squad;
-            rolled = loss = WithdrawalCause.None;
-            fallen?.Clear();
+            _group = squad;
+            _rolled = _loss = WithdrawalCause.None;
+            _fallen?.Clear();
             Attacker = Reason = "";
-            lastLossAt = float.NegativeInfinity;
+            _lastLossAt = float.NegativeInfinity;
             NextSample = NextSupplies = Since = now;
             Announced = false;
         }
-        lastEvidence = now;
+        _lastEvidence = now;
     }
 
     internal void Death(float now, int squad, string mate, int livingAllies, string attacker)
     {
         Contact(now, squad);
-        if (mate.Length == 0 || !(fallen ??= new()).Add(mate))
+        if (mate.Length == 0 || !(_fallen ??= new()).Add(mate))
         {
             return;
         }
-        bool multiple = now - lastLossAt <= 60;
-        lastLossAt = now;
+        bool multiple = now - _lastLossAt <= 60;
+        _lastLossAt = now;
         Attacker = attacker;
-        loss =
+        _loss =
             livingAllies > 0 ? WithdrawalCause.AllyLost
             : multiple ? WithdrawalCause.SquadWiped
             : WithdrawalCause.LastAlly;
@@ -77,7 +77,7 @@ internal sealed class FightWithdrawal
 
     internal WithdrawalCause NewCause(float now, bool outnumbered, bool lowAmmo, bool untreated, bool countLoss = true)
     {
-        var signals = countLoss && now - lastLossAt <= 30 ? loss : WithdrawalCause.None;
+        var signals = countLoss && now - _lastLossAt <= 30 ? _loss : WithdrawalCause.None;
         if (outnumbered)
         {
             signals |= WithdrawalCause.Outnumbered;
@@ -90,13 +90,13 @@ internal sealed class FightWithdrawal
         {
             signals |= WithdrawalCause.Untreated;
         }
-        var fresh = signals & ~rolled;
-        rolled |= signals;
+        var fresh = signals & ~_rolled;
+        _rolled |= signals;
         if (fresh == WithdrawalCause.None || Active(now))
         {
             return WithdrawalCause.None;
         }
-        foreach (var cause in Priority)
+        foreach (var cause in _priority)
         {
             if ((fresh & cause) != 0)
             {
@@ -106,7 +106,7 @@ internal sealed class FightWithdrawal
         return WithdrawalCause.None;
     }
 
-    private static readonly WithdrawalCause[] Priority =
+    private static readonly WithdrawalCause[] _priority =
     {
         WithdrawalCause.SquadWiped,
         WithdrawalCause.LastAlly,
@@ -169,19 +169,19 @@ internal sealed class FightWithdrawal
 
     internal void ReachedCover(float now, float seconds)
     {
-        if (settled || !Active(now))
+        if (_settled || !Active(now))
         {
             return;
         }
-        settled = true;
-        until = now + seconds;
+        _settled = true;
+        _until = now + seconds;
     }
 
     internal void Begin(float now, string reason, float seconds)
     {
         Reason = reason;
-        until = now + seconds;
-        settled = false;
+        _until = now + seconds;
+        _settled = false;
         Announced = false;
     }
 }

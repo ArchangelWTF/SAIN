@@ -8,25 +8,25 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public partial class EnemyDecisionClass
 {
-    private static readonly float[] ExitAngles = { 0, 40, -40, 70, -70 };
-    private Enemy withdrawingFrom;
-    private Vector3 threat;
-    private Vector3 lastProgress;
-    private NavMeshPath escape;
-    private float startRange;
-    private float progressAt;
-    private float nextRoute;
-    private float nextDryCheck;
-    private float releasedAt = -100f;
-    private int direction;
-    private string passed;
+    private static readonly float[] _exitAngles = { 0, 40, -40, 70, -70 };
+    private Enemy _withdrawingFrom;
+    private Vector3 _threat;
+    private Vector3 _lastProgress;
+    private NavMeshPath _escape;
+    private float _startRange;
+    private float _progressAt;
+    private float _nextRoute;
+    private float _nextDryCheck;
+    private float _releasedAt = -100f;
+    private int _direction;
+    private string _passed;
 
     internal bool HandedBack
     {
-        get { return Time.time - releasedAt < 2f && Bot.GoalEnemy == null; }
+        get { return Time.time - _releasedAt < 2f && Bot.GoalEnemy == null; }
     }
 
-    private System.Collections.Generic.Dictionary<string, RemoteReport> reports;
+    private System.Collections.Generic.Dictionary<string, RemoteReport> _reports;
 
     internal bool IgnoreReport(string id, Vector3 contact)
     {
@@ -41,10 +41,10 @@ public partial class EnemyDecisionClass
         {
             if (rangeSquared > 75 * 75 && !danger)
             {
-                reports ??= new();
-                reports.TryGetValue(id, out var report);
+                _reports ??= new();
+                _reports.TryGetValue(id, out var report);
                 bool repeat = report.Duplicate(now, rangeSquared, contact.x, contact.y, contact.z, false);
-                reports[id] = report;
+                _reports[id] = report;
                 if (repeat)
                 {
                     return true;
@@ -52,10 +52,10 @@ public partial class EnemyDecisionClass
             }
             else
             {
-                reports?.Remove(id);
+                _reports?.Remove(id);
             }
         }
-        return passed == id && now - releasedAt < 12f && !danger && rangeSquared > 100f;
+        return _passed == id && now - _releasedAt < 12f && !danger && rangeSquared > 100f;
     }
 
     private bool TryDryWithdrawal(Enemy enemy)
@@ -72,20 +72,20 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
-        if (!withdrawal.Active(Time.time))
+        if (!_withdrawal.Active(Time.time))
         {
-            if (Time.time < nextDryCheck || enemy.TimeSinceLastKnownUpdated < 4f)
+            if (Time.time < _nextDryCheck || enemy.TimeSinceLastKnownUpdated < 4f)
             {
                 return false;
             }
-            nextDryCheck = Time.time + 2;
+            _nextDryCheck = Time.time + 2;
             if (!LeavingRaid && !LowUsableAmmunition(Bot, 1))
             {
                 return false;
             }
-            withdrawal.Begin(Time.time, "empty", 20f);
+            _withdrawal.Begin(Time.time, "empty", 20f);
         }
-        avoiding = enemy;
+        _avoiding = enemy;
         return true;
     }
 
@@ -97,12 +97,12 @@ public partial class EnemyDecisionClass
 
     internal void StopWithdrawalRoute()
     {
-        if (escape != null)
+        if (_escape != null)
         {
-            Bot.Mover.CancelTacticalRoute(escape);
+            Bot.Mover.CancelTacticalRoute(_escape);
         }
-        escape = null;
-        withdrawingFrom = null;
+        _escape = null;
+        _withdrawingFrom = null;
     }
 
     // One bounded path query per poll. Neither a nearby cover nor an accepted path
@@ -121,13 +121,13 @@ public partial class EnemyDecisionClass
         {
             // An interrupting self action can finish while the same withdrawal is still active.
             // Keep the original range instead of requiring another eight metres after each pause.
-            if (e != null && withdrawingFrom == e && withdrawal.Active(Time.time) && !ImmediateDanger(e))
+            if (e != null && _withdrawingFrom == e && _withdrawal.Active(Time.time) && !ImmediateDanger(e))
             {
-                if (escape != null)
+                if (_escape != null)
                 {
-                    Bot.Mover.CancelTacticalRoute(escape);
+                    Bot.Mover.CancelTacticalRoute(_escape);
                 }
-                escape = null;
+                _escape = null;
             }
             else
             {
@@ -137,50 +137,50 @@ public partial class EnemyDecisionClass
         }
         float now = Time.time;
         Vector3 here = Bot.Position;
-        if (withdrawingFrom != e || Range(known, threat) > 5)
+        if (_withdrawingFrom != e || Range(known, _threat) > 5)
         {
             StopWithdrawalRoute();
-            withdrawingFrom = e;
-            threat = known;
-            startRange = Range(here, threat);
-            nextRoute = now;
-            direction = 0;
+            _withdrawingFrom = e;
+            _threat = known;
+            _startRange = Range(here, _threat);
+            _nextRoute = now;
+            _direction = 0;
         }
-        float distance = Range(here, threat);
-        if (escape != null)
+        float distance = Range(here, _threat);
+        if (_escape != null)
         {
-            if (Range(here, lastProgress) > .6f)
+            if (Range(here, _lastProgress) > .6f)
             {
-                lastProgress = here;
-                progressAt = now;
+                _lastProgress = here;
+                _progressAt = now;
             }
-            if (Bot.Mover.FindTacticalRoute(escape) != null && now - progressAt < 2f && distance < Mathf.Max(14, startRange + 12))
+            if (Bot.Mover.FindTacticalRoute(_escape) != null && now - _progressAt < 2f && distance < Mathf.Max(14, _startRange + 12))
             {
                 return true;
             }
-            Bot.Mover.CancelTacticalRoute(escape);
-            escape = null;
+            Bot.Mover.CancelTacticalRoute(_escape);
+            _escape = null;
         }
-        if (now < nextRoute || distance >= Mathf.Max(12, startRange + 8) && !e.IsVisible)
+        if (now < _nextRoute || distance >= Mathf.Max(12, _startRange + 8) && !e.IsVisible)
         {
             return false;
         }
-        nextRoute = now + .35f;
+        _nextRoute = now + .35f;
         Vector3 away = here - known;
         away.y = 0;
         if (away.sqrMagnitude < .01f)
         {
             return false;
         }
-        int probe = direction++ % (ExitAngles.Length * 2);
-        var ray = Quaternion.Euler(0, ExitAngles[probe % ExitAngles.Length], 0) * away.normalized;
-        var end = here + ray * (probe < ExitAngles.Length ? 13 : 6);
+        int probe = _direction++ % (_exitAngles.Length * 2);
+        var ray = Quaternion.Euler(0, _exitAngles[probe % _exitAngles.Length], 0) * away.normalized;
+        var end = here + ray * (probe < _exitAngles.Length ? 13 : 6);
         if (!Bot.Mover.CanGoToPoint(end, out var path, true, 1.5f))
         {
             return false;
         }
         var corners = path.corners;
-        if (corners.Length < 2 || Range(corners[corners.Length - 1], threat) < distance + 2f)
+        if (corners.Length < 2 || Range(corners[corners.Length - 1], _threat) < distance + 2f)
         {
             return false;
         }
@@ -188,7 +188,7 @@ public partial class EnemyDecisionClass
         for (int i = 1; i < corners.Length; ++i)
         {
             length += Vector3.Distance(corners[i - 1], corners[i]);
-            if (length > 25f || Range(corners[i], threat) < distance - 1f)
+            if (length > 25f || Range(corners[i], _threat) < distance - 1f)
             {
                 return false;
             }
@@ -197,9 +197,9 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
-        lastProgress = here;
-        progressAt = now;
-        escape = path;
+        _lastProgress = here;
+        _progressAt = now;
+        _escape = path;
         Bot.Mover.SetTargetMoveSpeed(1f);
         Bot.DiagnosticJournal?.Detail(
             Bot,
@@ -207,7 +207,7 @@ public partial class EnemyDecisionClass
             "leaving area",
             new
             {
-                startRange,
+                startRange = _startRange,
                 distance,
                 length,
             },
@@ -225,7 +225,7 @@ public partial class EnemyDecisionClass
         var places = e.KnownPlaces;
         bool shared = places.LastKnownPlace == places.LastSquadSeenPlace || places.LastKnownPlace == places.LastSquadHeardPlace;
         bool expiredReport = shared && e.TimeSinceLastKnownUpdated >= 8f;
-        if (e != avoiding && !expiredReport && BotOwner.WeaponManager?.HaveBullets != false)
+        if (e != _avoiding && !expiredReport && BotOwner.WeaponManager?.HaveBullets != false)
         {
             return false;
         }
@@ -261,22 +261,22 @@ public partial class EnemyDecisionClass
                 return false;
             }
             bool retreat = Bot.Decision.CurrentCombatDecision == ECombatDecision.SeekCover;
-            if (retreat && withdrawingFrom != e || !ContactHandoff.Safe(retreat, quiet, false, startRange, distance))
+            if (retreat && _withdrawingFrom != e || !ContactHandoff.Safe(retreat, quiet, false, _startRange, distance))
             {
                 return false;
             }
         }
-        passed = e.EnemyProfileId;
-        releasedAt = Time.time;
-        if (e == avoiding)
+        _passed = e.EnemyProfileId;
+        _releasedAt = Time.time;
+        if (e == _avoiding)
         {
             StopWithdrawalRoute();
-            withdrawal.Finish();
-            if (encounters.TryGetValue(e, out var choice))
+            _withdrawal.Finish();
+            if (_encounters.TryGetValue(e, out var choice))
             {
                 choice.Stop();
             }
-            avoiding = null;
+            _avoiding = null;
         }
         Bot.DiagnosticJournal?.Detail(
             Bot,
@@ -289,7 +289,7 @@ public partial class EnemyDecisionClass
                 stale,
                 remote,
             },
-            passed
+            _passed
         );
         return true;
     }

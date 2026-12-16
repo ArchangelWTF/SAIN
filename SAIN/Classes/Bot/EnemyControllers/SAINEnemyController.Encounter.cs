@@ -17,29 +17,29 @@ public partial class SAINEnemyController
         internal readonly float Created = Time.time;
     }
 
-    private List<AngleTrack> angleTracks;
-    private static readonly DoorTransitBudget angleProbes = new();
-    private float nextAngleSample;
-    private float lastProbe = -100;
-    private float lastAngle = -100;
-    private Enemy sampledEnemy;
-    private Enemy probedEnemy;
-    private EncounterAngle sampledAngle;
-    private Vector3 probeEye;
-    private Vector3 probeSeen;
-    private OpeningEvidence lastOpening;
-    private float holdBonus;
+    private List<AngleTrack> _angleTracks;
+    private static readonly DoorTransitBudget _angleProbes = new();
+    private float _nextAngleSample;
+    private float _lastProbe = -100;
+    private float _lastAngle = -100;
+    private Enemy _sampledEnemy;
+    private Enemy _probedEnemy;
+    private EncounterAngle _sampledAngle;
+    private Vector3 _probeEye;
+    private Vector3 _probeSeen;
+    private OpeningEvidence _lastOpening;
+    private float _holdBonus;
 
     private void SampleEncounterAngle(float now)
     {
-        if (now < nextAngleSample)
+        if (now < _nextAngleSample)
         {
             return;
         }
-        nextAngleSample = now + .09f;
-        sampledEnemy = null;
-        sampledAngle = null;
-        holdBonus = 0;
+        _nextAngleSample = now + .09f;
+        _sampledEnemy = null;
+        _sampledAngle = null;
+        _holdBonus = 0;
         var enemy = Bot.GoalEnemy;
         var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.EncounterAngles;
         float life = SAINPlugin.LoadedPreset.GlobalSettings.Mind.TacticalContactLifetime;
@@ -51,23 +51,23 @@ public partial class SAINEnemyController
             || !TacticalIntegration.Allows(Bot)
         )
         {
-            angleTracks?.Clear();
+            _angleTracks?.Clear();
             return;
         }
 
         AngleTrack track = null;
-        if (angleTracks != null)
+        if (_angleTracks != null)
         {
-            for (int i = angleTracks.Count - 1; i >= 0; --i)
+            for (int i = _angleTracks.Count - 1; i >= 0; --i)
             {
-                var existing = angleTracks[i];
+                var existing = _angleTracks[i];
                 if (
                     !KnownEnemies.Contains(existing.Enemy)
                     || existing.Enemy.TimeSinceLastKnownUpdated >= life
                     || now - Mathf.Max(existing.Created, existing.Angle.LastSeen) >= settings.Retention
                 )
                 {
-                    angleTracks.RemoveAt(i);
+                    _angleTracks.RemoveAt(i);
                 }
                 else if (ReferenceEquals(enemy, existing.Enemy))
                 {
@@ -86,18 +86,18 @@ public partial class SAINEnemyController
         {
             if (track != null)
             {
-                angleTracks.Remove(track);
+                _angleTracks.Remove(track);
             }
             return;
         }
         if (track == null)
         {
-            if (!enemy.IsVisible || angleTracks?.Count >= 8)
+            if (!enemy.IsVisible || _angleTracks?.Count >= 8)
             {
                 return;
             }
             track = new AngleTrack(enemy);
-            (angleTracks ??= new(8)).Add(track);
+            (_angleTracks ??= new(8)).Add(track);
         }
         Vector3 eye = Bot.Player.PlayerBones.Head.position;
         var observer = Coordinates(Bot.Position);
@@ -108,10 +108,10 @@ public partial class SAINEnemyController
             Vector3.Angle(Bot.PlayerComponent.CharacterController.CurrentControlLookDirection, probePoint + Vector3.up - eye) <= 60;
         var opening = watching ? ProbeOpening(enemy, eye, probePoint, now) : default;
         track.Angle.Sample(now, enemy.IsVisible, enemy.KnownPlaces.LatestIsPersonalSight, watching, observer, contact, opening, settings);
-        sampledEnemy = enemy;
-        sampledAngle = track.Angle;
-        lastAngle = now;
-        holdBonus = track.Angle.Bonus;
+        _sampledEnemy = enemy;
+        _sampledAngle = track.Angle;
+        _lastAngle = now;
+        _holdBonus = track.Angle.Bonus;
         var journal = Bot.DiagnosticJournal;
         if (journal?.Sample(Bot.ProfileId, "E03") == true)
         {
@@ -126,7 +126,7 @@ public partial class SAINEnemyController
                     personallySeen = enemy.KnownPlaces.LatestIsPersonalSight,
                     appearances = track.Angle.Count,
                     lastSeen = track.Angle.LastSeen,
-                    holdBonus,
+                    holdBonus = _holdBonus,
                     opening.Surface,
                     opening.Side,
                 },
@@ -139,10 +139,10 @@ public partial class SAINEnemyController
     {
         var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.EncounterAngles;
         if (
-            holdBonus <= 0
-            || !ReferenceEquals(sampledEnemy, enemy)
+            _holdBonus <= 0
+            || !ReferenceEquals(_sampledEnemy, enemy)
             || enemy.IsVisible
-            || Time.time - lastAngle > .2f
+            || Time.time - _lastAngle > .2f
             || settings?.Enabled != true
         )
         {
@@ -151,39 +151,39 @@ public partial class SAINEnemyController
         var seen = enemy.KnownPlaces.LastSeenPlace;
         if (
             !enemy.KnownPlaces.LatestIsPersonalSight
-            || !sampledAngle.MatchesContact(Coordinates(Bot.Position), Coordinates(seen.Position), settings)
+            || !_sampledAngle.MatchesContact(Coordinates(Bot.Position), Coordinates(seen.Position), settings)
         )
         {
             return 0;
         }
-        return holdBonus;
+        return _holdBonus;
     }
 
     private OpeningEvidence ProbeOpening(Enemy enemy, Vector3 eye, Vector3 seen, float now)
     {
         bool changed =
-            !ReferenceEquals(probedEnemy, enemy) || (eye - probeEye).sqrMagnitude > .0625f || (seen - probeSeen).sqrMagnitude > .0625f;
+            !ReferenceEquals(_probedEnemy, enemy) || (eye - _probeEye).sqrMagnitude > .0625f || (seen - _probeSeen).sqrMagnitude > .0625f;
         if (changed)
         {
-            lastOpening = default;
+            _lastOpening = default;
         }
-        if ((changed || now - lastProbe >= .25f) && angleProbes.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
+        if ((changed || now - _lastProbe >= .25f) && _angleProbes.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
         {
             long start = Stopwatch.GetTimestamp();
             try
             {
-                probedEnemy = enemy;
-                probeEye = eye;
-                probeSeen = seen;
-                lastProbe = now;
-                lastOpening = FindOpening(eye, seen + Vector3.up);
+                _probedEnemy = enemy;
+                _probeEye = eye;
+                _probeSeen = seen;
+                _lastProbe = now;
+                _lastOpening = FindOpening(eye, seen + Vector3.up);
             }
             finally
             {
-                angleProbes.Charge(Stopwatch.GetTimestamp() - start);
+                _angleProbes.Charge(Stopwatch.GetTimestamp() - start);
             }
         }
-        return now - lastProbe <= .3f ? lastOpening : default;
+        return now - _lastProbe <= .3f ? _lastOpening : default;
     }
 
     private static OpeningEvidence FindOpening(Vector3 eye, Vector3 center)

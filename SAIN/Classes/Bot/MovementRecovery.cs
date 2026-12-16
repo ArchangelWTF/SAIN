@@ -62,22 +62,22 @@ internal sealed class MovementRecoveryTrace
 // No Unity references and no path identity based reset. Only physical progress clears an incident.
 internal sealed class MovementRecoveryPolicy
 {
-    private double last = double.NaN;
-    private double x;
-    private double y;
-    private double z;
-    private double stall;
-    private bool anchored;
-    private bool eligible;
-    private bool exhausted;
-    private bool teleported;
-    private int steps;
-    private int incident;
+    private double _last = double.NaN;
+    private double _anchorX;
+    private double _anchorY;
+    private double _anchorZ;
+    private double _stall;
+    private bool _anchored;
+    private bool _eligible;
+    private bool _exhausted;
+    private bool _teleported;
+    private int _steps;
+    private int _incident;
     public MovementRecoveryTrace Trace { get; private set; } = new();
 
     public bool Handling
     {
-        get { return anchored && !exhausted && eligible && stall >= 1; }
+        get { return _anchored && !_exhausted && _eligible && _stall >= 1; }
     }
 
     public string Observe(MovementRecoveryFrame f, MovementRecoveryConfig c)
@@ -87,13 +87,13 @@ internal sealed class MovementRecoveryPolicy
             End("recovery-out-of-scope");
             return "";
         }
-        if (Finite(last) && f.Now < last)
+        if (Finite(_last) && f.Now < _last)
         {
             End("recovery-clock-reset");
         }
-        double dt = Finite(last) && f.Now - last <= Math.Max(1.5, c.SampleInterval * 3) ? f.Now - last : 0;
-        last = f.Now;
-        double moved = anchored ? Math.Sqrt((f.X - x) * (f.X - x) + (f.Z - z) * (f.Z - z)) : 0;
+        double dt = Finite(_last) && f.Now - _last <= Math.Max(1.5, c.SampleInterval * 3) ? f.Now - _last : 0;
+        _last = f.Now;
+        double moved = _anchored ? Math.Sqrt((f.X - _anchorX) * (f.X - _anchorX) + (f.Z - _anchorZ) * (f.Z - _anchorZ)) : 0;
         Trace.Owner = f.Owner;
         Trace.Action = f.Action;
         Trace.Route = f.Route;
@@ -102,9 +102,9 @@ internal sealed class MovementRecoveryPolicy
         Trace.MissingCoverRoute = f.MissingCoverRoute;
         Trace.Displacement = moved;
         Trace.ValidFor = 0;
-        if (anchored && moved >= c.ProgressDistance && !teleported)
+        if (_anchored && moved >= c.ProgressDistance && !_teleported)
         {
-            bool recovered = stall >= c.EarlyJumpAfter;
+            bool recovered = _stall >= c.EarlyJumpAfter;
             Anchor(f);
             Trace.State = recovered ? "recovered" : "tracking";
             Trace.Reason = recovered ? "recovery-movement-observed" : "recovery-moving";
@@ -112,33 +112,33 @@ internal sealed class MovementRecoveryPolicy
             Trace.ValidFor = recovered ? 0 : c.SampleInterval * 2;
             return "";
         }
-        if (teleported)
+        if (_teleported)
         {
-            x = f.X;
-            y = f.Y;
-            z = f.Z;
-            teleported = false;
+            _anchorX = f.X;
+            _anchorY = f.Y;
+            _anchorZ = f.Z;
+            _teleported = false;
             dt = 0;
         } // A correction is not proof of recovery.
         if (!f.Intent || f.Pause.Length > 0)
         {
-            eligible = false;
-            Trace.State = exhausted ? "exhausted" : "paused";
+            _eligible = false;
+            Trace.State = _exhausted ? "exhausted" : "paused";
             Trace.Reason = f.Pause.Length > 0 ? f.Pause : "recovery-no-movement-intent";
             return "";
         }
-        if (!anchored)
+        if (!_anchored)
         {
             Anchor(f);
         }
-        if (eligible)
+        if (_eligible)
         {
-            stall += dt;
+            _stall += dt;
         }
-        eligible = true;
-        Trace.StalledSeconds = stall;
-        Trace.Incident = incident;
-        if (exhausted)
+        _eligible = true;
+        Trace.StalledSeconds = _stall;
+        Trace.Incident = _incident;
+        if (_exhausted)
         {
             Trace.State = "exhausted";
             Trace.Reason = "recovery-awaiting-real-progress";
@@ -149,10 +149,10 @@ internal sealed class MovementRecoveryPolicy
         Trace.Reason = "recovery-observing-movement";
         for (int i = 0; i < 5; i++)
         {
-            if (stall >= Threshold(c, i) && (steps & (1 << i)) == 0)
+            if (_stall >= Threshold(c, i) && (_steps & (1 << i)) == 0)
             {
-                steps |= 1 << i;
-                Trace.Step = Commands[i];
+                _steps |= 1 << i;
+                Trace.Step = _commands[i];
                 Trace.Result = "";
                 if (f.MissingCoverRoute && i is 0 or 2 or 3)
                 {
@@ -170,16 +170,16 @@ internal sealed class MovementRecoveryPolicy
                 Trace.Reason = "recovery-stall-stage";
                 if (i == 4)
                 {
-                    exhausted = true;
+                    _exhausted = true;
                     Trace.ValidFor = 0;
                 }
-                return Commands[i];
+                return _commands[i];
             }
         }
         return "";
     }
 
-    private static readonly string[] Commands = { "early-vault", "repath", "vault-or-jump", "teleport", "stop" };
+    private static readonly string[] _commands = { "early-vault", "repath", "vault-or-jump", "teleport", "stop" };
 
     private static double Threshold(MovementRecoveryConfig c, int i)
     {
@@ -192,16 +192,16 @@ internal sealed class MovementRecoveryPolicy
 
     private void Anchor(MovementRecoveryFrame f)
     {
-        x = f.X;
-        y = f.Y;
-        z = f.Z;
-        anchored = true;
-        eligible = false;
-        exhausted = false;
-        teleported = false;
-        stall = 0;
-        steps = 0;
-        incident++;
+        _anchorX = f.X;
+        _anchorY = f.Y;
+        _anchorZ = f.Z;
+        _anchored = true;
+        _eligible = false;
+        _exhausted = false;
+        _teleported = false;
+        _stall = 0;
+        _steps = 0;
+        _incident++;
         Trace.Step = "";
         Trace.Result = "";
         Trace.BlockingDoor = Trace.BlockingDoorState = "";
@@ -210,31 +210,31 @@ internal sealed class MovementRecoveryPolicy
     public void Result(bool accepted, string reason)
     {
         Trace.State =
-            exhausted ? "exhausted"
+            _exhausted ? "exhausted"
             : accepted ? "attempted"
             : "rejected";
         Trace.Reason = reason;
         Trace.Result = accepted ? "accepted-awaiting-movement" : "refused";
-        teleported = accepted && Trace.Step == "teleport";
+        _teleported = accepted && Trace.Step == "teleport";
     }
 
     public void Exhaust()
     {
-        exhausted = true;
+        _exhausted = true;
         Trace.ValidFor = 0;
     }
 
     public void End(string reason)
     {
-        last = double.NaN;
-        anchored = eligible = exhausted = teleported = false;
-        stall = 0;
-        steps = 0;
+        _last = double.NaN;
+        _anchored = _eligible = _exhausted = _teleported = false;
+        _stall = 0;
+        _steps = 0;
         Trace = new()
         {
             State = "ended",
             Reason = reason,
-            Incident = incident,
+            Incident = _incident,
         };
     }
 

@@ -43,12 +43,12 @@ public partial class SAINCoverClass
         }
     }
 
-    private CoverEscape activeEscape;
-    private static int lastEscapeProbeFrame = -1;
+    private CoverEscape _activeEscape;
+    private static int _lastEscapeProbeFrame = -1;
 
     private CoverEscape? CurrentEscape(BotComponent b)
     {
-        var e = activeEscape;
+        var e = _activeEscape;
         if (e == null)
         {
             return null;
@@ -63,7 +63,7 @@ public partial class SAINCoverClass
         {
             return e;
         }
-        activeEscape = null;
+        _activeEscape = null;
         return null;
     }
 
@@ -101,7 +101,7 @@ public partial class SAINCoverClass
             var first = new CoverEscape(b, held);
             if (!first.IsOtherCover(b.Cover.CoverPoint_MovingTo))
             {
-                activeEscape = first;
+                _activeEscape = first;
             }
         }
     }
@@ -132,14 +132,14 @@ public partial class SAINCoverClass
             {
                 return true;
             }
-            activeEscape = null;
+            _activeEscape = null;
             return false;
         }
-        if (lastEscapeProbeFrame == Time.frameCount)
+        if (_lastEscapeProbeFrame == Time.frameCount)
         {
             return false;
         }
-        lastEscapeProbeFrame = Time.frameCount;
+        _lastEscapeProbeFrame = Time.frameCount;
 
         // Try a shorter step if the wider points are all unreachable.
         Vector3? threat = e.KnownShooter;

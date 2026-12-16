@@ -14,9 +14,9 @@ internal enum GunfireResponse
 // COMET P03 (zzap). The listener owns the two timers. Inputs arrive after the native hearing test.
 internal sealed class DistantGunfireReaction
 {
-    private float nextLook;
-    private float nextSearch;
-    private float lastTime;
+    private float _nextLook;
+    private float _nextSearch;
+    private float _lastTime;
 
     internal GunfireResponse Decide(
         HearingSettings settings,
@@ -35,12 +35,12 @@ internal sealed class DistantGunfireReaction
         {
             return GunfireResponse.Native;
         }
-        if (now < lastTime)
+        if (now < _lastTime)
         {
-            lastTime = nextSearch = nextLook = now;
+            _lastTime = _nextSearch = _nextLook = now;
             return GunfireResponse.Native;
         }
-        lastTime = now;
+        _lastTime = now;
         if (
             distance <= (float.IsFinite(near) ? near : 100f)
             || Recent(now, shotAt, settings.IncomingGunfireMemory)
@@ -53,16 +53,16 @@ internal sealed class DistantGunfireReaction
         {
             return GunfireResponse.Ignore;
         }
-        if (chases && settings.AllowDistantGunfireSearch && now >= nextSearch)
+        if (chases && settings.AllowDistantGunfireSearch && now >= _nextSearch)
         {
-            nextSearch = now + Math.Clamp(settings.GunfireSearchInterval, 15f, 300f);
+            _nextSearch = now + Math.Clamp(settings.GunfireSearchInterval, 15f, 300f);
             return GunfireResponse.Search;
         }
-        if (!canLook || now < nextLook)
+        if (!canLook || now < _nextLook)
         {
             return GunfireResponse.Ignore;
         }
-        nextLook = now + Math.Clamp(settings.GunfireLookInterval, 3f, 60f);
+        _nextLook = now + Math.Clamp(settings.GunfireLookInterval, 3f, 60f);
         return GunfireResponse.Glance;
     }
 

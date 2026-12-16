@@ -12,7 +12,7 @@ namespace SAIN.SAINComponent.Classes.Mover;
 
 public partial class DoorOpener
 {
-    private static readonly DoorTransitBudget ProbeBudget = new();
+    private static readonly DoorTransitBudget _probeBudget = new();
     private readonly List<RoutePoint> _transitRoute = [];
     private readonly List<(NavMeshDoorLink link, Doorway frame)> _transitFrames = [];
     private readonly List<NavMeshDoorLink> _unmeasuredTransitLinks = [];
@@ -97,7 +97,7 @@ public partial class DoorOpener
             _crossingDoor = null;
         }
 
-        if (now < _nextTransitProbe || !ProbeBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
+        if (now < _nextTransitProbe || !_probeBudget.TryBegin(Time.timeAsDouble, Player.GetInstanceID()))
         {
             return false;
         }
@@ -117,7 +117,7 @@ public partial class DoorOpener
         }
         finally
         {
-            ProbeBudget.Charge(Stopwatch.GetTimestamp() - start);
+            _probeBudget.Charge(Stopwatch.GetTimestamp() - start);
         }
     }
 

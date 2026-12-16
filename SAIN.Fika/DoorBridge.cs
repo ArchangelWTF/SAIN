@@ -15,49 +15,49 @@ namespace SAIN.FikaInterop;
 
 public sealed class DoorBridge : IFikaBridge
 {
-    private static DoorBridge? instance;
-    private IFikaNetworkManager? network;
-    private bool host;
-    private bool raidStarted;
-    private string session = "";
-    private long revision;
-    private float helloAt;
-    private float applyAt;
-    private readonly HashSet<NetPeer> peers = new();
-    private readonly HashSet<NetPeer> ready = new();
-    private readonly Dictionary<string, DoorPacket> latest = new();
-    private readonly Dictionary<string, DoorPacket> queued = new();
-    private readonly Dictionary<string, long> received = new();
-    private readonly Dictionary<string, float> expires = new();
-    private readonly List<string> consumed = new();
-    private Harmony? harmony;
-    private long generation;
-    private Func<bool>? readyCallback;
-    private Func<EFT.Player, Vector3, bool>? teleportCallback;
-    private ManualLogSource Logger = null!;
-    private bool initialized;
+    private static DoorBridge? _instance;
+    private IFikaNetworkManager? _network;
+    private bool _host;
+    private bool _raidStarted;
+    private string _session = "";
+    private long _revision;
+    private float _helloAt;
+    private float _applyAt;
+    private readonly HashSet<NetPeer> _peers = new();
+    private readonly HashSet<NetPeer> _ready = new();
+    private readonly Dictionary<string, DoorPacket> _latest = new();
+    private readonly Dictionary<string, DoorPacket> _queued = new();
+    private readonly Dictionary<string, long> _received = new();
+    private readonly Dictionary<string, float> _expires = new();
+    private readonly List<string> _consumed = new();
+    private Harmony? _harmony;
+    private long _generation;
+    private Func<bool>? _readyCallback;
+    private Func<EFT.Player, Vector3, bool>? _teleportCallback;
+    private ManualLogSource _logger = null!;
+    private bool _initialized;
 
     public void Initialize(ManualLogSource logger)
     {
-        if (initialized)
+        if (_initialized)
         {
             return;
         }
-        initialized = true;
-        Logger = logger;
-        instance = this;
+        _initialized = true;
+        _logger = logger;
+        _instance = this;
         FikaEventDispatcher.OnFikaEvent += OnEvent;
-        MovementRecoveryNetwork.Teleport = teleportCallback = Relocate;
+        MovementRecoveryNetwork.Teleport = _teleportCallback = Relocate;
         DoorMotionNetwork.Changed += Changed;
         DoorMotionNetwork.RaidEnded += EndRaid;
-        DoorMotionNetwork.Ready = readyCallback = () => network != null && host && peers.SetEquals(ready);
-        harmony = new Harmony("me.sol.sain.fika.doors");
-        harmony.Patch(
+        DoorMotionNetwork.Ready = _readyCallback = () => _network != null && _host && _peers.SetEquals(_ready);
+        _harmony = new Harmony("me.sol.sain.fika.doors");
+        _harmony.Patch(
             AccessTools.DeclaredMethod(typeof(FikaPlayer), nameof(FikaPlayer.ExecuteInteraction)),
             postfix: new HarmonyMethod(typeof(DoorBridge), nameof(AfterInteraction))
         );
         // Incoming human interactions execute on ObservedPlayer without calling the base override.
-        harmony.Patch(
+        _harmony.Patch(
             AccessTools.DeclaredMethod(typeof(ObservedPlayer), nameof(ObservedPlayer.ExecuteInteraction)),
             postfix: new HarmonyMethod(typeof(DoorBridge), nameof(AfterRemoteInteraction))
         );
@@ -69,39 +69,39 @@ public sealed class DoorBridge : IFikaBridge
         {
             case FikaNetworkManagerCreatedEvent created:
                 Reset();
-                network = created.Manager;
-                host = network is FikaServer;
-                session = host ? Guid.NewGuid().ToString("N") : "";
-                var epoch = generation;
-                network.RegisterPacket<DoorPacket, NetPeer>(
+                _network = created.Manager;
+                _host = _network is FikaServer;
+                _session = _host ? Guid.NewGuid().ToString("N") : "";
+                var epoch = _generation;
+                _network.RegisterPacket<DoorPacket, NetPeer>(
                     (packet, peer) =>
                     {
-                        if (epoch == generation)
+                        if (epoch == _generation)
                         {
                             Receive(packet, peer);
                         }
                     }
                 );
                 break;
-            case FikaNetworkManagerDestroyedEvent destroyed when destroyed.Manager == network:
+            case FikaNetworkManagerDestroyedEvent destroyed when destroyed.Manager == _network:
                 Reset();
                 break;
-            case FikaRaidStartedEvent when network != null:
-                raidStarted = true;
+            case FikaRaidStartedEvent when _network != null:
+                _raidStarted = true;
                 break;
-            case PeerConnectedEvent connected when connected.NetworkManager == network:
-                peers.Add(connected.Peer);
-                helloAt = 0;
+            case PeerConnectedEvent connected when connected.NetworkManager == _network:
+                _peers.Add(connected.Peer);
+                _helloAt = 0;
                 break;
-            case PeerDisconnectedEvent disconnected when disconnected.NetworkManager == network:
-                peers.Remove(disconnected.Peer);
-                ready.Remove(disconnected.Peer);
-                if (!host)
+            case PeerDisconnectedEvent disconnected when disconnected.NetworkManager == _network:
+                _peers.Remove(disconnected.Peer);
+                _ready.Remove(disconnected.Peer);
+                if (!_host)
                 {
-                    session = "";
-                    received.Clear();
-                    queued.Clear();
-                    expires.Clear();
+                    _session = "";
+                    _received.Clear();
+                    _queued.Clear();
+                    _expires.Clear();
                 }
                 break;
         }
@@ -109,31 +109,31 @@ public sealed class DoorBridge : IFikaBridge
 
     private void Reset()
     {
-        var previous = network;
-        network = null;
-        generation++;
-        session = "";
-        revision = 0;
-        helloAt = 0;
-        host = false;
-        raidStarted = false;
-        peers.Clear();
-        ready.Clear();
-        latest.Clear();
-        queued.Clear();
-        received.Clear();
-        expires.Clear();
-        consumed.Clear();
-        applyAt = 0;
+        var previous = _network;
+        _network = null;
+        _generation++;
+        _session = "";
+        _revision = 0;
+        _helloAt = 0;
+        _host = false;
+        _raidStarted = false;
+        _peers.Clear();
+        _ready.Clear();
+        _latest.Clear();
+        _queued.Clear();
+        _received.Clear();
+        _expires.Clear();
+        _consumed.Clear();
+        _applyAt = 0;
         previous?.UnregisterPacket<DoorPacket>();
     }
 
     private bool Relocate(EFT.Player player, Vector3 target)
     {
         if (
-            !host
-            || network == null
-            || !peers.SetEquals(ready)
+            !_host
+            || _network == null
+            || !_peers.SetEquals(_ready)
             || player is not FikaBot bot
             || bot.BotPacketSender == null
             || !bot.BotPacketSender.SendState
@@ -162,24 +162,24 @@ public sealed class DoorBridge : IFikaBridge
 
     private void Changed(string door, int state, float angle)
     {
-        if (!host || network == null)
+        if (!_host || _network == null)
         {
             return;
         }
-        if (latest.Count >= 512 && !latest.ContainsKey(door))
+        if (_latest.Count >= 512 && !_latest.ContainsKey(door))
         {
             return;
         }
         var packet = new DoorPacket
         {
             Kind = 2,
-            Session = session,
+            Session = _session,
             Door = door,
-            Revision = ++revision,
+            Revision = ++_revision,
             State = state,
             Angle = angle,
         };
-        latest[door] = queued[door] = packet;
+        _latest[door] = _queued[door] = packet;
     }
 
     private static void AfterRemoteInteraction(ObservedPlayer __instance, WorldInteractiveObject door)
@@ -192,185 +192,185 @@ public sealed class DoorBridge : IFikaBridge
 
     private static void AfterInteraction(WorldInteractiveObject door)
     {
-        var p = instance;
-        if (p == null || door == null || p.network == null)
+        var p = _instance;
+        if (p == null || door == null || p._network == null)
         {
             return;
         }
-        if (p.host)
+        if (p._host)
         {
             // Only a published SAIN correction can become stale. Ordinary containers and doors
             // have their own Fika interaction stream.
-            if (string.IsNullOrEmpty(door.Id) || !p.latest.Remove(door.Id))
+            if (string.IsNullOrEmpty(door.Id) || !p._latest.Remove(door.Id))
             {
                 return;
             }
-            p.queued[door.Id] = new()
+            p._queued[door.Id] = new()
             {
                 Kind = 3,
-                Session = p.session,
+                Session = p._session,
                 Door = door.Id,
-                Revision = ++p.revision,
+                Revision = ++p._revision,
             };
         }
         else
         {
-            p.queued.Remove(door.Id);
-            p.expires.Remove(door.Id);
+            p._queued.Remove(door.Id);
+            p._expires.Remove(door.Id);
         }
     }
 
     private void Receive(DoorPacket packet, NetPeer peer)
     {
-        if (network == null)
+        if (_network == null)
         {
             return;
         }
-        if (host)
+        if (_host)
         {
             // Clients can request a snapshot, never author a door state.
-            if (packet.Kind != 0 || !peers.Contains(peer))
+            if (packet.Kind != 0 || !_peers.Contains(peer))
             {
                 return;
             }
-            ready.Add(peer);
-            var welcome = new DoorPacket { Kind = 1, Session = session };
-            network.SendDataToPeer(ref welcome, DeliveryMethod.ReliableOrdered, peer);
-            foreach (var state in latest.Values)
+            _ready.Add(peer);
+            var welcome = new DoorPacket { Kind = 1, Session = _session };
+            _network.SendDataToPeer(ref welcome, DeliveryMethod.ReliableOrdered, peer);
+            foreach (var state in _latest.Values)
             {
                 var copy = state;
-                network.SendDataToPeer(ref copy, DeliveryMethod.ReliableOrdered, peer);
+                _network.SendDataToPeer(ref copy, DeliveryMethod.ReliableOrdered, peer);
             }
             return;
         }
-        if (network is not FikaClient client || peer != client.ServerConnection)
+        if (_network is not FikaClient client || peer != client.ServerConnection)
         {
             return;
         }
         if (packet.Kind == 1)
         {
-            if (packet.Session.Length != 32 || session.Length > 0 && packet.Session != session)
+            if (packet.Session.Length != 32 || _session.Length > 0 && packet.Session != _session)
             {
                 return;
             }
-            if (packet.Session != session)
+            if (packet.Session != _session)
             {
-                session = packet.Session;
-                received.Clear();
-                queued.Clear();
-                expires.Clear();
+                _session = packet.Session;
+                _received.Clear();
+                _queued.Clear();
+                _expires.Clear();
             }
             return;
         }
         if (
-            packet.Session != session
-            || session.Length == 0
+            packet.Session != _session
+            || _session.Length == 0
             || packet.Kind is not (2 or 3)
             || string.IsNullOrEmpty(packet.Door)
             || packet.Revision <= 0
-            || received.TryGetValue(packet.Door, out var previous) && packet.Revision <= previous
+            || _received.TryGetValue(packet.Door, out var previous) && packet.Revision <= previous
         )
         {
             return;
         }
-        if (received.Count >= 512 && !received.ContainsKey(packet.Door))
+        if (_received.Count >= 512 && !_received.ContainsKey(packet.Door))
         {
             return;
         }
-        received[packet.Door] = packet.Revision;
+        _received[packet.Door] = packet.Revision;
         if (packet.Kind == 3)
         {
-            queued.Remove(packet.Door);
-            expires.Remove(packet.Door);
+            _queued.Remove(packet.Door);
+            _expires.Remove(packet.Door);
             return;
         }
-        queued[packet.Door] = packet;
-        expires[packet.Door] = Time.unscaledTime + 120;
-        applyAt = 0;
+        _queued[packet.Door] = packet;
+        _expires[packet.Door] = Time.unscaledTime + 120;
+        _applyAt = 0;
     }
 
     public void Update()
     {
-        if (network == null)
+        if (_network == null)
         {
             return;
         }
         try
         {
-            if (!host && session.Length == 0 && Time.unscaledTime >= helloAt)
+            if (!_host && _session.Length == 0 && Time.unscaledTime >= _helloAt)
             {
                 var hello = new DoorPacket { Kind = 0 };
-                network.SendData(ref hello, DeliveryMethod.ReliableOrdered);
-                helloAt = Time.unscaledTime + 1;
+                _network.SendData(ref hello, DeliveryMethod.ReliableOrdered);
+                _helloAt = Time.unscaledTime + 1;
             }
             // Fika applies its ordinary object snapshot during deployment. Apply our door angles afterwards.
-            if (queued.Count == 0 || !host && !raidStarted)
+            if (_queued.Count == 0 || !_host && !_raidStarted)
             {
                 return;
             }
-            if (!host && Time.unscaledTime < applyAt)
+            if (!_host && Time.unscaledTime < _applyAt)
             {
                 return;
             }
-            consumed.Clear();
+            _consumed.Clear();
             // Defer host sends until after Fika's native ExecuteInteraction packet on the same ordered channel.
-            foreach (var value in queued.Values)
+            foreach (var value in _queued.Values)
             {
-                if (host)
+                if (_host)
                 {
-                    foreach (var peer in ready)
+                    foreach (var peer in _ready)
                     {
                         var copy = value;
-                        network.SendDataToPeer(ref copy, DeliveryMethod.ReliableOrdered, peer);
+                        _network.SendDataToPeer(ref copy, DeliveryMethod.ReliableOrdered, peer);
                     }
                 }
                 else
                 {
-                    if (!DoorMotionNetwork.DoorAvailable(value.Door) && Time.unscaledTime < expires[value.Door])
+                    if (!DoorMotionNetwork.DoorAvailable(value.Door) && Time.unscaledTime < _expires[value.Door])
                     {
                         continue;
                     }
                     // Once a door exists, a rejected local interaction wins; do not retry over the player.
                     DoorMotionNetwork.Apply(value.Door, value.State, value.Angle);
                 }
-                consumed.Add(value.Door);
+                _consumed.Add(value.Door);
             }
-            foreach (var door in consumed)
+            foreach (var door in _consumed)
             {
-                queued.Remove(door);
-                expires.Remove(door);
+                _queued.Remove(door);
+                _expires.Remove(door);
             }
-            consumed.Clear();
-            applyAt = Time.unscaledTime + .1f;
+            _consumed.Clear();
+            _applyAt = Time.unscaledTime + .1f;
         }
         catch (Exception ex)
         {
-            queued.Clear();
-            expires.Clear();
-            Logger.LogWarning("SAIN door sync: " + ex.Message);
+            _queued.Clear();
+            _expires.Clear();
+            _logger.LogWarning("SAIN door sync: " + ex.Message);
         }
     }
 
     public void Dispose()
     {
-        if (!initialized)
+        if (!_initialized)
         {
             return;
         }
-        initialized = false;
+        _initialized = false;
         FikaEventDispatcher.OnFikaEvent -= OnEvent;
         DoorMotionNetwork.Changed -= Changed;
         DoorMotionNetwork.RaidEnded -= EndRaid;
-        if (ReferenceEquals(DoorMotionNetwork.Ready, readyCallback))
+        if (ReferenceEquals(DoorMotionNetwork.Ready, _readyCallback))
         {
             DoorMotionNetwork.Ready = null;
         }
-        readyCallback = null;
-        if (ReferenceEquals(MovementRecoveryNetwork.Teleport, teleportCallback))
+        _readyCallback = null;
+        if (ReferenceEquals(MovementRecoveryNetwork.Teleport, _teleportCallback))
         {
             MovementRecoveryNetwork.Teleport = null;
         }
-        teleportCallback = null;
+        _teleportCallback = null;
         try
         {
             Reset();
@@ -379,13 +379,13 @@ public sealed class DoorBridge : IFikaBridge
         {
             try
             {
-                harmony?.UnpatchSelf();
+                _harmony?.UnpatchSelf();
             }
             finally
             {
-                if (instance == this)
+                if (_instance == this)
                 {
-                    instance = null;
+                    _instance = null;
                 }
             }
         }

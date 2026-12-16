@@ -9,25 +9,25 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
 public partial class AimDownSightsController
 {
-    private readonly TravelAim travel = new();
-    private float nextTravel;
-    private float lastFire = -1000;
-    private bool nativeTravelWish;
+    private readonly TravelAim _travel = new();
+    private float _nextTravel;
+    private float _lastFire = -1000;
+    private bool _nativeTravelWish;
 
     public bool SightsLoweredWhileMoving
     {
-        get { return travel.Active && BotOwner.WeaponManager.ShootController?.IsAiming == false; }
+        get { return _travel.Active && BotOwner.WeaponManager.ShootController?.IsAiming == false; }
     }
 
     internal void GivePriorityToFire()
     {
         float now = Time.time;
-        lastFire = now;
-        if (!travel.Active)
+        _lastFire = now;
+        if (!_travel.Active)
         {
             return;
         }
-        travel.Release(now);
+        _travel.Release(now);
         RestoreTravelAim();
     }
 
@@ -45,20 +45,20 @@ public partial class AimDownSightsController
             return;
         }
         var enemy = Bot.GoalEnemy;
-        nativeTravelWish = ShallAimDownSights(enemy?.KnownPlaces.LastKnownPosition, enemy);
-        SetADS(nativeTravelWish, true);
+        _nativeTravelWish = ShallAimDownSights(enemy?.KnownPlaces.LastKnownPosition, enemy);
+        SetADS(_nativeTravelWish, true);
     }
 
     private bool UpdateTravelAim()
     {
         float now = Time.time;
         var config = SAINPlugin.LoadedPreset.GlobalSettings.General.TravelAim;
-        bool owned = travel.Active;
-        if (!owned && (now < nextTravel || !config.Enabled))
+        bool owned = _travel.Active;
+        if (!owned && (now < _nextTravel || !config.Enabled))
         {
             return false;
         }
-        nextTravel = now + config.Refresh;
+        _nextTravel = now + config.Refresh;
         var decision = Bot.Decision.CurrentCombatDecision;
         var route = Bot.CurrentAction switch
         {
@@ -96,15 +96,15 @@ public partial class AimDownSightsController
             && TacticalIntegration.Allows(Bot);
         var speed = Bot.Player.Velocity;
         speed.y = 0;
-        bool lower = travel.Lower(
+        bool lower = _travel.Lower(
             config,
             now,
-            owned ? nativeTravelWish : AimingDownSights,
+            owned ? _nativeTravelWish : AimingDownSights,
             route,
             Bot.GoalEnemy?.EnemyProfileId,
             safe,
             speed.magnitude,
-            now - lastFire
+            now - _lastFire
         );
         var journal = Bot.DiagnosticJournal;
         if (journal?.Sample(Bot.ProfileId, "M10") == true)
@@ -119,7 +119,7 @@ public partial class AimDownSightsController
                     safe,
                     owned,
                     speed = speed.magnitude,
-                    secondsSinceFire = now - lastFire,
+                    secondsSinceFire = now - _lastFire,
                     lower,
                 },
                 Bot.GoalEnemy?.EnemyProfileId
@@ -134,7 +134,7 @@ public partial class AimDownSightsController
             return false;
         }
         // Preserve the most recent native wish. Another action may update it while sights are down.
-        nativeTravelWish = true;
+        _nativeTravelWish = true;
         if (!owned || AimingDownSights || BotOwner.WeaponManager.ShootController?.IsAiming == true)
         {
             SetADS(false, true);

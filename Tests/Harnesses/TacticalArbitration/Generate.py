@@ -14,12 +14,12 @@ hearing=file("EnemyHearing")
 care=file("SelfActionDecisionClass")
 search=file("SearchPathFinder")
 freeze=between(utility,"float held =","                var prior")
-clock=between(utility,"if (!holding && Bot.Decision","                rankedHidden")
+clock=between(utility,"if (!holding && Bot.Decision","                _rankedHidden")
 ranked=between(utility,"bool holdSkipped =","\n    }")
 ready=between(utility,"c.GrenadeReady =","        if (!enemy.IsVisible && c.GrenadeReady")
 stock=between(utility,"private bool HasMedicalRetreatStock","    private CombatContact CaptureCombatContact")
 sound=between(hearing,"internal bool HeardNearbyFootstep","    private const float REPORT")
-record=between(hearing,"lastFootstepAt = report.soundType","        EnemyPlace place")
+record=between(hearing,"_lastFootstepAt = report.soundType","        EnemyPlace place")
 medical=between(care,"if (e?.LastKnownPosition is not","            frame.Visible")
 end=between(search,"private bool ReachedEndOfPartialPath","    private const float ARRIVE_DISTANCE")
 def native_method(text,name):
@@ -31,7 +31,7 @@ code="""
 using System.Numerics;
 partial class Probe {
     """+observers+"""
-    """+between(utility,"private Action<string, CombatTactic, double, string> utilityReaders","    private void Vary")+"""
+    """+between(utility,"private Action<string, CombatTactic, double, string> _utilityReaders","    private void Vary")+"""
     public void Clock(bool same,bool holding,float now,float stamp) {
         """+freeze+clock+"""
     }
@@ -45,8 +45,8 @@ partial class Probe {
     public bool RetreatStock(bool visible, bool cover, double health) => HasMedicalRetreatStock(visible,cover,health);
 }
 class Hearing {
-    private float lastFootstepAt=float.NegativeInfinity;
-    private Vector3 lastFootstepPosition;
+    private float _lastFootstepAt=float.NegativeInfinity;
+    private Vector3 _lastFootstepPosition;
     """+sound.replace(".sqrMagnitude",".LengthSquared()")+"""
     public void Report(Report report, float currentTime) {
         """+record+"""

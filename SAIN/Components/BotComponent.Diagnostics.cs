@@ -7,7 +7,7 @@ public partial class BotComponent
         get { return GameWorldComponent.Instance?.TacticalJournal is { WritesDebug: true } journal ? journal : null; }
     }
 
-    private bool observingJournal;
+    private bool _observingJournal;
 
     private void SyncJournalObservers(bool active)
     {
@@ -16,7 +16,7 @@ public partial class BotComponent
             StopJournalObservers();
             return;
         }
-        if (observingJournal)
+        if (_observingJournal)
         {
             return;
         }
@@ -45,12 +45,12 @@ public partial class BotComponent
         {
             Search.Decider.TacticalSearchObserved += RecordSearch;
         }
-        observingJournal = true;
+        _observingJournal = true;
     }
 
     private void StopJournalObservers()
     {
-        if (!observingJournal)
+        if (!_observingJournal)
         {
             return;
         }
@@ -67,7 +67,7 @@ public partial class BotComponent
         {
             Search.Decider.TacticalSearchObserved -= RecordSearch;
         }
-        observingJournal = false;
+        _observingJournal = false;
     }
 
     private void RecordDoorTactic(string actor, string receipt, string plan, string step)

@@ -7,8 +7,8 @@ feint = (src / "Tactics/ContactManeuvers.Cover.cs").read_text(encoding="utf-8-si
 assert 'feint.JumpResult(TryJump("M14"' in feint
 assert 'return TryNativeJump(feature, landing);' in move
 assert weapon.count('Draw(bot, pistol, EquipmentSlot.Holster, "W02", now)') == 2
-assert weapon.count('now < retryAt') >= 2
-request = weapon[weapon.index("    private string readyReceipt;"):weapon.index("    private void Report")]
+assert weapon.count('now < _retryAt') >= 2
+request = weapon[weapon.index("    private string _readyReceipt;"):weapon.index("    private void Report")]
 jump = move[move.index("    private bool TryNativeJump"):move.index("    internal bool AirFireHeld")]
 output = Path("obj/Requests.cs")
 output.parent.mkdir(exist_ok=True)

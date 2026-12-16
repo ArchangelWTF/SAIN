@@ -28,21 +28,21 @@ public readonly struct CombatPlanSample
 
 internal sealed class CombatPlanProgress
 {
-    private float last = -1f;
-    private float x;
-    private float y;
-    private float z;
-    private float hold;
-    private float stalled;
-    private float moving;
-    private bool priorOwned;
+    private float _last = -1f;
+    private float _anchorX;
+    private float _anchorY;
+    private float _anchorZ;
+    private float _hold;
+    private float _stalled;
+    private float _moving;
+    private bool _priorOwned;
     internal CombatPlanSample Current { get; private set; }
 
     internal void Reset()
     {
-        last = -1f;
-        hold = stalled = moving = 0f;
-        priorOwned = false;
+        _last = -1f;
+        _hold = _stalled = _moving = 0f;
+        _priorOwned = false;
         Current = default;
     }
 
@@ -73,32 +73,32 @@ internal sealed class CombatPlanProgress
             Reset();
             return;
         }
-        if (now < last)
+        if (now < _last)
         {
             Reset();
         }
         bool paused = pause.Length != 0;
-        float dt = priorOwned && owned && !paused && last >= 0f && now - last <= 1f ? now - last : 0f;
-        float dx = px - x;
-        float dy = py - y;
-        float dz = pz - z;
-        float distance = last < 0f ? 0f : (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
+        float dt = _priorOwned && owned && !paused && _last >= 0f && now - _last <= 1f ? now - _last : 0f;
+        float dx = px - _anchorX;
+        float dy = py - _anchorY;
+        float dz = pz - _anchorZ;
+        float distance = _last < 0f ? 0f : (float)Math.Sqrt(dx * dx + dy * dy + dz * dz);
         if (productive)
         {
-            hold = 0f;
+            _hold = 0f;
         }
         else if (holding || arrived)
         {
-            hold += dt;
+            _hold += dt;
         }
         if (movement && !arrived)
         {
-            moving += dt;
-            stalled = distance > .05f ? 0f : stalled + dt;
+            _moving += dt;
+            _stalled = distance > .05f ? 0f : _stalled + dt;
         }
         else
         {
-            stalled = 0f;
+            _stalled = 0f;
         }
         Current = new CombatPlanSample(
             paused ? "paused"
@@ -107,16 +107,16 @@ internal sealed class CombatPlanProgress
                 : "idle",
             pause,
             now,
-            hold,
-            stalled,
-            moving,
+            _hold,
+            _stalled,
+            _moving,
             distance,
             productive
         );
-        last = now;
-        x = px;
-        y = py;
-        z = pz;
-        priorOwned = owned && !paused;
+        _last = now;
+        _anchorX = px;
+        _anchorY = py;
+        _anchorZ = pz;
+        _priorOwned = owned && !paused;
     }
 }

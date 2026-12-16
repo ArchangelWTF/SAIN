@@ -123,29 +123,29 @@ public class SquadDecisionClass : BotBase
     private static readonly float PushSuppressedEnemyMaxPathDistanceSprint = 100f;
     private static readonly float PushSuppressedEnemyLowAmmoRatio = 0.5f;
 
-    private readonly SquadAssaultWillingness assault = new();
-    private readonly SquadAssaultWillingness squadRole = new();
+    private readonly SquadAssaultWillingness _assault = new();
+    private readonly SquadAssaultWillingness _squadRole = new();
 
     internal bool ChooseSquadRole(string target, float now, double chance, double caution)
     {
-        return squadRole.Accept(target, now, chance, caution, rollAssault, BotOwner.BotsGroup);
+        return _squadRole.Accept(target, now, chance, caution, _rollAssault, BotOwner.BotsGroup);
     }
 
-    private static readonly System.Func<double> rollAssault = () => Random.value;
+    private static readonly System.Func<double> _rollAssault = () => Random.value;
 
     private bool CommitAssault(Enemy enemy)
     {
-        if (Bot.Decision.CurrentSquadDecision == ESquadDecision.PushSuppressedEnemy && ReferenceEquals(committedAssaultTarget, enemy))
+        if (Bot.Decision.CurrentSquadDecision == ESquadDecision.PushSuppressedEnemy && ReferenceEquals(_committedAssaultTarget, enemy))
         {
             return true;
         }
         double caution = Bot.Decision.EnemyDecisions.AssaultCaution(enemy);
-        bool accept = assault.Accept(enemy.EnemyProfileId, Time.time, 1, caution, rollAssault);
-        committedAssaultTarget = accept ? enemy : null;
+        bool accept = _assault.Accept(enemy.EnemyProfileId, Time.time, 1, caution, _rollAssault);
+        _committedAssaultTarget = accept ? enemy : null;
         return accept;
     }
 
-    private Enemy committedAssaultTarget;
+    private Enemy _committedAssaultTarget;
 
     private bool shallPushSuppressedEnemy(Enemy enemy)
     {

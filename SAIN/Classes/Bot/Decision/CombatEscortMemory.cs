@@ -8,11 +8,11 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 internal sealed class CombatEscortMemory
 {
-    private EscortSighting sighting;
+    private EscortSighting _sighting;
 
     internal void Clear()
     {
-        sighting = default;
+        _sighting = default;
     }
 
     internal double Caution(
@@ -43,10 +43,10 @@ internal sealed class CombatEscortMemory
             {
                 float at = enemy.IsVisible ? now : now - seen.TimeSincePositionUpdated;
                 var location = enemy.IsVisible ? enemy.EnemyPosition : seen.Position;
-                sighting.Observe(identity, new(location.x, location.y, location.z), at);
+                _sighting.Observe(identity, new(location.x, location.y, location.z), at);
             }
         }
-        var cue = sighting.Near(new(mark.x, mark.y, mark.z), now);
+        var cue = _sighting.Near(new(mark.x, mark.y, mark.z), now);
         if (!(identity.ExpectsGroup || cue.ExpectsGroup))
         {
             return 0;

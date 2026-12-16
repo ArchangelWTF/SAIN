@@ -7,8 +7,8 @@ namespace SAIN.SAINComponent.Classes.Mover;
 
 public partial class DoorOpener
 {
-    private readonly List<NavMeshDoorLink> nearby = new();
-    private readonly List<DoorDataStruct> tacticalDoors = new();
+    private readonly List<NavMeshDoorLink> _nearby = new();
+    private readonly List<DoorDataStruct> _tacticalDoors = new();
 
     internal IReadOnlyList<DoorDataStruct> NearbyDoors(Vector3 point, float radius)
     {
@@ -17,17 +17,17 @@ public partial class DoorOpener
         {
             return AllDoors;
         }
-        tacticalDoors.Clear();
-        tacticalDoors.AddRange(AllDoors);
-        world.TacticalRooms.Nearby(point, radius + 2f, world.ResolveController(), nearby);
-        foreach (var link in nearby)
+        _tacticalDoors.Clear();
+        _tacticalDoors.AddRange(AllDoors);
+        world.TacticalRooms.Nearby(point, radius + 2f, world.ResolveController(), _nearby);
+        foreach (var link in _nearby)
         {
             if (!IsDoorOpenable(link.Door))
             {
                 continue;
             }
             bool duplicate = false;
-            foreach (var data in tacticalDoors)
+            foreach (var data in _tacticalDoors)
             {
                 if (data.Link == link)
                 {
@@ -37,10 +37,10 @@ public partial class DoorOpener
             }
             if (!duplicate)
             {
-                tacticalDoors.Add(new DoorDataStruct(link));
+                _tacticalDoors.Add(new DoorDataStruct(link));
             }
         }
-        return tacticalDoors;
+        return _tacticalDoors;
     }
 
     internal IReadOnlyList<DoorDataStruct> AllDoors

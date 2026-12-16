@@ -25,8 +25,8 @@ internal class PresetHandler
     public static readonly List<SAINPresetDefinition> CustomPresetOptions = new();
 
     public static SAINPresetClass LoadedPreset;
-    private static readonly BepInEx.Logging.ManualLogSource SelectionLog = BepInEx.Logging.Logger.CreateLogSource("SAIN Presets");
-    private static string lastSelection;
+    private static readonly BepInEx.Logging.ManualLogSource _selectionLog = BepInEx.Logging.Logger.CreateLogSource("SAIN Presets");
+    private static string _lastSelection;
 
     internal static void ReportSelection()
     {
@@ -38,12 +38,12 @@ internal class PresetHandler
         selection += LoadedPreset.GlobalSettings.CombatTacticsEnabled
             ? $", corner prefire {LoadedPreset.GlobalSettings.General.TacticalDifficulty.PrefireChance}%."
             : ".";
-        if (selection == lastSelection)
+        if (selection == _lastSelection)
         {
             return;
         }
-        lastSelection = selection;
-        SelectionLog.LogInfo(selection);
+        _lastSelection = selection;
+        _selectionLog.LogInfo(selection);
     }
 
     public static PresetEditorDefaults EditorDefaults;

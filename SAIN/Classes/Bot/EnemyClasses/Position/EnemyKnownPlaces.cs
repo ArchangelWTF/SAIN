@@ -176,18 +176,18 @@ public class EnemyKnownPlaces
             EnemyPlace lastKnown = LastKnownPlace;
             if (lastKnown != null)
             {
-                if (debugLastKnown == null)
+                if (_debugLastKnown == null)
                 {
-                    debugLastKnown = DebugGizmos.CreateLabel(lastKnown.Position, string.Empty);
-                    _guiObjects.Add(lastKnown, debugLastKnown);
+                    _debugLastKnown = DebugGizmos.CreateLabel(lastKnown.Position, string.Empty);
+                    _guiObjects.Add(lastKnown, _debugLastKnown);
                 }
-                updateDebugString(lastKnown, debugLastKnown);
+                updateDebugString(lastKnown, _debugLastKnown);
             }
         }
-        else if (debugLastKnown != null)
+        else if (_debugLastKnown != null)
         {
-            DebugGizmos.DestroyLabel(debugLastKnown);
-            debugLastKnown = null;
+            DebugGizmos.DestroyLabel(_debugLastKnown);
+            _debugLastKnown = null;
         }
 #endif
     }
@@ -345,7 +345,7 @@ public class EnemyKnownPlaces
     private float _nextTalkClearTime;
     private float _nextCheckSearchTime;
 #if DEBUG
-    private DebugLabel debugLastKnown;
+    private DebugLabel _debugLastKnown;
 #endif
     private readonly Dictionary<EnemyPlace, DebugLabel> _guiObjects = new();
 }

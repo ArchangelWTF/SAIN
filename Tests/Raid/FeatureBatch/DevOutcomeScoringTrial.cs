@@ -31,7 +31,7 @@ internal static class DevOutcomeScoringTrial
         var live = (OutcomeFrame)State.Invoke(decision, new object[] { enemy });
         if (!live.HasContact || live.ContactAge >= live.ContactLifetime) return false;
 
-        var history = (TacticalOutcomes)Decision.GetField("outcomes", Members).GetValue(decision);
+        var history = (TacticalOutcomes)Decision.GetField("_outcomes", Members).GetValue(decision);
         var config = new OutcomeConfig();
         var rankType = Score.GetParameters()[0].ParameterType;
         var add = rankType.GetMethod("Add", Members);

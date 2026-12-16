@@ -91,14 +91,14 @@ public sealed class TacticalJumpTrace
 // One flight per actor; a bounded style history stores IDs/booleans only, never raid objects.
 public sealed class TacticalJumpPolicy
 {
-    private readonly Dictionary<string, (bool Allowed, double Roll)> styles = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (bool Allowed, double Roll)> _styles = new(StringComparer.Ordinal);
     private const int StyleCapacity = 64;
-    private double acceptedAt = -1000;
-    private double lastAccepted = -1000;
-    private double lastTime = -1;
-    private ContactPoint lastTakeoff;
-    private bool hasTakeoff;
-    private int attempt;
+    private double _acceptedAt = -1000;
+    private double _lastAccepted = -1000;
+    private double _lastTime = -1;
+    private ContactPoint _lastTakeoff;
+    private bool _hasTakeoff;
+    private int _attempt;
     public TacticalJumpTrace? Trace { get; private set; }
 
     public bool Active
@@ -108,15 +108,15 @@ public sealed class TacticalJumpPolicy
 
     public bool HoldFire
     {
-        get { return Trace?.Accepted == true && lastTime >= acceptedAt && lastTime - acceptedAt < .55 && !Trace.AirShotAllowed; }
+        get { return Trace?.Accepted == true && _lastTime >= _acceptedAt && _lastTime - _acceptedAt < .55 && !Trace.AirShotAllowed; }
     }
 
     public int StyleCount
     {
-        get { return styles.Count; }
+        get { return _styles.Count; }
     }
 
-    private static readonly string[] Choices =
+    private static readonly string[] _choices =
     {
         "Jump after real run-up and fresh safe clearance",
         "Continue on foot if the jump is refused",
@@ -199,11 +199,11 @@ public sealed class TacticalJumpPolicy
             return false;
         }
         string reason = Gate(f, c);
-        if (reason.Length == 0 && f.Now < lastTime)
+        if (reason.Length == 0 && f.Now < _lastTime)
         {
             reason = "jump-clock-reset";
         }
-        if (reason.Length == 0 && f.Now - lastAccepted < .5)
+        if (reason.Length == 0 && f.Now - _lastAccepted < .5)
         {
             reason = "jump-native-retry-delay";
         }
@@ -211,7 +211,7 @@ public sealed class TacticalJumpPolicy
 
         Trace = new()
         {
-            Attempt = ++attempt,
+            Attempt = ++_attempt,
             Reason = reason,
             SourceFeature = f.Feature,
             Kind = f.Kind,
@@ -232,13 +232,13 @@ public sealed class TacticalJumpPolicy
             LandingX = Safe(f.Landing.X),
             LandingY = Safe(f.Landing.Y),
             LandingZ = Safe(f.Landing.Z),
-            Alternatives = Choices,
+            Alternatives = _choices,
         };
         if (reason.Length > 0)
         {
             return false;
         }
-        if (styles.TryGetValue(f.Target, out var style))
+        if (_styles.TryGetValue(f.Target, out var style))
         {
             Trace.StyleCached = true;
         }
@@ -251,7 +251,7 @@ public sealed class TacticalJumpPolicy
                 return false;
             }
             style = (roll * 100 < c.AirShotChance, roll * 100);
-            styles.Add(f.Target, style);
+            _styles.Add(f.Target, style);
         }
         Trace.Roll = style.Roll;
         Trace.AirShotAllowed = style.Allowed;
@@ -259,7 +259,7 @@ public sealed class TacticalJumpPolicy
         Trace.State = "requested";
         Trace.Reason = "jump-authorized";
         Trace.ValidFor = .25;
-        lastTime = f.Now;
+        _lastTime = f.Now;
         return true;
     }
 
@@ -275,7 +275,7 @@ public sealed class TacticalJumpPolicy
         Trace.ValidFor = accepted ? .25 : 0;
         if (accepted)
         {
-            acceptedAt = lastAccepted = now;
+            _acceptedAt = _lastAccepted = now;
         }
     }
 
@@ -285,29 +285,29 @@ public sealed class TacticalJumpPolicy
         {
             if (Finite(now))
             {
-                lastTime = now;
+                _lastTime = now;
             }
             return false;
         }
         var t = Trace!;
         string previous = t.State;
-        if (!Finite(now) || now < lastTime || !CornerChase.Point(position) || !Finite(speed) || !Finite(stamina) || stamina > 100)
+        if (!Finite(now) || now < _lastTime || !CornerChase.Point(position) || !Finite(speed) || !Finite(stamina) || stamina > 100)
         {
             End("jump-observation-invalid");
             return true;
         }
-        lastTime = now;
+        _lastTime = now;
         t.Grounded = grounded;
         t.Speed = speed;
         t.Stamina = stamina;
-        t.Elapsed = Math.Max(0, now - acceptedAt);
+        t.Elapsed = Math.Max(0, now - _acceptedAt);
         if (t.Accepted && t.State == "pending" && !grounded)
         {
             t.TakeoffObserved = true;
             t.State = "airborne";
             t.Reason = "jump-takeoff-observed";
-            hasTakeoff = true;
-            lastTakeoff = position;
+            _hasTakeoff = true;
+            _lastTakeoff = position;
         }
         if (t.State == "airborne" && grounded)
         {
@@ -315,7 +315,7 @@ public sealed class TacticalJumpPolicy
             t.State = "landed";
             t.Reason = "jump-landed-native-fire-restored";
         }
-        if (t.State == "pending" && now - acceptedAt > c.TakeoffTimeout)
+        if (t.State == "pending" && now - _acceptedAt > c.TakeoffTimeout)
         {
             t.State = "ended";
             t.Reason = "jump-takeoff-not-observed";
@@ -327,7 +327,7 @@ public sealed class TacticalJumpPolicy
 
     public void Shot(bool grounded, double now)
     {
-        if (Trace == null || !Trace.Accepted || !Finite(now) || now < acceptedAt || now - acceptedAt > 2.5)
+        if (Trace == null || !Trace.Accepted || !Finite(now) || now < _acceptedAt || now - _acceptedAt > 2.5)
         {
             return;
         }
@@ -343,7 +343,7 @@ public sealed class TacticalJumpPolicy
 
     public void End(string reason)
     {
-        acceptedAt = -1000;
+        _acceptedAt = -1000;
         if (Trace != null)
         {
             Trace.State = "ended";
@@ -356,10 +356,10 @@ public sealed class TacticalJumpPolicy
     public void Clear(string reason)
     {
         End(reason);
-        styles.Clear();
-        hasTakeoff = false;
-        lastAccepted = -1000;
-        lastTime = -1;
+        _styles.Clear();
+        _hasTakeoff = false;
+        _lastAccepted = -1000;
+        _lastTime = -1;
     }
 
     private static bool Finite(double v)

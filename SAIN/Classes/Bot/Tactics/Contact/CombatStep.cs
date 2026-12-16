@@ -151,15 +151,15 @@ public sealed class CombatStep
     public double Deadline { get; private set; }
     public double StepDeadline { get; private set; }
     public ContactPoint Anchor { get; private set; }
-    private ContactPoint previous;
-    private ContactPoint progress;
-    private double last;
-    private double started;
-    private double progressAt;
-    private double cooldown;
-    private int episode;
-    private double stepTravel;
-    private bool stepCounted;
+    private ContactPoint _previous;
+    private ContactPoint _progress;
+    private double _last;
+    private double _started;
+    private double _progressAt;
+    private double _cooldown;
+    private int _episode;
+    private double _stepTravel;
+    private bool _stepCounted;
 
     public static string Gate(CombatStepFrame f, CombatStepConfig c)
     {
@@ -210,13 +210,13 @@ public sealed class CombatStep
         {
             return false;
         }
-        cooldown = 0;
+        _cooldown = 0;
         NextAttempt = f.Now;
         string gate = Gate(f, c);
         double chance = c.Chances.TryGetValue(f.Personality, out var value) ? value : 0;
         Trace = new()
         {
-            Episode = ++episode,
+            Episode = ++_episode,
             Target = f.Target,
             Action = f.Action,
             Personality = f.Personality,
@@ -242,8 +242,8 @@ public sealed class CombatStep
             End("movement-roll-declined", f.Now);
             return false;
         }
-        Anchor = previous = progress = f.Position;
-        last = started = progressAt = f.Now;
+        Anchor = _previous = _progress = f.Position;
+        _last = _started = _progressAt = f.Now;
         // DiamondStepper runs for the engagement, not short COMET sequences.
         Deadline = double.MaxValue;
         StepDeadline = f.Now;
@@ -269,25 +269,25 @@ public sealed class CombatStep
             End("movement-contact-replaced", f.Now);
             return false;
         }
-        if (f.Now < last)
+        if (f.Now < _last)
         {
             End("movement-observation-gap", f.Now);
             return false;
         }
 
-        double delta = (f.Position - previous).Length;
+        double delta = (f.Position - _previous).Length;
         if (Trace.Requested)
         {
             Trace.ActualDistance += delta;
         }
         if (Trace.Requested && !firingPause)
         {
-            stepTravel += delta;
+            _stepTravel += delta;
         }
-        if (Trace.Requested && !stepCounted && !firingPause && f.Now >= StepDeadline)
+        if (Trace.Requested && !_stepCounted && !firingPause && f.Now >= StepDeadline)
         {
             Trace.CompletedSteps++;
-            stepCounted = true;
+            _stepCounted = true;
         }
         Trace.Displacement = (f.Position - Anchor).Length;
         Trace.MovementObserved |= Trace.Requested && Trace.ActualDistance >= .1;
@@ -296,12 +296,12 @@ public sealed class CombatStep
         Trace.KnownX = f.Known.X;
         Trace.KnownY = f.Known.Y;
         Trace.KnownZ = f.Known.Z;
-        previous = f.Position;
-        last = f.Now;
-        if ((f.Position - progress).Length >= .08)
+        _previous = f.Position;
+        _last = f.Now;
+        if ((f.Position - _progress).Length >= .08)
         {
-            progress = f.Position;
-            progressAt = f.Now;
+            _progress = f.Position;
+            _progressAt = f.Now;
         }
         Trace.Remaining = Math.Max(0, Deadline - f.Now);
         Trace.StepRemaining = Math.Max(0, StepDeadline - f.Now);
@@ -320,7 +320,7 @@ public sealed class CombatStep
             !Active
             || !Unit(durationRoll)
             || !TacticValue.Finite(now)
-            || now < last
+            || now < _last
             || now >= Deadline
             || now < StepDeadline
             || !Finite(goal)
@@ -331,8 +331,8 @@ public sealed class CombatStep
         Trace!.State = "moving";
         Trace.Reason = "movement-step-requested";
         Trace.Direction = direction;
-        stepTravel = 0;
-        stepCounted = false;
+        _stepTravel = 0;
+        _stepCounted = false;
         Trace.GoalX = goal.X;
         Trace.GoalY = goal.Y;
         Trace.GoalZ = goal.Z;
@@ -355,7 +355,7 @@ public sealed class CombatStep
         Trace.ValidFor = Trace.StepRemaining = Trace.Remaining = 0;
         if (TacticValue.Finite(now))
         {
-            NextAttempt = Math.Max(NextAttempt, now + cooldown);
+            NextAttempt = Math.Max(NextAttempt, now + _cooldown);
         }
     }
 
@@ -374,11 +374,11 @@ public sealed class CombatStep
             return;
         }
         // Pause consumes the parent sequence, but cannot be counted as a stuck moving step.
-        progressAt = now;
-        progress = previous;
+        _progressAt = now;
+        _progress = _previous;
         StepDeadline = now;
-        stepTravel = 0;
-        stepCounted = true;
+        _stepTravel = 0;
+        _stepCounted = true;
     }
 
     internal static ContactPoint Candidate(

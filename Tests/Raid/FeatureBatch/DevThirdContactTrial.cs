@@ -16,7 +16,7 @@ namespace PortBaseline;
 internal sealed class DevThirdContactTrial
 {
     private const BindingFlags Methods = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
-    private static readonly FieldInfo chosen = typeof(SAINEnemyController).GetField("chosenThreat", Methods);
+    private static readonly FieldInfo chosen = typeof(SAINEnemyController).GetField("_chosenThreat", Methods);
     private int episode = -1;
     private bool farControl, closeEffect, choiceDone;
     private float next, nextPlace, nextChoice;

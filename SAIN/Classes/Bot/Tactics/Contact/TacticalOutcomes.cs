@@ -134,23 +134,23 @@ public sealed class TacticalOutcomes
         internal int Sign;
     }
 
-    private readonly List<Result> history = new();
-    private Attempt? active;
-    private OutcomeFrame? latch;
-    private double last = -1;
-    private double detachedSince = -1;
-    private double lastResultAt = -1;
-    private int nextEpisode;
+    private readonly List<Result> _history = new();
+    private Attempt? _active;
+    private OutcomeFrame? _latch;
+    private double _last = -1;
+    private double _detachedSince = -1;
+    private double _lastResultAt = -1;
+    private int _nextEpisode;
     public OutcomeTrace Trace { get; private set; } = new();
 
     public int HistoryCount
     {
-        get { return history.Count; }
+        get { return _history.Count; }
     }
 
     public bool HasAttempt
     {
-        get { return active != null; }
+        get { return _active != null; }
     }
 
     public static bool Finite(double x)
@@ -234,14 +234,14 @@ public sealed class TacticalOutcomes
 
     public void Clear(string reason = "outcome-ended")
     {
-        if (history.Count == 0 && active == null && latch == null && Trace.State == "ended" && Trace.Reason == reason)
+        if (_history.Count == 0 && _active == null && _latch == null && Trace.State == "ended" && Trace.Reason == reason)
         {
             return;
         }
-        history.Clear();
-        active = null;
-        latch = null;
-        last = detachedSince = lastResultAt = -1;
+        _history.Clear();
+        _active = null;
+        _latch = null;
+        _last = _detachedSince = _lastResultAt = -1;
         Trace = Trace.Copy();
         Trace.State = "ended";
         Trace.Reason = reason;
@@ -252,14 +252,14 @@ public sealed class TacticalOutcomes
 
     public void Retain(ISet<string> known)
     {
-        for (int i = history.Count - 1; i >= 0; i--)
+        for (int i = _history.Count - 1; i >= 0; i--)
         {
-            if (!known.Contains(history[i].Context.Target))
+            if (!known.Contains(_history[i].Context.Target))
             {
-                history.RemoveAt(i);
+                _history.RemoveAt(i);
             }
         }
-        if (active != null && !known.Contains(active.Start.Target))
+        if (_active != null && !known.Contains(_active.Start.Target))
         {
             Clear("outcome-native-forgetting");
         }
@@ -268,24 +268,24 @@ public sealed class TacticalOutcomes
     public void Hit(double now, string recognizedTarget, int instance, double damage)
     {
         if (
-            active == null
+            _active == null
             || !Finite(now)
             || !Finite(damage)
             || damage <= 0
-            || now < active.Began
-            || now > active.Deadline
-            || now - active.Last > .35
+            || now < _active.Began
+            || now > _active.Deadline
+            || now - _active.Last > .35
         )
         {
             return;
         }
-        if (recognizedTarget == active.Start.Target && instance == active.Start.Instance)
+        if (recognizedTarget == _active.Start.Target && instance == _active.Start.Instance)
         {
-            active.Damage += damage;
+            _active.Damage += damage;
         }
         else
         {
-            active.Ambiguous = true;
+            _active.Ambiguous = true;
         }
     }
 
@@ -317,30 +317,30 @@ public sealed class TacticalOutcomes
             Clear("outcome-contact-ended-or-invalid");
             return Trace;
         }
-        for (int i = history.Count - 1; i >= 0; i--)
+        for (int i = _history.Count - 1; i >= 0; i--)
         {
             if (
-                f.Now - history[i].At >= c.Retention
-                || (history[i].Context.Target == f.Target && history[i].Context.Instance != f.Instance)
+                f.Now - _history[i].At >= c.Retention
+                || (_history[i].Context.Target == f.Target && _history[i].Context.Instance != f.Instance)
             )
             {
-                history.RemoveAt(i);
+                _history.RemoveAt(i);
             }
         }
-        bool gap = last >= 0 && (f.Now < last || f.Now - last > .35);
-        last = f.Now;
-        if (active != null && (gap || !SameEnemy(active.Start, f)))
+        bool gap = _last >= 0 && (f.Now < _last || f.Now - _last > .35);
+        _last = f.Now;
+        if (_active != null && (gap || !SameEnemy(_active.Start, f)))
         {
             Resolve(f, c, "neutral", gap ? "outcome-sampling-gap" : "outcome-target-changed");
         }
         if (gap)
         {
-            latch = Copy(f);
-            detachedSince = -1;
+            _latch = Copy(f);
+            _detachedSince = -1;
         }
-        if (active != null)
+        if (_active != null)
         {
-            var a = active;
+            var a = _active;
             a.HealthLoss = Math.Max(a.HealthLoss, Math.Max(0, a.Start.Health - f.Health));
             bool retreat =
                 a.Damage > 0 && a.HealthLoss > 0 && !a.Ambiguous && f.ForcedRetreat && (!f.Owned || f.Action != a.Start.Action || f.Paused);
@@ -395,41 +395,41 @@ public sealed class TacticalOutcomes
             }
         }
         // Once evaluated, a continuous action never becomes a new trial just because its timer elapsed.
-        if (latch != null)
+        if (_latch != null)
         {
-            if (!f.Owned || !Continuous(latch, f))
+            if (!f.Owned || !Continuous(_latch, f))
             {
-                if (detachedSince < 0)
+                if (_detachedSince < 0)
                 {
-                    detachedSince = f.Now;
+                    _detachedSince = f.Now;
                 }
-                if (f.Now - detachedSince >= .5)
+                if (f.Now - _detachedSince >= .5)
                 {
-                    latch = null;
-                    detachedSince = -1;
+                    _latch = null;
+                    _detachedSince = -1;
                 }
             }
             else
             {
-                detachedSince = -1;
+                _detachedSince = -1;
             }
         }
-        if (active == null && latch == null && f.Owned && !f.Paused && Supported(f.Action))
+        if (_active == null && _latch == null && f.Owned && !f.Paused && Supported(f.Action))
         {
-            active = new Attempt
+            _active = new Attempt
             {
                 Start = Copy(f),
                 Began = f.Now,
                 Deadline = f.Now + c.EvaluationWindow,
                 Last = f.Now,
-                Id = ++nextEpisode,
+                Id = ++_nextEpisode,
             };
-            Trace = Snapshot(active, f, c);
+            Trace = Snapshot(_active, f, c);
         }
         Trace.ValidFor = Trace.State == "ended" || Trace.Target != f.Target || Trace.Instance != f.Instance ? 0 : .35;
-        if (active == null && lastResultAt >= 0)
+        if (_active == null && _lastResultAt >= 0)
         {
-            Trace.Age = Math.Max(0, f.Now - lastResultAt);
+            Trace.Age = Math.Max(0, f.Now - _lastResultAt);
             Trace.Remaining = Math.Max(0, c.Retention - Trace.Age);
         }
         return Trace;
@@ -459,20 +459,20 @@ public sealed class TacticalOutcomes
 
     private void Resolve(OutcomeFrame f, OutcomeConfig c, string result, string reason)
     {
-        var a = active!;
+        var a = _active!;
         Trace = Snapshot(a, f, c);
         Trace.State = "resolved";
         Trace.Result = result;
         Trace.Reason = reason;
         Trace.Remaining = c.Retention;
-        lastResultAt = f.Now;
+        _lastResultAt = f.Now;
         if (result != "neutral")
         {
-            if (history.Count >= 32)
+            if (_history.Count >= 32)
             {
-                history.RemoveAt(0);
+                _history.RemoveAt(0);
             }
-            history.Add(
+            _history.Add(
                 new Result
                 {
                     Context = a.Start,
@@ -481,8 +481,8 @@ public sealed class TacticalOutcomes
                 }
             );
         }
-        latch = a.Start;
-        active = null;
+        _latch = a.Start;
+        _active = null;
     }
 
     public OutcomeTrace Review(OutcomeFrame f, IEnumerable<(string Action, ContactPoint? Destination)> options, OutcomeConfig c)
@@ -530,7 +530,7 @@ public sealed class TacticalOutcomes
             q.Destination = option.Destination ?? default;
             int good = 0;
             int bad = 0;
-            foreach (var x in history)
+            foreach (var x in _history)
             {
                 if (f.Now >= x.At && f.Now - x.At < c.Retention && x.Context.Action == q.Action && Context(x.Context, q))
                 {

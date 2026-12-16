@@ -14,61 +14,61 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public partial class EnemyDecisionClass
 {
-    private readonly CombatRanking hiddenRanking = new();
-    private readonly CombatRanking visibleRanking = new();
-    private CombatChoiceVariation choiceVariation;
-    private readonly CombatEscortMemory escorts = new();
-    private readonly HiddenCombatMovement hiddenMovement = new();
-    private float holdThreatBan;
-    private float noCoverSince = -1f;
-    private float noCoverLast = -10f;
-    private float noCoverBan;
-    private bool hiddenFallback;
-    private bool choseVisible;
+    private readonly CombatRanking _hiddenRanking = new();
+    private readonly CombatRanking _visibleRanking = new();
+    private CombatChoiceVariation _choiceVariation;
+    private readonly CombatEscortMemory _escorts = new();
+    private readonly HiddenCombatMovement _hiddenMovement = new();
+    private float _holdThreatBan;
+    private float _noCoverSince = -1f;
+    private float _noCoverLast = -10f;
+    private float _noCoverBan;
+    private bool _hiddenFallback;
+    private bool _choseVisible;
 
     internal bool ReplayVisibleChoice
     {
-        get { return choseVisible; }
+        get { return _choseVisible; }
     }
 
-    private Enemy rankedHidden;
-    private Enemy rankedVisible;
-    private Enemy lastAccepted;
-    private Enemy coverIntentEnemy;
-    private float rescoreHidden;
-    private float rescoreVisible;
-    private float lastHitScored = -1f;
-    private float holdSince = -1f;
-    private float bannedHoldStamp = -1f;
-    private float lastAcceptedAt;
-    private float coverIntentUntil;
-    private float lastStockUpdate = -100f;
-    private int carriedGrenades;
-    private ECombatDecision acceptedHidden;
+    private Enemy _rankedHidden;
+    private Enemy _rankedVisible;
+    private Enemy _lastAccepted;
+    private Enemy _coverIntentEnemy;
+    private float _rescoreHidden;
+    private float _rescoreVisible;
+    private float _lastHitScored = -1f;
+    private float _holdSince = -1f;
+    private float _bannedHoldStamp = -1f;
+    private float _lastAcceptedAt;
+    private float _coverIntentUntil;
+    private float _lastStockUpdate = -100f;
+    private int _carriedGrenades;
+    private ECombatDecision _acceptedHidden;
 
     // The observer receives execution refusals in the same order the native capabilities were checked.
     // Snapshot when subscriptions change. Sampling a ranked choice must not allocate a
     // fresh invocation list for each rejected option in the same decision.
-    private Action<string, CombatTactic, double, string> utilityReaders;
-    private Delegate[] utilitySnapshot;
+    private Action<string, CombatTactic, double, string> _utilityReaders;
+    private Delegate[] _utilitySnapshot;
 
     public event Action<string, CombatTactic, double, string> UtilityEvaluated
     {
         add
         {
-            utilityReaders += value;
-            utilitySnapshot = utilityReaders?.GetInvocationList();
+            _utilityReaders += value;
+            _utilitySnapshot = _utilityReaders?.GetInvocationList();
         }
         remove
         {
-            utilityReaders -= value;
-            utilitySnapshot = utilityReaders?.GetInvocationList();
+            _utilityReaders -= value;
+            _utilitySnapshot = _utilityReaders?.GetInvocationList();
         }
     }
 
     private void NotifyUtility(string target, CombatTactic choice, double score, string result)
     {
-        var readers = utilitySnapshot;
+        var readers = _utilitySnapshot;
         if (readers == null)
         {
             return;
@@ -86,7 +86,7 @@ public partial class EnemyDecisionClass
         }
     }
 
-    private int choiceDrawSequence;
+    private int _choiceDrawSequence;
 
     private void Vary(CombatRanking ranking, Enemy enemy, bool visible, float now)
     {
@@ -97,7 +97,7 @@ public partial class EnemyDecisionClass
         var first = ranking[0];
         var second = ranking[1];
         var third = ranking.Count > 2 ? ranking[2] : default;
-        (choiceVariation ??= new()).Apply(
+        (_choiceVariation ??= new()).Apply(
             ranking,
             Bot.ProfileId,
             enemy.EnemyProfileId,
@@ -111,11 +111,11 @@ public partial class EnemyDecisionClass
         {
             return;
         }
-        if (choiceVariation.VarietyDraw is { } weighted)
+        if (_choiceVariation.VarietyDraw is { } weighted)
         {
             RecordDraw("A04", weighted);
         }
-        if (choiceVariation.MistakeDraw is { } mistake)
+        if (_choiceVariation.MistakeDraw is { } mistake)
         {
             RecordDraw("A05", mistake);
         }
@@ -146,7 +146,7 @@ public partial class EnemyDecisionClass
                 feature: feature,
                 data: new
                 {
-                    opportunity = ++choiceDrawSequence,
+                    opportunity = ++_choiceDrawSequence,
                     visible,
                     roll = draw.Roll,
                     selected = pick.ToString(),
@@ -167,13 +167,13 @@ public partial class EnemyDecisionClass
             visible
             && !enemy.CanShoot
             && settings.UseHiddenContactTactics
-            && ReferenceEquals(rankedHidden, enemy)
-            && hiddenRanking.Count > 0
-            && Time.time < rescoreHidden + 1f
+            && ReferenceEquals(_rankedHidden, enemy)
+            && _hiddenRanking.Count > 0
+            && Time.time < _rescoreHidden + 1f
             && (
                 !settings.UseVisibleContactTactics
-                || !ReferenceEquals(rankedVisible, enemy)
-                || Time.time >= rescoreVisible
+                || !ReferenceEquals(_rankedVisible, enemy)
+                || Time.time >= _rescoreVisible
                 || Bot.Medical.TimeSinceShot < 1.5f
             )
             && !(Bot.Decision.CurrentCombatDecision == ECombatDecision.ShootDistantEnemy && shallShootDistantEnemy(enemy, out _));
@@ -181,7 +181,7 @@ public partial class EnemyDecisionClass
         {
             visible = false;
         }
-        choseVisible = visible;
+        _choseVisible = visible;
         if (
             !(visible ? settings.UseVisibleContactTactics : settings.UseHiddenContactTactics)
             || enemy.IsZombie
@@ -213,11 +213,11 @@ public partial class EnemyDecisionClass
         {
             var p = Bot.Position;
             if (
-                hiddenMovement.Observe(
+                _hiddenMovement.Observe(
                     now,
                     new System.Numerics.Vector3(p.x, p.y, p.z),
                     Bot.Decision.CurrentCombatDecision,
-                    hiddenFallback,
+                    _hiddenFallback,
                     Bot.Cover.CoverInUse != null,
                     enemy.KnownPlaces.BotDistanceFromLastKnown
                 )
@@ -226,10 +226,10 @@ public partial class EnemyDecisionClass
                 place.HasArrivedPersonal = true;
             }
         }
-        var ranking = visible ? visibleRanking : hiddenRanking;
-        bool same = ReferenceEquals(visible ? rankedVisible : rankedHidden, enemy) && ranking.Count > 0;
-        bool freshHit = visible && hit && lastHitScored != Bot.Medical.TimeLastShot;
-        bool cached = same && now < (visible ? rescoreVisible : rescoreHidden);
+        var ranking = visible ? _visibleRanking : _hiddenRanking;
+        bool same = ReferenceEquals(visible ? _rankedVisible : _rankedHidden, enemy) && ranking.Count > 0;
+        bool freshHit = visible && hit && _lastHitScored != Bot.Medical.TimeLastShot;
+        bool cached = same && now < (visible ? _rescoreVisible : _rescoreHidden);
         if (
             visible
             && (
@@ -250,25 +250,25 @@ public partial class EnemyDecisionClass
                 ranking.ApplySettings(settings, true);
                 AdjustOutcomes(ranking, enemy, c, shotAt || hit);
                 Vary(ranking, enemy, true, now);
-                rankedVisible = enemy;
-                rescoreVisible = now + UnityEngine.Random.Range(2f, 3f);
-                lastHitScored = Bot.Medical.TimeLastShot;
+                _rankedVisible = enemy;
+                _rescoreVisible = now + UnityEngine.Random.Range(2f, 3f);
+                _lastHitScored = Bot.Medical.TimeLastShot;
             }
             else
             {
                 float stamp = place._timeLastUpdated;
-                if (!same || Mathf.Abs(bannedHoldStamp - stamp) >= .5f)
+                if (!same || Mathf.Abs(_bannedHoldStamp - stamp) >= .5f)
                 {
-                    bannedHoldStamp = -1f;
+                    _bannedHoldStamp = -1f;
                 }
                 float held =
-                    holdSince >= 0f && (same || Bot.Decision.CurrentCombatDecision == ECombatDecision.Freeze) ? now - holdSince : 0f;
+                    _holdSince >= 0f && (same || Bot.Decision.CurrentCombatDecision == ECombatDecision.Freeze) ? now - _holdSince : 0f;
                 if (held >= 40f)
                 {
-                    bannedHoldStamp = stamp;
+                    _bannedHoldStamp = stamp;
                 }
                 var prior = same ? ranking[0] : default;
-                CombatUtilityScores.Hidden(ranking, c, aggression, held, bannedHoldStamp >= 0f);
+                CombatUtilityScores.Hidden(ranking, c, aggression, held, _bannedHoldStamp >= 0f);
                 ranking.ApplySettings(settings, false);
                 AdjustOutcomes(ranking, enemy, c, shotAt || hit);
                 if (
@@ -292,14 +292,14 @@ public partial class EnemyDecisionClass
                 bool holding = ranking.Count > 0 && ranking[0] == CombatTactic.Hold;
                 if (!holding && Bot.Decision.CurrentCombatDecision != ECombatDecision.Freeze)
                 {
-                    holdSince = -1f;
+                    _holdSince = -1f;
                 }
                 else if (held <= 0f)
                 {
-                    holdSince = now;
+                    _holdSince = now;
                 }
-                rankedHidden = enemy;
-                rescoreHidden = now + (holding ? UnityEngine.Random.Range(4f, 7f) : UnityEngine.Random.Range(2.5f, 4f));
+                _rankedHidden = enemy;
+                _rescoreHidden = now + (holding ? UnityEngine.Random.Range(4f, 7f) : UnityEngine.Random.Range(2.5f, 4f));
             }
             var diagnostics = Bot.DiagnosticJournal;
             if (diagnostics != null)
@@ -407,39 +407,39 @@ public partial class EnemyDecisionClass
             {
                 journal.Record(Bot, "decision", "selected", option.ToString(), (float)score, enemy.EnemyProfileId, visible ? "A02" : "A01");
             }
-            acceptedEnemy = enemy;
-            acceptedTactic = option;
-            acceptedDecision = result;
+            _acceptedEnemy = enemy;
+            _acceptedTactic = option;
+            _acceptedDecision = result;
             if (visible && option == CombatTactic.Cover)
             {
-                coverIntentEnemy = enemy;
-                coverIntentUntil = now + settings.VisibleCoverMemory;
+                _coverIntentEnemy = enemy;
+                _coverIntentUntil = now + settings.VisibleCoverMemory;
             }
             if (!visible)
             {
-                hiddenFallback = option == CombatTactic.FallBack;
-                lastAccepted = enemy;
-                acceptedHidden = result;
-                lastAcceptedAt = now;
+                _hiddenFallback = option == CombatTactic.FallBack;
+                _lastAccepted = enemy;
+                _acceptedHidden = result;
+                _lastAcceptedAt = now;
             }
             return true;
         }
         if (searchRefused && flankRefused)
         {
-            refusedRouteEnemy = enemy;
-            refusedRouteAt = now;
-            refusedRouteStamp = enemy.KnownPlaces.TimeLastKnownUpdated;
+            _refusedRouteEnemy = enemy;
+            _refusedRouteAt = now;
+            _refusedRouteStamp = enemy.KnownPlaces.TimeLastKnownUpdated;
         }
         if (
             !visible
             && !shotAt
-            && (ReferenceEquals(lastAccepted, enemy) || lastAccepted != null && !enemy.IsVisible && enemy.RealDistance > 15f)
-            && now - lastAcceptedAt < 2f
-            && acceptedHidden != ECombatDecision.ThrowGrenade
-            && Bot.Decision.CurrentCombatDecision == acceptedHidden
+            && (ReferenceEquals(_lastAccepted, enemy) || _lastAccepted != null && !enemy.IsVisible && enemy.RealDistance > 15f)
+            && now - _lastAcceptedAt < 2f
+            && _acceptedHidden != ECombatDecision.ThrowGrenade
+            && Bot.Decision.CurrentCombatDecision == _acceptedHidden
         )
         {
-            result = acceptedHidden;
+            result = _acceptedHidden;
             return true;
         }
         return false;
@@ -472,7 +472,7 @@ public partial class EnemyDecisionClass
                 result = ECombatDecision.SeekCover;
                 return true;
             case CombatTactic.FallBack:
-                if (Time.time < hiddenMovement.FallBackBanUntil || Bot.Cover.CoverPoints.Count == 0)
+                if (Time.time < _hiddenMovement.FallBackBanUntil || Bot.Cover.CoverPoints.Count == 0)
                 {
                     break;
                 }
@@ -492,7 +492,7 @@ public partial class EnemyDecisionClass
                 else
                 {
                     if (
-                        Time.time < hiddenMovement.MoveBanUntil
+                        Time.time < _hiddenMovement.MoveBanUntil
                         || enemy.KnownPlaces.BotDistanceFromLastKnown < 2.5f && enemy.TimeSinceLastKnownUpdated > 3
                     )
                     {
@@ -533,11 +533,11 @@ public partial class EnemyDecisionClass
                     reason = "under-fire";
                     return false;
                 }
-                if (Time.time < holdThreatBan || OtherContactCanSeeUs(enemy, known))
+                if (Time.time < _holdThreatBan || OtherContactCanSeeUs(enemy, known))
                 {
-                    if (Time.time >= holdThreatBan)
+                    if (Time.time >= _holdThreatBan)
                     {
-                        holdThreatBan = Time.time + 4f;
+                        _holdThreatBan = Time.time + 4f;
                     }
                     reason = "another-threat";
                     return false;
@@ -559,7 +559,7 @@ public partial class EnemyDecisionClass
                 result = ECombatDecision.ShiftCover;
                 return true;
             case CombatTactic.Search:
-                if (Time.time < hiddenMovement.MoveBanUntil)
+                if (Time.time < _hiddenMovement.MoveBanUntil)
                 {
                     reason = "search-stalled";
                     return false;
@@ -644,7 +644,7 @@ public partial class EnemyDecisionClass
     {
         float now = Time.time;
         if (
-            now < noCoverBan
+            now < _noCoverBan
             || enemy.IsVisible
             || Bot.Cover.CoverInUse != null
             || Bot.Cover.CoverPoints.Count > 0
@@ -654,17 +654,17 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
-        if (noCoverSince < 0f || now - noCoverLast > 1f)
+        if (_noCoverSince < 0f || now - _noCoverLast > 1f)
         {
-            noCoverSince = now;
+            _noCoverSince = now;
         }
-        noCoverLast = now;
-        if (now - noCoverSince < 30f)
+        _noCoverLast = now;
+        if (now - _noCoverSince < 30f)
         {
             return true;
         }
-        noCoverSince = -1f;
-        noCoverBan = now + 20f;
+        _noCoverSince = -1f;
+        _noCoverBan = now + 20f;
         return false;
     }
 
@@ -676,7 +676,7 @@ public partial class EnemyDecisionClass
         }
         Vector3 mark = enemy.KnownPlaces.LastKnownPlace.Position;
         KnownNumbers(enemy, Bot.EnemyController.KnownEnemies, Bot.Position, mark, out int mates, out _, out _, out int groupContacts);
-        return escorts.Caution(
+        return _escorts.Caution(
             Bot,
             enemy,
             mark,
@@ -788,7 +788,7 @@ public partial class EnemyDecisionClass
             HoldsAngle = enemy.Status.TimeLastShotAtMe > 0 && Time.time - enemy.Status.TimeLastShotAtMe < 5f,
             Indoor = enemy.EnemyPlayer?.Environment == EnvironmentType.Indoor,
             InCover = Bot.Cover.CoverInUse?.BotInThisCover == true,
-            BrokeOffToCover = ReferenceEquals(enemy, coverIntentEnemy) && Time.time < coverIntentUntil,
+            BrokeOffToCover = ReferenceEquals(enemy, _coverIntentEnemy) && Time.time < _coverIntentUntil,
             QuietSearchBonus = !enemy.IsVisible && Bot.Search.Decider.QuietHeardSearch(enemy) ? 15 : 0,
             CurrentExposure = Mathf.Clamp01((Time.time - enemy.Vision.VisibleStartTime) / Mathf.Max(.5f, Bot.Info.HoldGroundDelay)),
             CoverDistance = 99,
@@ -806,23 +806,23 @@ public partial class EnemyDecisionClass
             && c.KnownDistance < 45
             && c.ContactAge <= 20
             && c.Health > .35;
-        if (!enemy.IsVisible && c.GrenadeReady && Time.time - lastStockUpdate > 5f)
+        if (!enemy.IsVisible && c.GrenadeReady && Time.time - _lastStockUpdate > 5f)
         {
-            lastStockUpdate = Time.time;
-            carriedGrenades = 0;
+            _lastStockUpdate = Time.time;
+            _carriedGrenades = 0;
             foreach (var item in Bot.Player.Inventory.GetPlayerItems(EPlayerItems.Equipment))
             {
                 if (item is ThrowWeap)
                 {
-                    carriedGrenades++;
+                    _carriedGrenades++;
                 }
             }
         }
-        c.Grenades = carriedGrenades;
+        c.Grenades = _carriedGrenades;
         c.MedicalRetreatBonus = HasMedicalRetreatStock(enemy.IsVisible, c.InCover, c.Health);
         KnownNumbers(enemy, known, position, mark, out int mates, out int sightedMates, out int others, out int groupContacts);
         c.Fear = ReadFear(enemy, c.Health, others > mates);
-        c.Caution = escorts.Caution(Bot, enemy, mark, Time.time, groupContacts, mates, aggression);
+        c.Caution = _escorts.Caution(Bot, enemy, mark, Time.time, groupContacts, mates, aggression);
         c.Numbers = Mathf.Clamp(mates - others, -2, 2) / 2d;
         c.VisibleMates = Mathf.Min(sightedMates, 2) / 2d;
         CaptureWeapon(ref c);

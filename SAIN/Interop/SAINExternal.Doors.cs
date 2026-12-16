@@ -93,7 +93,7 @@ public static partial class SAINExternal
 
     private static class DoorTacticNames
     {
-        private static readonly string[,] Names = new string[
+        private static readonly string[,] _names = new string[
             Enum.GetValues(typeof(DoorTacticClass.EPlan)).Length,
             Enum.GetValues(typeof(DoorTacticClass.EStep)).Length
         ];
@@ -104,7 +104,7 @@ public static partial class SAINExternal
             {
                 return null;
             }
-            return Names[(int)plan, (int)step] ??= $"SAIN:Door:{plan}:{step}";
+            return _names[(int)plan, (int)step] ??= $"SAIN:Door:{plan}:{step}";
         }
     }
 }

@@ -86,24 +86,24 @@ public class WeaponInfo
         }
     }
 
-    private readonly List<Mod> observedMods = new();
-    private object observedAmmo;
+    private readonly List<Mod> _observedMods = new();
+    private object _observedAmmo;
 
     internal void RefreshIfContentsChanged(Player player)
     {
         int index = 0;
-        if (ReferenceEquals(observedAmmo, Weapon.CurrentAmmoTemplate))
+        if (ReferenceEquals(_observedAmmo, Weapon.CurrentAmmoTemplate))
         {
             bool same = true;
             foreach (var mod in Weapon.Mods)
             {
-                if (index >= observedMods.Count || !ReferenceEquals(observedMods[index++], mod))
+                if (index >= _observedMods.Count || !ReferenceEquals(_observedMods[index++], mod))
                 {
                     same = false;
                     break;
                 }
             }
-            if (same && index == observedMods.Count)
+            if (same && index == _observedMods.Count)
             {
                 return;
             }
@@ -113,14 +113,14 @@ public class WeaponInfo
 
     private void UpdateWeaponData(Player Player, IEnumerable<Mod> mods)
     {
-        observedMods.Clear();
+        _observedMods.Clear();
         if (mods != null)
         {
-            observedMods.AddRange(mods);
+            _observedMods.AddRange(mods);
         }
         var ammo = Weapon.CurrentAmmoTemplate;
-        observedAmmo = ammo;
-        FindModType(observedMods);
+        _observedAmmo = ammo;
+        FindModType(_observedMods);
         MuzzleLoudness = 0f;
         MuzzleLoudness += Suppressor?.Loudness ?? 0f;
         MuzzleLoudness += FlashHider?.Loudness ?? 0f;

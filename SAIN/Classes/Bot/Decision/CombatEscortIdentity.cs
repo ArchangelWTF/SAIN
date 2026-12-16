@@ -147,16 +147,16 @@ internal readonly struct EnemyIdentity
 // One sighting per observer, retained when the target changes. Reports can arrive out of order.
 internal struct EscortSighting
 {
-    private EnemyIdentity identity;
-    private System.Numerics.Vector3 position;
-    private float lastSeen;
+    private EnemyIdentity _identity;
+    private System.Numerics.Vector3 _position;
+    private float _lastSeen;
 
     internal void Observe(EnemyIdentity observed, System.Numerics.Vector3 point, float at)
     {
         if (
             !observed.ExpectsGroup
             || !float.IsFinite(at)
-            || (identity.ExpectsGroup && at < lastSeen)
+            || (_identity.ExpectsGroup && at < _lastSeen)
             || !float.IsFinite(point.X)
             || !float.IsFinite(point.Y)
             || !float.IsFinite(point.Z)
@@ -164,19 +164,19 @@ internal struct EscortSighting
         {
             return;
         }
-        identity = observed;
-        position = point;
-        lastSeen = at;
+        _identity = observed;
+        _position = point;
+        _lastSeen = at;
     }
 
     internal EnemyIdentity Near(System.Numerics.Vector3 point, float now)
     {
         return
-            identity.ExpectsGroup
-            && now >= lastSeen
-            && now - lastSeen <= 30f
-            && System.Numerics.Vector3.DistanceSquared(point, position) <= 35f * 35f
-            ? identity
+            _identity.ExpectsGroup
+            && now >= _lastSeen
+            && now - _lastSeen <= 30f
+            && System.Numerics.Vector3.DistanceSquared(point, _position) <= 35f * 35f
+            ? _identity
             : default;
     }
 }

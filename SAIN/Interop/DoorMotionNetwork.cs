@@ -12,12 +12,12 @@ namespace SAIN.Interop;
 // Transport is supplied by the embedded Fika integration when all players support it.
 public static class DoorMotionNetwork
 {
-    private static readonly FieldInfo Interaction = AccessTools.Field(typeof(WorldInteractiveObject), "_interaction");
-    private static readonly FieldInfo Previous = AccessTools.Field(typeof(WorldInteractiveObject), "_previousInteraction");
+    private static readonly FieldInfo _interaction = AccessTools.Field(typeof(WorldInteractiveObject), "_interaction");
+    private static readonly FieldInfo _previous = AccessTools.Field(typeof(WorldInteractiveObject), "_previousInteraction");
 
     internal static WorldInteractiveObject.InteractionState Current(Door door)
     {
-        return (WorldInteractiveObject.InteractionState)Interaction.GetValue(door);
+        return (WorldInteractiveObject.InteractionState)_interaction.GetValue(door);
     }
 
     public static Func<bool>? Ready;
@@ -29,7 +29,7 @@ public static class DoorMotionNetwork
         var state = door.DoorState;
         if (state == EDoorState.Interacting)
         {
-            state = ((WorldInteractiveObject.InteractionState)Interaction.GetValue(door)).ResultState;
+            state = ((WorldInteractiveObject.InteractionState)_interaction.GetValue(door)).ResultState;
         }
         if (state is EDoorState.Open or EDoorState.Shut)
         {
@@ -121,7 +121,7 @@ public static class DoorMotionNetwork
 
     public static bool Align(Door door, EDoorState target, float angle)
     {
-        var field = Interaction;
+        var field = _interaction;
         var native = (WorldInteractiveObject.InteractionState)field.GetValue(door);
         // Break a stalled interpolation before changing the physical leaf, or it overwrites the correction next frame.
         native.Break = true;
@@ -133,7 +133,7 @@ public static class DoorMotionNetwork
             return false;
         }
         door.CurrentAngle = angle;
-        var previous = (WorldInteractiveObject.InteractionState)Previous.GetValue(door);
+        var previous = (WorldInteractiveObject.InteractionState)_previous.GetValue(door);
         previous.SetEndData(native);
         return true;
     }

@@ -130,7 +130,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     {
         RecentTactic.Observe(feature, stage, UnityEngine.Time.time);
         GameWorldComponent.Instance?.TacticalJournal.Record(this, "maneuver", stage, feature, feature: feature);
-        replay?.Maneuver(feature, stage);
+        _replay?.Maneuver(feature, stage);
         TacticalManeuverExecuted?.Invoke(feature, stage);
     }
 
@@ -263,7 +263,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 {
                     TickClassGroup(_tickWhenCombatClasses, currentTime);
                 }
-                replay?.Sample();
+                _replay?.Sample();
                 var journal = DiagnosticJournal;
                 if (inCombat && ContactMotion != null && journal?.Sample(ProfileId, "contact-maneuvers", 2f) == true)
                 {
@@ -276,7 +276,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     private bool _appliedSpawnTactics;
     private float _nextSpawnPresetCheck;
     private FaultIsolation _moduleFaults;
-    private static readonly FaultIsolationConfig FaultDefaults = new();
+    private static readonly FaultIsolationConfig _faultDefaults = new();
 
     private void TickClassGroup(List<IBotClass> List, float CurrentTime)
     {
@@ -331,7 +331,7 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                     cleanupFailed = true;
                 }
                 _moduleFaults ??= new FaultIsolation();
-                var fault = _moduleFaults.Fail(this, name, "ManualUpdate", ex, CurrentTime, FaultDefaults, cleanupFailed);
+                var fault = _moduleFaults.Fail(this, name, "ManualUpdate", ex, CurrentTime, _faultDefaults, cleanupFailed);
                 GameWorldComponent.Instance?.TacticalJournal.Fault(this, fault);
                 Logger.LogWarning($"[{ProfileId}] {name} {fault.State}: {ex}");
             }

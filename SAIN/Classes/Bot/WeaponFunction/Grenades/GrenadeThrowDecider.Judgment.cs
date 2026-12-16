@@ -7,13 +7,13 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
 public partial class GrenadeThrowDecider
 {
-    private Enemy judgedContact;
-    private Vector3 knownAnchor;
-    private Vector3 indoorAnchor;
-    private float anchoredSince;
-    private float nextRoll;
-    private float previousRoll;
-    private float seenIndoorsAt = float.NegativeInfinity;
+    private Enemy _judgedContact;
+    private Vector3 _knownAnchor;
+    private Vector3 _indoorAnchor;
+    private float _anchoredSince;
+    private float _nextRoll;
+    private float _previousRoll;
+    private float _seenIndoorsAt = float.NegativeInfinity;
 
     private void ObserveGrenadeContact(Enemy enemy)
     {
@@ -24,22 +24,22 @@ public partial class GrenadeThrowDecider
             return;
         }
         float now = Time.time;
-        bool newTarget = !ReferenceEquals(judgedContact, enemy);
-        if (newTarget || (place.Position - knownAnchor).sqrMagnitude > 2.25f)
+        bool newTarget = !ReferenceEquals(_judgedContact, enemy);
+        if (newTarget || (place.Position - _knownAnchor).sqrMagnitude > 2.25f)
         {
-            anchoredSince = now;
-            knownAnchor = place.Position;
+            _anchoredSince = now;
+            _knownAnchor = place.Position;
         }
         if (newTarget)
         {
-            judgedContact = enemy;
-            seenIndoorsAt = float.NegativeInfinity;
-            nextRoll = 0;
+            _judgedContact = enemy;
+            _seenIndoorsAt = float.NegativeInfinity;
+            _nextRoll = 0;
         }
         if (enemy.IsVisible && enemy.EnemyPlayer != null)
         {
-            seenIndoorsAt = enemy.EnemyPlayer.Environment == EnvironmentType.Indoor ? now : float.NegativeInfinity;
-            indoorAnchor = place.Position;
+            _seenIndoorsAt = enemy.EnemyPlayer.Environment == EnvironmentType.Indoor ? now : float.NegativeInfinity;
+            _indoorAnchor = place.Position;
         }
     }
 
@@ -60,17 +60,17 @@ public partial class GrenadeThrowDecider
         }
         ObserveGrenadeContact(enemy);
         var difficulty = GlobalSettings.General.TacticalDifficulty;
-        if (now >= nextRoll)
+        if (now >= _nextRoll)
         {
-            previousRoll = Random.value * 100f;
-            nextRoll = now + Random.Range(difficulty.ThrowRetryMin, difficulty.ThrowRetryMax);
+            _previousRoll = Random.value * 100f;
+            _nextRoll = now + Random.Range(difficulty.ThrowRetryMin, difficulty.ThrowRetryMax);
         }
         float chance = GlobalSettings.General.GrenadeJudgmentChance;
-        if (now - anchoredSince > 6f)
+        if (now - _anchoredSince > 6f)
         {
             chance += difficulty.CampBonus;
         }
-        if (now - seenIndoorsAt <= 20 && (indoorAnchor - place.Position).sqrMagnitude <= 2.25f)
+        if (now - _seenIndoorsAt <= 20 && (_indoorAnchor - place.Position).sqrMagnitude <= 2.25f)
         {
             chance += difficulty.RoomBonus;
         }
@@ -93,19 +93,19 @@ public partial class GrenadeThrowDecider
                 new
                 {
                     chance = threshold,
-                    roll = previousRoll,
-                    nextRoll,
+                    roll = _previousRoll,
+                    nextRoll = _nextRoll,
                     contactAge = enemy.TimeSinceLastKnownUpdated,
-                    accepted = previousRoll < threshold,
+                    accepted = _previousRoll < threshold,
                 },
                 enemy.EnemyProfileId
             );
         }
-        if (previousRoll < threshold)
+        if (_previousRoll < threshold)
         {
             return true;
         }
-        _nextPossibleAttempt = Mathf.Max(_nextPossibleAttempt, nextRoll);
+        _nextPossibleAttempt = Mathf.Max(_nextPossibleAttempt, _nextRoll);
         return false;
     }
 }

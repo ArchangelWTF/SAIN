@@ -12,10 +12,10 @@ namespace SAIN.Classes;
 
 public sealed partial class PlayerSoundController
 {
-    private List<SoundEvent> movementSounds;
-    private MovementSoundStamp step;
-    private MovementSoundStamp jump;
-    private MovementSoundStamp land;
+    private List<SoundEvent> _movementSounds;
+    private MovementSoundStamp _step;
+    private MovementSoundStamp _jump;
+    private MovementSoundStamp _land;
 
     internal void CaptureAiMovement(EAudioMovementState movement, float volume)
     {
@@ -41,7 +41,7 @@ public sealed partial class PlayerSoundController
         SAINSoundType type;
         float range;
         bool gait = false;
-        ref var stamp = ref step;
+        ref var stamp = ref _step;
         switch (movement)
         {
             case EAudioMovementState.Run:
@@ -78,7 +78,7 @@ public sealed partial class PlayerSoundController
                     return;
                 }
                 type = SAINSoundType.Jump;
-                stamp = ref jump;
+                stamp = ref _jump;
                 range = hearing.BaseSoundRange_Jump;
                 break;
             case EAudioMovementState.Land:
@@ -87,7 +87,7 @@ public sealed partial class PlayerSoundController
                     return;
                 }
                 type = SAINSoundType.Land;
-                stamp = ref land;
+                stamp = ref _land;
                 range = hearing.MaxSoundRange_FallLanding;
                 break;
             default:
@@ -113,18 +113,18 @@ public sealed partial class PlayerSoundController
         if (
             !(range > 0 && volume > 0)
             || float.IsInfinity(range * volume)
-            || movementSounds?.Count >= 3
+            || _movementSounds?.Count >= 3
             || !stamp.Accept(Time.time, true, options.MinimumInterval)
         )
         {
             return;
         }
-        (movementSounds ??= new(3)).Add(new SoundEvent(type, Player.Position, PlayerComponent, range, volume, 343f, gait));
+        (_movementSounds ??= new(3)).Add(new SoundEvent(type, Player.Position, PlayerComponent, range, volume, 343f, gait));
     }
 
     internal void DispatchAiMovement()
     {
-        if (movementSounds == null || movementSounds.Count == 0)
+        if (_movementSounds == null || _movementSounds.Count == 0)
         {
             return;
         }
@@ -138,7 +138,7 @@ public sealed partial class PlayerSoundController
                     continue;
                 }
                 float distance = other.DistanceData.Distance;
-                foreach (var sound in movementSounds)
+                foreach (var sound in _movementSounds)
                 {
                     if (
                         distance <= sound.BaseRangeWithVolume
@@ -151,6 +151,6 @@ public sealed partial class PlayerSoundController
                 }
             }
         }
-        movementSounds.Clear();
+        _movementSounds.Clear();
     }
 }

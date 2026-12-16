@@ -53,18 +53,18 @@ internal struct CombatContact
 // Per-bot storage preserves the original, unrounded order when an action temporarily becomes unavailable.
 internal sealed class CombatRanking
 {
-    private readonly CombatTactic[] order = new CombatTactic[6];
-    private readonly double[] scores = new double[8];
+    private readonly CombatTactic[] _order = new CombatTactic[6];
+    private readonly double[] _scores = new double[8];
     internal int Count { get; private set; }
 
     internal CombatTactic this[int index]
     {
-        get { return order[index]; }
+        get { return _order[index]; }
     }
 
     internal double Score(CombatTactic option)
     {
-        return scores[(int)option];
+        return _scores[(int)option];
     }
 
     internal void Clear()
@@ -78,7 +78,7 @@ internal sealed class CombatRanking
         int kept = 0;
         for (int i = 0; i < Count; ++i)
         {
-            var tactic = order[i];
+            var tactic = _order[i];
             float weight = tactic switch
             {
                 CombatTactic.Push => visible ? settings.VisiblePushWeight : settings.HiddenPushWeight,
@@ -95,11 +95,11 @@ internal sealed class CombatRanking
             {
                 continue;
             }
-            order[kept++] = tactic;
-            scores[(int)tactic] *= Math.Min(weight, 3);
+            _order[kept++] = tactic;
+            _scores[(int)tactic] *= Math.Min(weight, 3);
             if (!visible)
             {
-                scores[(int)tactic] = Math.Round(scores[(int)tactic], 2);
+                _scores[(int)tactic] = Math.Round(_scores[(int)tactic], 2);
             }
         }
         Count = kept;
@@ -108,8 +108,8 @@ internal sealed class CombatRanking
 
     internal void Add(CombatTactic option, double score)
     {
-        scores[(int)option] = score;
-        order[Count++] = option;
+        _scores[(int)option] = score;
+        _order[Count++] = option;
     }
 
     internal void ApplyHoldBonus(float bonus)
@@ -120,9 +120,9 @@ internal sealed class CombatRanking
         }
         for (int i = 0; i < Count; ++i)
         {
-            if (order[i] == CombatTactic.Hold)
+            if (_order[i] == CombatTactic.Hold)
             {
-                scores[(int)CombatTactic.Hold] += bonus;
+                _scores[(int)CombatTactic.Hold] += bonus;
                 Sort();
                 return;
             }
@@ -133,9 +133,9 @@ internal sealed class CombatRanking
     {
         for (int i = 0; i < Count; ++i)
         {
-            if (order[i] == tactic)
+            if (_order[i] == tactic)
             {
-                scores[(int)tactic] = Math.Max(0, scores[(int)tactic] + delta);
+                _scores[(int)tactic] = Math.Max(0, _scores[(int)tactic] + delta);
                 return;
             }
         }
@@ -145,41 +145,41 @@ internal sealed class CombatRanking
     {
         for (int i = 1; i < Count; i++)
         {
-            var option = order[i];
+            var option = _order[i];
             int pos = i;
-            while (pos > 0 && Score(order[pos - 1]) < Score(option))
+            while (pos > 0 && Score(_order[pos - 1]) < Score(option))
             {
-                order[pos] = order[pos - 1];
+                _order[pos] = _order[pos - 1];
                 pos--;
             }
-            order[pos] = option;
+            _order[pos] = option;
         }
     }
 
     internal void Prefer(int index)
     {
-        var choice = order[index];
-        Array.Copy(order, 0, order, 1, index);
-        order[0] = choice;
+        var choice = _order[index];
+        Array.Copy(_order, 0, _order, 1, index);
+        _order[0] = choice;
     }
 
     internal void SwapFirst(int index)
     {
-        (order[0], order[index]) = (order[index], order[0]);
+        (_order[0], _order[index]) = (_order[index], _order[0]);
     }
 
     internal void Retain(CombatTactic old, double margin, double? maximum = null)
     {
-        if (Count == 0 || Score(old) < (maximum ?? Score(order[0])) - margin)
+        if (Count == 0 || Score(old) < (maximum ?? Score(_order[0])) - margin)
         {
             return;
         }
         for (int i = 1; i < Count; i++)
         {
-            if (order[i] == old)
+            if (_order[i] == old)
             {
-                Array.Copy(order, 0, order, 1, i);
-                order[0] = old;
+                Array.Copy(_order, 0, _order, 1, i);
+                _order[0] = old;
                 break;
             }
         }

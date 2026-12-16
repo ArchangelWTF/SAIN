@@ -10,8 +10,8 @@ public struct SainBotColliderData(Collider collider)
     public Collider Collider = collider;
     public CoverPoint CoverPoint = null;
     public float SqrMagnitude;
-    private readonly Collider originalCollider = collider;
-    private readonly Transform originalTransform = collider != null ? collider.transform : null;
+    private readonly Collider _originalCollider = collider;
+    private readonly Transform _originalTransform = collider != null ? collider.transform : null;
     private float _retryTime;
     private Vector3 _failedBotPosition;
     private Vector3 _failedTargetPosition;
@@ -20,7 +20,7 @@ public struct SainBotColliderData(Collider collider)
     // The public Collider field can still be replaced by an external caller.
     internal readonly Vector3 CurrentPosition
     {
-        get { return ReferenceEquals(Collider, originalCollider) ? originalTransform.position : Collider.transform.position; }
+        get { return ReferenceEquals(Collider, _originalCollider) ? _originalTransform.position : Collider.transform.position; }
     }
 
     public void SetRetry(float time, Vector3 botPosition, Vector3 targetPosition)

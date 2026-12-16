@@ -74,7 +74,7 @@ internal sealed class DevCornerActionInput
             bool directedChase=variant is "chase-corner" or "prefire-corner";
             if (directedChase)
             {
-                var config = (CornerChaseConfig)AccessTools.Field(Motor,"Chase").GetValue(null);
+                var config = (CornerChaseConfig)AccessTools.Field(Motor,"_chaseConfig").GetValue(null);
                 var saved = config.Chances;
                 var directed = new Dictionary<string,double>(saved.Comparer);
                 foreach (var key in saved.Keys) directed[key]=100;
@@ -96,21 +96,21 @@ internal sealed class DevCornerActionInput
         if (enemy?.EnemyProfileId!=target || motion==null) return;
         if (parent==ECombatDecision.DogFight)
         {
-            var step=((CombatStep)AccessTools.Field(Motor,"step").GetValue(motion)).Trace;
-            var peek=((CornerPeek)AccessTools.Field(Motor,"peek").GetValue(motion)).Trace;
-            var pause=((FirePause)AccessTools.Field(Motor,"pause").GetValue(motion)).Trace;
+            var step=((CombatStep)AccessTools.Field(Motor,"_step").GetValue(motion)).Trace;
+            var peek=((CornerPeek)AccessTools.Field(Motor,"_peek").GetValue(motion)).Trace;
+            var pause=((FirePause)AccessTools.Field(Motor,"_pause").GetValue(motion)).Trace;
             record("lot2-close-motion",bot.ProfileId,new {target,action=bot.CurrentAction?.GetType().Name,
                 seen=enemy.Seen,visible=enemy.IsVisible,step=step?.Episode,stepReason=step?.Reason,
                 steps=step?.CompletedSteps,peek=peek?.State,peekReason=peek?.Reason,peekStep=peek?.Episode,
                 pause=pause?.State,pauseReason=pause?.Reason,shots=pause?.StationaryShots});
             return;
         }
-        var chase=((CornerChase)AccessTools.Field(Motor,"chase").GetValue(motion)).Trace;
-        var hold=((HoldAngle)AccessTools.Field(Motor,"hold").GetValue(motion)).Trace;
-        var prefire=((CornerPrefire)AccessTools.Field(Motor,"prefire").GetValue(motion)).Trace;
+        var chase=((CornerChase)AccessTools.Field(Motor,"_chase").GetValue(motion)).Trace;
+        var hold=((HoldAngle)AccessTools.Field(Motor,"_hold").GetValue(motion)).Trace;
+        var prefire=((CornerPrefire)AccessTools.Field(Motor,"_prefire").GetValue(motion)).Trace;
         if (parent==ECombatDecision.Freeze && hold?.Target==target && (hold.MoveRequested || hold.PoseRequested))
             HoldRequested=true;
-        var route=(NavMeshPath)AccessTools.Field(Motor,"chaseRoute").GetValue(motion);
+        var route=(NavMeshPath)AccessTools.Field(Motor,"_chaseRoute").GetValue(motion);
         var path=bot.Mover.ActivePath;
         static float[] Point(Vector3 v) => new[]{v.x,v.y,v.z};
         record("lot2-corner-action",bot.ProfileId,new {target,action=bot.CurrentAction?.GetType().Name,
@@ -145,7 +145,7 @@ internal sealed class DevCornerActionInput
         var trial = active;
         if (trial?.directedSubject != null && f.Combat.Target == trial.target &&
             Motion.GetValue(trial.directedSubject) is {} motion &&
-            ReferenceEquals(AccessTools.Field(Motor,"chase").GetValue(motion), __instance))
+            ReferenceEquals(AccessTools.Field(Motor,"_chase").GetValue(motion), __instance))
             styleRoll=0;
     }
 

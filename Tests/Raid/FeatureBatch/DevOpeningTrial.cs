@@ -14,9 +14,9 @@ internal sealed class DevOpeningTrial
 {
     private const BindingFlags Instance = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
     private static readonly MethodInfo readBonus = typeof(SAINEnemyController).GetMethod("GetEncounterHoldBonus", Instance);
-    private static readonly FieldInfo sampledAngle = typeof(SAINEnemyController).GetField("sampledAngle", Instance);
+    private static readonly FieldInfo sampledAngle = typeof(SAINEnemyController).GetField("_sampledAngle", Instance);
     private static readonly PropertyInfo count = sampledAngle?.FieldType.GetProperty("Count", Instance);
-    private static readonly FieldInfo opening = typeof(SAINEnemyController).GetField("lastOpening", Instance);
+    private static readonly FieldInfo opening = typeof(SAINEnemyController).GetField("_lastOpening", Instance);
     private static readonly FieldInfo surface = opening?.FieldType.GetField("Surface", Instance);
     private static readonly FieldInfo side = opening?.FieldType.GetField("Side", Instance);
     private int episode = -1, ring, phase = -1;

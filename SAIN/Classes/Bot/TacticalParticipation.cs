@@ -4,12 +4,12 @@ internal sealed class TacticalParticipation
 {
     internal string Owner { get; private set; }
     internal int Generation { get; private set; }
-    private bool terminal;
+    private bool _terminal;
 
     internal bool Change(string next, out bool release)
     {
         release = false;
-        if (terminal || next == Owner)
+        if (_terminal || next == Owner)
         {
             return false;
         }
@@ -19,7 +19,7 @@ internal sealed class TacticalParticipation
             Generation++;
         }
         Owner = next;
-        terminal = next is "dead" or "removed" or "ending";
+        _terminal = next is "dead" or "removed" or "ending";
         return true;
     }
 

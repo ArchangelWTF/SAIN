@@ -35,10 +35,10 @@ internal sealed class MagazineRecoveryRuntime
 
 internal sealed class MagazineRecoveryActionState(BotComponent bot)
 {
-    private readonly MagazineRecoveryRuntime state = new();
-    private readonly System.Collections.Generic.List<Magazine> spares = new();
-    private Magazine dropping;
-    private float requestedAt;
+    private readonly MagazineRecoveryRuntime _state = new();
+    private readonly System.Collections.Generic.List<Magazine> _spares = new();
+    private Magazine _dropping;
+    private float _requestedAt;
 
     internal bool BeginEmergency(Weapon gun, Magazine replacement)
     {
@@ -89,11 +89,11 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         int available = 0;
         try
         {
-            if (!ReloadMagazineGain.ReadMagazines(bot.Player.InventoryController, spares))
+            if (!ReloadMagazineGain.ReadMagazines(bot.Player.InventoryController, _spares))
             {
                 return false;
             }
-            foreach (var spare in spares)
+            foreach (var spare in _spares)
             {
                 if (!ReferenceEquals(spare, old) && ReloadMagazineGain.Feedable(gun, spare) > 0 && slot.CanAccept(spare))
                 {
@@ -103,25 +103,25 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         }
         finally
         {
-            spares.Clear();
+            _spares.Clear();
         }
         if (available < 2)
         {
             return false;
         }
-        dropping = old;
-        requestedAt = Time.time;
+        _dropping = old;
+        _requestedAt = Time.time;
         bot.OnTacticalManeuver("W04", "requested " + old.Id);
         return true;
     }
 
     internal void ObserveDrop(Item item, LootItem result)
     {
-        if (dropping == null || Time.time - requestedAt > 10 || !ReferenceEquals(item, dropping) || !ReferenceEquals(result?.Item, item))
+        if (_dropping == null || Time.time - _requestedAt > 10 || !ReferenceEquals(item, _dropping) || !ReferenceEquals(result?.Item, item))
         {
             return;
         }
-        dropping = null;
+        _dropping = null;
         if (!TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
         {
             return;
@@ -130,7 +130,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         bot.OnTacticalManeuver("W04", "dropped " + item.Id);
         if (
             SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout.RecoverMagazine
-            && state.Pending.Remember(item.Id.ToString(), result)
+            && _state.Pending.Remember(item.Id.ToString(), result)
         )
         {
             Record("queued", "original magazine dropped");
@@ -139,7 +139,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     internal bool CanRecover()
     {
-        var r = state;
+        var r = _state;
         if (r.Pending.Count == 0)
         {
             return false;
@@ -205,7 +205,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     internal void Stop()
     {
-        if (state.Active)
+        if (_state.Active)
         {
             PauseMagazineRecovery("layer yielded", false);
         }
@@ -214,8 +214,8 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     // Ownership has already left the bot. Detach our state without touching its new mover or hands.
     internal void Abandon()
     {
-        dropping = null;
-        var r = state;
+        _dropping = null;
+        var r = _state;
         r.Token++;
         r.Active = r.Arrived = r.Ready = r.Picking = false;
         r.Path = null;
@@ -226,9 +226,9 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     private void ForgetTransaction()
     {
-        if (state.Transaction != null)
+        if (_state.Transaction != null)
         {
-            state.Transaction.ContinueWith(
+            _state.Transaction.ContinueWith(
                 t =>
                 {
                     _ = t.Exception;
@@ -236,13 +236,13 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
                 TaskContinuationOptions.OnlyOnFaulted
             );
         }
-        state.Transaction = null;
+        _state.Transaction = null;
     }
 
     internal void Dispose()
     {
-        dropping = null;
-        if (state.Active || state.Pending.Count != 0)
+        _dropping = null;
+        if (_state.Active || _state.Pending.Count != 0)
         {
             PauseMagazineRecovery("bot removed", true);
         }
@@ -250,7 +250,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     internal bool Steer()
     {
-        var r = state;
+        var r = _state;
         if (
             !r.Active
             || r.Pending.Item == null
@@ -284,7 +284,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     internal void Execute()
     {
-        var r = state;
+        var r = _state;
         if (!CanRecover() || r.Transaction != null)
         {
             return;
@@ -466,7 +466,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     private void FinishMagazineTransaction()
     {
-        var r = state;
+        var r = _state;
         var task = r.Transaction!;
         r.Transaction = null;
         bool confirmed = task.Status == TaskStatus.RanToCompletion && task.Result.Succeed && HasItem(r.Pending.Id);
@@ -482,7 +482,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     private void FinishMagazineRecovery(string stage, string reason)
     {
-        var r = state;
+        var r = _state;
         PublishMagazine(r.Pending.Id, stage, r.Pending.Item);
         Record(stage, reason);
         PauseMagazineRecovery(reason, false, false);
@@ -491,7 +491,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     private void PauseMagazineRecovery(string reason, bool clear, bool emit = true)
     {
-        var r = state;
+        var r = _state;
         if (r.Active && emit)
         {
             Record("interrupted", reason);
@@ -571,6 +571,6 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     private void Record(string stage, string reason)
     {
-        bot.OnTacticalManeuver("W11", stage + " " + state.Pending.Id + " " + reason);
+        bot.OnTacticalManeuver("W11", stage + " " + _state.Pending.Id + " " + reason);
     }
 }

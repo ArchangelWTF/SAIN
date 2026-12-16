@@ -6,10 +6,10 @@ var selector = sim.bot.BotOwner.WeaponManager.Selector;
 var pistol = new Weapon();
 selector._nextChangeTime = 31;
 sim.bot.CarePending = true;
-if (sim.Draw(pistol, 9) || selector._nextChangeTime != 31 || sim.retryAt != 0)
+if (sim.Draw(pistol, 9) || selector._nextChangeTime != 31 || sim._retryAt != 0)
     throw new Exception("A tactical draw touched the selector or retry timer during treatment");
 sim.bot.CarePending = false;
-if (sim.Draw(pistol, 10) || selector.OnEntry != 0 || selector._nextChangeTime != 0 || sim.retryAt != 13)
+if (sim.Draw(pistol, 10) || selector.OnEntry != 0 || selector._nextChangeTime != 0 || sim._retryAt != 13)
     throw new Exception("Rejected holster restored EFT's timer or changed the retry deadline");
 selector.After = 75;
 if (sim.Draw(pistol, 13) || selector.OnEntry != 0 || selector._nextChangeTime != 75)
@@ -31,8 +31,8 @@ Console.WriteLine("R69/R32: native draw refusal and timer ownership, low ceiling
 partial class Probe
 {
     internal BotComponent bot = new();
-    string feature; internal float retryAt; float requestedAt; int drawSequence;
-    Weapon expected, returnSource; EquipmentSlot returnSlot;
+    string _feature; internal float _retryAt; float _requestedAt; int _drawSequence;
+    Weapon _expected, _returnSource; EquipmentSlot _returnSlot;
     private static class ReloadMagazineGain { internal static int Loaded(Weapon source) => 3; }
     private static class RifleReloadCheck
     {

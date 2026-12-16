@@ -67,13 +67,13 @@ internal struct ThreatContact
 
 internal sealed class ThreatPriority
 {
-    private string held;
-    private float holdUntil;
+    private string _held;
+    private float _holdUntil;
 
     internal void Reset()
     {
-        held = null;
-        holdUntil = 0;
+        _held = null;
+        _holdUntil = 0;
     }
 
     internal int Choose(List<ThreatContact> contacts, int current, float now, TacticalThreatSettings settings)
@@ -126,17 +126,17 @@ internal sealed class ThreatPriority
         }
         if (best >= 0 && bestScore > currentScore)
         {
-            held = contacts[best].Id;
-            holdUntil = now + settings.Commitment;
+            _held = contacts[best].Id;
+            _holdUntil = now + settings.Commitment;
             return best;
         }
-        if (goal.Id != null && held == goal.Id)
+        if (goal.Id != null && _held == goal.Id)
         {
             if (goal.HitAge(now) < settings.HitMemory || goal.FireAge(now) < settings.ShotMemory)
             {
-                holdUntil = Math.Max(holdUntil, now + 1);
+                _holdUntil = Math.Max(_holdUntil, now + 1);
             }
-            if (now < holdUntil)
+            if (now < _holdUntil)
             {
                 return current;
             }

@@ -13,16 +13,16 @@ internal enum AvoidanceAction
 // briefly losing line of sight must not turn a probability into a certainty.
 internal sealed class ConflictEncounter
 {
-    private float lastDecision = float.NegativeInfinity;
-    private float until;
+    private float _lastDecision = float.NegativeInfinity;
+    private float _until;
     internal AvoidanceAction Action { get; private set; }
 
     internal string Reason { get; set; }
 
     internal bool FirstDecision(float now)
     {
-        bool fresh = now - lastDecision > 60;
-        lastDecision = now;
+        bool fresh = now - _lastDecision > 60;
+        _lastDecision = now;
         if (fresh)
         {
             Stop();
@@ -74,13 +74,13 @@ internal sealed class ConflictEncounter
         {
             Action = AvoidanceAction.LetPass;
         }
-        until = now + 12;
+        _until = now + 12;
     }
 
     internal bool Continue(float now, bool danger, bool looking, bool canWithdraw)
     {
         if (
-            now >= until
+            now >= _until
             || danger
             || Action == AvoidanceAction.LetPass && looking
             || Action == AvoidanceAction.BreakContact && !canWithdraw
@@ -106,11 +106,11 @@ internal sealed class ConflictEncounter
 // A changed location, approaching the contact or a new encounter earns a new report.
 internal struct RemoteReport
 {
-    private bool active;
-    private float last;
-    private float x;
-    private float y;
-    private float z;
+    private bool _active;
+    private float _last;
+    private float _x;
+    private float _y;
+    private float _z;
 
     internal bool Duplicate(float now, float rangeSquared, float px, float py, float pz, bool threatened)
     {
@@ -119,17 +119,17 @@ internal struct RemoteReport
             this = default;
             return false;
         }
-        float dx = px - x;
-        float dy = py - y;
-        float dz = pz - z;
-        bool repeat = active && now >= last && now - last < 45f && dx * dx + dz * dz < 15 * 15 && Math.Abs(dy) < 3f;
-        last = now;
+        float dx = px - _x;
+        float dy = py - _y;
+        float dz = pz - _z;
+        bool repeat = _active && now >= _last && now - _last < 45f && dx * dx + dz * dz < 15 * 15 && Math.Abs(dy) < 3f;
+        _last = now;
         if (!repeat)
         {
-            active = true;
-            x = px;
-            y = py;
-            z = pz;
+            _active = true;
+            _x = px;
+            _y = py;
+            _z = pz;
         }
         return repeat;
     }

@@ -7,14 +7,14 @@ namespace SAIN.SAINComponent.Classes;
 
 public partial class SAINFriendlyFireClass
 {
-    private float lastRound = float.NegativeInfinity;
-    private Vector3 muzzle;
-    private Vector3 end;
-    private float nextLaneCheck;
-    private float beganYield = -1f;
-    private float tryAgain;
-    private Vector3? step;
-    private bool waiting;
+    private float _lastRound = float.NegativeInfinity;
+    private Vector3 _muzzle;
+    private Vector3 _end;
+    private float _nextLaneCheck;
+    private float _beganYield = -1f;
+    private float _tryAgain;
+    private Vector3? _step;
+    private bool _waiting;
 
     internal void ObserveShot()
     {
@@ -31,9 +31,9 @@ public partial class SAINFriendlyFireClass
         {
             return;
         }
-        muzzle = Bot.Transform.WeaponData.FirePort;
-        end = aim;
-        lastRound = Time.time;
+        _muzzle = Bot.Transform.WeaponData.FirePort;
+        _end = aim;
+        _lastRound = Time.time;
     }
 
     internal bool FilterLane(ref Vector3 input, ref Vector3 destination)
@@ -42,7 +42,7 @@ public partial class SAINFriendlyFireClass
         if (
             !GlobalSettings.General.YieldToSquadFire
             || Bot.Squad?.Members?.Count is not > 1
-            || now < tryAgain
+            || now < _tryAgain
             || Bot.GoalEnemy?.IsVisible == true
             || Bot.BotOwner.Memory.IsUnderFire
             || Bot.Suppression.IsSuppressed
@@ -58,50 +58,50 @@ public partial class SAINFriendlyFireClass
             || !TacticalIntegration.Allows(Bot)
         )
         {
-            step = null;
-            waiting = false;
-            beganYield = -1f;
+            _step = null;
+            _waiting = false;
+            _beganYield = -1f;
             return false;
         }
-        if (now >= nextLaneCheck)
+        if (now >= _nextLaneCheck)
         {
-            nextLaneCheck = now + .1f;
-            bool wasWaiting = waiting;
-            waiting = false;
+            _nextLaneCheck = now + .1f;
+            bool wasWaiting = _waiting;
+            _waiting = false;
             var position = Bot.Position;
             var chest = position + Vector3.up * 1.2f;
             var ahead = chest + input.normalized * Mathf.Clamp(Bot.Player.Velocity.magnitude * .3f, .3f, 3f);
             foreach (var mate in Bot.Squad.Members.Values)
             {
                 var lane = mate?.FriendlyFire;
-                if (lane == null || mate == Bot || mate.IsDead || !mate.BotActive || now - lane.lastRound > .2f)
+                if (lane == null || mate == Bot || mate.IsDead || !mate.BotActive || now - lane._lastRound > .2f)
                 {
                     continue;
                 }
-                var ray = lane.end - lane.muzzle;
+                var ray = lane._end - lane._muzzle;
                 float length = ray.magnitude;
                 if (length < 1f)
                 {
                     continue;
                 }
                 var axis = ray / length;
-                float along = Vector3.Dot(chest - lane.muzzle, axis);
+                float along = Vector3.Dot(chest - lane._muzzle, axis);
                 if (along <= .02f * length || along >= .98f * length)
                 {
                     continue;
                 }
-                var offset = chest - (lane.muzzle + axis * along);
-                var aheadOffset = ahead - (lane.muzzle + axis * Mathf.Clamp(Vector3.Dot(ahead - lane.muzzle, axis), 0, length));
+                var offset = chest - (lane._muzzle + axis * along);
+                var aheadOffset = ahead - (lane._muzzle + axis * Mathf.Clamp(Vector3.Dot(ahead - lane._muzzle, axis), 0, length));
                 bool inside = offset.sqrMagnitude < .81f;
                 if (!inside && (aheadOffset.sqrMagnitude >= .81f || aheadOffset.magnitude >= offset.magnitude - .05f))
                 {
                     continue;
                 }
-                if (beganYield < 0f)
+                if (_beganYield < 0f)
                 {
-                    beganYield = now;
+                    _beganYield = now;
                 }
-                if ((inside || now - beganYield >= .8f) && !Bot.Player.IsSprintEnabled && !step.HasValue)
+                if ((inside || now - _beganYield >= .8f) && !Bot.Player.IsSprintEnabled && !_step.HasValue)
                 {
                     var side = Vector3.Cross(Vector3.up, axis).normalized;
                     if (Vector3.Dot(side, offset) < 0f)
@@ -116,42 +116,42 @@ public partial class SAINFriendlyFireClass
                         && Vector3.Dot(hit.position - position, side) >= .9f
                     )
                     {
-                        step = hit.position;
+                        _step = hit.position;
                         Bot.OnTacticalManeuver("S07", "stepping clear");
                     }
                 }
-                waiting = !step.HasValue && now - beganYield < .8f;
-                if (waiting && !wasWaiting)
+                _waiting = !_step.HasValue && now - _beganYield < .8f;
+                if (_waiting && !wasWaiting)
                 {
                     Bot.OnTacticalManeuver("S07", "waiting on squad shot");
                 }
-                if (!waiting && !step.HasValue || now - beganYield > 1.5f)
+                if (!_waiting && !_step.HasValue || now - _beganYield > 1.5f)
                 {
-                    tryAgain = now + 1f;
-                    beganYield = -1f;
-                    waiting = false;
-                    step = null;
+                    _tryAgain = now + 1f;
+                    _beganYield = -1f;
+                    _waiting = false;
+                    _step = null;
                 }
                 break;
             }
-            if (!waiting && !step.HasValue)
+            if (!_waiting && !_step.HasValue)
             {
-                beganYield = -1f;
+                _beganYield = -1f;
             }
         }
-        if (step is { } goal)
+        if (_step is { } goal)
         {
             var delta = goal - Bot.Position;
-            if (delta.sqrMagnitude <= .08f || now - beganYield > 1.5f)
+            if (delta.sqrMagnitude <= .08f || now - _beganYield > 1.5f)
             {
-                tryAgain = now + 1f;
-                beganYield = -1f;
-                step = null;
+                _tryAgain = now + 1f;
+                _beganYield = -1f;
+                _step = null;
                 return false;
             }
             input = delta;
             destination = goal;
         }
-        return waiting;
+        return _waiting;
     }
 }

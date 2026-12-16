@@ -9,7 +9,7 @@ internal partial class LeanOwner
         public void FastLean(LeanSetting value) => LeanDirection=value;
     }
     private readonly Motor bot=new();
-    private LeanSetting appliedLean;
+    private LeanSetting _appliedLean;
     internal static void Verify(Action<bool,string> check)
     {
         var owned=new LeanOwner();

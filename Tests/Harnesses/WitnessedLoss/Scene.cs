@@ -49,6 +49,6 @@ class Route { public Vector3[] corners; }
 partial class Decisions(Actor actor)
 {
     Actor Bot=>actor; Actor BotOwner=>actor; Settings GlobalSettings=new(); public bool Danger;
-    public FightWithdrawal withdrawal=new();bool ImmediateDanger(Enemy e)=>Danger;
+    public FightWithdrawal _withdrawal=new();bool ImmediateDanger(Enemy e)=>Danger;
     public ECombatDecision React(Enemy e)=>TryReactToLoss(e,out var value)?value:ECombatDecision.None;
 }

@@ -81,7 +81,7 @@ internal sealed class DevGasVolumeTrial
         Vector3 anchor = movedOut ? departure : destination;
         if ((recipient.Position - anchor).sqrMagnitude > .45f) recipient.Teleport(anchor + Vector3.up * .03f);
         string gas = AccessTools.Property(reaction.GetType(), "GasVariant")?.GetValue(reaction) as string;
-        float intensity = (float)AccessTools.Field(reaction.GetType(), "gasIntensity").GetValue(reaction);
+        float intensity = (float)AccessTools.Field(reaction.GetType(), "_gasIntensity").GetValue(reaction);
         if (gas != null && entered == 0) entered = now;
         if (intensity > 0 && firstExposure == 0) firstExposure = now;
         record("lot4-gas-sample", recipient.ProfileId, new { variant, thrower = thrower.ProfileId,

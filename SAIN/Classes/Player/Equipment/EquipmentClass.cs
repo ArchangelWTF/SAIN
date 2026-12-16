@@ -20,14 +20,14 @@ public class SAINEquipmentClass : PlayerComponentBase
 
     public InventoryEquipment EquipmentClass { get; private set; }
     public Action<float> OnPowerRecalced { get; set; }
-    private bool inventoryDirty;
-    private float nextSlotCheck;
+    private bool _inventoryDirty;
+    private float _nextSlotCheck;
 
     internal void OnInventoryChanged(Item item)
     {
         if (item is Weapon or Mod or Magazine)
         {
-            inventoryDirty = true;
+            _inventoryDirty = true;
         }
     }
 
@@ -90,7 +90,7 @@ public class SAINEquipmentClass : PlayerComponentBase
     public void Update()
     {
         float now = UnityEngine.Time.time;
-        if (inventoryDirty || now >= nextSlotCheck)
+        if (_inventoryDirty || now >= _nextSlotCheck)
         {
             var bot = PlayerComponent.BotComponent;
             if (bot != null && TacticalRoleScope.Supports(bot) && TacticalIntegration.Allows(bot))
@@ -98,7 +98,7 @@ public class SAINEquipmentClass : PlayerComponentBase
                 getAllWeapons();
                 foreach (var info in WeaponInfos.Values)
                 {
-                    if (inventoryDirty)
+                    if (_inventoryDirty)
                     {
                         info.WeaponModified(Player);
                     }
@@ -107,13 +107,13 @@ public class SAINEquipmentClass : PlayerComponentBase
                         info.RefreshIfContentsChanged(Player);
                     }
                 }
-                inventoryDirty = false;
+                _inventoryDirty = false;
             }
             else
             {
-                inventoryDirty = false;
+                _inventoryDirty = false;
             }
-            nextSlotCheck = now + 5f;
+            _nextSlotCheck = now + 5f;
         }
         var weapon = Player.HandsController?.Item as Weapon;
         if (weapon != CurrentWeaponInfo?.Weapon)
@@ -149,7 +149,7 @@ public class SAINEquipmentClass : PlayerComponentBase
                 {
                     var info = new WeaponInfo(weapon);
                     WeaponInfos.Add(slot, info);
-                    if (!inventoryDirty && weapon != Player.HandsController?.Item)
+                    if (!_inventoryDirty && weapon != Player.HandsController?.Item)
                     {
                         info.WeaponModified(Player);
                     }

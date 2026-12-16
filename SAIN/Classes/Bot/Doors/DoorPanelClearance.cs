@@ -7,7 +7,7 @@ namespace SAIN.SAINComponent.Classes.Mover;
 internal static class DoorPanelClearance
 {
     // Physics queries run on Unity's main thread. Do not retain world colliders between queries.
-    private static readonly Collider[] Panels = new Collider[32];
+    private static readonly Collider[] _panels = new Collider[32];
 
     internal static bool CanStandAt(Door door, Vector3 feet)
     {
@@ -45,17 +45,17 @@ internal static class DoorPanelClearance
                 feet + Vector3.up * .4f,
                 feet + Vector3.up * 1.45f,
                 settings.DoorPanelClearance,
-                Panels,
+                _panels,
                 (int)LayersMaskController.PlayerStaticCollisionsMask,
                 QueryTriggerInteraction.Ignore
             );
-            if (count >= Panels.Length)
+            if (count >= _panels.Length)
             {
                 return false;
             }
             for (int i = 0; i < count; i++)
             {
-                if (Panels[i] != null && Panels[i].GetComponentInParent<Door>() != null)
+                if (_panels[i] != null && _panels[i].GetComponentInParent<Door>() != null)
                 {
                     return false;
                 }
@@ -68,7 +68,7 @@ internal static class DoorPanelClearance
         }
         finally
         {
-            Array.Clear(Panels, 0, Panels.Length);
+            Array.Clear(_panels, 0, _panels.Length);
         }
     }
 }

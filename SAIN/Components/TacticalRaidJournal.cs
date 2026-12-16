@@ -81,43 +81,43 @@ public sealed class TacticalRaidJournal : IDisposable
         public string Action { get; } = action;
     }
 
-    private Action<Entry>[] observers = Array.Empty<Action<Entry>>();
+    private Action<Entry>[] _observers = Array.Empty<Action<Entry>>();
 
     public event Action<Entry> Observed
     {
         add
         {
-            if (value == null || closed)
+            if (value == null || _closed)
             {
                 return;
             }
-            Array.Resize(ref observers, observers.Length + 1);
-            observers[observers.Length - 1] = value;
+            Array.Resize(ref _observers, _observers.Length + 1);
+            _observers[_observers.Length - 1] = value;
         }
         remove
         {
-            int index = Array.LastIndexOf(observers, value);
+            int index = Array.LastIndexOf(_observers, value);
             if (index < 0)
             {
                 return;
             }
-            var next = new Action<Entry>[observers.Length - 1];
-            Array.Copy(observers, next, index);
-            Array.Copy(observers, index + 1, next, index, next.Length - index);
-            observers = next;
+            var next = new Action<Entry>[_observers.Length - 1];
+            Array.Copy(_observers, next, index);
+            Array.Copy(_observers, index + 1, next, index, next.Length - index);
+            _observers = next;
         }
     }
 
     public string Raid { get; } = Guid.NewGuid().ToString("N");
-    private readonly Dictionary<(string Actor, string Action, string Phase), int> counts = new();
-    private StreamWriter output;
-    private string writtenDirectory;
-    private readonly DateTime startedUtc = DateTime.UtcNow;
-    private string map;
+    private readonly Dictionary<(string Actor, string Action, string Phase), int> _counts = new();
+    private StreamWriter _output;
+    private string _writtenDirectory;
+    private readonly DateTime _startedUtc = DateTime.UtcNow;
+    private string _map;
 
     private bool DiskEnabled
     {
-        get { return !closed && !failed && SAINPlugin.LoadedPreset?.GlobalSettings.General.WriteTacticalJournal == true; }
+        get { return !_closed && !_failed && SAINPlugin.LoadedPreset?.GlobalSettings.General.WriteTacticalJournal == true; }
     }
 
     internal bool WritesActions
@@ -135,12 +135,12 @@ public sealed class TacticalRaidJournal : IDisposable
         get { return SAINPlugin.LoadedPreset?.GlobalSettings.General; }
     }
 
-    private readonly Dictionary<(string Actor, string Feature), float> nextSample = new();
-    private readonly Dictionary<string, int> writtenKinds = new();
-    private object writtenPreset;
-    private object writtenTactics;
-    private bool previousQuiet;
-    private DiagnosticLogLevel previousLevel;
+    private readonly Dictionary<(string Actor, string Feature), float> _nextSample = new();
+    private readonly Dictionary<string, int> _writtenKinds = new();
+    private object _writtenPreset;
+    private object _writtenTactics;
+    private bool _previousQuiet;
+    private DiagnosticLogLevel _previousLevel;
 
     // Rate-limit measurements before constructing their payload. Never throttle confirmed actions.
     internal bool Sample(string actor, string feature, float interval = 5f)
@@ -151,11 +151,11 @@ public sealed class TacticalRaidJournal : IDisposable
         }
         float now = Time.time;
         var key = (actor, feature);
-        if (nextSample.TryGetValue(key, out float next) && now < next)
+        if (_nextSample.TryGetValue(key, out float next) && now < next)
         {
             return false;
         }
-        nextSample[key] = now + interval;
+        _nextSample[key] = now + interval;
         return true;
     }
 
@@ -163,7 +163,7 @@ public sealed class TacticalRaidJournal : IDisposable
 
     internal void UpdateLocation(string location, string playerProfileId = null)
     {
-        if (closed)
+        if (_closed)
         {
             return;
         }
@@ -172,22 +172,22 @@ public sealed class TacticalRaidJournal : IDisposable
             LocalProfile = playerProfileId;
         }
         bool known = !string.IsNullOrWhiteSpace(location) && !string.Equals(location, "unknown", StringComparison.OrdinalIgnoreCase);
-        bool changed = known && !string.Equals(location, map, StringComparison.Ordinal);
+        bool changed = known && !string.Equals(location, _map, StringComparison.Ordinal);
         if (changed)
         {
-            map = location;
+            _map = location;
         }
         if (!DiskEnabled)
         {
             return;
         }
         if (
-            output != null
+            _output != null
             && !changed
-            && ReferenceEquals(writtenPreset, SAINPlugin.LoadedPreset)
-            && ReferenceEquals(writtenTactics, SAIN.Preset.Server.ServerConfigClient.Tactics)
-            && previousQuiet == Settings.QuietLogging
-            && previousLevel == Settings.LogLevel
+            && ReferenceEquals(_writtenPreset, SAINPlugin.LoadedPreset)
+            && ReferenceEquals(_writtenTactics, SAIN.Preset.Server.ServerConfigClient.Tactics)
+            && _previousQuiet == Settings.QuietLogging
+            && _previousLevel == Settings.LogLevel
         )
         {
             return;
@@ -201,7 +201,7 @@ public sealed class TacticalRaidJournal : IDisposable
             }
             if (changed && !opened)
             {
-                WriteBoundary("raid-location", ++sequence);
+                WriteBoundary("raid-location", ++_sequence);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -212,16 +212,16 @@ public sealed class TacticalRaidJournal : IDisposable
 
     private bool EnsureWriter()
     {
-        if (output != null)
+        if (_output != null)
         {
             return false;
         }
         var directory = Path.Combine(BepInEx.Paths.BepInExRootPath, "SAIN", "TacticalJournal");
         Directory.CreateDirectory(directory);
-        output = new StreamWriter(
+        _output = new StreamWriter(
             new FileStream(Path.Combine(directory, Raid + ".jsonl"), FileMode.CreateNew, FileAccess.Write, FileShare.Read)
         );
-        writtenDirectory = directory;
+        _writtenDirectory = directory;
         WriteBoundary("raid-start", 0);
         WriteConfigurationIfChanged();
         return true;
@@ -229,7 +229,7 @@ public sealed class TacticalRaidJournal : IDisposable
 
     private void WriteBoundary(string stage, int number)
     {
-        output.WriteLine(
+        _output.WriteLine(
             JsonConvert.SerializeObject(
                 new
                 {
@@ -238,14 +238,14 @@ public sealed class TacticalRaidJournal : IDisposable
                     session = Raid,
                     sequence = number,
                     stage,
-                    map,
+                    map = _map,
                     playerProfileId = LocalProfile,
-                    utc = stage == "raid-start" ? startedUtc : DateTime.UtcNow,
+                    utc = stage == "raid-start" ? _startedUtc : DateTime.UtcNow,
                     realtime = Time.realtimeSinceStartup,
                 }
             )
         );
-        output.Flush();
+        _output.Flush();
     }
 
     private void WriteConfigurationIfChanged()
@@ -253,15 +253,15 @@ public sealed class TacticalRaidJournal : IDisposable
         var preset = SAINPlugin.LoadedPreset;
         var tactics = SAIN.Preset.Server.ServerConfigClient.Tactics;
         if (
-            ReferenceEquals(writtenPreset, preset)
-            && ReferenceEquals(writtenTactics, tactics)
-            && previousQuiet == Settings.QuietLogging
-            && previousLevel == Settings.LogLevel
+            ReferenceEquals(_writtenPreset, preset)
+            && ReferenceEquals(_writtenTactics, tactics)
+            && _previousQuiet == Settings.QuietLogging
+            && _previousLevel == Settings.LogLevel
         )
         {
             return;
         }
-        output.WriteLine(
+        _output.WriteLine(
             JsonConvert.SerializeObject(
                 new
                 {
@@ -279,16 +279,16 @@ public sealed class TacticalRaidJournal : IDisposable
                 }
             )
         );
-        output.Flush();
-        writtenPreset = preset;
-        writtenTactics = tactics;
-        previousQuiet = Settings.QuietLogging;
-        previousLevel = Settings.LogLevel;
+        _output.Flush();
+        _writtenPreset = preset;
+        _writtenTactics = tactics;
+        _previousQuiet = Settings.QuietLogging;
+        _previousLevel = Settings.LogLevel;
     }
 
     private void FailWriter(Exception ex)
     {
-        failed = true;
+        _failed = true;
         Logger.LogWarning("SAIN tactical journal writer: " + ex.Message);
     }
 
@@ -297,21 +297,21 @@ public sealed class TacticalRaidJournal : IDisposable
         RaidDiagnostics.JournalMaintenance.EnterRaid();
     }
 
-    private bool closed;
-    private bool failed;
-    private bool observerFailed;
-    private int sequence;
-    private int droppedPayloads;
-    private float nextFlush;
+    private bool _closed;
+    private bool _failed;
+    private bool _observerFailed;
+    private int _sequence;
+    private int _droppedPayloads;
+    private float _nextFlush;
 
     internal bool Recording
     {
-        get { return !closed && (observers.Length > 0 || WritesActions); }
+        get { return !_closed && (_observers.Length > 0 || WritesActions); }
     }
 
     public int Count(string actor, string action, string phase)
     {
-        return counts.TryGetValue((actor, action, phase), out int value) ? value : 0;
+        return _counts.TryGetValue((actor, action, phase), out int value) ? value : 0;
     }
 
     internal void Record(
@@ -335,14 +335,14 @@ public sealed class TacticalRaidJournal : IDisposable
         {
             target = bot.GoalEnemy?.EnemyProfileId;
         }
-        var entry = new Entry(Raid, ++sequence, Time.time, bot.ProfileId, target, kind, stage, detail, value, feature, action, data);
+        var entry = new Entry(Raid, ++_sequence, Time.time, bot.ProfileId, target, kind, stage, detail, value, feature, action, data);
         if (kind == "decision" || kind == "maneuver")
         {
             var key = (entry.Actor, detail, stage);
-            counts.TryGetValue(key, out int n);
-            counts[key] = n + 1;
+            _counts.TryGetValue(key, out int n);
+            _counts[key] = n + 1;
         }
-        foreach (var observer in observers)
+        foreach (var observer in _observers)
         {
             try
             {
@@ -350,11 +350,11 @@ public sealed class TacticalRaidJournal : IDisposable
             }
             catch (Exception ex)
             {
-                if (!observerFailed)
+                if (!_observerFailed)
                 {
                     Logger.LogWarning("SAIN tactical journal observer: " + ex.Message);
                 }
-                observerFailed = true;
+                _observerFailed = true;
             }
         }
         if (!WritesActions || (!WritesDebug && kind == "decision" && stage is ("considered" or "eligible" or "rejected")))
@@ -370,14 +370,14 @@ public sealed class TacticalRaidJournal : IDisposable
         {
             return;
         }
-        WriteEntry(new Entry(Raid, ++sequence, Time.time, bot.ProfileId, target, "diagnostic", stage, "", 0f, feature, data: data));
+        WriteEntry(new Entry(Raid, ++_sequence, Time.time, bot.ProfileId, target, "diagnostic", stage, "", 0f, feature, data: data));
     }
 
     internal void RaidDetail(string feature, string stage, object data)
     {
         if (WritesDebug)
         {
-            WriteEntry(new Entry(Raid, ++sequence, Time.time, null, null, "diagnostic", stage, "", 0f, feature, data: data));
+            WriteEntry(new Entry(Raid, ++_sequence, Time.time, null, null, "diagnostic", stage, "", 0f, feature, data: data));
         }
     }
 
@@ -385,7 +385,7 @@ public sealed class TacticalRaidJournal : IDisposable
     {
         if (DiskEnabled && bot != null)
         {
-            WriteEntry(new Entry(Raid, ++sequence, Time.time, bot.ProfileId, null, "fault", "module-fault", "", 0f, data: fault));
+            WriteEntry(new Entry(Raid, ++_sequence, Time.time, bot.ProfileId, null, "fault", "module-fault", "", 0f, data: fault));
         }
     }
 
@@ -401,19 +401,19 @@ public sealed class TacticalRaidJournal : IDisposable
             }
             catch (JsonException ex)
             {
-                if (++droppedPayloads == 1)
+                if (++_droppedPayloads == 1)
                 {
                     Logger.LogWarning("SAIN skipped an invalid tactical journal entry: " + ex.Message);
                 }
                 return;
             }
-            output.WriteLine(line);
-            writtenKinds.TryGetValue(entry.Feature ?? entry.Kind, out int n);
-            writtenKinds[entry.Feature ?? entry.Kind] = n + 1;
-            if (entry.Time >= nextFlush)
+            _output.WriteLine(line);
+            _writtenKinds.TryGetValue(entry.Feature ?? entry.Kind, out int n);
+            _writtenKinds[entry.Feature ?? entry.Kind] = n + 1;
+            if (entry.Time >= _nextFlush)
             {
-                output.Flush();
-                nextFlush = entry.Time + 2f;
+                _output.Flush();
+                _nextFlush = entry.Time + 2f;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -424,31 +424,31 @@ public sealed class TacticalRaidJournal : IDisposable
 
     public void Dispose()
     {
-        if (closed)
+        if (_closed)
         {
             return;
         }
-        closed = true;
-        observers = Array.Empty<Action<Entry>>();
-        counts.Clear();
+        _closed = true;
+        _observers = Array.Empty<Action<Entry>>();
+        _counts.Clear();
         try
         {
-            if (output != null && !failed)
+            if (_output != null && !_failed)
             {
-                output.WriteLine(
+                _output.WriteLine(
                     JsonConvert.SerializeObject(
                         new
                         {
                             schema = 1,
                             session = Raid,
                             stage = "summary",
-                            writtenByFeatureOrKind = writtenKinds,
-                            observerFailed,
-                            droppedPayloads,
+                            writtenByFeatureOrKind = _writtenKinds,
+                            observerFailed = _observerFailed,
+                            droppedPayloads = _droppedPayloads,
                         }
                     )
                 );
-                WriteBoundary("diagnostics-end", ++sequence);
+                WriteBoundary("diagnostics-end", ++_sequence);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
@@ -459,11 +459,11 @@ public sealed class TacticalRaidJournal : IDisposable
         {
             try
             {
-                output?.Dispose();
+                _output?.Dispose();
             }
             finally
             {
-                RaidDiagnostics.JournalMaintenance.ExitRaid(writtenDirectory);
+                RaidDiagnostics.JournalMaintenance.ExitRaid(_writtenDirectory);
             }
         }
     }

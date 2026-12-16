@@ -19,7 +19,7 @@ public class SAINPresetClass
     public static SAINPresetClass Instance { get; private set; }
     public SAINPresetDefinition Info { get; private set; }
     public GlobalSettingsClass GlobalSettings { get; private set; }
-    private readonly GlobalSettingsClass nativeGlobals;
+    private readonly GlobalSettingsClass _nativeGlobals;
     public SAINBotSettingsClass BotSettings { get; private set; }
     public PersonalityManagerClass PersonalityManager { get; private set; }
     public GearStealthValuesClass GearStealthValuesClass { get; private set; }
@@ -39,8 +39,8 @@ public class SAINPresetClass
         }
 
         Info = bundle.Info;
-        nativeGlobals = bundle.GlobalSettings ?? new GlobalSettingsClass();
-        GlobalSettings = nativeGlobals;
+        _nativeGlobals = bundle.GlobalSettings ?? new GlobalSettingsClass();
+        GlobalSettings = _nativeGlobals;
         ApplyTactics();
 
         var serverSettings = new System.Collections.Generic.Dictionary<EFT.WildSpawnType, SAINSettingsGroupClass>();
@@ -73,15 +73,15 @@ public class SAINPresetClass
         var tactics = ServerConfigClient.Tactics;
         if (tactics != null)
         {
-            if (ReferenceEquals(GlobalSettings, nativeGlobals))
+            if (ReferenceEquals(GlobalSettings, _nativeGlobals))
             {
-                GlobalSettings = CopyGlobals(nativeGlobals);
+                GlobalSettings = CopyGlobals(_nativeGlobals);
             }
             TacticalCatalog.Apply(tactics, GlobalSettings);
         }
-        else if (!ReferenceEquals(GlobalSettings, nativeGlobals))
+        else if (!ReferenceEquals(GlobalSettings, _nativeGlobals))
         {
-            TacticalCatalog.RestoreOwned(nativeGlobals, GlobalSettings);
+            TacticalCatalog.RestoreOwned(_nativeGlobals, GlobalSettings);
         }
         SAINComponent.Classes.Tactics.ContactManeuvers.ApplyDifficulty(GlobalSettings.General.TacticalDifficulty);
         GlobalSettingsClass.Instance = GlobalSettings;
@@ -89,12 +89,12 @@ public class SAINPresetClass
 
     internal GlobalSettingsClass GlobalsForExport()
     {
-        if (ReferenceEquals(GlobalSettings, nativeGlobals))
+        if (ReferenceEquals(GlobalSettings, _nativeGlobals))
         {
-            return nativeGlobals;
+            return _nativeGlobals;
         }
         var copy = CopyGlobals(GlobalSettings);
-        TacticalCatalog.RestoreOwned(nativeGlobals, copy);
+        TacticalCatalog.RestoreOwned(_nativeGlobals, copy);
         return copy;
     }
 

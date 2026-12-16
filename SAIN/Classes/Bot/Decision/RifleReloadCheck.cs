@@ -11,14 +11,14 @@ namespace SAIN.SAINComponent.Classes.Decision;
 internal readonly struct RifleReloadCheck : IDisposable
 {
     [ThreadStatic]
-    private static BotComponent checking;
+    private static BotComponent _checking;
 
-    private readonly BotComponent previous;
+    private readonly BotComponent _previous;
 
     internal RifleReloadCheck(BotComponent bot)
     {
-        previous = checking;
-        checking =
+        _previous = _checking;
+        _checking =
             SAINPlugin.LoadedPreset?.GlobalSettings.General.TacticalLoadout.TacticalWeaponSwitch == true
             && TacticalRoleScope.OwnsNativeCorrections(bot)
                 ? bot
@@ -27,7 +27,7 @@ internal readonly struct RifleReloadCheck : IDisposable
 
     public void Dispose()
     {
-        checking = previous;
+        _checking = _previous;
     }
 
     internal static bool CareHasPriority(BotComponent bot)
@@ -57,9 +57,9 @@ internal readonly struct RifleReloadCheck : IDisposable
         {
             return true;
         }
-        bool inQuery = checking != null && ReferenceEquals(checking.BotOwner.WeaponManager.Selector, selector);
+        bool inQuery = _checking != null && ReferenceEquals(_checking.BotOwner.WeaponManager.Selector, selector);
         var bot =
-            inQuery ? checking
+            inQuery ? _checking
             : slot == EquipmentSlot.Holster ? ActiveBot(selector)
             : null;
         if (

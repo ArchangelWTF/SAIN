@@ -1186,8 +1186,8 @@ public partial class DoorTacticClass
         return true;
     }
 
-    private static readonly float[] ANGLE_DEPTHS = { 2.4f, 2.0f, 2.9f };
-    private static readonly float[] ANGLE_WIDTHS = { 0.8f, 0.4f, 1.3f };
+    private static readonly float[] _angleDepths = { 2.4f, 2.0f, 2.9f };
+    private static readonly float[] _angleWidths = { 0.8f, 0.4f, 1.3f };
 
     /// <summary>
     /// Where to hold after a run-by: on the stack's side of the frame, 2-2.9m back from the doorway and a bit wider than
@@ -1200,9 +1200,9 @@ public partial class DoorTacticClass
         float side = Mathf.Sign(Vector3.Dot(s.Stack - s.Center, axis));
         Vector3 mouth = DoorMouth(s);
         Vector3 from = Bot.Position;
-        foreach (float depth in ANGLE_DEPTHS)
+        foreach (float depth in _angleDepths)
         {
-            foreach (float wide in ANGLE_WIDTHS)
+            foreach (float wide in _angleWidths)
             {
                 Vector3 raw = s.Center + s.BotSide * depth + axis * side * (s.HalfWidth + wide);
                 if (!SampleNav(raw, out Vector3 candidate) || Vector3.Dot(candidate - s.Center, s.BotSide) < 1.4f)

@@ -22,8 +22,8 @@ public sealed partial class NetworkTrial
     {
         if(instance==null || !instance.host || !instance.armed) return;
         var state=Traverse.Create(__instance);
-        instance.Log("squad-throw-effect",new {stage,actor=actor.ProfileId,human=state.Field("contact").GetValue<string>(),
-            holder=state.Field("holder").GetValue<BotComponent>()?.ProfileId,item=state.Field("item").GetValue<string>()});
+        instance.Log("squad-throw-effect",new {stage,actor=actor.ProfileId,human=state.Field("_contact").GetValue<string>(),
+            holder=state.Field("_holder").GetValue<BotComponent>()?.ProfileId,item=state.Field("_item").GetValue<string>()});
     }
     private static void RemoteNativeDoor(ObservedPlayer __instance,WorldInteractiveObject door,InteractionResult interactionResult)
     {

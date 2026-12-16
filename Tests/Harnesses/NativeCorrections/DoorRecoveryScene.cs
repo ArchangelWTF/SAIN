@@ -13,17 +13,17 @@ internal partial class DoorRecoveryScene
     private sealed class GameWorld { public List<Entity> AllAlivePlayersList = new(); }
     internal sealed class BotPathDataManual { public int CurrentIndex; public List<Entity> PathCorners = new(); }
     private sealed class StampTime { public float Time; }
-    private readonly ConditionalWeakTable<BotPathDataManual,StampTime> pathTimes = new();
+    private readonly ConditionalWeakTable<BotPathDataManual,StampTime> _pathTimes = new();
     private const float ClearanceSquared=4,PathRangeSquared=6.25f;
-    private readonly List<(float time,Vector3 middle)> cuts = new();
-    private int repaths;
+    private readonly List<(float time,Vector3 middle)> _cuts = new();
+    private int _repaths;
     private static class Mathf { internal static float Clamp01(float n)=>Math.Clamp(n,0,1); }
     private static class Time { public static float time; }
     private enum NavMeshPathStatus { PathInvalid, PathComplete }
     private sealed class Enemy { public bool IsVisible; public Enemy Path=>this; public NavMeshPathStatus PathToEnemyStatus; }
     private sealed class EnemyList { public float LastShot=float.NegativeInfinity; }
     private readonly Entity Bot = new();
-    private float noCoverSince=-1f,noCoverLast=-10f,noCoverBan;
+    private float _noCoverSince=-1f,_noCoverLast=-10f,_noCoverBan;
     private static bool UnderEffectiveFire(EnemyList known,float age) => Time.time-known.LastShot<age;
     internal static void Verify(Action<bool,string> check)
     {
@@ -39,7 +39,7 @@ internal partial class DoorRecoveryScene
             check(SomeoneNear(Vector3.Zero,world)==(distance<2),"Open leaf strict two metre boundary");
         }
         check(!scene.CrossesNewCut(path,start,3),"Waiting leaf leaves the route valid");
-        scene.cuts.Add((3,Vector3.Zero));
+        scene._cuts.Add((3,Vector3.Zero));
         check(!scene.CrossesNewCut(path,start,3) && scene.CrossesNewCut(path,start,4),"Crossing route invalid on the following tick");
         scene.Stamp(path,4);
         check(!scene.CrossesNewCut(path,start,5),"Recalculated route remains valid");

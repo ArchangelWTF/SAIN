@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot '../../../SAIN'
 $src = Get-Content -Raw (Join-Path $root 'Classes/Bot/Decision/EnemyDecisionClass.Encounter.cs')
-$fields = [regex]::Match($src, '(?ms)^    private HashSet<string> witnessedCasualties;.*?internal Vector3\? LossWatchPoint [^\r\n]+').Value
+$fields = [regex]::Match($src, '(?ms)^    private HashSet<string> _witnessedCasualties;.*?internal Vector3\? LossWatchPoint [^\r\n]+').Value
 $methods = foreach ($name in 'WitnessLoss','TryReactToLoss') {
   $m=[regex]::Match($src,"(?ms)^    (?:private|internal) [^\r\n]*\b$name\([^\r\n]*\)\r?\n    \{.*?^    }")
   if (!$m.Success){throw "Missing $name"}

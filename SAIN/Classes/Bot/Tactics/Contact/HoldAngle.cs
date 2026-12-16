@@ -108,17 +108,17 @@ public sealed class HoldAngle
     public ContactPoint Goal { get; private set; }
     public double Pose { get; private set; }
     public double NextAttempt { get; private set; }
-    private double hold;
-    private double deadline;
-    private double last;
-    private double basePose;
-    private double lastHold = -1;
-    private string lastTarget = "";
-    private string failedTarget = "";
-    private ContactPoint failedPosition;
-    private ContactPoint failedKnown;
-    private int failures;
-    private int episode;
+    private double _hold;
+    private double _deadline;
+    private double _last;
+    private double _basePose;
+    private double _lastHold = -1;
+    private string _lastTarget = "";
+    private string _failedTarget = "";
+    private ContactPoint _failedPosition;
+    private ContactPoint _failedKnown;
+    private int _failures;
+    private int _episode;
 
     public static string Gate(HoldAngleFrame f, HoldAngleConfig c)
     {
@@ -164,14 +164,14 @@ public sealed class HoldAngle
         }
         Preparation.Clear();
         Origin = Goal = f.Position;
-        Pose = basePose = f.Pose;
-        hold = lastHold = f.HoldStarted;
-        lastTarget = f.Target;
-        last = f.Now;
-        deadline = f.Now + c.Limit;
+        Pose = _basePose = f.Pose;
+        _hold = _lastHold = f.HoldStarted;
+        _lastTarget = f.Target;
+        _last = f.Now;
+        _deadline = f.Now + c.Limit;
         Trace = new()
         {
-            Episode = ++episode,
+            Episode = ++_episode,
             Target = f.Target,
             Source = f.Source,
             OriginX = Origin.X,
@@ -193,7 +193,7 @@ public sealed class HoldAngle
             return;
         }
         Goal = goal;
-        Pose = standing ? 1 : basePose;
+        Pose = standing ? 1 : _basePose;
         Trace!.State = moving ? "adjusting" : "watching";
         Trace.Reason =
             moving ? "hold-angle-step-to-opening"

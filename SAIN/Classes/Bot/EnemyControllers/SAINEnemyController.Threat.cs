@@ -8,18 +8,18 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses;
 
 public partial class SAINEnemyController
 {
-    private ThreatPriority threatPriority;
-    private List<ThreatContact> threatContacts;
-    private readonly Dictionary<string, Enemy> reviewedThreats = new();
-    private Enemy chosenThreat;
-    private Enemy reviewedGoal;
-    private int reviewedCount;
-    private float nextThreatCheck;
-    private float lastIncomingHit;
-    private bool nearbyEnemyAppeared;
-    private int lastThreatFrame = -1;
-    private static int threatFrame = -1;
-    private static int threatReviews;
+    private ThreatPriority _threatPriority;
+    private List<ThreatContact> _threatContacts;
+    private readonly Dictionary<string, Enemy> _reviewedThreats = new();
+    private Enemy _chosenThreat;
+    private Enemy _reviewedGoal;
+    private int _reviewedCount;
+    private float _nextThreatCheck;
+    private float _lastIncomingHit;
+    private bool _nearbyEnemyAppeared;
+    private int _lastThreatFrame = -1;
+    private static int _threatFrame = -1;
+    private static int _threatReviews;
 
     private void OnThreatVisibility(bool visible, Enemy enemy)
     {
@@ -31,7 +31,7 @@ public partial class SAINEnemyController
         float distance = SAINPlugin.LoadedPreset.GlobalSettings.General.ThreatPriority.CloseDistance;
         if (seen == null || (seen.Position - Bot.Position).sqrMagnitude <= distance * distance)
         {
-            nearbyEnemyAppeared = true;
+            _nearbyEnemyAppeared = true;
         }
     }
 
@@ -65,69 +65,69 @@ public partial class SAINEnemyController
         var settings = SAINPlugin.LoadedPreset.GlobalSettings.General.ThreatPriority;
         if (!settings.Enabled || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
         {
-            chosenThreat = null;
-            reviewedCount = 0;
-            threatPriority?.Reset();
+            _chosenThreat = null;
+            _reviewedCount = 0;
+            _threatPriority?.Reset();
             return null;
         }
         if (KnownEnemies.Count < 2)
         {
-            chosenThreat = null;
-            reviewedCount = 0;
-            nearbyEnemyAppeared = false;
+            _chosenThreat = null;
+            _reviewedCount = 0;
+            _nearbyEnemyAppeared = false;
             return null;
         }
-        bool valid = chosenThreat != null && KnownEnemies.Contains(chosenThreat) && UsableThreat(chosenThreat);
+        bool valid = _chosenThreat != null && KnownEnemies.Contains(_chosenThreat) && UsableThreat(_chosenThreat);
         float now = Time.time;
         int frame = Time.frameCount;
         if (
-            lastThreatFrame == frame
-            || (chosenThreat == null || valid)
-                && ReferenceEquals(reviewedGoal, GoalEnemy)
-                && KnownEnemies.Count == reviewedCount
-                && now < nextThreatCheck
-                && Bot.Medical.TimeLastShot <= lastIncomingHit
-                && !nearbyEnemyAppeared
+            _lastThreatFrame == frame
+            || (_chosenThreat == null || valid)
+                && ReferenceEquals(_reviewedGoal, GoalEnemy)
+                && KnownEnemies.Count == _reviewedCount
+                && now < _nextThreatCheck
+                && Bot.Medical.TimeLastShot <= _lastIncomingHit
+                && !_nearbyEnemyAppeared
         )
         {
-            return valid ? chosenThreat : null;
+            return valid ? _chosenThreat : null;
         }
-        if (threatFrame != frame)
+        if (_threatFrame != frame)
         {
-            threatFrame = frame;
-            threatReviews = 0;
+            _threatFrame = frame;
+            _threatReviews = 0;
         }
-        if (threatReviews >= 4)
+        if (_threatReviews >= 4)
         {
-            return valid ? chosenThreat : null;
+            return valid ? _chosenThreat : null;
         }
-        threatReviews++;
-        lastThreatFrame = frame;
-        lastIncomingHit = Bot.Medical.TimeLastShot;
-        nearbyEnemyAppeared = false;
-        nextThreatCheck = now + settings.Interval;
-        reviewedCount = KnownEnemies.Count;
-        (threatContacts ??= new(8)).Clear();
-        reviewedThreats.Clear();
+        _threatReviews++;
+        _lastThreatFrame = frame;
+        _lastIncomingHit = Bot.Medical.TimeLastShot;
+        _nearbyEnemyAppeared = false;
+        _nextThreatCheck = now + settings.Interval;
+        _reviewedCount = KnownEnemies.Count;
+        (_threatContacts ??= new(8)).Clear();
+        _reviewedThreats.Clear();
         int current = -1;
         for (int i = 0; i < KnownEnemies.Count; i++)
         {
             var enemy = KnownEnemies[i];
-            if (enemy?.EnemyProfileId == null || !reviewedThreats.TryAdd(enemy.EnemyProfileId, enemy))
+            if (enemy?.EnemyProfileId == null || !_reviewedThreats.TryAdd(enemy.EnemyProfileId, enemy))
             {
                 continue;
             }
             if (ReferenceEquals(enemy, GoalEnemy))
             {
-                current = threatContacts.Count;
+                current = _threatContacts.Count;
             }
             if (!UsableThreat(enemy))
             {
-                threatContacts.Add(default);
+                _threatContacts.Add(default);
                 continue;
             }
             var heard = enemy.KnownPlaces.LastHeardPlace;
-            threatContacts.Add(
+            _threatContacts.Add(
                 new ThreatContact
                 {
                     Id = enemy.EnemyProfileId,
@@ -144,10 +144,10 @@ public partial class SAINEnemyController
                 }
             );
         }
-        int selected = (threatPriority ??= new()).Choose(threatContacts, current, now, settings);
-        chosenThreat = selected >= 0 ? reviewedThreats[threatContacts[selected].Id] : null;
-        reviewedGoal = chosenThreat ?? GoalEnemy;
-        reviewedThreats.Clear();
-        return chosenThreat;
+        int selected = (_threatPriority ??= new()).Choose(_threatContacts, current, now, settings);
+        _chosenThreat = selected >= 0 ? _reviewedThreats[_threatContacts[selected].Id] : null;
+        _reviewedGoal = _chosenThreat ?? GoalEnemy;
+        _reviewedThreats.Clear();
+        return _chosenThreat;
     }
 }

@@ -10,51 +10,51 @@ namespace SAIN.SAINComponent.Classes.SquadPlay;
 
 internal sealed class SquadSiege
 {
-    private readonly Dictionary<BotComponent, (SiegeExit Exit, Vector3 Position)> watches = new();
-    private readonly HashSet<BotComponent> executing = new();
-    private readonly List<BotComponent> eligible = new();
-    private readonly Dictionary<BotComponent, float> restarting = new();
-    private SiegeBuilding building;
-    private SiegeBuilding rolledBuilding;
-    private readonly Dictionary<string, bool> gaps = new();
-    private string rolledTarget;
-    private float lastSighting = float.NegativeInfinity;
-    private readonly System.Random random = new();
+    private readonly Dictionary<BotComponent, (SiegeExit Exit, Vector3 Position)> _watches = new();
+    private readonly HashSet<BotComponent> _executing = new();
+    private readonly List<BotComponent> _eligible = new();
+    private readonly Dictionary<BotComponent, float> _restarting = new();
+    private SiegeBuilding _building;
+    private SiegeBuilding _rolledBuilding;
+    private readonly Dictionary<string, bool> _gaps = new();
+    private string _rolledTarget;
+    private float _lastSighting = float.NegativeInfinity;
+    private readonly System.Random _random = new();
     internal System.Func<double> GapRoll { get; set; }
 
     private bool AllowGap(int index)
     {
-        string exit = rolledBuilding.Exits[index].Id;
-        if (!gaps.TryGetValue(exit, out bool allowed))
+        string exit = _rolledBuilding.Exits[index].Id;
+        if (!_gaps.TryGetValue(exit, out bool allowed))
         {
-            gaps[exit] = allowed = (GapRoll?.Invoke() ?? random.NextDouble()) < .35;
+            _gaps[exit] = allowed = (GapRoll?.Invoke() ?? _random.NextDouble()) < .35;
         }
         return allowed;
     }
 
-    private string target;
-    private string lastRefusal;
-    private string lastContact;
-    private float usedAt = float.NegativeInfinity;
-    private float deadline;
-    private float nextCheck;
-    private float nextProbe;
-    private float nextReport;
+    private string _target;
+    private string _lastRefusal;
+    private string _lastContact;
+    private float _usedAt = float.NegativeInfinity;
+    private float _deadline;
+    private float _nextCheck;
+    private float _nextProbe;
+    private float _nextReport;
 
     // Retain only the assigned contact during actual surveillance. Never refresh its evidence
     // or extend ordinary enemy memory once the watch ends.
     internal bool RetainsContact(BotComponent bot, string id, float now)
     {
-        if (building == null || target != id || bot.GoalEnemy?.EnemyProfileId != id || !watches.ContainsKey(bot))
+        if (_building == null || _target != id || bot.GoalEnemy?.EnemyProfileId != id || !_watches.ContainsKey(bot))
         {
             return false;
         }
-        if (now >= deadline)
+        if (now >= _deadline)
         {
             End("watch-expired");
             return false;
         }
-        return executing.Contains(bot) || restarting.TryGetValue(bot, out var until) && now < until;
+        return _executing.Contains(bot) || _restarting.TryGetValue(bot, out var until) && now < until;
     }
 
     private static float WatchDuration(EPersonality? leader)
@@ -76,9 +76,9 @@ internal sealed class SquadSiege
             End("disabled");
             return false;
         }
-        if (building != null)
+        if (_building != null)
         {
-            if (Time.time >= deadline)
+            if (Time.time >= _deadline)
             {
                 End("watch-expired");
             }
@@ -86,22 +86,22 @@ internal sealed class SquadSiege
             {
                 End("watch-interrupted");
             }
-            else if (Time.time >= nextCheck)
+            else if (Time.time >= _nextCheck)
             {
-                nextCheck = Time.time + .5f;
+                _nextCheck = Time.time + .5f;
                 if (
-                    !Sighting(squad, target, out var point, out _, continuing: true)
-                    || !ReferenceEquals(building, doors.TacticalRooms.Find(point + Vector3.up, doors.ResolveController(), out _, out _))
+                    !Sighting(squad, _target, out var point, out _, continuing: true)
+                    || !ReferenceEquals(_building, doors.TacticalRooms.Find(point + Vector3.up, doors.ResolveController(), out _, out _))
                 )
                 {
                     End("contact-lost");
                 }
                 else
                 {
-                    foreach (var entry in watches)
+                    foreach (var entry in _watches)
                     {
                         if (
-                            !Available(entry.Key, squad, target)
+                            !Available(entry.Key, squad, _target)
                             || (entry.Key.Position - entry.Value.Position).sqrMagnitude > 1
                             || !entry.Value.Exit.IsResolved(doors.TacticalRooms.Doors, doors.TacticalRooms.Complete)
                             || !entry.Value.Exit.VisibleFrom(entry.Key.Transform.EyePosition, 35)
@@ -113,15 +113,15 @@ internal sealed class SquadSiege
                     }
                 }
             }
-            return watches.ContainsKey(bot);
+            return _watches.ContainsKey(bot);
         }
         var id = bot.GoalEnemy?.EnemyProfileId;
-        if (id == null || Time.time < nextProbe || !Available(bot, squad, id))
+        if (id == null || Time.time < _nextProbe || !Available(bot, squad, id))
         {
             return false;
         }
-        nextProbe = Time.time + 1;
-        if (!Sighting(squad, id, out var known, out var stamp) || (id == lastContact && stamp <= usedAt + .05f))
+        _nextProbe = Time.time + 1;
+        if (!Sighting(squad, id, out var known, out var stamp) || (id == _lastContact && stamp <= _usedAt + .05f))
         {
             return false;
         }
@@ -130,31 +130,31 @@ internal sealed class SquadSiege
         {
             return Refused(bot, id, reason, doorId);
         }
-        eligible.Clear();
+        _eligible.Clear();
         foreach (var member in squad.Members.Values)
         {
             if (Available(member, squad, id))
             {
-                eligible.Add(member);
+                _eligible.Add(member);
             }
         }
-        if (rolledBuilding != map || rolledTarget != id || stamp - lastSighting > 15f)
+        if (_rolledBuilding != map || _rolledTarget != id || stamp - _lastSighting > 15f)
         {
-            gaps.Clear();
-            rolledTarget = id;
-            rolledBuilding = map;
+            _gaps.Clear();
+            _rolledTarget = id;
+            _rolledBuilding = map;
         }
-        lastSighting = stamp;
-        if (eligible.Count < 2)
+        _lastSighting = stamp;
+        if (_eligible.Count < 2)
         {
             return Refused(bot, id, "too-few-watchers", null);
         }
-        var visible = new bool[map.Exits.Count, eligible.Count];
+        var visible = new bool[map.Exits.Count, _eligible.Count];
         for (int i = 0; i < map.Exits.Count; i++)
         {
-            for (int j = 0; j < eligible.Count; j++)
+            for (int j = 0; j < _eligible.Count; j++)
             {
-                visible[i, j] = map.Exits[i].VisibleFrom(eligible[j].Transform.EyePosition, 35);
+                visible[i, j] = map.Exits[i].VisibleFrom(_eligible[j].Transform.EyePosition, 35);
             }
         }
         var assigned = SiegeCoverage.Assign(visible, AllowGap);
@@ -162,11 +162,11 @@ internal sealed class SquadSiege
         {
             return Refused(bot, id, "incomplete-exit-coverage", null);
         }
-        building = map;
-        target = lastContact = id;
-        usedAt = stamp;
-        nextCheck = Time.time + .5f;
-        deadline = Time.time + WatchDuration(squad.LeaderComponent?.Info.Personality);
+        _building = map;
+        _target = _lastContact = id;
+        _usedAt = stamp;
+        _nextCheck = Time.time + .5f;
+        _deadline = Time.time + WatchDuration(squad.LeaderComponent?.Info.Personality);
         for (int i = 0; i < assigned.Length; i++)
         {
             if (assigned[i] < 0)
@@ -174,11 +174,11 @@ internal sealed class SquadSiege
                 Log(bot, "unwatched-exit", id, map.Exits[i].Id);
                 continue;
             }
-            var member = eligible[assigned[i]];
-            watches[member] = (map.Exits[i], member.Position);
+            var member = _eligible[assigned[i]];
+            _watches[member] = (map.Exits[i], member.Position);
             Log(member, "assigned", id, map.Exits[i].Id);
         }
-        return watches.ContainsKey(bot);
+        return _watches.ContainsKey(bot);
     }
 
     private static bool Available(BotComponent bot, Squad squad, string id)
@@ -255,22 +255,22 @@ internal sealed class SquadSiege
     internal bool Watch(BotComponent bot, out Vector3 center)
     {
         center = default;
-        if (!watches.TryGetValue(bot, out var watch))
+        if (!_watches.TryGetValue(bot, out var watch))
         {
             return false;
         }
         center = watch.Exit.Center;
-        restarting.Remove(bot);
-        if (executing.Add(bot))
+        _restarting.Remove(bot);
+        if (_executing.Add(bot))
         {
-            Log(bot, "watching", target, watch.Exit.Id);
+            Log(bot, "watching", _target, watch.Exit.Id);
         }
         return true;
     }
 
     internal string Display(BotComponent bot)
     {
-        return executing.Contains(bot) && bot.BotActivation.CurrentAction is Layers.Combat.Squad.SiegeWatchAction
+        return _executing.Contains(bot) && bot.BotActivation.CurrentAction is Layers.Combat.Squad.SiegeWatchAction
             ? "SAIN:Action:Squad siege:Watching exit"
             : null;
     }
@@ -279,7 +279,7 @@ internal sealed class SquadSiege
     // other watches during that transition or show a watcher until execution resumes.
     internal void Stopped(BotComponent bot, bool sameDecision = false)
     {
-        if (!executing.Remove(bot))
+        if (!_executing.Remove(bot))
         {
             return;
         }
@@ -288,12 +288,12 @@ internal sealed class SquadSiege
             End("watch-interrupted");
             return;
         }
-        restarting[bot] = Time.time + .5f;
+        _restarting[bot] = Time.time + .5f;
     }
 
     private bool RestartTimedOut()
     {
-        foreach (var pending in restarting)
+        foreach (var pending in _restarting)
         {
             if (Time.time >= pending.Value)
             {
@@ -305,30 +305,30 @@ internal sealed class SquadSiege
 
     private void End(string reason)
     {
-        if (building == null)
+        if (_building == null)
         {
             return;
         }
         // A sighting received during this watch cannot justify immediately restarting it.
-        usedAt = Time.time;
-        nextProbe = Time.time + 1f;
-        foreach (var member in watches)
+        _usedAt = Time.time;
+        _nextProbe = Time.time + 1f;
+        foreach (var member in _watches)
         {
-            Log(member.Key, reason, target, member.Value.Exit.Id);
+            Log(member.Key, reason, _target, member.Value.Exit.Id);
         }
-        watches.Clear();
-        executing.Clear();
-        restarting.Clear();
-        building = null;
+        _watches.Clear();
+        _executing.Clear();
+        _restarting.Clear();
+        _building = null;
     }
 
     private bool Refused(BotComponent bot, string id, string reason, string door)
     {
-        if (reason != lastRefusal || Time.time >= nextReport)
+        if (reason != _lastRefusal || Time.time >= _nextReport)
         {
             Log(bot, reason, id, door);
-            lastRefusal = reason;
-            nextReport = Time.time + 10;
+            _lastRefusal = reason;
+            _nextReport = Time.time + 10;
         }
         return false;
     }

@@ -7,17 +7,17 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
 public partial class GrenadeThrowDecider
 {
-    private ThrowWeap pendingRelease;
-    private float releaseDeadline;
+    private ThrowWeap _pendingRelease;
+    private float _releaseDeadline;
 
     internal void ProjectileLeftHand(Grenade projectile)
     {
-        if (pendingRelease == null || projectile?.WeaponSource is not ThrowWeap item || item.Id != pendingRelease.Id)
+        if (_pendingRelease == null || projectile?.WeaponSource is not ThrowWeap item || item.Id != _pendingRelease.Id)
         {
             return;
         }
-        pendingRelease = null;
-        if (UnityEngine.Time.time <= releaseDeadline && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot))
+        _pendingRelease = null;
+        if (UnityEngine.Time.time <= _releaseDeadline && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot))
         {
             Bot.OnTacticalManeuver("G01", "projectile released");
         }

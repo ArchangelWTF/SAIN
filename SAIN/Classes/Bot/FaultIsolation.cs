@@ -48,22 +48,22 @@ internal sealed class FaultIsolation
         internal bool Disabled;
     }
 
-    private readonly Dictionary<object, Bot> bots = new();
+    private readonly Dictionary<object, Bot> _bots = new();
 
     public bool HasFaults
     {
-        get { return bots.Count != 0; }
+        get { return _bots.Count != 0; }
     }
 
     public bool BotDisabled(object bot)
     {
-        return bots.TryGetValue(bot, out var b) && b.Disabled;
+        return _bots.TryGetValue(bot, out var b) && b.Disabled;
     }
 
     public bool Ready(object bot, string module, double now, out FaultTrace? retry)
     {
         retry = null;
-        if (!bots.TryGetValue(bot, out var b))
+        if (!_bots.TryGetValue(bot, out var b))
         {
             return true;
         }
@@ -107,9 +107,9 @@ internal sealed class FaultIsolation
         bool cleanupFailed = false
     )
     {
-        if (!bots.TryGetValue(bot, out var b))
+        if (!_bots.TryGetValue(bot, out var b))
         {
-            bots.Add(bot, b = new());
+            _bots.Add(bot, b = new());
         }
         if (!b.Modules.TryGetValue(module, out var m))
         {
@@ -169,15 +169,15 @@ internal sealed class FaultIsolation
 
     public void DisableBot(object bot)
     {
-        if (!bots.TryGetValue(bot, out var b))
+        if (!_bots.TryGetValue(bot, out var b))
         {
-            bots.Add(bot, b = new());
+            _bots.Add(bot, b = new());
         }
         b.Disabled = true;
     }
 
     public void Clear()
     {
-        bots.Clear();
+        _bots.Clear();
     }
 }

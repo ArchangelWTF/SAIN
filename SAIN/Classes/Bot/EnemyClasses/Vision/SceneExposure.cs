@@ -40,7 +40,7 @@ internal sealed class SceneExposure
         }
     }
 
-    private static readonly Vector3[] probeDirections =
+    private static readonly Vector3[] _probeDirections =
     {
         Vector3.up,
         Vector3.down,
@@ -49,17 +49,17 @@ internal sealed class SceneExposure
         Vector3.left,
         Vector3.right,
     };
-    private readonly Color[] probeColors = new Color[probeDirections.Length];
-    private ConditionalWeakTable<Player, Reading> targets = new();
-    private readonly Queue<Reading> pendingAi = new();
-    private int lastAiFrame = -1;
-    private List<Fixture> fixtures = new();
-    private List<Fixture> building = new();
-    private Light[]? discovered;
-    private int scannedScenes = -1;
-    private float lastRequest;
-    private int cursor;
-    private bool ready;
+    private readonly Color[] _probeColors = new Color[_probeDirections.Length];
+    private ConditionalWeakTable<Player, Reading> _targets = new();
+    private readonly Queue<Reading> _pendingAi = new();
+    private int _lastAiFrame = -1;
+    private List<Fixture> _fixtures = new();
+    private List<Fixture> _building = new();
+    private Light[]? _discovered;
+    private int _scannedScenes = -1;
+    private float _lastRequest;
+    private int _cursor;
+    private bool _ready;
     internal int Samples;
     internal int AiSamples;
     internal int AiCacheHits;
@@ -70,12 +70,12 @@ internal sealed class SceneExposure
 
     internal int PendingAi
     {
-        get { return pendingAi.Count; }
+        get { return _pendingAi.Count; }
     }
 
     internal int FixtureCount
     {
-        get { return fixtures.Count; }
+        get { return _fixtures.Count; }
     }
 
     private static Light[] FindSceneLights()
@@ -86,22 +86,22 @@ internal sealed class SceneExposure
 
     internal void RefreshFixtures(float now)
     {
-        if (discovered == null)
+        if (_discovered == null)
         {
-            if (scannedScenes == SceneManager.sceneCount || (ready && now - lastRequest > 10f))
+            if (_scannedScenes == SceneManager.sceneCount || (_ready && now - _lastRequest > 10f))
             {
                 return;
             }
-            scannedScenes = SceneManager.sceneCount;
-            discovered = FindSceneLights();
-            cursor = 0;
-            building.Clear();
+            _scannedScenes = SceneManager.sceneCount;
+            _discovered = FindSceneLights();
+            _cursor = 0;
+            _building.Clear();
         }
         // Keep the completed list usable while indexing newly loaded or switched fixtures.
-        int end = Math.Min(discovered.Length, cursor + 48);
-        while (cursor < end)
+        int end = Math.Min(_discovered.Length, _cursor + 48);
+        while (_cursor < end)
         {
-            var light = discovered[cursor++];
+            var light = _discovered[_cursor++];
             if (
                 light == null
                 || (light.type != LightType.Point && light.type != LightType.Spot)
@@ -111,26 +111,26 @@ internal sealed class SceneExposure
             {
                 continue;
             }
-            building.Add(new Fixture(light));
+            _building.Add(new Fixture(light));
         }
-        if (cursor < discovered.Length)
+        if (_cursor < _discovered.Length)
         {
             return;
         }
-        (fixtures, building) = (building, fixtures);
-        building.Clear();
-        discovered = null;
-        ready = true;
+        (_fixtures, _building) = (_building, _fixtures);
+        _building.Clear();
+        _discovered = null;
+        _ready = true;
     }
 
     internal float Read(Player target, Vector3 eye, float now, bool ai)
     {
-        lastRequest = now;
-        if (!ready || !(eye.sqrMagnitude > 0f) || float.IsInfinity(eye.sqrMagnitude))
+        _lastRequest = now;
+        if (!_ready || !(eye.sqrMagnitude > 0f) || float.IsInfinity(eye.sqrMagnitude))
         {
             return -1f;
         }
-        var reading = targets.GetOrCreateValue(target);
+        var reading = _targets.GetOrCreateValue(target);
         bool near = (eye - reading.Position).sqrMagnitude < MoveThresholdSquared;
         bool fresh = now < reading.Next && near;
         if (ai && (!fresh || reading.Queued))
@@ -155,7 +155,7 @@ internal sealed class SceneExposure
         if (!reading.Queued)
         {
             reading.Queued = true;
-            pendingAi.Enqueue(reading);
+            _pendingAi.Enqueue(reading);
         }
         MeasurePendingAi(now);
         if (!reading.Queued)
@@ -168,19 +168,19 @@ internal sealed class SceneExposure
 
     internal void MeasurePendingAi(float now)
     {
-        if (pendingAi.Count == 0 || lastAiFrame == Time.frameCount)
+        if (_pendingAi.Count == 0 || _lastAiFrame == Time.frameCount)
         {
             return;
         }
-        while (pendingAi.Count > 0)
+        while (_pendingAi.Count > 0)
         {
-            var reading = pendingAi.Dequeue();
+            var reading = _pendingAi.Dequeue();
             reading.Queued = false;
             if (now - reading.RequestedAt > CacheSeconds)
             {
                 continue;
             }
-            lastAiFrame = Time.frameCount;
+            _lastAiFrame = Time.frameCount;
             long start = Stopwatch.GetTimestamp();
             try
             {
@@ -217,13 +217,13 @@ internal sealed class SceneExposure
         if (probes != null && probes.count > 0)
         {
             LightProbes.GetInterpolatedProbe(eye, null, out var probe);
-            probe.Evaluate(probeDirections, probeColors);
+            probe.Evaluate(_probeDirections, _probeColors);
             float sum = 0f;
-            foreach (var color in probeColors)
+            foreach (var color in _probeColors)
             {
                 sum += Mathf.Max(0f, color.grayscale);
             }
-            level = Mathf.Clamp01(sum / probeColors.Length);
+            level = Mathf.Clamp01(sum / _probeColors.Length);
         }
         var sky = TOD_Sky.Instance;
         if (sky != null && sky.Initialized)
@@ -244,7 +244,7 @@ internal sealed class SceneExposure
         }
 
         int rays = 0;
-        foreach (var entry in fixtures)
+        foreach (var entry in _fixtures)
         {
             var delta = eye - entry.Position;
             float squared = delta.sqrMagnitude;
@@ -313,15 +313,15 @@ internal sealed class SceneExposure
 
     internal void Reset()
     {
-        targets = new();
-        pendingAi.Clear();
-        lastAiFrame = -1;
-        fixtures.Clear();
-        building.Clear();
-        discovered = null;
-        ready = false;
-        lastRequest = 0;
-        scannedScenes = -1;
+        _targets = new();
+        _pendingAi.Clear();
+        _lastAiFrame = -1;
+        _fixtures.Clear();
+        _building.Clear();
+        _discovered = null;
+        _ready = false;
+        _lastRequest = 0;
+        _scannedScenes = -1;
         ResetCounters();
     }
 

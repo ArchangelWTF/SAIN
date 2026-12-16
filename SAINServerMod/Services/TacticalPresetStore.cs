@@ -14,9 +14,9 @@ public sealed class TacticalLibrary
 
 public sealed class TacticalPresetStore(string path)
 {
-    private readonly object gate = new();
-    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
-    private TacticalLibrary? cached;
+    private readonly object _gate = new();
+    private static readonly JsonSerializerOptions _json = new() { WriteIndented = true };
+    private TacticalLibrary? _cached;
     internal const int LibraryLimit = 100;
     public const long MaxImportBytes = 2L * 1024 * 1024;
 
@@ -29,16 +29,16 @@ public sealed class TacticalPresetStore(string path)
 
     private TacticalLibrary Load()
     {
-        if (cached != null)
+        if (_cached != null)
         {
-            return cached;
+            return _cached;
         }
         if (!File.Exists(path))
         {
-            return cached = new TacticalLibrary();
+            return _cached = new TacticalLibrary();
         }
         using var input = File.OpenRead(path);
-        var state = JsonSerializer.Deserialize<TacticalLibrary>(input, Json) ?? throw new InvalidDataException("Empty tactics library.");
+        var state = JsonSerializer.Deserialize<TacticalLibrary>(input, _json) ?? throw new InvalidDataException("Empty tactics library.");
         if (state.Version != 1 || state.Revision < 0 || state.Profiles == null)
         {
             throw new InvalidDataException("Unsupported tactics library.");
@@ -68,7 +68,7 @@ public sealed class TacticalPresetStore(string path)
             }
         }
         state.Active = Select(state, state.Active).Name;
-        return cached = state;
+        return _cached = state;
     }
 
     private static TacticalLibrary Copy(TacticalLibrary current)
@@ -85,7 +85,7 @@ public sealed class TacticalPresetStore(string path)
 
     public TacticalLibrary Read()
     {
-        lock (gate)
+        lock (_gate)
         {
             return Copy(Load());
         }
@@ -98,7 +98,7 @@ public sealed class TacticalPresetStore(string path)
 
     public TacticalProfile Active(out bool humanOpponentsOnly)
     {
-        lock (gate)
+        lock (_gate)
         {
             var current = Load();
             humanOpponentsOnly = current.HumanOpponentsOnly;
@@ -183,7 +183,7 @@ public sealed class TacticalPresetStore(string path)
 
     private void Change(long revision, Action<TacticalLibrary> edit)
     {
-        lock (gate)
+        lock (_gate)
         {
             var previous = Load();
             if (previous.Revision != revision)
@@ -199,11 +199,11 @@ public sealed class TacticalPresetStore(string path)
             {
                 using (var output = File.Open(staged, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    JsonSerializer.Serialize(output, next, Json);
+                    JsonSerializer.Serialize(output, next, _json);
                     output.Flush(true);
                 }
                 File.Move(staged, path, true);
-                cached = next;
+                _cached = next;
             }
             finally
             {

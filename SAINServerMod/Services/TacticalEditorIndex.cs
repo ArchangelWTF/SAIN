@@ -6,7 +6,7 @@ public sealed record TacticalEditorItem(TacticalSetting Field, string Group, str
 
 public static class TacticalEditorIndex
 {
-    private static readonly Dictionary<string, string> Sections = new()
+    private static readonly Dictionary<string, string> _sections = new()
     {
         ["CoverTravel"] = "Cover and movement",
         ["TravelAim"] = "Cover and movement",
@@ -33,7 +33,7 @@ public static class TacticalEditorIndex
     {
         var path = field.Path.Split('.');
         string key = path[1];
-        if (Sections.TryGetValue(key, out var section))
+        if (_sections.TryGetValue(key, out var section))
         {
             return section;
         }

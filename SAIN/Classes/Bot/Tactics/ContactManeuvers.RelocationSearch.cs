@@ -12,22 +12,22 @@ namespace SAIN.SAINComponent.Classes.Tactics;
 
 internal sealed partial class ContactManeuvers
 {
-    private static readonly DoorTransitBudget RelocationBudget = new();
-    private static readonly float[] SearchRadii = { 5f, 8f, 12f, 17f, 23f };
-    private List<(Vector3 point, float distance)> relocationPoints;
-    private int relocationProbe;
-    private CoverPoint relocationCover;
+    private static readonly DoorTransitBudget _relocationBudget = new();
+    private static readonly float[] _searchRadii = { 5f, 8f, 12f, 17f, 23f };
+    private List<(Vector3 point, float distance)> _relocationPoints;
+    private int _relocationProbe;
+    private CoverPoint _relocationCover;
 
     private void StartRelocationSearch()
     {
-        relocationProbe = 0;
-        relocationCover = null;
-        (relocationPoints ??= new(32)).Clear();
+        _relocationProbe = 0;
+        _relocationCover = null;
+        (_relocationPoints ??= new(32)).Clear();
     }
 
     private void TickRelocationSearch()
     {
-        if (!RelocationBudget.TryBegin(Time.timeAsDouble, bot.GetInstanceID()))
+        if (!_relocationBudget.TryBegin(Time.timeAsDouble, bot.GetInstanceID()))
         {
             return;
         }
@@ -35,18 +35,18 @@ internal sealed partial class ContactManeuvers
         try
         {
             const int bearings = 12;
-            int radialCount = SearchRadii.Length * bearings;
-            int index = relocationProbe++;
-            var origin = V(relocation.Origin);
-            var known = V(relocation.Known);
+            int radialCount = _searchRadii.Length * bearings;
+            int index = _relocationProbe++;
+            var origin = V(_relocation.Origin);
+            var known = V(_relocation.Known);
             if (index < radialCount)
             {
-                float radius = SearchRadii[index / bearings];
-                if (radius < Relocate.MinDistance || radius > Relocate.MaxDistance)
+                float radius = _searchRadii[index / bearings];
+                if (radius < _relocateConfig.MinDistance || radius > _relocateConfig.MaxDistance)
                 {
                     return;
                 }
-                relocation.Trace.Samples++;
+                _relocation.Trace.Samples++;
                 float angle = (index % bearings * 30 + radius * 7) * Mathf.Deg2Rad;
                 var guess = origin + new Vector3(Mathf.Cos(angle), 0, Mathf.Sin(angle)) * radius;
                 if (
@@ -61,27 +61,27 @@ internal sealed partial class ContactManeuvers
                 var to = Flat(hit.position - known);
                 if (
                     to.magnitude < Mathf.Max(4f, from.magnitude * .7f)
-                    || Vector3.Angle(from, to) < Relocate.PreferredAngle
+                    || Vector3.Angle(from, to) < _relocateConfig.PreferredAngle
                     || !Physics.Linecast(known + Vector3.up * 1.5f, hit.position + Vector3.up * 1.3f, Mask, QueryTriggerInteraction.Ignore)
                 )
                 {
                     return;
                 }
-                relocationPoints.Add((hit.position, Flat(hit.position - origin).sqrMagnitude));
-                relocation.Trace.ConcealedPoints++;
+                _relocationPoints.Add((hit.position, Flat(hit.position - origin).sqrMagnitude));
+                _relocation.Trace.ConcealedPoints++;
                 return;
             }
             int rank = index - radialCount;
             if (rank == 0)
             {
-                relocationPoints.Sort((a, b) => a.distance.CompareTo(b.distance));
+                _relocationPoints.Sort((a, b) => a.distance.CompareTo(b.distance));
             }
-            if (rank >= Math.Min(8, relocationPoints.Count))
+            if (rank >= Math.Min(8, _relocationPoints.Count))
             {
                 EndCover("relocate-no-usable-source-candidate");
                 return;
             }
-            var goal = relocationPoints[rank].point;
+            var goal = _relocationPoints[rank].point;
             var path = new PathData();
             var candidate = new RelocationCandidate
             {
@@ -104,16 +104,16 @@ internal sealed partial class ContactManeuvers
                     candidate.Refusal = "relocate-no-complete-bounded-route";
                 }
             }
-            relocation.DescribeAlternatives = bot.DiagnosticJournal != null;
-            relocation.Candidate(candidate, Relocate);
-            if (relocation.Select(candidate, Relocate))
+            _relocation.DescribeAlternatives = bot.DiagnosticJournal != null;
+            _relocation.Candidate(candidate, _relocateConfig);
+            if (_relocation.Select(candidate, _relocateConfig))
             {
-                relocationCover = new CoverPoint(bot, wall, path, goal);
+                _relocationCover = new CoverPoint(bot, wall, path, goal);
             }
         }
         finally
         {
-            RelocationBudget.Charge(Stopwatch.GetTimestamp() - start);
+            _relocationBudget.Charge(Stopwatch.GetTimestamp() - start);
         }
     }
 

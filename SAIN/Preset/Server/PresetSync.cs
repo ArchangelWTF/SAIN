@@ -121,16 +121,16 @@ public static class PresetSync
         }
     }
 
-    private static bool tacticsPending;
+    private static bool _tacticsPending;
 
     internal static void RefreshTactics()
     {
         if (InRaid)
         {
-            tacticsPending = true;
+            _tacticsPending = true;
             return;
         }
-        tacticsPending = false;
+        _tacticsPending = false;
         ServerConfigClient.Fetch();
         PresetHandler.LoadedPreset?.ApplyTactics();
         PresetHandler.ReportSelection();
@@ -143,7 +143,7 @@ public static class PresetSync
             return;
         }
 
-        if (tacticsPending)
+        if (_tacticsPending)
         {
             RefreshTactics();
         }

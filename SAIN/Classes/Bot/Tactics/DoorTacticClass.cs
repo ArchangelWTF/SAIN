@@ -708,8 +708,8 @@ public partial class DoorTacticClass : BotComponentClassBase
     /// Samples the navmesh near a planned point and rejects results that snapped through the wall
     /// onto the enemy's side of the door.
     /// </summary>
-    private static readonly float[] STACK_DEPTHS = { STACK_DEPTH, 1.3f, 0.6f, 1.8f };
-    private static readonly float[] STACK_GAPS = { STACK_SIDE_GAP, 0.4f, 1.1f, 0.15f };
+    private static readonly float[] _stackDepths = { STACK_DEPTH, 1.3f, 0.6f, 1.8f };
+    private static readonly float[] _stackGaps = { STACK_SIDE_GAP, 0.4f, 1.1f, 0.15f };
 
     /// <summary>
     /// Beside the frame on the bot's side. The first test (Customs) failed with the single 0.9m/0.7m spot on
@@ -722,9 +722,9 @@ public partial class DoorTacticClass : BotComponentClassBase
         for (int i = 0; i < (thisEdgeOnly ? 1 : 2); i++)
         {
             float edge = i == 0 ? side : -side;
-            foreach (float depth in STACK_DEPTHS)
+            foreach (float depth in _stackDepths)
             {
-                foreach (float gap in STACK_GAPS)
+                foreach (float gap in _stackGaps)
                 {
                     Vector3 raw = geo.Center + geo.BotSide * depth + geo.Axis * edge * (geo.HalfWidth + gap);
                     if (!SampleOnBotSide(raw, geo, out result))

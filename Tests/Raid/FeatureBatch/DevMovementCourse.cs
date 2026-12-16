@@ -41,7 +41,7 @@ internal sealed class DevMovementCourse
         protect(subject); protect(target);
         if (restore==null)
         {
-            var config=(TacticalJumpConfig)AccessTools.Field(Motor,"Jump").GetValue(null);
+            var config=(TacticalJumpConfig)AccessTools.Field(Motor,"_jumpConfig").GetValue(null);
             var prior=config.AirShotChance;
             restore=()=>config.AirShotChance=prior;
             if (jump) config.AirShotChance=100;
@@ -77,7 +77,7 @@ internal sealed class DevMovementCourse
         {
             var route = bot.Mover.ActivePath;
             var trace = AccessTools.Property(typeof(BotComponent),"ContactMotion").GetValue(bot) is { } motion &&
-                AccessTools.Field(Motor, "weave").GetValue(motion) is RetreatWeavePolicy policy ? policy.Trace : null;
+                AccessTools.Field(Motor, "_weave").GetValue(motion) is RetreatWeavePolicy policy ? policy.Trace : null;
             var p = subject.Position;
             var velocity = subject.Velocity;
             record("course-motion",subject.ProfileId,new { sprint = subject.IsSprintEnabled,

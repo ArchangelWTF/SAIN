@@ -9,7 +9,7 @@ namespace SAIN.SAINComponent.Classes.Mover;
 
 internal static partial class DoorSwingSpace
 {
-    private static readonly Collider[] swingHits = new Collider[32];
+    private static readonly Collider[] _swingHits = new Collider[32];
 
     internal static bool LeafFrame(Door door, out Vector3 local, out float half)
     {
@@ -119,17 +119,17 @@ internal static partial class DoorSwingSpace
                         point,
                         top,
                         DoorMotion.SweepRadius,
-                        swingHits,
+                        _swingHits,
                         LayersMaskController.PlayerStaticDoorMask,
                         QueryTriggerInteraction.Ignore
                     );
-                    if (count >= swingHits.Length)
+                    if (count >= _swingHits.Length)
                     {
                         return false;
                     }
                     for (int k = 0; k < count; k++)
                     {
-                        if (swingHits[k] != null && swingHits[k].GetComponentInParent<Door>() != door)
+                        if (_swingHits[k] != null && _swingHits[k].GetComponentInParent<Door>() != door)
                         {
                             return false;
                         }
@@ -157,7 +157,7 @@ internal static partial class DoorSwingSpace
         }
         finally
         {
-            Array.Clear(swingHits, 0, swingHits.Length);
+            Array.Clear(_swingHits, 0, _swingHits.Length);
         }
     }
 }

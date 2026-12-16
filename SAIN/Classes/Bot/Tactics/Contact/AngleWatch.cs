@@ -110,14 +110,14 @@ public sealed class AngleWatch
 
     public ContactPoint Aim { get; private set; }
     public int Side { get; private set; }
-    private double started;
-    private double selectedAt;
-    private double last;
-    private double deadline;
-    private int episode;
-    private string exhaustedTarget = "";
-    private ContactPoint exhaustedPosition;
-    private ContactPoint exhaustedKnown;
+    private double _started;
+    private double _selectedAt;
+    private double _last;
+    private double _deadline;
+    private int _episode;
+    private string _exhaustedTarget = "";
+    private ContactPoint _exhaustedPosition;
+    private ContactPoint _exhaustedKnown;
 
     public static string Gate(AngleWatchFrame f, AngleWatchConfig c)
     {
@@ -160,13 +160,13 @@ public sealed class AngleWatch
             End(gate);
             return false;
         }
-        if (Active && (f.Target != Trace!.Target || f.Source != Trace.Source || f.Action != Trace.Action || f.Now < last))
+        if (Active && (f.Target != Trace!.Target || f.Source != Trace.Source || f.Action != Trace.Action || f.Now < _last))
         {
             End("angle-context-changed");
         }
-        if (exhaustedTarget.Length > 0)
+        if (_exhaustedTarget.Length > 0)
         {
-            exhaustedTarget = "";
+            _exhaustedTarget = "";
         }
         AngleCandidate? chosen = null;
         // Hold only while the exact angle remains safe; newly blocked geometry cancels the hold immediately.
@@ -192,7 +192,7 @@ public sealed class AngleWatch
             {
                 chosen = a;
             }
-            if (Active && a.Id == Trace!.Candidate && (a.Aim - Aim).Length < .4 && f.Now - selectedAt < c.HoldMinimum)
+            if (Active && a.Id == Trace!.Candidate && (a.Aim - Aim).Length < .4 && f.Now - _selectedAt < c.HoldMinimum)
             {
                 chosen = a;
                 break;
@@ -206,7 +206,7 @@ public sealed class AngleWatch
                 Trace = new()
                 {
                     State = "ended",
-                    Episode = ++episode,
+                    Episode = ++_episode,
                     Target = f.Target,
                     Source = f.Source,
                     Action = f.Action,
@@ -226,11 +226,11 @@ public sealed class AngleWatch
         }
         if (!Active)
         {
-            started = selectedAt = f.Now;
-            deadline = double.MaxValue;
+            _started = _selectedAt = f.Now;
+            _deadline = double.MaxValue;
             Trace = new()
             {
-                Episode = ++episode,
+                Episode = ++_episode,
                 Target = f.Target,
                 Source = f.Source,
                 Action = f.Action,
@@ -238,11 +238,11 @@ public sealed class AngleWatch
         }
         if (Trace!.Candidate != chosen.Id)
         {
-            selectedAt = f.Now;
+            _selectedAt = f.Now;
         }
         Aim = chosen.Aim;
         Side = c.SafeLean && chosen.LeanSafe ? chosen.Side : 0;
-        last = f.Now;
+        _last = f.Now;
         var t = Trace;
         t.Candidate = chosen.Id;
         t.Kind = chosen.Kind;

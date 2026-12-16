@@ -8,11 +8,11 @@ namespace SAIN.SAINComponent.Classes.SquadPlay;
 // One index per GameWorld. All squads share the cost of resolving acoustic portals.
 internal sealed class SquadRoomIndex
 {
-    private readonly SiegeRoomCatalog rooms = new();
-    private readonly LocalDoorLookup doors = new();
-    private readonly Dictionary<SpatialAudioRoom, SiegeBuilding> buildings = new();
-    private List<NavMeshDoorLink> links;
-    private readonly Dictionary<(int, int), List<NavMeshDoorLink>> byCell = new();
+    private readonly SiegeRoomCatalog _rooms = new();
+    private readonly LocalDoorLookup _doors = new();
+    private readonly Dictionary<SpatialAudioRoom, SiegeBuilding> _buildings = new();
+    private List<NavMeshDoorLink> _links;
+    private readonly Dictionary<(int, int), List<NavMeshDoorLink>> _byCell = new();
     private const float CellSize = 12f;
 
     private static int Cell(float coordinate)
@@ -29,7 +29,7 @@ internal sealed class SquadRoomIndex
         {
             for (int z = Cell(point.z - radius); z <= Cell(point.z + radius); z++)
             {
-                if (byCell.TryGetValue((x, z), out var local))
+                if (_byCell.TryGetValue((x, z), out var local))
                 {
                     foreach (var link in local)
                     {
@@ -43,18 +43,18 @@ internal sealed class SquadRoomIndex
         }
     }
 
-    private int cursor;
-    private int lastSliceFrame = -1;
-    private float refreshed = float.NegativeInfinity;
+    private int _cursor;
+    private int _lastSliceFrame = -1;
+    private float _refreshed = float.NegativeInfinity;
 
     internal LocalDoorLookup Doors
     {
-        get { return doors; }
+        get { return _doors; }
     }
 
     internal bool Complete
     {
-        get { return links != null && cursor == links.Count; }
+        get { return _links != null && _cursor == _links.Count; }
     }
 
     internal bool Requested { get; private set; }
@@ -62,41 +62,41 @@ internal sealed class SquadRoomIndex
     internal void Refresh(BotDoorsController controller)
     {
         var current = controller?._navMeshDoorLinks;
-        if (!ReferenceEquals(current, links) || cursor > (current?.Count ?? 0))
+        if (!ReferenceEquals(current, _links) || _cursor > (current?.Count ?? 0))
         {
-            links = current;
-            cursor = 0;
-            doors.Clear();
-            byCell.Clear();
-            buildings.Clear();
+            _links = current;
+            _cursor = 0;
+            _doors.Clear();
+            _byCell.Clear();
+            _buildings.Clear();
         }
-        if (links != null && cursor < links.Count && lastSliceFrame != Time.frameCount)
+        if (_links != null && _cursor < _links.Count && _lastSliceFrame != Time.frameCount)
         {
-            lastSliceFrame = Time.frameCount;
-            int end = System.Math.Min(cursor + 24, links.Count);
-            while (cursor < end)
+            _lastSliceFrame = Time.frameCount;
+            int end = System.Math.Min(_cursor + 24, _links.Count);
+            while (_cursor < end)
             {
-                var link = links[cursor++];
+                var link = _links[_cursor++];
                 if (link == null || link.Door == null)
                 {
                     continue;
                 }
-                doors.Add(link.Door);
+                _doors.Add(link.Door);
                 var key = (Cell(link.MidClose.x), Cell(link.MidClose.z));
-                if (!byCell.TryGetValue(key, out var cell))
+                if (!_byCell.TryGetValue(key, out var cell))
                 {
-                    byCell[key] = cell = new();
+                    _byCell[key] = cell = new();
                 }
                 cell.Add(link);
             }
-            buildings.Clear();
+            _buildings.Clear();
         }
-        if (Time.time >= refreshed + 1f)
+        if (Time.time >= _refreshed + 1f)
         {
-            refreshed = Time.time;
-            if (rooms.Refresh())
+            _refreshed = Time.time;
+            if (_rooms.Refresh())
             {
-                buildings.Clear();
+                _buildings.Clear();
             }
         }
     }
@@ -107,17 +107,17 @@ internal sealed class SquadRoomIndex
         reason = "room-not-found";
         unresolved = null;
         Refresh(controller);
-        var room = rooms.RoomAt(point);
+        var room = _rooms.RoomAt(point);
         if (room == null)
         {
             unresolved = $"point={point} indexComplete={Complete}";
             return null;
         }
-        if (buildings.TryGetValue(room, out var cached))
+        if (_buildings.TryGetValue(room, out var cached))
         {
             foreach (var exit in cached.Exits)
             {
-                if (!exit.IsResolved(doors, Complete))
+                if (!exit.IsResolved(_doors, Complete))
                 {
                     reason = "unresolved-exit-door";
                     unresolved = exit.Id;
@@ -127,12 +127,12 @@ internal sealed class SquadRoomIndex
             reason = "mapped";
             return cached;
         }
-        var building = SiegeBuilding.Read(room, doors, Complete, out reason, out unresolved);
+        var building = SiegeBuilding.Read(room, _doors, Complete, out reason, out unresolved);
         if (building != null)
         {
             foreach (var part in building.Rooms)
             {
-                buildings[part] = building;
+                _buildings[part] = building;
             }
         }
         return building;

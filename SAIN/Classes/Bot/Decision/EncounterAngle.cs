@@ -24,34 +24,36 @@ internal readonly struct OpeningEvidence(int surface, int side, Vector3 edge, Ve
 // COMET E03. One observer and one native Enemy instance. Only personally seen positions enter this memory.
 internal sealed class EncounterAngle
 {
-    private readonly float[] appearances = new float[10];
-    private int count;
-    private Vector3 vantage;
-    private Vector3 anchor;
-    private OpeningEvidence opening;
-    private float last = -1;
-    private float visibleSince = -1;
-    private float hiddenSince = -1;
-    private bool armed = true;
-    private bool wasVisible;
+    private readonly float[] _appearances = new float[10];
+    private int _count;
+    private Vector3 _vantage;
+    private Vector3 _anchor;
+    private OpeningEvidence _opening;
+    private float _last = -1;
+    private float _visibleSince = -1;
+    private float _hiddenSince = -1;
+    private bool _armed = true;
+    private bool _wasVisible;
     internal float LastSeen { get; private set; } = -1;
     internal float Bonus { get; private set; }
 
     internal int Count
     {
-        get { return count; }
+        get { return _count; }
     }
 
     internal bool MatchesContact(Vector3 observer, Vector3 contact, EncounterAngleSettings settings)
     {
-        return count > 0 && Near(vantage, observer, 2, .75f) && Near(anchor, contact, settings.PositionTolerance, settings.HeightTolerance);
+        return _count > 0
+            && Near(_vantage, observer, 2, .75f)
+            && Near(_anchor, contact, settings.PositionTolerance, settings.HeightTolerance);
     }
 
     // At sight loss EFT can update LastSeenPlace to just behind the cover. Verify
     // the opening where the bot actually saw the target while it remains relevant.
     internal Vector3 OpeningProbePoint(bool visible, Vector3 observer, Vector3 contact, EncounterAngleSettings settings)
     {
-        return !visible && MatchesContact(observer, contact, settings) ? anchor : contact;
+        return !visible && MatchesContact(observer, contact, settings) ? _anchor : contact;
     }
 
     internal static bool Near(Vector3 a, Vector3 b, float horizontal, float vertical)
@@ -73,95 +75,95 @@ internal sealed class EncounterAngle
     {
         Bonus = 0;
         if (
-            last < 0
-            || now < last
-            || (count > 0 && (!Near(vantage, eye, 2, .75f) || visible && !Near(anchor, seen, s.PositionTolerance, s.HeightTolerance)))
+            _last < 0
+            || now < _last
+            || (_count > 0 && (!Near(_vantage, eye, 2, .75f) || visible && !Near(_anchor, seen, s.PositionTolerance, s.HeightTolerance)))
         )
         {
-            count = 0;
-            armed = true;
-            wasVisible = false;
-            visibleSince = hiddenSince = -1;
-            vantage = eye;
+            _count = 0;
+            _armed = true;
+            _wasVisible = false;
+            _visibleSince = _hiddenSince = -1;
+            _vantage = eye;
         }
-        else if (now - last > .35f)
+        else if (now - _last > .35f)
         {
-            visibleSince = hiddenSince = -1;
-            armed = false;
+            _visibleSince = _hiddenSince = -1;
+            _armed = false;
         }
-        last = now;
+        _last = now;
         int expired = 0;
-        while (expired < count && now - appearances[expired] > s.Window)
+        while (expired < _count && now - _appearances[expired] > s.Window)
         {
             expired++;
         }
         if (expired > 0)
         {
-            Array.Copy(appearances, expired, appearances, 0, count - expired);
-            count -= expired;
+            Array.Copy(_appearances, expired, _appearances, 0, _count - expired);
+            _count -= expired;
         }
         if (!watching)
         {
-            visibleSince = hiddenSince = -1;
-            wasVisible = armed = false;
+            _visibleSince = _hiddenSince = -1;
+            _wasVisible = _armed = false;
             return;
         }
         if (visible)
         {
             LastSeen = now;
-            if (!wasVisible || visibleSince < 0)
+            if (!_wasVisible || _visibleSince < 0)
             {
-                if (hiddenSince >= 0 && now - hiddenSince >= s.SightLoss)
+                if (_hiddenSince >= 0 && now - _hiddenSince >= s.SightLoss)
                 {
-                    armed = true;
+                    _armed = true;
                 }
-                visibleSince = now;
+                _visibleSince = now;
             }
-            hiddenSince = -1;
-            if (evidence.Surface != 0 && now - visibleSince >= s.SightConfirmation)
+            _hiddenSince = -1;
+            if (evidence.Surface != 0 && now - _visibleSince >= s.SightConfirmation)
             {
-                if (count > 0 && !opening.Matches(evidence, s))
+                if (_count > 0 && !_opening.Matches(evidence, s))
                 {
-                    count = 0;
-                    armed = false;
+                    _count = 0;
+                    _armed = false;
                 }
-                if (armed)
+                if (_armed)
                 {
-                    if (count == 0)
+                    if (_count == 0)
                     {
-                        opening = evidence;
-                        anchor = seen;
-                        vantage = eye;
+                        _opening = evidence;
+                        _anchor = seen;
+                        _vantage = eye;
                     }
-                    if (count == appearances.Length)
+                    if (_count == _appearances.Length)
                     {
-                        count--;
-                        Array.Copy(appearances, 1, appearances, 0, count);
+                        _count--;
+                        Array.Copy(_appearances, 1, _appearances, 0, _count);
                     }
-                    appearances[count++] = now;
-                    armed = false;
+                    _appearances[_count++] = now;
+                    _armed = false;
                 }
             }
         }
         else
         {
-            if (wasVisible || hiddenSince < 0)
+            if (_wasVisible || _hiddenSince < 0)
             {
-                hiddenSince = now;
+                _hiddenSince = now;
             }
-            visibleSince = -1;
+            _visibleSince = -1;
             if (
                 personalLatest
-                && count >= s.Appearances
-                && now - appearances[0] < s.Window
+                && _count >= s.Appearances
+                && now - _appearances[0] < s.Window
                 && now - LastSeen < s.Retention
-                && Near(anchor, seen, s.PositionTolerance, s.HeightTolerance)
-                && opening.Matches(evidence, s)
+                && Near(_anchor, seen, s.PositionTolerance, s.HeightTolerance)
+                && _opening.Matches(evidence, s)
             )
             {
                 Bonus = s.ScoreCap;
             }
         }
-        wasVisible = visible;
+        _wasVisible = visible;
     }
 }

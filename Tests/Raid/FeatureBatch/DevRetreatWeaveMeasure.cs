@@ -9,7 +9,7 @@ internal sealed class DevRetreatWeaveMeasure
 {
     private const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
     private static readonly PropertyInfo Motor = typeof(BotComponent).GetProperty("ContactMotion", Members);
-    private static readonly FieldInfo Weave = Motor?.PropertyType.GetField("weave", Members);
+    private static readonly FieldInfo Weave = Motor?.PropertyType.GetField("_weave", Members);
     private int lastSide;
     private float capturedAt = -1;
 

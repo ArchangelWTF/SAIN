@@ -43,7 +43,7 @@ public partial class DoorOpener
 
     private Entry _entry;
     private readonly Dictionary<int, float> _entryRetry = new();
-    private static readonly DoorTransitBudget EntryProbeBudget = new();
+    private static readonly DoorTransitBudget _entryProbeBudget = new();
     private float _nextEntryProbe;
     private bool _issuingEntryPath;
 
@@ -180,7 +180,7 @@ public partial class DoorOpener
             return false;
         }
         var door = data.Door;
-        if (!EntryProbeBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
+        if (!_entryProbeBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
         {
             return false;
         }
@@ -248,7 +248,7 @@ public partial class DoorOpener
         }
         finally
         {
-            EntryProbeBudget.Charge(Stopwatch.GetTimestamp() - start);
+            _entryProbeBudget.Charge(Stopwatch.GetTimestamp() - start);
         }
     }
 
@@ -424,7 +424,7 @@ public partial class DoorOpener
         }
         if (now >= entry.NextClearance)
         {
-            if (!EntryProbeBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
+            if (!_entryProbeBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
             {
                 return;
             }
@@ -441,7 +441,7 @@ public partial class DoorOpener
             }
             finally
             {
-                EntryProbeBudget.Charge(Stopwatch.GetTimestamp() - start);
+                _entryProbeBudget.Charge(Stopwatch.GetTimestamp() - start);
             }
         }
         if (

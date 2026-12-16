@@ -131,26 +131,26 @@ public sealed class CornerPrefire
     }
 
     public double Deadline { get; private set; }
-    private int consumed = -1;
-    private int episode;
-    private double seenAt;
-    private double last;
-    private double fireAt = -1;
-    private double fireLimit;
+    private int _consumed = -1;
+    private int _episode;
+    private double _seenAt;
+    private double _last;
+    private double _fireAt = -1;
+    private double _fireLimit;
 
     public bool Begin(CornerPrefireFrame f, CornerPrefireConfig c, double roll)
     {
-        if (Active || !f.ParentActive || f.ParentEpisode == consumed)
+        if (Active || !f.ParentActive || f.ParentEpisode == _consumed)
         {
             return false;
         }
-        consumed = f.ParentEpisode;
-        seenAt = f.SeenAt;
-        last = f.Now;
-        fireAt = -1;
+        _consumed = f.ParentEpisode;
+        _seenAt = f.SeenAt;
+        _last = f.Now;
+        _fireAt = -1;
         Trace = new()
         {
-            Episode = ++episode,
+            Episode = ++_episode,
             ParentEpisode = f.ParentEpisode,
             Target = f.Target,
             Weapon = f.Weapon,
@@ -218,9 +218,9 @@ public sealed class CornerPrefire
             f.Target.Length == 0
             || f.Weapon.Length == 0
             || !TacticValue.Finite(f.Now)
-            || !TacticValue.Finite(seenAt)
-            || seenAt < 0
-            || f.Now < seenAt
+            || !TacticValue.Finite(_seenAt)
+            || _seenAt < 0
+            || f.Now < _seenAt
             || !TacticValue.Finite(f.ParentDeadline)
             || !CornerChase.Point(f.Aim)
             || !CornerChase.Point(f.Known)
@@ -253,7 +253,7 @@ public sealed class CornerPrefire
         }
         Snapshot(f);
         string gate = Gate(f, c);
-        if (gate.Length == 0 && f.Now < last)
+        if (gate.Length == 0 && f.Now < _last)
         {
             gate = "prefire-callback-expired";
         }
@@ -263,7 +263,7 @@ public sealed class CornerPrefire
             End(gate);
             return false;
         }
-        last = f.Now;
+        _last = f.Now;
         if (!Trace!.Requested)
         {
             Trace.Reason =
@@ -282,7 +282,7 @@ public sealed class CornerPrefire
         {
             return false;
         }
-        if (fireAt < 0 && f.Ammo < c.Start(f.Capacity))
+        if (_fireAt < 0 && f.Ammo < c.Start(f.Capacity))
         {
             End("prefire-start-ammo");
             return false;
@@ -290,7 +290,7 @@ public sealed class CornerPrefire
         Trace!.Requested = true;
         Trace.State = "firing";
         Trace.Reason = "prefire-shot-requested";
-        fireLimit = c.FireLimit;
+        _fireLimit = c.FireLimit;
         Snapshot(f);
         return true;
     }
@@ -314,10 +314,10 @@ public sealed class CornerPrefire
         Trace.Accepted = accepted;
         if (accepted)
         {
-            if (fireAt < 0)
+            if (_fireAt < 0)
             {
-                fireAt = last;
-                Deadline = Math.Min(Deadline, last + fireLimit);
+                _fireAt = _last;
+                Deadline = Math.Min(Deadline, _last + _fireLimit);
             }
         }
         else
@@ -350,7 +350,7 @@ public sealed class CornerPrefire
     {
         var t = Trace!;
         t.Ammo = Math.Max(0, f.Ammo);
-        t.ContactAge = Math.Max(0, f.Now - seenAt);
+        t.ContactAge = Math.Max(0, f.Now - _seenAt);
         t.CornerDistance = f.CornerDistance;
         t.KnownCornerDistance = f.KnownCornerDistance;
         t.Clear = f.Clear;
@@ -358,7 +358,7 @@ public sealed class CornerPrefire
         t.Aligned = f.Aligned;
         t.Remaining = Active ? Math.Max(0, Deadline - f.Now) : 0;
         t.ValidFor = Math.Min(.2, t.Remaining);
-        t.FireElapsed = fireAt >= 0 ? Math.Max(0, f.Now - fireAt) : 0;
+        t.FireElapsed = _fireAt >= 0 ? Math.Max(0, f.Now - _fireAt) : 0;
     }
 
     public void End(string reason)

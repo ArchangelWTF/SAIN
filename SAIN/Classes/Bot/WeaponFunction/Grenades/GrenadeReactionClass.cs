@@ -405,9 +405,9 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
         };
     }
 
-    private Vector3 escapeGoal;
-    private Grenade escapeFrom;
-    private float escapeUntil;
+    private Vector3 _escapeGoal;
+    private Grenade _escapeFrom;
+    private float _escapeUntil;
 
     internal bool SpreadsWithSquad
     {
@@ -431,15 +431,15 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
             var other = mate.Grenade?.GrenadeReactionClass;
             if (
                 other == null
-                || other.escapeUntil <= Time.time
-                || other.escapeFrom == null
-                || other.escapeFrom != DangerGrenade?.Grenade
-                || Mathf.Abs(point.y - other.escapeGoal.y) > 1.5f
+                || other._escapeUntil <= Time.time
+                || other._escapeFrom == null
+                || other._escapeFrom != DangerGrenade?.Grenade
+                || Mathf.Abs(point.y - other._escapeGoal.y) > 1.5f
             )
             {
                 continue;
             }
-            var offset = point - other.escapeGoal;
+            var offset = point - other._escapeGoal;
             if (offset.x * offset.x + offset.z * offset.z < 9f)
             {
                 return true;
@@ -450,19 +450,19 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
 
     internal void RecordEscape(Vector3 point, float until)
     {
-        escapeFrom = DangerGrenade?.Grenade;
-        escapeGoal = point;
-        escapeUntil = until;
+        _escapeFrom = DangerGrenade?.Grenade;
+        _escapeGoal = point;
+        _escapeUntil = until;
     }
 
     internal void ReleaseEscape()
     {
-        escapeFrom = null;
+        _escapeFrom = null;
     }
 
     internal bool SquadSeparating()
     {
-        if (escapeFrom == null || Bot.Squad?.Members == null)
+        if (_escapeFrom == null || Bot.Squad?.Members == null)
         {
             return false;
         }
@@ -474,9 +474,9 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
             }
             var other = mate.Grenade?.GrenadeReactionClass;
             if (
-                other?.escapeFrom != escapeFrom
-                || other.escapeUntil <= Time.time
-                || other.DangerGrenade?.Grenade != escapeFrom
+                other?._escapeFrom != _escapeFrom
+                || other._escapeUntil <= Time.time
+                || other.DangerGrenade?.Grenade != _escapeFrom
                 || !mate.Mover.Moving
             )
             {
@@ -488,7 +488,7 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
                 mate.Player.Velocity.sqrMagnitude > .04f
                 && separation.sqrMagnitude < 625f
                 && Vector3.Dot(separation, relativeVelocity) > .1f
-                && (escapeGoal - other.escapeGoal).sqrMagnitude >= 9f
+                && (_escapeGoal - other._escapeGoal).sqrMagnitude >= 9f
             )
             {
                 return true;
@@ -509,7 +509,7 @@ public partial class GrenadeReactionClass : BotSubClass<BotGrenadeManager>, IBot
         {
             return null;
         }
-        if (escapeFrom != null && escapeFrom == DangerGrenade.Grenade && Time.time < escapeUntil)
+        if (_escapeFrom != null && _escapeFrom == DangerGrenade.Grenade && Time.time < _escapeUntil)
         {
             return "SAIN:Action:Grenade escape:Moving to squad escape point";
         }

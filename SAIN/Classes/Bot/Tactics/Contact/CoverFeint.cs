@@ -169,9 +169,9 @@ public sealed class CoverFeintTrace
 
 public sealed class CoverFeintPolicy
 {
-    private readonly RepositionCooldown cooldown;
+    private readonly RepositionCooldown _cooldown;
 
-    private readonly Func<float, float, float>? phaseRange;
+    private readonly Func<float, float, float>? _phaseRange;
 
     public CoverFeintPolicy()
         : this(new RepositionCooldown()) { }
@@ -181,13 +181,13 @@ public sealed class CoverFeintPolicy
 
     public CoverFeintPolicy(RepositionCooldown cooldown, Func<float, float, float>? phaseRange)
     {
-        this.cooldown = cooldown;
-        this.phaseRange = phaseRange;
+        _cooldown = cooldown;
+        _phaseRange = phaseRange;
     }
 
     private float PhaseThreshold(float min, float max)
     {
-        return phaseRange != null ? phaseRange(min, max) : min + (max - min) * (float)unitRoll();
+        return _phaseRange != null ? _phaseRange(min, max) : min + (max - min) * (float)_unitRoll();
     }
 
     public readonly PreparationWait Preparation = new();
@@ -200,18 +200,18 @@ public sealed class CoverFeintPolicy
         public ContactPoint Known;
     }
 
-    private double nextRoll;
-    private double returnDeadline;
-    private bool exposedThisLeg;
-    private float nextMoveOrder;
-    private bool alternatePending;
-    private Func<double> unitRoll = null!;
-    private int episode;
-    private double started;
-    private double phaseAt;
-    private double lastTime;
-    private double fireAt;
-    private double heardAt;
+    private double _nextRoll;
+    private double _returnDeadline;
+    private bool _exposedThisLeg;
+    private float _nextMoveOrder;
+    private bool _alternatePending;
+    private Func<double> _unitRoll = null!;
+    private int _episode;
+    private double _started;
+    private double _phaseAt;
+    private double _lastTime;
+    private double _fireAt;
+    private double _heardAt;
     public CoverFeintTrace? Trace { get; private set; }
     public ContactPoint Home;
     public ContactPoint Known;
@@ -361,11 +361,11 @@ public sealed class CoverFeintPolicy
 
     public bool Begin(CoverFeintFrame f, CoverFeintConfig c, Func<double> random)
     {
-        if (Active || f.Now < cooldown.Until || Gate(f, c).Length > 0)
+        if (Active || f.Now < _cooldown.Until || Gate(f, c).Length > 0)
         {
             return false;
         }
-        if (f.Now < nextRoll)
+        if (f.Now < _nextRoll)
         {
             return false;
         }
@@ -375,7 +375,7 @@ public sealed class CoverFeintPolicy
         {
             return false;
         }
-        nextRoll = f.Now + c.RetryDelay;
+        _nextRoll = f.Now + c.RetryDelay;
         double order = random();
         double pr = random();
         double mr = random();
@@ -404,17 +404,17 @@ public sealed class CoverFeintPolicy
                 : p ? "peek"
                 : ""
             );
-        alternatePending = kind == (peekFirst ? "peek" : "magazine");
-        unitRoll = random;
+        _alternatePending = kind == (peekFirst ? "peek" : "magazine");
+        _unitRoll = random;
         Preparation.Clear();
         Home = Goal = f.Position;
         Known = f.Known;
-        started = phaseAt = lastTime = f.Now;
-        fireAt = f.Fire;
-        heardAt = f.Heard;
+        _started = _phaseAt = _lastTime = f.Now;
+        _fireAt = f.Fire;
+        _heardAt = f.Heard;
         Trace = new()
         {
-            Episode = ++episode,
+            Episode = ++_episode,
             Kind = kind,
             Target = f.Target,
             Requested = kind.Length > 0,
@@ -453,7 +453,7 @@ public sealed class CoverFeintPolicy
 
     public void Accepted(bool accepted)
     {
-        Accepted(accepted, lastTime);
+        Accepted(accepted, _lastTime);
     }
 
     public void Accepted(bool accepted, double now)
@@ -486,7 +486,7 @@ public sealed class CoverFeintPolicy
             return;
         }
         Trace!.SafetyDeferrals++;
-        if (!TacticValue.Finite(f.Now) || f.Now < started || !TacticValue.Finite(lastSafety))
+        if (!TacticValue.Finite(f.Now) || f.Now < _started || !TacticValue.Finite(lastSafety))
         {
             End("feint-invalid-safety-clock");
             return;
@@ -516,13 +516,13 @@ public sealed class CoverFeintPolicy
             return false;
         }
         SetGoal(goal);
-        exposedThisLeg = false;
+        _exposedThisLeg = false;
         Trace.PeekPointSelected = Trace.Kind == "peek";
         if (Trace.PeekPointSelected)
         {
             Trace.FirstPeekPoint = goal;
-            Trace.FirstPeekCrouched = unitRoll() < .4;
-            alternatePending = false;
+            Trace.FirstPeekCrouched = _unitRoll() < .4;
+            _alternatePending = false;
         }
         Set(Trace.Kind == "peek" ? "out-pending" : "mag-pending", "feint-plan-ready", now);
         return true;
@@ -543,7 +543,7 @@ public sealed class CoverFeintPolicy
     {
         if (Trace is { State: "pause", PauseThresholdPassed: true, UsedOppositePoint: bool opposite })
         {
-            exposedThisLeg = false;
+            _exposedThisLeg = false;
             Set("out-pending", opposite ? "feint-opposite-side" : "feint-reuse-opening", now);
         }
     }
@@ -558,7 +558,7 @@ public sealed class CoverFeintPolicy
 
     public bool MoveOrderDue(double now)
     {
-        return WantsRoute || (Moving && (float)now > nextMoveOrder);
+        return WantsRoute || (Moving && (float)now > _nextMoveOrder);
     }
 
     public bool WaitingForReturnLanding(CoverFeintFrame frame)
@@ -580,11 +580,11 @@ public sealed class CoverFeintPolicy
             End("feint-no-path", now);
             return;
         }
-        nextMoveOrder = (float)now + .6f;
+        _nextMoveOrder = (float)now + .6f;
         if (t.State == "back-pending")
         {
             // Landing and path acquisition precede the walk home. Renewals share this deadline.
-            returnDeadline = now + Math.Max(1.2, Math.Min(3, .6 + t.DistanceMoved));
+            _returnDeadline = now + Math.Max(1.2, Math.Min(3, .6 + t.DistanceMoved));
         }
         // A renewed order belongs to the same leg and keeps its original phase clock.
         t.State = t.LastMoveLeg;
@@ -611,11 +611,11 @@ public sealed class CoverFeintPolicy
     {
         var t = Trace!;
         End(why, f.Now);
-        if (!alternatePending)
+        if (!_alternatePending)
         {
             return;
         }
-        alternatePending = false;
+        _alternatePending = false;
         bool tryMagazine = t.Kind == "peek";
         if (tryMagazine ? !CanCheckMagazine(f, c) || t.MagazineRoll >= c.MagazineChance : !CanPeek(f, c) || t.PeekRoll >= c.PeekChance)
         {
@@ -653,7 +653,7 @@ public sealed class CoverFeintPolicy
             PreparationFailed("feint-magazine-refused", f, c);
             return;
         }
-        alternatePending = false;
+        _alternatePending = false;
         Set("mag-check", "feint-waiting-for-actual-animation", f.Now);
     }
 
@@ -665,7 +665,7 @@ public sealed class CoverFeintPolicy
         }
         Trace.AnimationObserved |= operation;
         Trace.WeaponReady = ready;
-        if (now - phaseAt >= 1.8)
+        if (now - _phaseAt >= 1.8)
         {
             Set("hold", "feint-hold-approach", now);
         }
@@ -697,7 +697,7 @@ public sealed class CoverFeintPolicy
         return Trace switch
         {
             { State: "out" or "out-pending", JumpedOut: false } => "bait-out",
-            { State: "back" or "back-pending", JumpedBack: false } when (float)now - (float)phaseAt > .05f => "bait-back",
+            { State: "back" or "back-pending", JumpedBack: false } when (float)now - (float)_phaseAt > .05f => "bait-back",
             _ => null,
         };
     }
@@ -742,8 +742,8 @@ public sealed class CoverFeintPolicy
             return false;
         }
         var t = Trace!;
-        lastTime = f.Now;
-        t.Elapsed = f.Now - started;
+        _lastTime = f.Now;
+        t.Elapsed = f.Now - _started;
         t.ContactAge = f.Age;
         t.X = f.Position.X;
         t.Y = f.Position.Y;
@@ -761,11 +761,11 @@ public sealed class CoverFeintPolicy
             EndOnSight("feint-enemy-spotted", f.Now);
             return false;
         }
-        t.DrewFire |= f.Fire > fireAt + .01;
-        t.ApproachObserved |= f.Coming && f.Heard > heardAt + .01;
+        t.DrewFire |= f.Fire > _fireAt + .01;
+        t.ApproachObserved |= f.Coming && f.Heard > _heardAt + .01;
         if (t.Kind == "magazine")
         {
-            if (t.State == "hold" && f.Now - phaseAt >= t.Hold)
+            if (t.State == "hold" && f.Now - _phaseAt >= t.Hold)
             {
                 End("feint-hold-finished");
             }
@@ -783,7 +783,7 @@ public sealed class CoverFeintPolicy
         {
             t.Exposure = PhaseThreshold((float)c.ExposureMin, (float)c.ExposureMax);
             t.ExposureChecks++;
-            if ((float)f.Now - (float)phaseAt > t.Exposure)
+            if ((float)f.Now - (float)_phaseAt > t.Exposure)
             {
                 Return(f.Now, "feint-short-exposure-complete");
             }
@@ -792,14 +792,14 @@ public sealed class CoverFeintPolicy
         {
             t.Pause = PhaseThreshold(.8f, 2.2f);
             t.PauseChecks++;
-            if ((float)f.Now - (float)phaseAt > t.Pause)
+            if ((float)f.Now - (float)_phaseAt > t.Pause)
             {
                 // The geometry check may be budgeted for a later update.
                 t.PauseThresholdPassed = true;
                 AdvancePeekPause(f.Now);
             }
         }
-        if (t.State == "final-hold" && f.Now - phaseAt >= 2.5)
+        if (t.State == "final-hold" && f.Now - _phaseAt >= 2.5)
         {
             End("feint-hold-finished");
         }
@@ -809,7 +809,7 @@ public sealed class CoverFeintPolicy
     private void Return(double now, string why)
     {
         SetGoal(Home);
-        returnDeadline = now + 1.2;
+        _returnDeadline = now + 1.2;
         Set("back-pending", why, now);
     }
 
@@ -819,7 +819,7 @@ public sealed class CoverFeintPolicy
         {
             if (f.AtGoal && f.Grounded && f.Protected)
             {
-                if (!exposedThisLeg)
+                if (!_exposedThisLeg)
                 {
                     End("feint-opening-occluded", f.Now);
                     return;
@@ -830,7 +830,7 @@ public sealed class CoverFeintPolicy
                 back.CompletedPeeks++;
                 Set(back.CompletedPeeks >= c.Peeks ? "final-hold" : "pause", "feint-peek-complete", f.Now);
             }
-            else if (f.Now > returnDeadline)
+            else if (f.Now > _returnDeadline)
             {
                 End("feint-return-timeout", f.Now);
             }
@@ -846,10 +846,10 @@ public sealed class CoverFeintPolicy
             outward.LastExposedPosition = f.Position;
             outward.LastExposedAt = f.Now;
             outward.LastReturnPosition = null;
-            exposedThisLeg = outward.ExposedObserved = true;
+            _exposedThisLeg = outward.ExposedObserved = true;
             Set("show", "feint-show-shoulder", f.Now);
         }
-        else if (f.Now - phaseAt > 3)
+        else if (f.Now - _phaseAt > 3)
         {
             // A sampled opening can stay occluded at the bot's actual stance height.
             Return(f.Now, "feint-opening-occluded");
@@ -860,13 +860,13 @@ public sealed class CoverFeintPolicy
     {
         Trace!.State = state;
         Trace.Reason = reason;
-        phaseAt = now;
+        _phaseAt = now;
         Trace.ValidFor = .3;
     }
 
     public void End(string why)
     {
-        End(why, lastTime);
+        End(why, _lastTime);
     }
 
     private void EndOnSight(string why, double now)
@@ -892,7 +892,7 @@ public sealed class CoverFeintPolicy
         }
         if (Active && (Trace.PeekPointSelected || (Trace.Kind == "magazine" && Trace.MagazineRequested)))
         {
-            Trace.SharedCooldownUntil = cooldown.AfterSession(now);
+            Trace.SharedCooldownUntil = _cooldown.AfterSession(now);
         }
         Trace.State = "ended";
         Trace.Reason = why;
@@ -901,7 +901,7 @@ public sealed class CoverFeintPolicy
 
     public void Clear(string why)
     {
-        Clear(why, lastTime);
+        Clear(why, _lastTime);
     }
 
     public void Clear(string why, double now)
@@ -919,6 +919,6 @@ public sealed class CoverFeintPolicy
         {
             Trace.PullBackUntil = Trace.PullBackFrom = 0;
         }
-        nextRoll = 0;
+        _nextRoll = 0;
     }
 }

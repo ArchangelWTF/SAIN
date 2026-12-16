@@ -9,7 +9,7 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public partial class EnemyDecisionClass
 {
-    private static readonly EBodyPart[] medicalParts =
+    private static readonly EBodyPart[] _medicalParts =
     {
         EBodyPart.Head,
         EBodyPart.Chest,
@@ -20,7 +20,7 @@ public partial class EnemyDecisionClass
         EBodyPart.RightLeg,
     };
 
-    private static readonly EquipmentSlot[] Carried =
+    private static readonly EquipmentSlot[] _carried =
     {
         EquipmentSlot.Pockets,
         EquipmentSlot.TacticalVest,
@@ -29,19 +29,19 @@ public partial class EnemyDecisionClass
         EquipmentSlot.ArmBand,
     };
 
-    private static readonly EquipmentSlot[] FightingSlots =
+    private static readonly EquipmentSlot[] _fightingSlots =
     {
         EquipmentSlot.FirstPrimaryWeapon,
         EquipmentSlot.SecondPrimaryWeapon,
         EquipmentSlot.Holster,
     };
 
-    private readonly List<Meds> withdrawalMeds = new();
+    private readonly List<Meds> _withdrawalMeds = new();
 
-    private readonly ReturnInventoryRead withdrawalInventory = new();
+    private readonly ReturnInventoryRead _withdrawalInventory = new();
 
-    private bool lowAmmo;
-    private bool untreated;
+    private bool _lowAmmo;
+    private bool _untreated;
 
     private bool LowUsableAmmunition(BotComponent b, int threshold)
     {
@@ -49,8 +49,8 @@ public partial class EnemyDecisionClass
         {
             return false;
         }
-        using var resources = withdrawalInventory.Begin();
-        foreach (var slot in FightingSlots)
+        using var resources = _withdrawalInventory.Begin();
+        foreach (var slot in _fightingSlots)
         {
             if (
                 b.Player.Inventory.Equipment.GetSlot(slot)?.ContainedItem is Weapon gun
@@ -72,8 +72,8 @@ public partial class EnemyDecisionClass
         var health = b.Player.HealthController;
         try
         {
-            b.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(Carried, withdrawalMeds);
-            foreach (var part in medicalParts)
+            b.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(_carried, _withdrawalMeds);
+            foreach (var part in _medicalParts)
             {
                 bool destroyed = health.IsBodyPartDestroyed(part);
                 var hp = health.GetBodyPartHealth(part, false);
@@ -88,7 +88,7 @@ public partial class EnemyDecisionClass
                     continue;
                 }
                 bool treatable = false;
-                foreach (var item in withdrawalMeds)
+                foreach (var item in _withdrawalMeds)
                 {
                     if (item is Stimulator || !MedicalUsable(b, item, part))
                     {
@@ -132,7 +132,7 @@ public partial class EnemyDecisionClass
         }
         finally
         {
-            withdrawalMeds.Clear();
+            _withdrawalMeds.Clear();
         }
     }
 
@@ -178,7 +178,7 @@ public partial class EnemyDecisionClass
         Item current = item;
         for (int depth = 0; depth < 16; depth++)
         {
-            foreach (var slot in Carried)
+            foreach (var slot in _carried)
             {
                 if (ReferenceEquals(current, equipment.GetSlot(slot)?.ContainedItem))
                 {
@@ -393,45 +393,45 @@ public partial class EnemyDecisionClass
 
     private sealed class ReturnInventoryRead : IDisposable
     {
-        private readonly List<Magazine> magazines = new();
-        private readonly List<Ammo> ammo = new();
-        private bool reading;
-        private bool readMagazines;
-        private bool readAmmo;
+        private readonly List<Magazine> _magazines = new();
+        private readonly List<Ammo> _ammo = new();
+        private bool _reading;
+        private bool _readMagazines;
+        private bool _readAmmo;
 
         internal ReturnInventoryRead Begin()
         {
             // A Harmony hook can re-enter weapon selection while EFT is enumerating.
-            var scope = reading ? new ReturnInventoryRead() : this;
-            scope.reading = true;
+            var scope = _reading ? new ReturnInventoryRead() : this;
+            scope._reading = true;
             return scope;
         }
 
         internal List<Magazine> Magazines(InventoryController inventory)
         {
-            if (!readMagazines)
+            if (!_readMagazines)
             {
-                inventory.GetReachableItemsOfTypeNonAlloc(magazines);
-                readMagazines = true;
+                inventory.GetReachableItemsOfTypeNonAlloc(_magazines);
+                _readMagazines = true;
             }
-            return magazines;
+            return _magazines;
         }
 
         internal List<Ammo> AmmoStacks(InventoryController inventory)
         {
-            if (!readAmmo)
+            if (!_readAmmo)
             {
-                inventory.GetAcceptableItemsNonAlloc(BotReload._availableEquipmentSlots, ammo);
-                readAmmo = true;
+                inventory.GetAcceptableItemsNonAlloc(BotReload._availableEquipmentSlots, _ammo);
+                _readAmmo = true;
             }
-            return ammo;
+            return _ammo;
         }
 
         public void Dispose()
         {
-            magazines.Clear();
-            ammo.Clear();
-            reading = readMagazines = readAmmo = false;
+            _magazines.Clear();
+            _ammo.Clear();
+            _reading = _readMagazines = _readAmmo = false;
         }
     }
 }

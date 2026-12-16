@@ -10,12 +10,12 @@ namespace SAIN.SAINComponent.Classes.SquadPlay;
 // The request and the projectile acknowledgement are separate EFT events.
 internal sealed class SquadThrow
 {
-    private BotComponent thrower;
-    private BotComponent holder;
-    private string contact;
-    private string item;
-    private float expires;
-    private bool holding;
+    private BotComponent _thrower;
+    private BotComponent _holder;
+    private string _contact;
+    private string _item;
+    private float _expires;
+    private bool _holding;
 
     internal void OnNativeRequest(BotComponent actor, ThrowWeap selected)
     {
@@ -62,12 +62,12 @@ internal sealed class SquadThrow
         {
             return;
         }
-        thrower = actor;
-        holder = partner;
-        item = selected.Id.ToString();
-        contact = enemy.EnemyProfileId;
-        expires = Time.time + 8;
-        holding = false;
+        _thrower = actor;
+        _holder = partner;
+        _item = selected.Id.ToString();
+        _contact = enemy.EnemyProfileId;
+        _expires = Time.time + 8;
+        _holding = false;
         Log(actor, "requested");
     }
 
@@ -88,24 +88,24 @@ internal sealed class SquadThrow
 
     private bool PartnersAvailable()
     {
-        return thrower != null
-            && Time.time <= expires
+        return _thrower != null
+            && Time.time <= _expires
             && SAINPlugin.LoadedPreset.GlobalSettings.General.CoordinateSquadThrow
-            && Available(thrower, contact)
-            && Available(holder, contact)
-            && ReferenceEquals(thrower.Squad.SquadInfo, holder.Squad.SquadInfo);
+            && Available(_thrower, _contact)
+            && Available(_holder, _contact)
+            && ReferenceEquals(_thrower.Squad.SquadInfo, _holder.Squad.SquadInfo);
     }
 
     private bool IsActive()
     {
-        return PartnersAvailable() && thrower.BotOwner.WeaponManager.Grenades.ThrowindNow;
+        return PartnersAvailable() && _thrower.BotOwner.WeaponManager.Grenades.ThrowindNow;
     }
 
     private bool OtherContactVisible(BotComponent bot)
     {
         foreach (var enemy in bot.EnemyController.KnownEnemies)
         {
-            if (enemy.IsVisible && enemy.EnemyProfileId != contact)
+            if (enemy.IsVisible && enemy.EnemyProfileId != _contact)
             {
                 return true;
             }
@@ -115,14 +115,14 @@ internal sealed class SquadThrow
 
     internal bool ShouldHold(BotComponent bot)
     {
-        return bot == holder && IsActive() && !OtherContactVisible(bot);
+        return bot == _holder && IsActive() && !OtherContactVisible(bot);
     }
 
     internal void Holding(BotComponent bot)
     {
-        if (!holding && ShouldHold(bot))
+        if (!_holding && ShouldHold(bot))
         {
-            holding = true;
+            _holding = true;
             Log(bot, "holding");
         }
     }
@@ -130,21 +130,21 @@ internal sealed class SquadThrow
     internal void Released(BotComponent actor, Grenade projectile)
     {
         if (
-            actor != thrower
+            actor != _thrower
             || projectile?.ProfileId != actor.ProfileId
-            || projectile.WeaponSource?.Id.ToString() != item
-            || Time.time > expires
+            || projectile.WeaponSource?.Id.ToString() != _item
+            || Time.time > _expires
         )
         {
             return;
         }
         // EFT can clear its throw flag before delivering this callback.
         bool covered =
-            holding
+            _holding
             && PartnersAvailable()
-            && !OtherContactVisible(holder)
-            && holder.Decision.CurrentSquadDecision == ESquadDecision.CoverSquadThrow
-            && holder.BotActivation.CurrentAction is FreezeAction;
+            && !OtherContactVisible(_holder)
+            && _holder.Decision.CurrentSquadDecision == ESquadDecision.CoverSquadThrow
+            && _holder.BotActivation.CurrentAction is FreezeAction;
         Log(actor, covered ? "released-with-holder" : "released");
         Clear();
     }
@@ -156,16 +156,16 @@ internal sealed class SquadThrow
             return null;
         }
         if (
-            bot == holder
-            && holding
-            && !OtherContactVisible(holder)
+            bot == _holder
+            && _holding
+            && !OtherContactVisible(_holder)
             && bot.BotActivation.CurrentAction is FreezeAction
             && bot.Decision.CurrentSquadDecision == ESquadDecision.CoverSquadThrow
         )
         {
             return "SAIN:Action:Squad throw:Holding angle";
         }
-        if (bot == thrower && bot.BotOwner.WeaponManager.Grenades.ThrowindNow)
+        if (bot == _thrower && bot.BotOwner.WeaponManager.Grenades.ThrowindNow)
         {
             return "SAIN:Action:Squad throw:Throwing";
         }
@@ -174,13 +174,13 @@ internal sealed class SquadThrow
 
     private void Clear()
     {
-        thrower = holder = null;
-        contact = item = null;
-        holding = false;
+        _thrower = _holder = null;
+        _contact = _item = null;
+        _holding = false;
     }
 
     private void Log(BotComponent actor, string stage)
     {
-        GameWorldComponent.Instance?.TacticalJournal.Record(actor, "squad-throw", stage, item, target: contact);
+        GameWorldComponent.Instance?.TacticalJournal.Record(actor, "squad-throw", stage, _item, target: _contact);
     }
 }

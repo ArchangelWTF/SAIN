@@ -10,7 +10,7 @@ namespace SAIN.SAINComponent.Classes;
 
 internal sealed class TacticalFirstAid
 {
-    private static readonly EquipmentSlot[] Carried =
+    private static readonly EquipmentSlot[] _carried =
     {
         EquipmentSlot.Pockets,
         EquipmentSlot.TacticalVest,
@@ -18,19 +18,19 @@ internal sealed class TacticalFirstAid
         EquipmentSlot.SecuredContainer,
         EquipmentSlot.ArmBand,
     };
-    private static readonly EquipmentSlot[] Secure = { EquipmentSlot.SecuredContainer };
-    private readonly List<Meds> items = new();
+    private static readonly EquipmentSlot[] _secure = { EquipmentSlot.SecuredContainer };
+    private readonly List<Meds> _items = new();
 
     internal int CountCarried(BotComponent bot)
     {
         try
         {
-            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(Carried, items);
-            return items.Count;
+            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(_carried, _items);
+            return _items.Count;
         }
         finally
         {
-            items.Clear();
+            _items.Clear();
         }
     }
 
@@ -42,13 +42,13 @@ internal sealed class TacticalFirstAid
             && TacticalIntegration.Allows(bot);
     }
 
-    private Meds attempted;
-    private EBodyPart limb;
-    private double hpBefore;
-    private double resourceBefore;
-    private int effectsBefore;
-    private float retryAfter;
-    private float nextThreatCheck;
+    private Meds _attempted;
+    private EBodyPart _limb;
+    private double _hpBefore;
+    private double _resourceBefore;
+    private int _effectsBefore;
+    private float _retryAfter;
+    private float _nextThreatCheck;
     internal bool Pending { get; private set; }
     internal bool Interrupted { get; private set; }
 
@@ -84,18 +84,18 @@ internal sealed class TacticalFirstAid
 
     internal bool TryInterrupt(BotComponent bot, float now)
     {
-        if (!Pending || Interrupted || now < nextThreatCheck)
+        if (!Pending || Interrupted || now < _nextThreatCheck)
         {
             return false;
         }
-        nextThreatCheck = now + .1f;
+        _nextThreatCheck = now + .1f;
         var med = bot.BotOwner.Medecine;
         if (
             med?.FirstAid?.Using != true
             || med.SurgicalKit?.Using == true
             || med.Stimulators?.Using == true
             || bot.Player.HandsController is not Player.MedsController hands
-            || !ReferenceEquals(hands.Item, attempted)
+            || !ReferenceEquals(hands.Item, _attempted)
             || hands.CurrentOperation is not { _finished: false }
             || !Scoped(bot)
             || ImmediateThreat(bot) is not { } threat
@@ -112,7 +112,7 @@ internal sealed class TacticalFirstAid
             bot,
             "H01",
             "first-aid-interrupted",
-            new { distance = threat.RealDistance, part = limb.ToString() },
+            new { distance = threat.RealDistance, part = _limb.ToString() },
             threat.EnemyProfileId
         );
         return true;
@@ -142,12 +142,12 @@ internal sealed class TacticalFirstAid
 
     internal void Begin(BotComponent bot, Meds med, EBodyPart part)
     {
-        attempted = med;
-        limb = part;
-        hpBefore = bot.Player.HealthController.GetBodyPartHealth(part, false).Current;
-        effectsBefore = Effects(bot, part);
-        resourceBefore = med.MedKitComponent?.HpResource ?? med.StackObjectsCount;
-        nextThreatCheck = 0f;
+        _attempted = med;
+        _limb = part;
+        _hpBefore = bot.Player.HealthController.GetBodyPartHealth(part, false).Current;
+        _effectsBefore = Effects(bot, part);
+        _resourceBefore = med.MedKitComponent?.HpResource ?? med.StackObjectsCount;
+        _nextThreatCheck = 0f;
         Interrupted = false;
         Pending = true;
     }
@@ -155,51 +155,51 @@ internal sealed class TacticalFirstAid
     internal bool Finish(BotComponent bot, float now)
     {
         Pending = false;
-        double hp = bot.Player.HealthController.GetBodyPartHealth(limb, false).Current;
-        int effects = Effects(bot, limb);
-        double remaining = attempted.MedKitComponent?.HpResource ?? attempted.StackObjectsCount;
-        bool useful = hp > hpBefore || (effectsBefore & ~effects) != 0;
+        double hp = bot.Player.HealthController.GetBodyPartHealth(_limb, false).Current;
+        int effects = Effects(bot, _limb);
+        double remaining = _attempted.MedKitComponent?.HpResource ?? _attempted.StackObjectsCount;
+        bool useful = hp > _hpBefore || (_effectsBefore & ~effects) != 0;
         bool interrupted = Interrupted;
         Interrupted = false;
-        retryAfter = useful || interrupted ? 0f : now + 12f;
+        _retryAfter = useful || interrupted ? 0f : now + 12f;
         bot.DiagnosticJournal?.Detail(
             bot,
             "H01",
             "first-aid-result",
             new
             {
-                part = limb.ToString(),
-                hpBefore,
+                part = _limb.ToString(),
+                hpBefore = _hpBefore,
                 hp,
-                effectsBefore,
+                effectsBefore = _effectsBefore,
                 effects,
-                woundsBefore = Describe(effectsBefore),
+                woundsBefore = Describe(_effectsBefore),
                 woundsAfter = Describe(effects),
-                cleared = Describe(effectsBefore & ~effects),
-                added = Describe(effects & ~effectsBefore),
-                depletedWithoutChange = remaining < resourceBefore && hp == hpBefore && effects == effectsBefore,
-                spent = resourceBefore - remaining,
+                cleared = Describe(_effectsBefore & ~effects),
+                added = Describe(effects & ~_effectsBefore),
+                depletedWithoutChange = remaining < _resourceBefore && hp == _hpBefore && effects == _effectsBefore,
+                spent = _resourceBefore - remaining,
                 useful,
                 interrupted,
             }
         );
         if (useful || interrupted)
         {
-            attempted = null;
+            _attempted = null;
         }
         return useful;
     }
 
     internal bool Blocked(BotComponent bot, Meds med, EBodyPart part, float now)
     {
-        if (Pending || now >= retryAfter || part != limb || !ReferenceEquals(med, attempted))
+        if (Pending || now >= _retryAfter || part != _limb || !ReferenceEquals(med, _attempted))
         {
             return false;
         }
         int effects = Effects(bot, part);
         return (effects & 6) == 0
-            && effects == effectsBefore
-            && bot.Player.HealthController.GetBodyPartHealth(part, false).Current == hpBefore;
+            && effects == _effectsBefore
+            && bot.Player.HealthController.GetBodyPartHealth(part, false).Current == _hpBefore;
     }
 
     internal bool Ready(BotComponent bot, float now)
@@ -270,9 +270,9 @@ internal sealed class TacticalFirstAid
         }
         try
         {
-            var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? Secure : Carried;
-            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allowed, items);
-            foreach (var med in items)
+            var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? _secure : _carried;
+            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allowed, _items);
+            foreach (var med in _items)
             {
                 int rank = Rank(med);
                 if (rank <= best)
@@ -290,7 +290,7 @@ internal sealed class TacticalFirstAid
         }
         finally
         {
-            items.Clear();
+            _items.Clear();
         }
     }
 
@@ -302,14 +302,14 @@ internal sealed class TacticalFirstAid
         var health = bot.Player.HealthController;
         try
         {
-            var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? Secure : Carried;
-            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allowed, items);
+            var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? _secure : _carried;
+            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allowed, _items);
             int best = 0;
-            foreach (var part in Parts)
+            foreach (var part in _parts)
             {
                 bool heavy = health.FindActiveEffect<IHeavyBleeding>(part) != null;
                 bool light = health.FindActiveEffect<ILightBleeding>(part) != null;
-                foreach (var med in items)
+                foreach (var med in _items)
                 {
                     if (med is Stimulator || Blocked(bot, med, part, now) || !Useful(bot, med, part) || !health.CanApplyItem(med, part))
                     {
@@ -340,11 +340,11 @@ internal sealed class TacticalFirstAid
         }
         finally
         {
-            items.Clear();
+            _items.Clear();
         }
     }
 
-    private static readonly EBodyPart[] Parts =
+    private static readonly EBodyPart[] _parts =
     {
         EBodyPart.Head,
         EBodyPart.Chest,
@@ -358,7 +358,7 @@ internal sealed class TacticalFirstAid
     internal static bool BleedingOnLivePart(BotComponent bot)
     {
         var health = bot.Player.HealthController;
-        foreach (var part in Parts)
+        foreach (var part in _parts)
         {
             if (!health.IsBodyPartDestroyed(part) && health.GetBodyPartHealth(part, false).Current > 0f && (Effects(bot, part) & 6) != 0)
             {
@@ -388,8 +388,8 @@ internal sealed class TacticalFirstAid
         }
         try
         {
-            var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? Secure : Carried;
-            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allowed, items);
+            var allowed = bot.BotOwner.Settings.FileSettings.Mind.MEDS_ONLY_SAFE_CONTAINER ? _secure : _carried;
+            bot.Player.InventoryController.GetAcceptableItemsNonAlloc<Meds>(allowed, _items);
             foreach (var injury in health.FindActiveEffects<IFracture>())
             {
                 var part = injury.BodyPart;
@@ -399,7 +399,7 @@ internal sealed class TacticalFirstAid
                 }
                 var hp = health.GetBodyPartHealth(part, false);
                 double missing = Math.Max(0, hp.Maximum - hp.Current);
-                foreach (var med in items)
+                foreach (var med in _items)
                 {
                     if (
                         med is Stimulator
@@ -424,7 +424,7 @@ internal sealed class TacticalFirstAid
         }
         finally
         {
-            items.Clear();
+            _items.Clear();
         }
     }
 

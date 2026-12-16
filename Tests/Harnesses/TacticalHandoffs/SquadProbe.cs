@@ -29,7 +29,7 @@ internal partial class SquadProbe
     private string Ended;
     private Vector3 Reference;
     private List<Vector3> _candidates=[];
-    private static readonly float[] RING_SCALES=[1,.7f,.45f], SIDESTEPS=[3,6,9,12];
+    private static readonly float[] _ringScales=[1,.7f,.45f], _sidesteps=[3,6,9,12];
     private bool EntryUsable(bool open)=>AllowDoor;
     private static Vector3 Point(Vector3 p)=>p;
     private void End(string why)=>Ended=why;

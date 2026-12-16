@@ -4,21 +4,21 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses;
 
 internal sealed class AiLightingFrameCounts
 {
-    private int lastFrame = -1;
-    private int samplesThisFrame;
+    private int _lastFrame = -1;
+    private int _samplesThisFrame;
     internal int MaxSamplesPerFrame { get; private set; }
     internal int FramesOverBudget { get; private set; }
 
     internal void Record(int frame)
     {
-        if (frame != lastFrame)
+        if (frame != _lastFrame)
         {
-            lastFrame = frame;
-            samplesThisFrame = 0;
+            _lastFrame = frame;
+            _samplesThisFrame = 0;
         }
-        samplesThisFrame++;
-        MaxSamplesPerFrame = Math.Max(MaxSamplesPerFrame, samplesThisFrame);
-        if (samplesThisFrame == 2)
+        _samplesThisFrame++;
+        MaxSamplesPerFrame = Math.Max(MaxSamplesPerFrame, _samplesThisFrame);
+        if (_samplesThisFrame == 2)
         {
             FramesOverBudget++;
         }

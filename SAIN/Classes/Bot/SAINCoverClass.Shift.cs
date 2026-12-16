@@ -7,10 +7,10 @@ namespace SAIN.SAINComponent.Classes;
 
 public partial class SAINCoverClass
 {
-    private CoverPoint shiftOrigin;
-    private object shiftAction;
-    private object shiftEnemy;
-    private int shiftFrame;
+    private CoverPoint _shiftOrigin;
+    private object _shiftAction;
+    private object _shiftEnemy;
+    private int _shiftFrame;
 
     private bool CanHandOffShift
     {
@@ -52,25 +52,25 @@ public partial class SAINCoverClass
         {
             return;
         }
-        shiftOrigin = CoverInUse;
-        shiftAction = seek;
-        shiftEnemy = Bot.GoalEnemy;
-        shiftFrame = Time.frameCount;
+        _shiftOrigin = CoverInUse;
+        _shiftAction = seek;
+        _shiftEnemy = Bot.GoalEnemy;
+        _shiftFrame = Time.frameCount;
     }
 
     internal void BindShift(object action)
     {
         if (
-            Time.frameCount - shiftFrame is < 0 or > 1
-            || !ReferenceEquals(Bot.CurrentAction, shiftAction)
-            || !ReferenceEquals(shiftEnemy, Bot.GoalEnemy)
+            Time.frameCount - _shiftFrame is < 0 or > 1
+            || !ReferenceEquals(Bot.CurrentAction, _shiftAction)
+            || !ReferenceEquals(_shiftEnemy, Bot.GoalEnemy)
         )
         {
             ClearShift();
         }
-        else if (shiftOrigin != null)
+        else if (_shiftOrigin != null)
         {
-            shiftAction = action;
+            _shiftAction = action;
         }
     }
 
@@ -79,15 +79,15 @@ public partial class SAINCoverClass
         var result = CoverInUse;
         if (
             result == null
-            && shiftOrigin != null
-            && ReferenceEquals(action, shiftAction)
+            && _shiftOrigin != null
+            && ReferenceEquals(action, _shiftAction)
             && ReferenceEquals(action, Bot.CurrentAction)
-            && ReferenceEquals(shiftEnemy, Bot.GoalEnemy)
+            && ReferenceEquals(_shiftEnemy, Bot.GoalEnemy)
             && Bot.Decision.CurrentCombatDecision == ECombatDecision.ShiftCover
             && CanHandOffShift
         )
         {
-            result = shiftOrigin;
+            result = _shiftOrigin;
             if (Logger.DebugEnabled)
             {
                 Logger.LogDebug($"{Bot.ProfileId} ShiftCover used previous SeekCover origin {result.Position}");
@@ -110,7 +110,7 @@ public partial class SAINCoverClass
 
     internal void ClearShift()
     {
-        shiftOrigin = null;
-        shiftEnemy = shiftAction = null;
+        _shiftOrigin = null;
+        _shiftEnemy = _shiftAction = null;
     }
 }

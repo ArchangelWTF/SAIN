@@ -94,7 +94,7 @@ internal sealed class DevStationaryHooks
             controller._navMeshDoorLinks.Add(late);
             record("late-link-added",actor.ProfileId,new {door=original.Door.Id,link=late.GetInstanceID(),sceneLink=original.GetInstanceID()});
         }
-        var registry=(HashSet<NavMeshDoorLink>)AccessTools.Field(carver.GetType(),"registered").GetValue(carver);
+        var registry=(HashSet<NavMeshDoorLink>)AccessTools.Field(carver.GetType(),"_registered").GetValue(carver);
         if(!registry.Contains(late))return;
         if(!opened)
         {
@@ -108,7 +108,7 @@ internal sealed class DevStationaryHooks
             original.Door.Interact(new InteractionResult(EInteractionType.Open));
             opened=true;record("late-link-indexed",actor.ProfileId,new {door=original.Door.Id,link=late.GetInstanceID()});return;
         }
-        var carved=(IDictionary)AccessTools.Field(carver.GetType(),"carved").GetValue(carver);
+        var carved=(IDictionary)AccessTools.Field(carver.GetType(),"_carved").GetValue(carver);
         if(!observed && carved.Contains(late))
         {
             var method=AccessTools.Method(carver.GetType(),"CrossesNewCut");

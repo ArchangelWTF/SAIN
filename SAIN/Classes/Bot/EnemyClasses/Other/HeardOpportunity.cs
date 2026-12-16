@@ -7,30 +7,30 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses;
 // Each Enemy belongs to one observer and one opponent. Disposing either ends the episode.
 internal sealed class HeardOpportunity
 {
-    private SAINSoundType cue;
-    private float heardAt = -1;
-    private float lastSound = -1;
-    private float window;
-    private bool interrupted;
+    private SAINSoundType _cue;
+    private float _heardAt = -1;
+    private float _lastSound = -1;
+    private float _window;
+    private bool _interrupted;
 
     internal bool HasEpisode
     {
-        get { return heardAt >= 0; }
+        get { return _heardAt >= 0; }
     }
 
     internal bool IsOpen(float now)
     {
-        return heardAt >= 0 && !interrupted && now >= lastSound && now < heardAt + window;
+        return _heardAt >= 0 && !_interrupted && now >= _lastSound && now < _heardAt + _window;
     }
 
     internal bool IsInterrupted(float now)
     {
-        return interrupted && now >= lastSound && now < heardAt + window;
+        return _interrupted && now >= _lastSound && now < _heardAt + _window;
     }
 
     internal void Hear(SAINSoundType sound, float now, TacticalOpportunitySettings settings)
     {
-        if (!settings.Enabled || !float.IsFinite(now) || now < 0 || now < lastSound)
+        if (!settings.Enabled || !float.IsFinite(now) || now < 0 || now < _lastSound)
         {
             return;
         }
@@ -43,10 +43,10 @@ internal sealed class HeardOpportunity
                 or SAINSoundType.GrenadePin
         )
         {
-            if (heardAt >= 0)
+            if (_heardAt >= 0)
             {
-                interrupted = true;
-                lastSound = now;
+                _interrupted = true;
+                _lastSound = now;
             }
             return;
         }
@@ -55,16 +55,16 @@ internal sealed class HeardOpportunity
         {
             return;
         }
-        bool repeated = heardAt >= 0 && !interrupted && sound == cue && now - lastSound < settings.RearmSilence;
-        lastSound = now;
+        bool repeated = _heardAt >= 0 && !_interrupted && sound == _cue && now - _lastSound < settings.RearmSilence;
+        _lastSound = now;
         if (repeated)
         {
             return;
         }
-        heardAt = now;
-        cue = sound;
-        window = duration;
-        interrupted = false;
+        _heardAt = now;
+        _cue = sound;
+        _window = duration;
+        _interrupted = false;
     }
 
     internal bool Reachable(
@@ -78,18 +78,18 @@ internal sealed class HeardOpportunity
     {
         if (
             !settings.Enabled
-            || interrupted
-            || heardAt < 0
+            || _interrupted
+            || _heardAt < 0
             || !float.IsFinite(now)
-            || now < lastSound
-            || now - heardAt >= window
+            || now < _lastSound
+            || now - _heardAt >= _window
             || !float.IsFinite(pathLength)
             || pathLength < 0
         )
         {
             return false;
         }
-        if (pathLength < (cue == SAINSoundType.Surgery ? 20 : 10))
+        if (pathLength < (_cue == SAINSoundType.Surgery ? 20 : 10))
         {
             return true;
         }
@@ -101,6 +101,6 @@ internal sealed class HeardOpportunity
             EPersonality.Normal => 1f,
             _ => .85f,
         };
-        return !underFire && !otherVisible && pathLength <= settings.MaxPath && pathLength / 5 <= window * nerve - (now - heardAt);
+        return !underFire && !otherVisible && pathLength <= settings.MaxPath && pathLength / 5 <= _window * nerve - (now - _heardAt);
     }
 }

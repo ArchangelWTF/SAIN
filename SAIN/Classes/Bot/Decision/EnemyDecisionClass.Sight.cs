@@ -6,7 +6,7 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public partial class EnemyDecisionClass
 {
-    private readonly LastSeenAngle<Vector3> sight = new();
+    private readonly LastSeenAngle<Vector3> _sight = new();
 
     private bool KeepLastSeenAngle(Enemy enemy, EnemyList known, out ECombatDecision result)
     {
@@ -14,18 +14,18 @@ public partial class EnemyDecisionClass
         var settings = GlobalSettings.General;
         if (!settings.KeepLastSeenAngle || !Bot.SAINLayersActive || Bot.DoorTactic.Active)
         {
-            sight.Clear();
+            _sight.Clear();
             return false;
         }
         if (enemy.IsVisible)
         {
             if (enemy.Seen && enemy.KnownPlaces.LastSeenPlace is { } place)
             {
-                sight.Observe(enemy, Time.time, place.Position, result);
+                _sight.Observe(enemy, Time.time, place.Position, result);
             }
             else
             {
-                sight.Clear();
+                _sight.Clear();
             }
             return false;
         }
@@ -38,7 +38,7 @@ public partial class EnemyDecisionClass
                 break;
             }
         }
-        return sight.TryKeep(
+        return _sight.TryKeep(
             enemy,
             result,
             Time.time,
@@ -56,7 +56,7 @@ public partial class EnemyDecisionClass
     internal bool TryLookAtLastSeen(Enemy enemy, out Vector3 aim)
     {
         aim = default;
-        if (enemy == null || enemy.IsVisible || !TacticalDecisionOwnsMovement || !sight.TryAim(enemy, Time.time, out aim))
+        if (enemy == null || enemy.IsVisible || !TacticalDecisionOwnsMovement || !_sight.TryAim(enemy, Time.time, out aim))
         {
             return false;
         }

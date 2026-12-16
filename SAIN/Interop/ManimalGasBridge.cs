@@ -14,54 +14,54 @@ namespace SAIN.Interop;
 internal sealed class ManimalGasBridge
 {
     internal const string Guid = "com.manimal.csgas";
-    private Type cloud = null!;
-    private Type emitter = null!;
-    private FieldInfo exploded = null!;
-    private FieldInfo cloudEmitter = null!;
-    private FieldInfo smoke = null!;
-    private FieldInfo origin = null!;
-    private FieldInfo finished = null!;
-    private FieldInfo until = null!;
-    private FieldInfo lifetime = null!;
-    private FieldInfo pointRadius = null!;
-    private FieldInfo los = null!;
-    private MethodInfo contains = null!;
-    private MethodInfo protection = null!;
-    private MethodInfo start = null!;
-    private MethodInfo create = null!;
-    private FieldInfo? variantField;
-    private object? csVariant;
-    private object? rda68Variant;
-    private object? rda78Variant;
+    private Type _cloud = null!;
+    private Type _emitter = null!;
+    private FieldInfo _exploded = null!;
+    private FieldInfo _cloudEmitter = null!;
+    private FieldInfo _smoke = null!;
+    private FieldInfo _origin = null!;
+    private FieldInfo _finished = null!;
+    private FieldInfo _until = null!;
+    private FieldInfo _lifetime = null!;
+    private FieldInfo _pointRadius = null!;
+    private FieldInfo _requiresLineOfSight = null!;
+    private MethodInfo _contains = null!;
+    private MethodInfo _protection = null!;
+    private MethodInfo _start = null!;
+    private MethodInfo _create = null!;
+    private FieldInfo? _variantField;
+    private object? _csVariant;
+    private object? _rda68Variant;
+    private object? _rda78Variant;
 
     private readonly struct TrackedComponent
     {
-        private readonly WeakReference<Component> reference;
+        private readonly WeakReference<Component> _reference;
         internal readonly int Id;
         internal readonly float Born;
 
         internal TrackedComponent(Component c, float? born = null)
         {
-            reference = new(c);
+            _reference = new(c);
             Id = c.GetInstanceID();
             Born = born ?? Time.time;
         }
 
         internal bool TryGetTarget(out Component? c)
         {
-            return reference.TryGetTarget(out c);
+            return _reference.TryGetTarget(out c);
         }
     }
 
-    private readonly List<TrackedComponent> clouds = new();
-    private readonly List<TrackedComponent> emitters = new();
+    private readonly List<TrackedComponent> _clouds = new();
+    private readonly List<TrackedComponent> _emitters = new();
 
     // Scalar labels survive a canister disappearing; components remain weakly referenced.
-    private readonly Dictionary<int, string> emitterVariants = new();
+    private readonly Dictionary<int, string> _emitterVariants = new();
 
     internal bool HasTrackedVolumes
     {
-        get { return clouds.Count != 0 || emitters.Count != 0; }
+        get { return _clouds.Count != 0 || _emitters.Count != 0; }
     }
 
     internal bool Ready;
@@ -72,8 +72,8 @@ internal sealed class ManimalGasBridge
     {
         Ready = false;
         Clear();
-        variantField = null;
-        csVariant = rda68Variant = rda78Variant = null;
+        _variantField = null;
+        _csVariant = _rda68Variant = _rda78Variant = null;
         Provider = "Manimal-CSGas " + version;
         bool variants = version == new System.Version(2, 0, 1);
         if (!variants && version != new System.Version(2, 0, 0))
@@ -83,8 +83,8 @@ internal sealed class ManimalGasBridge
         }
         try
         {
-            cloud = assembly.GetType("Manimal.CSGas.Gas.CsGasCloud", true)!;
-            emitter = assembly.GetType("Manimal.CSGas.Gas.VolumetricGasEmitter", true)!;
+            _cloud = assembly.GetType("Manimal.CSGas.Gas.CsGasCloud", true)!;
+            _emitter = assembly.GetType("Manimal.CSGas.Gas.VolumetricGasEmitter", true)!;
             var plugin = assembly.GetType("Manimal.CSGas.Plugin", true)!;
 
             FieldInfo F(Type t, string name, Type expected, bool isStatic = false)
@@ -97,58 +97,58 @@ internal sealed class ManimalGasBridge
                 return f;
             }
 
-            exploded = F(cloud, "_exploded", typeof(bool));
-            cloudEmitter = F(cloud, "_emitter", emitter);
-            smoke = F(cloud, "_smoke", typeof(SmokeGrenade));
-            origin = F(emitter, "_origin", typeof(Vector3));
-            finished = F(emitter, "_finished", typeof(bool));
-            until = F(emitter, "_emitUntil", typeof(float));
-            lifetime = F(emitter, "_particleLifetime", typeof(float));
-            pointRadius = F(plugin, "GasPointRadiusM", typeof(ConfigEntry<float>), true);
-            los = F(plugin, "GasRequiresLineOfSight", typeof(ConfigEntry<bool>), true);
+            _exploded = F(_cloud, "_exploded", typeof(bool));
+            _cloudEmitter = F(_cloud, "_emitter", _emitter);
+            _smoke = F(_cloud, "_smoke", typeof(SmokeGrenade));
+            _origin = F(_emitter, "_origin", typeof(Vector3));
+            _finished = F(_emitter, "_finished", typeof(bool));
+            _until = F(_emitter, "_emitUntil", typeof(float));
+            _lifetime = F(_emitter, "_particleLifetime", typeof(float));
+            _pointRadius = F(plugin, "GasPointRadiusM", typeof(ConfigEntry<float>), true);
+            _requiresLineOfSight = F(plugin, "GasRequiresLineOfSight", typeof(ConfigEntry<bool>), true);
             if (variants)
             {
                 var kind = assembly.GetType("Manimal.CSGas.GasVariant", true)!;
-                variantField = F(cloud, "Variant", kind);
-                csVariant = F(kind, "Cs", kind, true).GetValue(null);
-                rda68Variant = F(kind, "Rda68", kind, true).GetValue(null);
-                rda78Variant = F(kind, "Rda78", kind, true).GetValue(null);
+                _variantField = F(_cloud, "Variant", kind);
+                _csVariant = F(kind, "Cs", kind, true).GetValue(null);
+                _rda68Variant = F(kind, "Rda68", kind, true).GetValue(null);
+                _rda78Variant = F(kind, "Rda78", kind, true).GetValue(null);
                 if (
-                    csVariant == null
-                    || rda68Variant == null
-                    || rda78Variant == null
-                    || ReferenceEquals(csVariant, rda68Variant)
-                    || ReferenceEquals(csVariant, rda78Variant)
-                    || ReferenceEquals(rda68Variant, rda78Variant)
+                    _csVariant == null
+                    || _rda68Variant == null
+                    || _rda78Variant == null
+                    || ReferenceEquals(_csVariant, _rda68Variant)
+                    || ReferenceEquals(_csVariant, _rda78Variant)
+                    || ReferenceEquals(_rda68Variant, _rda78Variant)
                 )
                 {
                     throw new MissingMemberException("gas variants");
                 }
             }
-            contains =
-                AccessTools.Method(emitter, "IsInside", new[] { typeof(Vector3), typeof(float) })
+            _contains =
+                AccessTools.Method(_emitter, "IsInside", new[] { typeof(Vector3), typeof(float) })
                 ?? throw new MissingMethodException("gas IsInside");
-            protection =
-                AccessTools.Method(cloud, "GetProtection", new[] { typeof(Player) }) ?? throw new MissingMethodException("gas protection");
-            start = AccessTools.Method(cloud, "Start", Type.EmptyTypes) ?? throw new MissingMethodException("gas Start");
-            create =
+            _protection =
+                AccessTools.Method(_cloud, "GetProtection", new[] { typeof(Player) }) ?? throw new MissingMethodException("gas protection");
+            _start = AccessTools.Method(_cloud, "Start", Type.EmptyTypes) ?? throw new MissingMethodException("gas Start");
+            _create =
                 AccessTools.Method(
-                    emitter,
+                    _emitter,
                     "Create",
                     variants
                         ? new[] { typeof(SmokeGrenade), typeof(GameObject), typeof(Color) }
                         : new[] { typeof(SmokeGrenade), typeof(GameObject) }
                 ) ?? throw new MissingMethodException("gas Create");
             if (
-                contains.IsStatic
-                || contains.ReturnType != typeof(bool)
-                || !protection.IsStatic
-                || !protection.ReturnType.IsEnum
-                || string.Join(",", Enum.GetNames(protection.ReturnType)) != "None,Respirator,Full"
-                || start.IsStatic
-                || start.ReturnType != typeof(void)
-                || !create.IsStatic
-                || create.ReturnType != emitter
+                _contains.IsStatic
+                || _contains.ReturnType != typeof(bool)
+                || !_protection.IsStatic
+                || !_protection.ReturnType.IsEnum
+                || string.Join(",", Enum.GetNames(_protection.ReturnType)) != "None,Respirator,Full"
+                || _start.IsStatic
+                || _start.ReturnType != typeof(void)
+                || !_create.IsStatic
+                || _create.ReturnType != _emitter
             )
             {
                 throw new MissingMemberException("gas contract");
@@ -194,8 +194,8 @@ internal sealed class ManimalGasBridge
 
     internal void Hook(Harmony h)
     {
-        h.Patch(start, postfix: new HarmonyMethod(typeof(GasIntegration), nameof(GasIntegration.GasCloudCreated)));
-        h.Patch(create, postfix: new HarmonyMethod(typeof(GasIntegration), nameof(GasIntegration.GasEmitterCreated)));
+        h.Patch(_start, postfix: new HarmonyMethod(typeof(GasIntegration), nameof(GasIntegration.GasCloudCreated)));
+        h.Patch(_create, postfix: new HarmonyMethod(typeof(GasIntegration), nameof(GasIntegration.GasEmitterCreated)));
     }
 
     internal void Add(Component c, bool volume, SmokeGrenade? source = null)
@@ -204,7 +204,7 @@ internal sealed class ManimalGasBridge
         {
             return;
         }
-        var list = volume ? emitters : clouds;
+        var list = volume ? _emitters : _clouds;
         Prune();
         foreach (var w in list)
         {
@@ -218,12 +218,12 @@ internal sealed class ManimalGasBridge
             throw new InvalidOperationException("gas cloud safety limit");
         }
         float born = Time.time;
-        string label = variantField == null ? "CS" : SourceVariant(source) ?? "Unknown";
+        string label = _variantField == null ? "CS" : SourceVariant(source) ?? "Unknown";
         if (volume && source != null)
         {
-            foreach (var w in clouds)
+            foreach (var w in _clouds)
             {
-                if (w.TryGetTarget(out var v) && v != null && ReferenceEquals(smoke.GetValue(v), source))
+                if (w.TryGetTarget(out var v) && v != null && ReferenceEquals(_smoke.GetValue(v), source))
                 {
                     born = w.Born;
                     if (label == "Unknown")
@@ -237,7 +237,7 @@ internal sealed class ManimalGasBridge
         list.Add(new(c, born));
         if (volume)
         {
-            emitterVariants[c.GetInstanceID()] = label;
+            _emitterVariants[c.GetInstanceID()] = label;
         }
     }
 
@@ -254,39 +254,39 @@ internal sealed class ManimalGasBridge
 
     private string Variant(Component c)
     {
-        if (variantField == null)
+        if (_variantField == null)
         {
             return "CS";
         }
-        var source = SourceVariant(smoke.GetValue(c) as SmokeGrenade);
+        var source = SourceVariant(_smoke.GetValue(c) as SmokeGrenade);
         if (source != null)
         {
             return source;
         }
-        var kind = variantField.GetValue(c);
-        return ReferenceEquals(kind, csVariant) ? "CS"
-            : ReferenceEquals(kind, rda68Variant) ? "RDA-68"
-            : ReferenceEquals(kind, rda78Variant) ? "RDA-78"
+        var kind = _variantField.GetValue(c);
+        return ReferenceEquals(kind, _csVariant) ? "CS"
+            : ReferenceEquals(kind, _rda68Variant) ? "RDA-68"
+            : ReferenceEquals(kind, _rda78Variant) ? "RDA-78"
             : "Unknown";
     }
 
     private void Prune()
     {
         // At most 64 entries; keep label storage bounded even when grenades are destroyed between samples.
-        for (int i = emitters.Count - 1; i >= 0; i--)
+        for (int i = _emitters.Count - 1; i >= 0; i--)
         {
-            if (!emitters[i].TryGetTarget(out var c) || c == null)
+            if (!_emitters[i].TryGetTarget(out var c) || c == null)
             {
-                emitterVariants.Remove(emitters[i].Id);
-                emitters.RemoveAt(i);
+                _emitterVariants.Remove(_emitters[i].Id);
+                _emitters.RemoveAt(i);
             }
         }
-        clouds.RemoveAll(w => !w.TryGetTarget(out var c) || c == null);
+        _clouds.RemoveAll(w => !w.TryGetTarget(out var c) || c == null);
     }
 
     internal string Protection(Player p)
     {
-        return protection.Invoke(null, new object[] { p })?.ToString() ?? throw new InvalidOperationException("missing gas protection");
+        return _protection.Invoke(null, new object[] { p })?.ToString() ?? throw new InvalidOperationException("missing gas protection");
     }
 
     internal bool Inside(Vector3 head, out string id, out Vector3 center, out int active)
@@ -306,39 +306,39 @@ internal sealed class ManimalGasBridge
             return false;
         }
         Prune();
-        float radius = ((ConfigEntry<float>)pointRadius.GetValue(null)!).Value;
+        float radius = ((ConfigEntry<float>)_pointRadius.GetValue(null)!).Value;
         if (float.IsNaN(radius) || float.IsInfinity(radius) || radius <= 0 || radius > 5)
         {
             throw new InvalidOperationException("invalid gas radius");
         }
-        foreach (var w in emitters)
+        foreach (var w in _emitters)
         {
             if (w.TryGetTarget(out var c) && c != null && c.gameObject.activeInHierarchy)
             {
-                if ((bool)finished.GetValue(c)! && Time.time >= (float)until.GetValue(c)! + (float)lifetime.GetValue(c)!)
+                if ((bool)_finished.GetValue(c)! && Time.time >= (float)_until.GetValue(c)! + (float)_lifetime.GetValue(c)!)
                 {
                     continue;
                 }
                 active++;
-                if ((bool)contains.Invoke(c, new object[] { head, radius })!)
+                if ((bool)_contains.Invoke(c, new object[] { head, radius })!)
                 {
                     found = true;
                     id = "volume:" + c.GetInstanceID();
-                    center = (Vector3)origin.GetValue(c)!;
-                    variant = emitterVariants.TryGetValue(c.GetInstanceID(), out var label) ? label : "Unknown";
+                    center = (Vector3)_origin.GetValue(c)!;
+                    variant = _emitterVariants.TryGetValue(c.GetInstanceID(), out var label) ? label : "Unknown";
                 }
             }
         }
-        foreach (var w in clouds)
+        foreach (var w in _clouds)
         {
-            if (w.TryGetTarget(out var c) && c != null && c.gameObject.activeInHierarchy && (bool)exploded.GetValue(c)!)
+            if (w.TryGetTarget(out var c) && c != null && c.gameObject.activeInHierarchy && (bool)_exploded.GetValue(c)!)
             {
                 // A live emitter is authoritative, including its lingering cloud after the canister disappears.
-                if (cloudEmitter.GetValue(c) is Component e && e != null)
+                if (_cloudEmitter.GetValue(c) is Component e && e != null)
                 {
                     continue;
                 }
-                var grenade = smoke.GetValue(c) as SmokeGrenade;
+                var grenade = _smoke.GetValue(c) as SmokeGrenade;
                 if (grenade == null)
                 {
                     continue;
@@ -357,7 +357,7 @@ internal sealed class ManimalGasBridge
                     continue;
                 }
                 if (
-                    ((ConfigEntry<bool>)los.GetValue(null)!).Value
+                    ((ConfigEntry<bool>)_requiresLineOfSight.GetValue(null)!).Value
                     && Physics.Linecast(pos, head, LayersMaskController.GrenadeObstaclesColliderMask)
                 )
                 {
@@ -378,9 +378,9 @@ internal sealed class ManimalGasBridge
         {
             return false;
         }
-        foreach (var w in clouds)
+        foreach (var w in _clouds)
         {
-            if (w.TryGetTarget(out var c) && c != null && ReferenceEquals(smoke.GetValue(c), grenade))
+            if (w.TryGetTarget(out var c) && c != null && ReferenceEquals(_smoke.GetValue(c), grenade))
             {
                 return true;
             }
@@ -390,14 +390,14 @@ internal sealed class ManimalGasBridge
 
     internal bool ExposureReady(string id)
     {
-        foreach (var w in emitters)
+        foreach (var w in _emitters)
         {
             if (id == "volume:" + w.Id)
             {
                 return Time.time - w.Born >= 5;
             }
         }
-        foreach (var w in clouds)
+        foreach (var w in _clouds)
         {
             if (id == "sphere:" + w.Id)
             {
@@ -409,8 +409,8 @@ internal sealed class ManimalGasBridge
 
     internal void Clear()
     {
-        clouds.Clear();
-        emitters.Clear();
-        emitterVariants.Clear();
+        _clouds.Clear();
+        _emitters.Clear();
+        _emitterVariants.Clear();
     }
 }

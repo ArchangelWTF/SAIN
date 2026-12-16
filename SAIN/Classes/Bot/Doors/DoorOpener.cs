@@ -11,7 +11,7 @@ public partial class DoorOpener : BotComponentClassBase
 {
     public bool Interacting { get; private set; }
 
-    private float orphanedInteractionSince = -1f;
+    private float _orphanedInteractionSince = -1f;
 
     // EFT normally ends its own interaction in UpdateDoorInteractionStatus.
     // The native mover can stop ticking when a combat layer takes ownership.
@@ -27,18 +27,18 @@ public partial class DoorOpener : BotComponentClassBase
             || ActiveDoor.Door?.DoorState is EDoorState.Interacting or EDoorState.Breaching
         )
         {
-            orphanedInteractionSince = -1f;
+            _orphanedInteractionSince = -1f;
             return;
         }
-        if (orphanedInteractionSince < 0f)
+        if (_orphanedInteractionSince < 0f)
         {
-            orphanedInteractionSince = now;
+            _orphanedInteractionSince = now;
         }
-        if (now - orphanedInteractionSince < 3f)
+        if (now - _orphanedInteractionSince < 3f)
         {
             return;
         }
-        orphanedInteractionSince = -1f;
+        _orphanedInteractionSince = -1f;
         native.UpdateDoorInteractionStatus();
     }
 

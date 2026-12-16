@@ -2,46 +2,50 @@ namespace SAIN.Layers;
 
 internal sealed class AfterContactWindow
 {
-    private float lastFight = float.NegativeInfinity;
-    private float combatSince;
-    private float watchUntil;
-    private bool inCombat;
-    private bool armed;
-    private bool active;
-    private bool finished;
-    private bool inspect;
+    private float _lastFight = float.NegativeInfinity;
+    private float _combatSince;
+    private float _watchUntil;
+    private bool _inCombat;
+    private bool _armed;
+    private bool _active;
+    private bool _finished;
+    private bool _inspect;
 
     internal void ObserveCombat(float now)
     {
-        if (!inCombat)
+        if (!_inCombat)
         {
-            combatSince = now;
+            _combatSince = now;
         }
-        lastFight = now;
-        inCombat = true;
-        armed = now - combatSince >= 1.5f;
-        active = finished = false;
+        _lastFight = now;
+        _inCombat = true;
+        _armed = now - _combatSince >= 1.5f;
+        _active = _finished = false;
     }
 
     internal void LeaveCombat()
     {
-        inCombat = false;
+        _inCombat = false;
     }
 
     internal bool Available(float now, bool medical, bool heard)
     {
-        return !finished && (armed || active) && now >= lastFight && now - lastFight < 60f && (now - lastFight < 14f || medical || heard);
+        return !_finished
+            && (_armed || _active)
+            && now >= _lastFight
+            && now - _lastFight < 60f
+            && (now - _lastFight < 14f || medical || heard);
     }
 
     internal bool Started
     {
-        get { return active; }
+        get { return _active; }
     }
 
     internal void Begin(float now, string personality, float distance, bool injured, float roll, float watch)
     {
-        active = true;
-        watchUntil = now + watch;
+        _active = true;
+        _watchUntil = now + watch;
         int chance = personality switch
         {
             "Wreckless" => 85,
@@ -52,34 +56,34 @@ internal sealed class AfterContactWindow
             "Coward" => 0,
             _ => 40,
         };
-        inspect = distance > 4f && distance < 40f && roll < chance * (injured ? .2f : 1f);
+        _inspect = distance > 4f && distance < 40f && roll < chance * (injured ? .2f : 1f);
     }
 
     internal void Hear(float now)
     {
-        inspect = false;
-        watchUntil = System.Math.Max(watchUntil, now + 3f);
+        _inspect = false;
+        _watchUntil = System.Math.Max(_watchUntil, now + 3f);
     }
 
     internal bool Watching(float now)
     {
-        return now <= watchUntil;
+        return now <= _watchUntil;
     }
 
     internal void RenewWatch(float now, float duration)
     {
-        watchUntil = now + duration;
+        _watchUntil = now + duration;
     }
 
     internal bool Inspect
     {
-        get { return inspect; }
+        get { return _inspect; }
     }
 
     internal void Finish()
     {
-        finished = true;
-        active = inspect = false;
+        _finished = true;
+        _active = _inspect = false;
     }
 
     internal static bool Reload(int loaded, int capacity)

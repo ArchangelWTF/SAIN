@@ -18,74 +18,74 @@ namespace SAIN.SAINComponent.Classes.Tactics;
 // Each action owns only the path and posture that it actually requested.
 internal sealed partial class ContactManeuvers(BotComponent bot)
 {
-    private readonly CombatStep step = new();
-    private readonly FirePause pause = new();
-    private readonly CornerPeek peek = new();
-    private readonly CombatLean lean = new();
-    private readonly CornerChase chase = new();
-    private readonly CornerPrefire prefire = new();
-    private readonly ChaseObservation sight = new();
-    private readonly TacticalJumpPolicy jump = new();
-    private readonly RetreatWeavePolicy weave = new();
-    private readonly AngleWatch watch = new();
-    private readonly HoldAngle hold = new();
-    private readonly NavMeshPath route = new();
-    private NavMeshPath closeRoute;
-    private SourcePeekSpot peekSpot;
-    private Enemy previousEnemy;
-    private float holdSince;
-    private float nextPath;
-    private float nextLean;
-    private float nextChase;
-    private float nextWatch;
-    private float nextStepAttempt;
-    private Vector3 chaseAim;
-    private LeanSetting appliedLean;
-    private int observedStep = -1;
-    private int observedLean = -1;
-    private int stepCandidate;
-    private float measuredSidesAt = -10;
-    private Vector3 measuredSide;
-    private Vector3 measuredEye;
-    private bool leftClear;
-    private bool rightClear;
-    private static readonly CombatStepConfig Step = new();
-    private static readonly FirePauseConfig Pause = new();
-    private static readonly CornerPeekConfig Peek = new();
-    private static readonly CombatLeanConfig Lean = new();
-    private static readonly CornerChaseConfig Chase = new();
-    private static readonly CornerPrefireConfig Prefire = new();
-    private static readonly TacticalJumpConfig Jump = new();
-    private static readonly RetreatWeaveConfig Weave = new();
-    private static readonly AngleWatchConfig Watch = new();
-    private static readonly HoldAngleConfig Hold = new();
+    private readonly CombatStep _step = new();
+    private readonly FirePause _pause = new();
+    private readonly CornerPeek _peek = new();
+    private readonly CombatLean _lean = new();
+    private readonly CornerChase _chase = new();
+    private readonly CornerPrefire _prefire = new();
+    private readonly ChaseObservation _sight = new();
+    private readonly TacticalJumpPolicy _jump = new();
+    private readonly RetreatWeavePolicy _weave = new();
+    private readonly AngleWatch _watch = new();
+    private readonly HoldAngle _hold = new();
+    private readonly NavMeshPath _route = new();
+    private NavMeshPath _closeRoute;
+    private SourcePeekSpot _peekSpot;
+    private Enemy _previousEnemy;
+    private float _holdSince;
+    private float _nextPath;
+    private float _nextLean;
+    private float _nextChase;
+    private float _nextWatch;
+    private float _nextStepAttempt;
+    private Vector3 _chaseAim;
+    private LeanSetting _appliedLean;
+    private int _observedStep = -1;
+    private int _observedLean = -1;
+    private int _stepCandidate;
+    private float _measuredSidesAt = -10;
+    private Vector3 _measuredSide;
+    private Vector3 _measuredEye;
+    private bool _leftClear;
+    private bool _rightClear;
+    private static readonly CombatStepConfig _stepConfig = new();
+    private static readonly FirePauseConfig _pauseConfig = new();
+    private static readonly CornerPeekConfig _peekConfig = new();
+    private static readonly CombatLeanConfig _leanConfig = new();
+    private static readonly CornerChaseConfig _chaseConfig = new();
+    private static readonly CornerPrefireConfig _prefireConfig = new();
+    private static readonly TacticalJumpConfig _jumpConfig = new();
+    private static readonly RetreatWeaveConfig _weaveConfig = new();
+    private static readonly AngleWatchConfig _watchConfig = new();
+    private static readonly HoldAngleConfig _holdConfig = new();
 
     internal static void ApplyDifficulty(SAIN.Preset.Shared.GlobalSettings.Categories.General.TacticalDifficultySettings settings)
     {
-        Prefire.Chance = settings.PrefireChance;
-        Chase.Cooldown = settings.ChaseCooldown;
+        _prefireConfig.Chance = settings.PrefireChance;
+        _chaseConfig.Cooldown = settings.ChaseCooldown;
         foreach (var value in settings.ChaseChance)
         {
-            Chase.Chances[value.Key.ToString()] = value.Value;
+            _chaseConfig.Chances[value.Key.ToString()] = value.Value;
         }
-        Peek.Chance = settings.PeekChance;
-        Peek.CooldownMin = settings.PeekCooldownMin;
-        Peek.CooldownMax = settings.PeekCooldownMax;
-        Lean.Chance = settings.LeanChance;
-        Lean.CooldownMin = settings.LeanCooldownMin;
-        Lean.CooldownMax = settings.LeanCooldownMax;
-        Feint.PeekChance = settings.FeintPeekChance;
-        Feint.MagazineChance = settings.FeintMagazineChance;
-        Feint.RetryDelay = settings.FeintRetry;
-        Relocate.Chance = settings.RelocationChance;
-        Relocate.RetryDelay = settings.RelocationRetry;
-        Jump.AirShotChance = settings.AirShotChance;
+        _peekConfig.Chance = settings.PeekChance;
+        _peekConfig.CooldownMin = settings.PeekCooldownMin;
+        _peekConfig.CooldownMax = settings.PeekCooldownMax;
+        _leanConfig.Chance = settings.LeanChance;
+        _leanConfig.CooldownMin = settings.LeanCooldownMin;
+        _leanConfig.CooldownMax = settings.LeanCooldownMax;
+        _feintConfig.PeekChance = settings.FeintPeekChance;
+        _feintConfig.MagazineChance = settings.FeintMagazineChance;
+        _feintConfig.RetryDelay = settings.FeintRetry;
+        _relocateConfig.Chance = settings.RelocationChance;
+        _relocateConfig.RetryDelay = settings.RelocationRetry;
+        _jumpConfig.AirShotChance = settings.AirShotChance;
     }
 
-    private readonly CombatStepFrame frame = new();
-    private readonly FirePauseFrame fireFrame = new();
-    private CombatLeanFrame leanFrame;
-    private static readonly Func<double> Draw = () => Random.value;
+    private readonly CombatStepFrame _frame = new();
+    private readonly FirePauseFrame _fireFrame = new();
+    private CombatLeanFrame _leanFrame;
+    private static readonly Func<double> _draw = () => Random.value;
 
     private static int Mask
     {
@@ -133,56 +133,56 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             return;
         }
-        if (step.Trace is { } stepTrace && stepTrace.Target == target)
+        if (_step.Trace is { } stepTrace && stepTrace.Target == target)
         {
             journal.Detail(bot, "M01", "snapshot", stepTrace, stepTrace.Target);
         }
-        if (pause.Trace is { } pauseTrace && pauseTrace.Target == target)
+        if (_pause.Trace is { } pauseTrace && pauseTrace.Target == target)
         {
             journal.Detail(bot, "M02", "snapshot", pauseTrace, pauseTrace.Target);
         }
-        if (peek.Trace is { } peekTrace && peekTrace.Target == target)
+        if (_peek.Trace is { } peekTrace && peekTrace.Target == target)
         {
             journal.Detail(bot, "M03", "snapshot", peekTrace, peekTrace.Target);
         }
-        if (lean.Trace is { } leanTrace && leanTrace.Target == target)
+        if (_lean.Trace is { } leanTrace && leanTrace.Target == target)
         {
             journal.Detail(bot, "M04", "snapshot", leanTrace, leanTrace.Target);
         }
-        if (chase.Trace is { } chaseTrace && chaseTrace.Target == target)
+        if (_chase.Trace is { } chaseTrace && chaseTrace.Target == target)
         {
             journal.Detail(bot, "M05", "snapshot", chaseTrace, chaseTrace.Target);
         }
-        if (prefire.Trace is { } prefireTrace && prefireTrace.Target == target)
+        if (_prefire.Trace is { } prefireTrace && prefireTrace.Target == target)
         {
             journal.Detail(bot, "M06", "snapshot", prefireTrace, prefireTrace.Target);
         }
-        if (watch.Trace is { } watchTrace && watchTrace.Target == target)
+        if (_watch.Trace is { } watchTrace && watchTrace.Target == target)
         {
             journal.Detail(bot, "M07", "snapshot", watchTrace, watchTrace.Target);
         }
-        if (hold.Trace is { } holdTrace && holdTrace.Target == target)
+        if (_hold.Trace is { } holdTrace && holdTrace.Target == target)
         {
             journal.Detail(bot, "M08", "snapshot", holdTrace, holdTrace.Target);
         }
         if (
-            weave.Fresh(Now)
-            && weave.Trace is { } weaveTrace
+            _weave.Fresh(Now)
+            && _weave.Trace is { } weaveTrace
             && weaveTrace.Target == target
-            && (!weave.Active || bot.Player.IsSprintEnabled && weaveTrace.Action == bot.Decision.CurrentCombatDecision.CachedName())
+            && (!_weave.Active || bot.Player.IsSprintEnabled && weaveTrace.Action == bot.Decision.CurrentCombatDecision.CachedName())
         )
         {
             journal.Detail(bot, "M11", "snapshot", weaveTrace, weaveTrace.Target);
         }
-        if (jump.Trace is { } jumpTrace && jumpTrace.Target == target)
+        if (_jump.Trace is { } jumpTrace && jumpTrace.Target == target)
         {
             journal.Detail(bot, "M12", "snapshot", jumpTrace, jumpTrace.Target);
         }
-        if (relocation?.Trace is { } relocationTrace && relocationTrace.Target == target)
+        if (_relocation?.Trace is { } relocationTrace && relocationTrace.Target == target)
         {
             journal.Detail(bot, "M13", "snapshot", relocationTrace, relocationTrace.Target);
         }
-        if (feint?.Trace is { } feintTrace && feintTrace.Target == target)
+        if (_feint?.Trace is { } feintTrace && feintTrace.Target == target)
         {
             journal.Detail(bot, "M14", "snapshot", feintTrace, feintTrace.Target);
         }
@@ -226,26 +226,26 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
     private CombatStepFrame Capture(Enemy e, string action)
     {
         var known = e.KnownPlaces.LastSeenPlace;
-        frame.Now = Now;
-        frame.Position = P(bot.Position);
-        frame.Target = e.EnemyProfileId;
-        frame.Visible = e.IsVisible;
-        frame.Distance = e.RealDistance;
-        frame.Known = known == null ? default : P(known.Position);
-        frame.ContactAge = e.IsVisible ? 0 : e.TimeSinceSeen;
-        frame.Source = known == null ? "" : "personal-vision";
-        frame.Action = action;
-        frame.Personality = bot.Info.Personality.CachedName();
-        frame.Grounded = Ground;
-        frame.Sprinting = bot.Player.IsSprintEnabled;
-        frame.Ready = HandsFree;
-        frame.Immobile = bot.Player.IsInPronePose;
-        frame.NativeRouteValid = closeRoute == null || bot.Mover.ActivePath == null || bot.Mover.FindTacticalRoute(closeRoute) != null;
+        _frame.Now = Now;
+        _frame.Position = P(bot.Position);
+        _frame.Target = e.EnemyProfileId;
+        _frame.Visible = e.IsVisible;
+        _frame.Distance = e.RealDistance;
+        _frame.Known = known == null ? default : P(known.Position);
+        _frame.ContactAge = e.IsVisible ? 0 : e.TimeSinceSeen;
+        _frame.Source = known == null ? "" : "personal-vision";
+        _frame.Action = action;
+        _frame.Personality = bot.Info.Personality.CachedName();
+        _frame.Grounded = Ground;
+        _frame.Sprinting = bot.Player.IsSprintEnabled;
+        _frame.Ready = HandsFree;
+        _frame.Immobile = bot.Player.IsInPronePose;
+        _frame.NativeRouteValid = _closeRoute == null || bot.Mover.ActivePath == null || bot.Mover.FindTacticalRoute(_closeRoute) != null;
         if (e.IsVisible && known != null)
         {
-            sight.Sample(frame.Target, true, frame.Known, Now);
+            _sight.Sample(_frame.Target, true, _frame.Known, Now);
         }
-        return frame;
+        return _frame;
     }
 
     private bool ClearWalk(Vector3 from, Vector3 proposed, out Vector3 end)
@@ -271,14 +271,14 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         {
             return false;
         }
-        closeRoute = path;
+        _closeRoute = path;
         return true;
     }
 
     private void StopPath()
     {
-        bot.Mover.CancelTacticalRoute(closeRoute);
-        closeRoute = null;
+        bot.Mover.CancelTacticalRoute(_closeRoute);
+        _closeRoute = null;
     }
 
     private void SetLean(int side)
@@ -287,11 +287,11 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             side < 0 ? LeanSetting.Left
             : side > 0 ? LeanSetting.Right
             : LeanSetting.None;
-        if (next != LeanSetting.None || bot.Mover.Lean.LeanDirection == appliedLean)
+        if (next != LeanSetting.None || bot.Mover.Lean.LeanDirection == _appliedLean)
         {
             bot.Mover.Lean.FastLean(next);
         }
-        appliedLean = next;
+        _appliedLean = next;
     }
 
     internal bool CloseFight(Enemy e, string action)
@@ -303,50 +303,50 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         }
         var f = Capture(e, action);
         var side = Vector3.Cross(Vector3.up, Flat(V(f.Known) - bot.Position).normalized);
-        if (Environment.CombatSteps && !peek.Active && !step.Active && Now >= nextStepAttempt)
+        if (Environment.CombatSteps && !_peek.Active && !_step.Active && Now >= _nextStepAttempt)
         {
-            nextStepAttempt = Now + .2f;
-            if (step.Begin(f, Step, Draw(), Draw(), Draw()))
+            _nextStepAttempt = Now + .2f;
+            if (_step.Begin(f, _stepConfig, _draw(), _draw(), _draw()))
             {
-                stepCandidate = 0;
-                pause.Begin(step.Trace.Episode, f.Target, Now, Draw(), Draw(), Pause);
+                _stepCandidate = 0;
+                _pause.Begin(_step.Trace.Episode, f.Target, Now, _draw(), _draw(), _pauseConfig);
                 bool bold = f.Personality is "Chad" or "GigaChad" or "Wreckless";
-                if (Environment.CornerPeeks && peek.Begin(f, step.Trace.Episode, Peek, Draw(), Draw(), Draw(), Draw(), bold))
+                if (Environment.CornerPeeks && _peek.Begin(f, _step.Trace.Episode, _peekConfig, _draw(), _draw(), _draw(), _draw(), bold))
                 {
                     bot.Mover.Stop();
                 }
             }
         }
-        if (peek.Active && Corner(f, side))
+        if (_peek.Active && Corner(f, side))
         {
             return true;
         }
         Head(f, side);
-        if (!step.Active)
+        if (!_step.Active)
         {
             return false;
         }
         var w = (Weapon)bot.Player.HandsController.Item;
         if (
-            step.Trace.MovementObserved
-            && step.Trace.Episode != observedStep
-            && closeRoute != null
+            _step.Trace.MovementObserved
+            && _step.Trace.Episode != _observedStep
+            && _closeRoute != null
             && bot.Mover.ActivePath is { Moving: true } active
-            && ReferenceEquals(active.NavMeshPath, closeRoute)
+            && ReferenceEquals(active.NavMeshPath, _closeRoute)
         )
         {
-            observedStep = step.Trace.Episode;
+            _observedStep = _step.Trace.Episode;
             Report("M01", "displaced on owned route");
         }
-        if (!step.Observe(f, Step, pause.Pausing))
+        if (!_step.Observe(f, _stepConfig, _pause.Pausing))
         {
             StopPath();
-            pause.End("movement-ended");
+            _pause.End("movement-ended");
             return false;
         }
-        var pf = fireFrame;
+        var pf = _fireFrame;
         pf.Now = Now;
-        pf.SequenceDeadline = step.Deadline;
+        pf.SequenceDeadline = _step.Deadline;
         pf.Target = f.Target;
         pf.Action = action;
         pf.Known = f.Known;
@@ -354,67 +354,75 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
         pf.Distance = f.Distance;
         pf.SinceHit = bot.Medical.TimeSinceShot;
         pf.Speed = Speed;
-        pf.CompletedSteps = step.Trace.CompletedSteps;
+        pf.CompletedSteps = _step.Trace.CompletedSteps;
         pf.Weapon = w.Id.ToString();
         pf.Mode = w.SelectedFireMode is Weapon.EFireMode.single or Weapon.EFireMode.doubleaction ? "single" : "automatic";
         pf.Shooting = bot.BotOwner.ShootData.Shooting;
         pf.CanFire = bot.ManualShoot.CanShoot(checkFF: false);
-        pf.RouteFree = bot.Mover.ActivePath == null || bot.Mover.FindTacticalRoute(closeRoute) != null;
-        if (pause.Pausing)
+        pf.RouteFree = bot.Mover.ActivePath == null || bot.Mover.FindTacticalRoute(_closeRoute) != null;
+        if (_pause.Pausing)
         {
             if (!pf.RouteFree)
             {
-                pause.End("pause-route-replaced");
-                step.End("movement-route-replaced", Now);
+                _pause.End("pause-route-replaced");
+                _step.End("movement-route-replaced", Now);
                 return false;
             }
-            bool settled = pause.Trace.StopObserved;
-            if (pause.Observe(pf, Pause))
+            bool settled = _pause.Trace.StopObserved;
+            if (_pause.Observe(pf, _pauseConfig))
             {
-                if (!settled && pause.Trace.StopObserved)
+                if (!settled && _pause.Trace.StopObserved)
                 {
                     Report("M02", "stop observed");
                 }
                 ApplyFiringPauseInput();
                 return true;
             }
-            step.ResumeAfterPause(Now);
+            _step.ResumeAfterPause(Now);
         }
-        if (Environment.FirePauses && pause.TryStart(pf, Pause))
+        if (Environment.FirePauses && _pause.TryStart(pf, _pauseConfig))
         {
-            if (!bot.Mover.TryStopForFiringPause(closeRoute))
+            if (!bot.Mover.TryStopForFiringPause(_closeRoute))
             {
-                pause.End("pause-route-replaced");
-                step.End("movement-route-replaced", Now);
-                closeRoute = null;
+                _pause.End("pause-route-replaced");
+                _step.End("movement-route-replaced", Now);
+                _closeRoute = null;
                 return false;
             }
-            closeRoute = null;
-            pause.ConfirmRequest();
+            _closeRoute = null;
+            _pause.ConfirmRequest();
             ApplyFiringPauseInput();
             Report("M02", "stopped");
             return true;
         }
-        if (Now >= nextPath && Now >= step.StepDeadline)
+        if (Now >= _nextPath && Now >= _step.StepDeadline)
         {
-            nextPath = Now + .06f;
-            int sign = (step.Trace.Requests & 1) == 0 ? 1 : -1;
-            var candidate = CombatStep.Candidate(f.Position, step.Anchor, f.Known, stepCandidate, sign, Step.Radius, out var direction);
+            _nextPath = Now + .06f;
+            int sign = (_step.Trace.Requests & 1) == 0 ? 1 : -1;
+            var candidate = CombatStep.Candidate(
+                f.Position,
+                _step.Anchor,
+                f.Known,
+                _stepCandidate,
+                sign,
+                _stepConfig.Radius,
+                out var direction
+            );
             if (direction.Length > 0 && ClearWalk(bot.Position, V(candidate), out var goal) && Walk(goal))
             {
-                if (step.Request(P(goal), direction, Now, Draw(), Step))
+                if (_step.Request(P(goal), direction, Now, _draw(), _stepConfig))
                 {
-                    stepCandidate = 0;
+                    _stepCandidate = 0;
                     Report("M01", "walk");
                     return true;
                 }
                 StopPath();
             }
-            if (++stepCandidate < 6 && direction.Length > 0)
+            if (++_stepCandidate < 6 && direction.Length > 0)
             {
                 return true;
             }
-            step.End("movement-no-clear-route", Now);
+            _step.End("movement-no-clear-route", Now);
             return false;
         }
         return true;
@@ -432,16 +440,16 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
     private bool Corner(CombatStepFrame f, Vector3 side)
     {
         Vector3 known = V(f.Known) + Vector3.up * 1.2f;
-        if (peek.Trace.State == "planning" && peek.SettleOrigin(f.Position, Speed, Ground, Now))
+        if (_peek.Trace.State == "planning" && _peek.SettleOrigin(f.Position, Speed, Ground, Now))
         {
             bool found = false;
-            foreach (int d in BothSides)
+            foreach (int d in _bothSides)
             {
                 if (
                     ClearWalk(bot.Position, bot.Position + side * d, out var hide)
                     && Physics.Linecast(hide + Vector3.up * 1.2f, known, Mask)
                     && !Physics.Linecast(bot.Transform.EyePosition, known, Mask)
-                    && peek.Plan(P(hide), peek.Trace.RequestedStyle, Now)
+                    && _peek.Plan(P(hide), _peek.Trace.RequestedStyle, Now)
                 )
                 {
                     found = true;
@@ -450,11 +458,11 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             }
             if (!found)
             {
-                peek.End("corner-no-concealed-step", Now);
+                _peek.End("corner-no-concealed-step", Now);
                 return false;
             }
         }
-        var goal = V(peek.Goal);
+        var goal = V(_peek.Goal);
         bool clear = !Physics.Linecast(bot.Transform.EyePosition, known, Mask);
         var state = new CornerPeekFrame
         {
@@ -463,77 +471,77 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             Grounded = Ground,
             Hidden = !clear,
             Open = clear,
-            LaneSafe = !peek.Moving || ClearWalk(bot.Position, goal, out _),
+            LaneSafe = !_peek.Moving || ClearWalk(bot.Position, goal, out _),
             AtGoal = (goal - bot.Position).sqrMagnitude < .16f,
             RouteValid = f.NativeRouteValid,
             Speed = Speed,
             SinceHit = bot.Medical.TimeSinceShot,
         };
-        bool measuringStep = peek.Moving && peek.Trace.Style == "step";
-        if (!peek.Observe(state, Peek, CornerPeek.Scope(f, jump.Active)))
+        bool measuringStep = _peek.Moving && _peek.Trace.Style == "step";
+        if (!_peek.Observe(state, _peekConfig, CornerPeek.Scope(f, _jump.Active)))
         {
             StopPath();
             return false;
         }
-        if (measuringStep && peek.Holding && peek.Trace.Arrived)
+        if (measuringStep && _peek.Holding && _peek.Trace.Arrived)
         {
             Report("M03", clear ? "reached firing opening" : "reached cover");
         }
-        if (peek.WantsRoute)
+        if (_peek.WantsRoute)
         {
-            goal = V(peek.Goal);
-            if (!ClearWalk(bot.Position, goal, out var actual) || !Walk(actual) || !peek.Request(Now))
+            goal = V(_peek.Goal);
+            if (!ClearWalk(bot.Position, goal, out var actual) || !Walk(actual) || !_peek.Request(Now))
             {
-                peek.End("corner-route-refused", Now);
+                _peek.End("corner-route-refused", Now);
                 StopPath();
                 return false;
             }
-            Report("M03", peek.Trace.State);
+            Report("M03", _peek.Trace.State);
         }
-        if (peek.Moving && peek.MayJump(Now, Speed, (goal - bot.Position).magnitude, Ground, bot.Player.MovementContext.CanJump, Stamina))
+        if (_peek.Moving && _peek.MayJump(Now, Speed, (goal - bot.Position).magnitude, Ground, bot.Player.MovementContext.CanJump, Stamina))
         {
-            peek.JumpAccepted(TryJump("M03", "peek", goal, 1.1f));
+            _peek.JumpAccepted(TryJump("M03", "peek", goal, 1.1f));
         }
         return true;
     }
 
-    private static readonly int[] BothSides = { -1, 1 };
+    private static readonly int[] _bothSides = { -1, 1 };
 
     private void Head(CombatStepFrame f, Vector3 side)
     {
         if (!Environment.CombatLeans)
         {
-            if (lean.Active)
+            if (_lean.Active)
             {
-                lean.End("disabled", Now);
+                _lean.End("disabled", Now);
             }
-            if (appliedLean != LeanSetting.None)
+            if (_appliedLean != LeanSetting.None)
             {
                 SetLean(0);
             }
             return;
         }
-        if (!lean.Active && Now < nextLean)
+        if (!_lean.Active && Now < _nextLean)
         {
             return;
         }
         var eye = bot.Transform.EyePosition;
-        var lf = leanFrame ??= new CombatLeanFrame(f);
+        var lf = _leanFrame ??= new CombatLeanFrame(f);
         lf.NativeLeanEnabled = bot.Mover.Lean.CanLeanByState;
         lf.NativeLeanOwned = bot.Mover.Lean.IsRaycastLeaning;
-        lf.CornerPeek = peek.Active;
-        lf.FirePause = pause.Pausing;
+        lf.CornerPeek = _peek.Active;
+        lf.FirePause = _pause.Pausing;
         lf.GeometryFresh = true;
-        if (Now - measuredSidesAt >= .1f || (eye - measuredEye).sqrMagnitude > .01f || Vector3.Dot(measuredSide, side) < .99f)
+        if (Now - _measuredSidesAt >= .1f || (eye - _measuredEye).sqrMagnitude > .01f || Vector3.Dot(_measuredSide, side) < .99f)
         {
-            measuredSidesAt = Now;
-            measuredEye = eye;
-            measuredSide = side;
-            leftClear = !Physics.Raycast(eye, -side, .35f, Mask);
-            rightClear = !Physics.Raycast(eye, side, .35f, Mask);
+            _measuredSidesAt = Now;
+            _measuredEye = eye;
+            _measuredSide = side;
+            _leftClear = !Physics.Raycast(eye, -side, .35f, Mask);
+            _rightClear = !Physics.Raycast(eye, side, .35f, Mask);
         }
-        lf.LeftSafe = leftClear;
-        lf.RightSafe = rightClear;
+        lf.LeftSafe = _leftClear;
+        lf.RightSafe = _rightClear;
         lf.NativeTilt = bot.Player.MovementContext.Tilt;
         lf.SmoothedTilt = bot.Mover.Lean.LeanAngleValue.LastSmoothedValue;
         var bones = bot.Player.PlayerBones;
@@ -552,36 +560,36 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             lf.HeadSource = "collider";
         }
         lf.HeadLateral = Vector3.Dot(head - bot.Position, bot.Player.Transform.right);
-        if (!lean.Active)
+        if (!_lean.Active)
         {
-            nextLean = Now + .25f;
-            if (!lean.Begin(lf, Lean, Draw(), Draw(), Draw(), Draw(), Draw(), Draw()))
+            _nextLean = Now + .25f;
+            if (!_lean.Begin(lf, _leanConfig, _draw(), _draw(), _draw(), _draw(), _draw(), _draw()))
             {
                 return;
             }
         }
-        if (!lean.Observe(lf, Lean, Draw(), Draw()))
+        if (!_lean.Observe(lf, _leanConfig, _draw(), _draw()))
         {
             SetLean(0);
             return;
         }
         if (
-            lean.Trace.HeadMotionObserved
-            && appliedLean != LeanSetting.None
+            _lean.Trace.HeadMotionObserved
+            && _appliedLean != LeanSetting.None
             && !lf.NativeLeanOwned
-            && lean.Trace.Episode != observedLean
-            && lf.NativeTilt * lean.Trace.Side > .5
+            && _lean.Trace.Episode != _observedLean
+            && lf.NativeTilt * _lean.Trace.Side > .5
         )
         {
-            observedLean = lean.Trace.Episode;
+            _observedLean = _lean.Trace.Episode;
             Report("M04", "tilt observed");
         }
-        int sign = lean.Trace.Side;
+        int sign = _lean.Trace.Side;
         if ((sign < 0 && lf.LeftSafe || sign > 0 && lf.RightSafe) && !lf.NativeLeanOwned)
         {
-            var prior = appliedLean;
+            var prior = _appliedLean;
             SetLean(sign);
-            if (prior != appliedLean)
+            if (prior != _appliedLean)
             {
                 Report("M04", "lean");
             }
@@ -592,18 +600,18 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
     {
         var velocity = Flat(bot.Player.Velocity);
         var landing = bot.Position + velocity.normalized * Mathf.Clamp(velocity.magnitude * .7f, 3, 6);
-        return TryJump("SAIN", "rush", landing, (float)Jump.RushMinSpeed);
+        return TryJump("SAIN", "rush", landing, (float)_jumpConfig.RushMinSpeed);
     }
 
     internal bool TryJump(string feature, string kind, Vector3 landing, float minSpeed)
     {
-        if (!Environment.TacticalJumps || feature == "SAIN" && !Jump.NativeRush)
+        if (!Environment.TacticalJumps || feature == "SAIN" && !_jumpConfig.NativeRush)
         {
             return TryNativeJump(feature, landing);
         }
-        if (jump.Active)
+        if (_jump.Active)
         {
-            jump.Observe(Ground, Now, P(bot.Position), Speed, Stamina, Jump);
+            _jump.Observe(Ground, Now, P(bot.Position), Speed, Stamina, _jumpConfig);
         }
         if (!ClearWalk(bot.Position, landing, out var sampled) || HasLowCeiling())
         {
@@ -627,12 +635,12 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
             Clearance = true,
             ClearanceDetail = "clear",
         };
-        if (!jump.Request(f, Jump, Draw))
+        if (!_jump.Request(f, _jumpConfig, _draw))
         {
             return false;
         }
         bool accepted = bot.Mover.TryJump();
-        jump.Result(accepted, Now);
+        _jump.Result(accepted, Now);
         if (accepted)
         {
             Report("M12", "jump accepted");
@@ -656,43 +664,43 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
 
     internal bool AirFireHeld()
     {
-        if (!jump.Active)
+        if (!_jump.Active)
         {
             return false;
         }
-        jump.Observe(Ground, Now, P(bot.Position), Speed, Stamina, Jump);
-        return jump.HoldFire;
+        _jump.Observe(Ground, Now, P(bot.Position), Speed, Stamina, _jumpConfig);
+        return _jump.HoldFire;
     }
 
     internal void Shot()
     {
-        if (pause.Pausing)
+        if (_pause.Pausing)
         {
-            int before = pause.Trace.Shots;
-            pause.Shot(Now);
-            if (pause.Trace.Shots > before)
+            int before = _pause.Trace.Shots;
+            _pause.Shot(Now);
+            if (_pause.Trace.Shots > before)
             {
                 Report("M02", "shot");
             }
         }
-        if (peek.Active)
+        if (_peek.Active)
         {
-            peek.Shot(Now, bot.GoalEnemy?.CanShoot == true);
+            _peek.Shot(Now, bot.GoalEnemy?.CanShoot == true);
         }
-        if (jump.Active)
+        if (_jump.Active)
         {
-            int before = jump.Trace.AirShots;
-            jump.Shot(Ground, Now);
-            if (jump.Trace.AirShots > before)
+            int before = _jump.Trace.AirShots;
+            _jump.Shot(Ground, Now);
+            if (_jump.Trace.AirShots > before)
             {
                 Report("M12", "air shot");
             }
         }
-        if (prefire.Active && prefireFrame != null)
+        if (_prefire.Active && _prefireFrame != null)
         {
-            int before = prefire.Trace.ActualShots;
-            prefire.Shot(prefireFrame, Prefire);
-            if (prefire.Trace.ActualShots > before)
+            int before = _prefire.Trace.ActualShots;
+            _prefire.Shot(_prefireFrame, _prefireConfig);
+            if (_prefire.Trace.ActualShots > before)
             {
                 if (before == 0)
                 {
@@ -705,41 +713,41 @@ internal sealed partial class ContactManeuvers(BotComponent bot)
 
     internal void ResetAction()
     {
-        confirmedWeaveUntil = 0f;
-        confirmedWeaveTarget = null;
-        weave.End("action-ended");
-        if (step.Active)
+        _confirmedWeaveUntil = 0f;
+        _confirmedWeaveTarget = null;
+        _weave.End("action-ended");
+        if (_step.Active)
         {
-            step.End("action-ended", Now);
+            _step.End("action-ended", Now);
         }
-        if (peek.Active)
+        if (_peek.Active)
         {
-            peek.End("action-ended", Now);
+            _peek.End("action-ended", Now);
         }
-        if (pause.Pausing || pause.Waiting)
+        if (_pause.Pausing || _pause.Waiting)
         {
-            pause.End("action-ended");
+            _pause.End("action-ended");
         }
-        if (lean.Active)
+        if (_lean.Active)
         {
-            lean.End("action-ended", Now);
+            _lean.End("action-ended", Now);
         }
         EndChase("action-ended");
-        if (appliedLean != LeanSetting.None)
+        if (_appliedLean != LeanSetting.None)
         {
             SetLean(0);
         }
-        if (watch.Active)
+        if (_watch.Active)
         {
-            watch.End("action-ended");
+            _watch.End("action-ended");
         }
-        if (hold.Active)
+        if (_hold.Active)
         {
-            hold.End("action-ended", new HoldAngleFrame { Now = Now }, Hold, false);
+            _hold.End("action-ended", new HoldAngleFrame { Now = Now }, _holdConfig, false);
         }
-        peekSpot?.Reset();
+        _peekSpot?.Reset();
         StopPath();
-        previousEnemy = null;
+        _previousEnemy = null;
     }
 
     private static SAIN.Preset.Shared.GlobalSettings.Categories.General.TacticalEnvironmentSettings Environment

@@ -39,7 +39,7 @@ internal class Collider
     internal int Probes;
     internal T GetComponentInParent<T>() where T:class { Probes++; return ParentDoor as T; }
 }
-internal partial class Doors { private readonly Dictionary<Collider,bool> coverDoorParts = new(); }
+internal partial class Doors { private readonly Dictionary<Collider,bool> _coverDoorParts = new(); }
 
 internal enum ETagStatus { Healthy, BadlyInjured, Dying }
 internal enum EPhraseTrigger { OnDeath }

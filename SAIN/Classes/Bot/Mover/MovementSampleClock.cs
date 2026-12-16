@@ -4,19 +4,19 @@ namespace SAIN.SAINComponent.Classes.Mover;
 
 internal struct MovementSampleClock
 {
-    private bool sampled;
-    private double last;
+    private bool _sampled;
+    private double _last;
 
     internal float Elapsed(double now)
     {
         if (!double.IsFinite(now))
         {
-            sampled = false;
+            _sampled = false;
             return 0f;
         }
-        float elapsed = sampled ? (float)Math.Min(.25, Math.Max(0, now - last)) : 0f;
-        sampled = true;
-        last = now;
+        float elapsed = _sampled ? (float)Math.Min(.25, Math.Max(0, now - _last)) : 0f;
+        _sampled = true;
+        _last = now;
         return elapsed;
     }
 }

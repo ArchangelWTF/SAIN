@@ -9,8 +9,8 @@ namespace SAIN.Components;
 // The owner calls Tick from Unity's world update. Sampling itself runs outside the game.
 internal sealed class RaidCpuCapture : IDisposable
 {
-    private StreamWriter output;
-    private bool failed;
+    private StreamWriter _output;
+    private bool _failed;
 
     [DllImport("kernel32.dll")]
     private static extern uint GetCurrentThreadId();
@@ -19,13 +19,13 @@ internal sealed class RaidCpuCapture : IDisposable
     {
         if (!enabled)
         {
-            if (output != null)
+            if (_output != null)
             {
                 Dispose();
             }
             return;
         }
-        if (output != null || failed)
+        if (_output != null || _failed)
         {
             return;
         }
@@ -35,9 +35,9 @@ internal sealed class RaidCpuCapture : IDisposable
             Directory.CreateDirectory(directory);
             // Capture can be disabled and enabled again during one raid.
             var file = Path.Combine(directory, raid + "-" + Guid.NewGuid().ToString("N") + ".jsonl");
-            output = new StreamWriter(new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
+            _output = new StreamWriter(new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
             using var process = Process.GetCurrentProcess();
-            output.WriteLine(
+            _output.WriteLine(
                 JsonConvert.SerializeObject(
                     new
                     {
@@ -50,11 +50,11 @@ internal sealed class RaidCpuCapture : IDisposable
                     }
                 )
             );
-            output.Flush();
+            _output.Flush();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            failed = true;
+            _failed = true;
             CloseWriter();
             Logger.LogWarning("SAIN CPU capture: " + ex.Message);
         }
@@ -62,8 +62,8 @@ internal sealed class RaidCpuCapture : IDisposable
 
     private void CloseWriter()
     {
-        var writer = output;
-        output = null;
+        var writer = _output;
+        _output = null;
         try
         {
             writer?.Dispose();
@@ -76,13 +76,13 @@ internal sealed class RaidCpuCapture : IDisposable
 
     public void Dispose()
     {
-        if (output == null)
+        if (_output == null)
         {
             return;
         }
         try
         {
-            output.WriteLine("{\"stage\":\"performance-end\"}");
+            _output.WriteLine("{\"stage\":\"performance-end\"}");
         }
         catch (IOException ex)
         {

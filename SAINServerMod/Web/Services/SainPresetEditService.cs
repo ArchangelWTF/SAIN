@@ -25,7 +25,7 @@ public sealed class SainPresetEditService(
     ConfigService config
 ) : IOnLoad
 {
-    private readonly SemaphoreSlim selectionGate = new(1, 1);
+    private readonly SemaphoreSlim _selectionGate = new(1, 1);
 
     public string? ActiveName
     {
@@ -99,7 +99,7 @@ public sealed class SainPresetEditService(
 
     public async Task ActivateAsync(string name)
     {
-        await selectionGate.WaitAsync();
+        await _selectionGate.WaitAsync();
         try
         {
             if (name == ActiveName)
@@ -114,7 +114,7 @@ public sealed class SainPresetEditService(
         }
         finally
         {
-            selectionGate.Release();
+            _selectionGate.Release();
         }
         ActiveChanged?.Invoke();
         await webSocket.BroadcastPresetChanged(string.Empty, EPresetSyncChange.ConfigChanged);
@@ -210,7 +210,7 @@ public sealed class SainPresetEditService(
 
     public async Task<bool> DeleteAsync(string name, string? exceptSessionId = null)
     {
-        await selectionGate.WaitAsync();
+        await _selectionGate.WaitAsync();
         try
         {
             if (string.Equals(name, ActiveName, StringComparison.OrdinalIgnoreCase) || !presetService.DeleteCustom(name))
@@ -224,7 +224,7 @@ public sealed class SainPresetEditService(
         }
         finally
         {
-            selectionGate.Release();
+            _selectionGate.Release();
         }
         await webSocket.BroadcastPresetChanged(name, EPresetSyncChange.Deleted, exceptSessionId);
         return true;

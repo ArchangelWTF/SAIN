@@ -13,8 +13,8 @@ namespace SAIN.SAINComponent.Classes;
 internal static class TacticalReposition
 {
     // All reads occur synchronously on the Unity game thread.
-    private static readonly Collider[] recoveryVolumes = new Collider[32];
-    private static readonly bool FikaPresent = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fika.core");
+    private static readonly Collider[] _recoveryVolumes = new Collider[32];
+    private static readonly bool _fikaPresent = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fika.core");
 
     private static bool RecoveryActorsClear(BotComponent b, Vector3 start, Vector3 end, float radius)
     {
@@ -49,17 +49,17 @@ internal static class TacticalReposition
                 feet + Vector3.up * .45f,
                 feet + Vector3.up * 1.5f,
                 .28f,
-                recoveryVolumes,
+                _recoveryVolumes,
                 LayersMaskController.PlayerStaticDoorMask,
                 QueryTriggerInteraction.Ignore
             );
-            if (n >= recoveryVolumes.Length)
+            if (n >= _recoveryVolumes.Length)
             {
                 return false;
             }
             for (int i = 0; i < n; i++)
             {
-                if (recoveryVolumes[i] != null && recoveryVolumes[i].GetComponentInParent<Player>() != b.Player)
+                if (_recoveryVolumes[i] != null && _recoveryVolumes[i].GetComponentInParent<Player>() != b.Player)
                 {
                     return false;
                 }
@@ -68,7 +68,7 @@ internal static class TacticalReposition
         }
         finally
         {
-            Array.Clear(recoveryVolumes, 0, recoveryVolumes.Length);
+            Array.Clear(_recoveryVolumes, 0, _recoveryVolumes.Length);
         }
     }
 
@@ -79,7 +79,7 @@ internal static class TacticalReposition
         {
             return false;
         }
-        if (FikaPresent && MovementRecoveryNetwork.Teleport == null)
+        if (_fikaPresent && MovementRecoveryNetwork.Teleport == null)
         {
             reason = "recovery-fika-transport-unavailable";
             return false;
@@ -157,7 +157,7 @@ internal static class TacticalReposition
                     return false;
                 }
                 // No camera cone assumption: an unobstructed view from any human blocks correction, even looking away/scoped.
-                foreach (float height in RecoveryHeights)
+                foreach (float height in _recoveryHeights)
                 {
                     if (!RecoveryHidden(eye.position, point + Vector3.up * height))
                     {
@@ -168,7 +168,7 @@ internal static class TacticalReposition
             }
         }
         bool ok;
-        if (FikaPresent)
+        if (_fikaPresent)
         {
             ok = MovementRecoveryNetwork.Teleport!.Invoke(b.Player, target);
         }
@@ -186,7 +186,7 @@ internal static class TacticalReposition
         return ok;
     }
 
-    private static readonly float[] RecoveryHeights = { .4f, 1f, 1.7f };
+    private static readonly float[] _recoveryHeights = { .4f, 1f, 1.7f };
 
     private static bool RecoveryHidden(Vector3 eye, Vector3 point)
     {

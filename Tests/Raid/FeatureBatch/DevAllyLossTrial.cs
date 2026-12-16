@@ -24,7 +24,7 @@ internal sealed class DevAllyLossTrial
     private static readonly FieldInfo Withdrawal = AccessTools.Field(
         typeof(BotComponent).Assembly.GetType("SAIN.SAINComponent.Classes.Decision.EnemyDecisionClass",true),"withdrawal");
     private static readonly PropertyInfo Reason = AccessTools.Property(Withdrawal.FieldType,"Reason");
-    private static readonly FieldInfo Rolled = AccessTools.Field(Withdrawal.FieldType,"rolled");
+    private static readonly FieldInfo Rolled = AccessTools.Field(Withdrawal.FieldType,"_rolled");
 
     internal void Tick(int index,GameWorld world,DevActors actors,Action<Player> protect,Action<string,string,object> record,
         bool identified=false)

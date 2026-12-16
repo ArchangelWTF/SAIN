@@ -35,7 +35,7 @@ static class Lifetime
         scan.FailStop = cycle % 2 == 0;
         try { scan.StopLooking(); } catch (IOException) when (scan.FailStop) { }
         scan.StopLooking();
-        if (scan.Starts != 1 || scan.Finished != 1 || scan.Held!=null || scan.results.Count!=0)
+        if (scan.Starts != 1 || scan.Finished != 1 || scan.Held!=null || scan._results.Count!=0)
             throw new Exception("Coroutine state retained or double-disposed");
         return weak;
     }
@@ -43,10 +43,10 @@ static class Lifetime
 enum ECoverFinderStatus { None }
 partial class Scan
 {
-    public readonly List<object> results = new();
+    public readonly List<object> _results = new();
     public bool FailStop; public int Starts, Finished; public IEnumerator Held;
     ECoverFinderStatus CurrentStatus; IEnumerator _findCoverIterator;
-    IEnumerator FindCoverLoop() { try { results.Add(new()); yield return null; } finally { Finished++; } }
+    IEnumerator FindCoverLoop() { try { _results.Add(new()); yield return null; } finally { Finished++; } }
     void StartCoroutine(IEnumerator it) { Starts++; Held = it; Held.MoveNext(); }
     void StopCoroutine(IEnumerator it) { if (!ReferenceEquals(it,Held)) throw new Exception(); Held = null; if (FailStop) throw new IOException(); }
 }

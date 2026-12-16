@@ -38,35 +38,35 @@ public sealed class OutdoorRelocationConfig
 // First contact and the single relocation roll belong to this bot/enemy pair for the raid.
 public sealed class RelocationHistory
 {
-    private readonly Dictionary<string, bool> canRoll = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, bool> _canRoll = new(StringComparer.Ordinal);
 
     public int Count
     {
-        get { return canRoll.Count; }
+        get { return _canRoll.Count; }
     }
 
     public void Observe(string id, bool incoming, bool seen, double seenAge)
     {
-        if (id.Length == 0 || (!incoming && !seen) || canRoll.ContainsKey(id))
+        if (id.Length == 0 || (!incoming && !seen) || _canRoll.ContainsKey(id))
         {
             return;
         }
-        canRoll.Add(id, incoming && !(seen && seenAge > .5));
+        _canRoll.Add(id, incoming && !(seen && seenAge > .5));
     }
 
     public bool Eligible(string id)
     {
-        return canRoll.TryGetValue(id, out bool eligible) && eligible;
+        return _canRoll.TryGetValue(id, out bool eligible) && eligible;
     }
 
     public void Attempt(string id)
     {
-        canRoll[id] = false;
+        _canRoll[id] = false;
     }
 
     public void Clear()
     {
-        canRoll.Clear();
+        _canRoll.Clear();
     }
 }
 
@@ -178,14 +178,14 @@ public sealed class RelocationTrace
 
 public sealed class OutdoorRelocation
 {
-    private readonly RepositionCooldown cooldown;
+    private readonly RepositionCooldown _cooldown;
 
     public OutdoorRelocation()
         : this(new RepositionCooldown()) { }
 
     public OutdoorRelocation(RepositionCooldown cooldown)
     {
-        this.cooldown = cooldown;
+        _cooldown = cooldown;
     }
 
     public readonly RelocationHistory History = new();
@@ -205,17 +205,17 @@ public sealed class OutdoorRelocation
     public ContactPoint Origin;
     public ContactPoint Known;
     public ContactPoint Goal;
-    private double started;
-    private double movingAt;
-    private double holdAt;
-    private double progressAt;
-    private double bestRemaining;
-    private double lastTime;
-    private double throwAt;
-    private double releaseAt = -1;
-    private double nextMoveOrder;
-    private Func<double>? holdRoll;
-    private int episode;
+    private double _started;
+    private double _movingAt;
+    private double _holdAt;
+    private double _progressAt;
+    private double _bestRemaining;
+    private double _lastTime;
+    private double _throwAt;
+    private double _releaseAt = -1;
+    private double _nextMoveOrder;
+    private Func<double>? _holdRoll;
+    private int _episode;
 
     public static bool Valid(double v)
     {
@@ -269,7 +269,7 @@ public sealed class OutdoorRelocation
 
     public bool Begin(RelocationFrame f, OutdoorRelocationConfig c, Func<double> random)
     {
-        if (Active || f.Now < cooldown.Until || Gate(f, c).Length > 0 || !History.Eligible(f.Key.Length > 0 ? f.Key : f.Target))
+        if (Active || f.Now < _cooldown.Until || Gate(f, c).Length > 0 || !History.Eligible(f.Key.Length > 0 ? f.Key : f.Target))
         {
             return false;
         }
@@ -282,11 +282,11 @@ public sealed class OutdoorRelocation
         Origin = f.Position;
         Known = f.Known;
         Goal = Origin;
-        started = lastTime = f.Now;
-        releaseAt = -1;
+        _started = _lastTime = f.Now;
+        _releaseAt = -1;
         Trace = new()
         {
-            Episode = ++episode,
+            Episode = ++_episode,
             Target = f.Target,
             Source = f.Source,
             Chance = Chance(f, c),
@@ -307,7 +307,7 @@ public sealed class OutdoorRelocation
             return false;
         }
         Trace.Reason = "relocate-searching-better-cover";
-        holdRoll = random;
+        _holdRoll = random;
         Trace.ValidFor = .3;
         return true;
     }
@@ -389,8 +389,8 @@ public sealed class OutdoorRelocation
         Goal = v.Position;
         var t = Trace;
         t.State = "ready";
-        t.HoldSeconds = 5 + 5 * holdRoll!();
-        holdRoll = null;
+        t.HoldSeconds = 5 + 5 * _holdRoll!();
+        _holdRoll = null;
         t.Reason = "relocate-better-cover-selected";
         t.Destination = v.Id;
         t.DestinationX = Goal.X;
@@ -425,17 +425,17 @@ public sealed class OutdoorRelocation
         {
             Trace.State = "throwing";
             Trace.Action = "ThrowGrenade";
-            throwAt = now;
+            _throwAt = now;
             Trace.Reason = "relocate-wait-for-projectile-and-hands";
         }
     }
 
     public void Projectile(double now)
     {
-        if (Trace?.State == "throwing" && now >= throwAt)
+        if (Trace?.State == "throwing" && now >= _throwAt)
         {
             Trace.ProjectileObserved = true;
-            releaseAt = now;
+            _releaseAt = now;
             Trace.GrenadeOutcome = "release-observed";
         }
     }
@@ -443,10 +443,10 @@ public sealed class OutdoorRelocation
     public bool CanMove(RelocationFrame f)
     {
         return Trace?.State == "ready"
-            || Trace?.State == "throwing" && (Trace.ProjectileObserved ? f.Now - releaseAt >= .2 : f.Now - throwAt > 4);
+            || Trace?.State == "throwing" && (Trace.ProjectileObserved ? f.Now - _releaseAt >= .2 : f.Now - _throwAt > 4);
     }
 
-    private ContactPoint moveOrigin;
+    private ContactPoint _moveOrigin;
 
     private bool SameMoveDestination(ContactPoint point)
     {
@@ -470,7 +470,7 @@ public sealed class OutdoorRelocation
 
     public bool TryBeginMoveOrder(double now, RelocationRoute route)
     {
-        if (Trace?.State != "moving" || route == RelocationRoute.Replaced || now < nextMoveOrder)
+        if (Trace?.State != "moving" || route == RelocationRoute.Replaced || now < _nextMoveOrder)
         {
             return false;
         }
@@ -479,7 +479,7 @@ public sealed class OutdoorRelocation
             Trace.OrdersAwaitingPath++;
         }
         Trace.MoveOrders++;
-        nextMoveOrder = now + .6;
+        _nextMoveOrder = now + .6;
         return true;
     }
 
@@ -499,11 +499,11 @@ public sealed class OutdoorRelocation
         Trace.Action = "SeekCover";
         Trace.MoveRequested = true;
         Trace.Accepted = false;
-        moveOrigin = position;
+        _moveOrigin = position;
         Trace.Reason = "relocate-native-cover-move";
-        movingAt = progressAt = now;
-        nextMoveOrder = now;
-        bestRemaining = (Goal - Origin).Length;
+        _movingAt = _progressAt = now;
+        _nextMoveOrder = now;
+        _bestRemaining = (Goal - Origin).Length;
     }
 
     public bool Observe(RelocationFrame f, OutdoorRelocationConfig c)
@@ -516,7 +516,7 @@ public sealed class OutdoorRelocation
         // Capture the last movement sample even if this tick also reveals a threat.
         if (t.State == "moving" && f.Route == RelocationRoute.ToSelectedCover && f.Position.Finite)
         {
-            t.DistanceMoved = (f.Position - moveOrigin).Length;
+            t.DistanceMoved = (f.Position - _moveOrigin).Length;
             t.MovementObserved |= f.NativeMoveStarted && t.DistanceMoved > .5;
         }
         string why = Gate(f, c, true);
@@ -524,11 +524,11 @@ public sealed class OutdoorRelocation
         {
             why = "relocate-visible-threat";
         }
-        if (why.Length == 0 && (f.Now < lastTime || f.Target != t.Target))
+        if (why.Length == 0 && (f.Now < _lastTime || f.Target != t.Target))
         {
             why = "relocate-contact-changed";
         }
-        if (why.Length == 0 && f.Now - started >= c.SessionTimeout)
+        if (why.Length == 0 && f.Now - _started >= c.SessionTimeout)
         {
             why = "relocate-session-timeout";
         }
@@ -545,25 +545,25 @@ public sealed class OutdoorRelocation
                 if (AtDestination(f.Position))
                 {
                     t.Arrived = f.NativeMoveStarted;
-                    holdAt = f.Now;
+                    _holdAt = f.Now;
                     t.State = "holding";
                     t.Reason = "relocate-holding-new-cover";
                 }
-                else if (f.Now - movingAt > c.MoveTimeout)
+                else if (f.Now - _movingAt > c.MoveTimeout)
                 {
                     why = "relocate-move-timeout";
                 }
-                else if (remaining < bestRemaining - .25)
+                else if (remaining < _bestRemaining - .25)
                 {
-                    bestRemaining = remaining;
-                    progressAt = f.Now;
+                    _bestRemaining = remaining;
+                    _progressAt = f.Now;
                 }
             }
         }
-        t.Elapsed = Math.Max(0, f.Now - started);
+        t.Elapsed = Math.Max(0, f.Now - _started);
         if (Holding)
         {
-            t.HoldElapsed = Math.Max(0, f.Now - holdAt);
+            t.HoldElapsed = Math.Max(0, f.Now - _holdAt);
             t.ValidFor = Math.Max(0, Math.Min(t.HoldSeconds - t.HoldElapsed, c.SessionTimeout - t.Elapsed));
             if (why.Length == 0 && t.HoldElapsed > t.HoldSeconds)
             {
@@ -572,7 +572,7 @@ public sealed class OutdoorRelocation
         }
         t.Speed = Valid(f.Speed) ? f.Speed : 0;
         t.ContactAge = Valid(f.ContactAge) ? f.ContactAge : 0;
-        lastTime = f.Now;
+        _lastTime = f.Now;
         if (why.Length > 0)
         {
             End(why);
@@ -583,17 +583,17 @@ public sealed class OutdoorRelocation
 
     public void End(string reason)
     {
-        End(reason, lastTime);
+        End(reason, _lastTime);
     }
 
     public void End(string reason, double now)
     {
-        holdRoll = null;
+        _holdRoll = null;
         if (Trace != null)
         {
             if (Active && (Trace.ThrowAccepted || Trace.MoveRequested))
             {
-                Trace.SharedCooldownUntil = cooldown.AfterSession(now);
+                Trace.SharedCooldownUntil = _cooldown.AfterSession(now);
             }
             Trace.State = Trace.Arrived ? "arrived" : "ended";
             Trace.Reason = reason;
@@ -603,7 +603,7 @@ public sealed class OutdoorRelocation
 
     public void Clear(string reason)
     {
-        Clear(reason, lastTime);
+        Clear(reason, _lastTime);
     }
 
     public void Clear(string reason, double now)

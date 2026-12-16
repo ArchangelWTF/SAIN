@@ -52,19 +52,19 @@ internal static class FootstepAudibility
 
 internal struct MovementSoundStamp
 {
-    private float lastEvent;
-    private bool recorded;
-    private bool added;
+    private float _lastEvent;
+    private bool _recorded;
+    private bool _added;
 
     internal bool Accept(float time, bool supplement, float interval)
     {
-        if (recorded && (added || supplement) && Math.Abs(time - lastEvent) < interval - .00001f)
+        if (_recorded && (_added || supplement) && Math.Abs(time - _lastEvent) < interval - .00001f)
         {
             return false;
         }
-        recorded = true;
-        added = supplement;
-        lastEvent = time;
+        _recorded = true;
+        _added = supplement;
+        _lastEvent = time;
         return true;
     }
 }

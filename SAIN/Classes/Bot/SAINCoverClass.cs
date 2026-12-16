@@ -310,12 +310,12 @@ public partial class SAINCoverClass : BotComponentClassBase
         return 0.05f;
     }
 
-    private float nextCareRouteCheck;
+    private float _nextCareRouteCheck;
 
     private bool TryRelocateForCare(Enemy enemy)
     {
         if (
-            Time.time < nextCareRouteCheck
+            Time.time < _nextCareRouteCheck
             || CoverInUse == null
             || CoverPoint_MovingTo != null
             || enemy?.LastKnownPosition is not Vector3 known
@@ -328,7 +328,7 @@ public partial class SAINCoverClass : BotComponentClassBase
         {
             return false;
         }
-        nextCareRouteCheck = Time.time + 2f;
+        _nextCareRouteCheck = Time.time + 2f;
         if (MedicalCoverAtFeet() != null && CanStartTreatmentHere())
         {
             return false;

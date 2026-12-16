@@ -42,21 +42,21 @@ public class BotSurgery : BotBase
         get { return GlobalSettings.General.TacticalSurgery && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot); }
     }
 
-    private bool interrupted;
-    private EBodyPart? operationPart;
-    private object operationItem;
-    private float nextSafetyCheck;
-    private SurgeryHandsWatch handsWatch;
-    private CancelledSurgeryReturn cancelledReturn;
+    private bool _interrupted;
+    private EBodyPart? _operationPart;
+    private object _operationItem;
+    private float _nextSafetyCheck;
+    private SurgeryHandsWatch _handsWatch;
+    private CancelledSurgeryReturn _cancelledReturn;
 
     public override void ManualUpdate()
     {
         base.ManualUpdate();
-        if (UnityEngine.Time.time < nextSafetyCheck)
+        if (UnityEngine.Time.time < _nextSafetyCheck)
         {
             return;
         }
-        nextSafetyCheck = UnityEngine.Time.time + .2f;
+        _nextSafetyCheck = UnityEngine.Time.time + .2f;
         var kit = BotOwner.Medecine?.SurgicalKit;
         // CancelCurrent clears the public Using flag immediately. The native operation
         // can still be applying the kit, or can finish without returning the hands.
@@ -72,7 +72,7 @@ public class BotSurgery : BotBase
                 || (kit._bodyPartToHeal.HasValue && !Bot.Player.HealthController.IsBodyPartDestroyed(kit._bodyPartToHeal.Value));
             bool idle =
                 finished && !BotOwner.Medecine.Using && Bot.Player.HealthController.FindActiveEffect<EFT.HealthSystem.IMedEffect>() == null;
-            if (cancelledReturn.ShouldRetry(UnityEngine.Time.time, operation, meds.Item, kit.CurUsingMeds ?? operationItem, idle))
+            if (_cancelledReturn.ShouldRetry(UnityEngine.Time.time, operation, meds.Item, kit.CurUsingMeds ?? _operationItem, idle))
             {
                 bool accepted = BotOwner.WeaponManager?.Selector?.TakePrevWeapon() == true;
                 Bot.OnTacticalManeuver(
@@ -83,28 +83,28 @@ public class BotSurgery : BotBase
         }
         else
         {
-            cancelledReturn = default;
+            _cancelledReturn = default;
         }
         if (kit?.Using != true || !Tactical)
         {
-            interrupted = false;
-            handsWatch = default;
-            operationItem = null;
-            operationPart = null;
+            _interrupted = false;
+            _handsWatch = default;
+            _operationItem = null;
+            _operationPart = null;
             return;
         }
-        if (operationPart != kit._bodyPartToHeal || !ReferenceEquals(operationItem, kit.CurUsingMeds))
+        if (_operationPart != kit._bodyPartToHeal || !ReferenceEquals(_operationItem, kit.CurUsingMeds))
         {
-            interrupted = false;
-            handsWatch = default;
-            operationItem = kit.CurUsingMeds;
-            operationPart = kit._bodyPartToHeal;
+            _interrupted = false;
+            _handsWatch = default;
+            _operationItem = kit.CurUsingMeds;
+            _operationPart = kit._bodyPartToHeal;
         }
         if (
-            interrupted
+            _interrupted
             || kit._lastIsCanceled
-            || !operationPart.HasValue
-            || !Bot.Player.HealthController.IsBodyPartDestroyed(operationPart.Value)
+            || !_operationPart.HasValue
+            || !Bot.Player.HealthController.IsBodyPartDestroyed(_operationPart.Value)
         )
         {
             return;
@@ -113,7 +113,7 @@ public class BotSurgery : BotBase
         // Release only an observed, abandoned operation. Never award HP or consume a kit.
         var hands = Bot.Player.HandsController;
         if (
-            handsWatch.Lost(
+            _handsWatch.Lost(
                 UnityEngine.Time.time,
                 hands is EFT.IMedsController,
                 hands is EFT.Player.FirearmController
@@ -125,13 +125,13 @@ public class BotSurgery : BotBase
         {
             kit.Using = false;
             SurgeryStarted = false;
-            handsWatch = default;
+            _handsWatch = default;
             Bot.OnTacticalManeuver("H02", "released interrupted surgery after hands changed");
             return;
         }
         if (BotOwner.Memory.IsUnderFire || Bot.Medical.TimeSinceShot < 1f || NearestPath(0f, out _) < 12f)
         {
-            interrupted = true;
+            _interrupted = true;
             kit.CancelCurrent();
             Bot.OnTacticalManeuver("H02", "interrupted unsafe surgery");
         }

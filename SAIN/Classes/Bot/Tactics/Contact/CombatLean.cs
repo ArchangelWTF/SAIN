@@ -151,17 +151,17 @@ public sealed class CombatLean
 
     public double NextAttempt { get; private set; }
     public double Deadline { get; private set; }
-    private double last;
-    private double started;
-    private double phaseEnd;
-    private double commandAt;
-    private double cooldown;
-    private double headMin;
-    private double headMax;
-    private double commandHead;
-    private double commandTilt;
+    private double _last;
+    private double _started;
+    private double _phaseEnd;
+    private double _commandAt;
+    private double _cooldown;
+    private double _headMin;
+    private double _headMax;
+    private double _commandHead;
+    private double _commandTilt;
 
-    private int episode;
+    private int _episode;
 
     internal static string ContactGate(CombatStepFrame b, CombatLeanConfig c)
     {
@@ -251,11 +251,11 @@ public sealed class CombatLean
             return false;
         }
         double now = f.Combat.Now;
-        cooldown = 0;
-        NextAttempt = now + cooldown;
+        _cooldown = 0;
+        NextAttempt = now + _cooldown;
         Trace = new()
         {
-            Episode = ++episode,
+            Episode = ++_episode,
             Chance = c.Chance,
             Roll = roll * 100,
             Target = f.Combat.Target,
@@ -270,9 +270,9 @@ public sealed class CombatLean
             return false;
         }
         Trace.Selected = true;
-        last = started = now;
+        _last = _started = now;
         Deadline = double.PositiveInfinity;
-        headMin = headMax = f.HeadLateral;
+        _headMin = _headMax = f.HeadLateral;
         int preferred = sideRoll < .5 ? -1 : 1;
         if (!Safe(preferred, f))
         {
@@ -297,7 +297,7 @@ public sealed class CombatLean
             End(why, now);
             return false;
         }
-        if (now < last || !Unit(timingRoll) || !Unit(sideRoll))
+        if (now < _last || !Unit(timingRoll) || !Unit(sideRoll))
         {
             End("lean-observation-expired", now);
             return false;
@@ -312,16 +312,16 @@ public sealed class CombatLean
             End("lean-sequence-completed", now);
             return false;
         }
-        last = now;
+        _last = now;
         Snapshot(f);
         // A desired side is never reported as a physical head displacement.
-        headMin = Math.Min(headMin, f.HeadLateral);
-        headMax = Math.Max(headMax, f.HeadLateral);
-        Trace.HeadTravel = headMax - headMin;
+        _headMin = Math.Min(_headMin, f.HeadLateral);
+        _headMax = Math.Max(_headMax, f.HeadLateral);
+        Trace.HeadTravel = _headMax - _headMin;
         if (
-            f.HeadSource == commandHeadSource
-            && Math.Abs(f.SmoothedTilt - commandTilt) >= .5
-            && Math.Abs(f.HeadLateral - commandHead) >= .02
+            f.HeadSource == _commandHeadSource
+            && Math.Abs(f.SmoothedTilt - _commandTilt) >= .5
+            && Math.Abs(f.HeadLateral - _commandHead) >= .02
         )
         {
             Trace.HeadMotionObserved = true;
@@ -330,7 +330,7 @@ public sealed class CombatLean
         {
             Trace.TiltObserved = true;
         }
-        if (now >= phaseEnd)
+        if (now >= _phaseEnd)
         {
             if (Trace.State == "burst")
             {
@@ -343,7 +343,7 @@ public sealed class CombatLean
                 {
                     Trace.State = "hold";
                     Trace.Reason = "lean-burst-finished";
-                    phaseEnd = now + Mix(c.HoldMin, c.HoldMax, timingRoll);
+                    _phaseEnd = now + Mix(c.HoldMin, c.HoldMax, timingRoll);
                 }
             }
             else if (!Trace.BurstAttempted)
@@ -362,7 +362,7 @@ public sealed class CombatLean
                             ? "Burst roll declined; keep a held lean"
                             : "Opposite side obstructed; no Q/E burst"
                     );
-                    phaseEnd = now + Mix(c.HoldMin, c.HoldMax, timingRoll);
+                    _phaseEnd = now + Mix(c.HoldMin, c.HoldMax, timingRoll);
                     Trace.Reason = "lean-held-side";
                 }
             }
@@ -375,7 +375,7 @@ public sealed class CombatLean
                 }
                 else
                 {
-                    phaseEnd = now + Mix(c.HoldMin, c.HoldMax, timingRoll);
+                    _phaseEnd = now + Mix(c.HoldMin, c.HoldMax, timingRoll);
                     Trace.Reason = "lean-held-side";
                 }
             }
@@ -384,7 +384,7 @@ public sealed class CombatLean
         return true;
     }
 
-    private string commandHeadSource = "";
+    private string _commandHeadSource = "";
 
     private void Command(int side, double now, double duration, CombatLeanFrame f)
     {
@@ -392,11 +392,11 @@ public sealed class CombatLean
         Trace.Requested = true;
         Trace.Requests++;
         Trace.Reason = Trace.State == "burst" ? "lean-short-alternation" : "lean-held-side";
-        commandAt = now;
-        commandHeadSource = f.HeadSource;
-        commandHead = f.HeadLateral;
-        commandTilt = f.SmoothedTilt;
-        phaseEnd = now + duration;
+        _commandAt = now;
+        _commandHeadSource = f.HeadSource;
+        _commandHead = f.HeadLateral;
+        _commandTilt = f.SmoothedTilt;
+        _phaseEnd = now + duration;
     }
 
     private void Snapshot(CombatLeanFrame f)
@@ -404,7 +404,7 @@ public sealed class CombatLean
         var t = Trace!;
         var b = f.Combat;
         t.Remaining = cappedRemaining(b.Now);
-        t.PhaseRemaining = Math.Min(t.Remaining, Math.Max(0, phaseEnd - b.Now));
+        t.PhaseRemaining = Math.Min(t.Remaining, Math.Max(0, _phaseEnd - b.Now));
         t.ValidFor = Math.Min(.2, t.Remaining);
         t.ContactAge = b.ContactAge;
         t.KnownX = b.Known.X;
@@ -442,7 +442,7 @@ public sealed class CombatLean
         Trace.FirePause = false;
         if (Finite(now))
         {
-            NextAttempt = Math.Max(NextAttempt, now + cooldown);
+            NextAttempt = Math.Max(NextAttempt, now + _cooldown);
         }
     }
 

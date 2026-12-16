@@ -20,22 +20,22 @@ internal static class CoverTravelObservation
 // A single frame during a turn is not a sustained facing maneuver.
 internal struct FacingWindow
 {
-    private float start;
-    private float last;
-    private bool facing;
+    private float _start;
+    private float _last;
+    private bool _facing;
 
     internal void Observe(float now, bool aligned)
     {
-        if (!facing || now < last || now - last > .35f)
+        if (!_facing || now < _last || now - _last > .35f)
         {
-            start = now;
+            _start = now;
         }
-        last = now;
-        facing = aligned;
+        _last = now;
+        _facing = aligned;
     }
 
     internal bool Ready(float now)
     {
-        return facing && last - start >= .2f && now >= last && now - last <= .35f;
+        return _facing && _last - _start >= .2f && now >= _last && now - _last <= .35f;
     }
 }

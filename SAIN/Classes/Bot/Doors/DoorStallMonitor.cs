@@ -12,15 +12,15 @@ internal enum DoorObservation
 
 internal struct DoorStallMonitor
 {
-    private bool sampled;
-    private bool requested;
-    private float previous;
-    private float angle;
-    private float stableSince;
+    private bool _sampled;
+    private bool _requested;
+    private float _previous;
+    private float _angle;
+    private float _stableSince;
 
     internal void MarkRequested()
     {
-        requested = true;
+        _requested = true;
     }
 
     internal DoorObservation Sample(
@@ -38,26 +38,26 @@ internal struct DoorStallMonitor
         float animationGrace
     )
     {
-        if (!float.IsFinite(now) || !float.IsFinite(currentAngle) || now < started || (sampled && now < previous))
+        if (!float.IsFinite(now) || !float.IsFinite(currentAngle) || now < started || (_sampled && now < _previous))
         {
             return DoorObservation.Ended;
         }
         if (coherent)
         {
-            return requested ? DoorObservation.Recovered : DoorObservation.Completed;
+            return _requested ? DoorObservation.Recovered : DoorObservation.Completed;
         }
-        if (!enabled || requested)
+        if (!enabled || _requested)
         {
             return DoorObservation.Ended;
         }
-        if (!sampled || now - previous > sampleInterval * 2 + .05f || System.Math.Abs(DoorMotion.Delta(angle, currentAngle)) > .1)
+        if (!_sampled || now - _previous > sampleInterval * 2 + .05f || System.Math.Abs(DoorMotion.Delta(_angle, currentAngle)) > .1)
         {
-            stableSince = now;
+            _stableSince = now;
         }
-        sampled = true;
-        previous = now;
-        angle = currentAngle;
-        if (!busy && safe && now - started >= suspicionDelay && now - stableSince >= stableDuration)
+        _sampled = true;
+        _previous = now;
+        _angle = currentAngle;
+        if (!busy && safe && now - started >= suspicionDelay && now - _stableSince >= stableDuration)
         {
             return DoorObservation.Stalled;
         }

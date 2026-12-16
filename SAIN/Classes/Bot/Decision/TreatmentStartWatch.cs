@@ -4,11 +4,11 @@ namespace SAIN.SAINComponent.Classes.Decision;
 // can reset the shared decision clock without starting the requested treatment.
 internal sealed class TreatmentStartWatch
 {
-    private float started;
-    private float nextAid;
-    private float nextSurgery;
-    private bool pending;
-    private bool surgery;
+    private float _started;
+    private float _nextAid;
+    private float _nextSurgery;
+    private bool _pending;
+    private bool _surgery;
 
     internal bool Started { get; private set; }
 
@@ -27,41 +27,41 @@ internal sealed class TreatmentStartWatch
 
     internal bool Ready(float now, bool operation)
     {
-        return now >= (operation ? nextSurgery : nextAid);
+        return now >= (operation ? _nextSurgery : _nextAid);
     }
 
     internal void Begin(float now, bool operation)
     {
         Started = false;
-        started = now;
-        surgery = operation;
-        pending = true;
+        _started = now;
+        _surgery = operation;
+        _pending = true;
     }
 
     internal bool TimedOut(float now, bool operation, bool hands)
     {
-        if (!pending || surgery != operation)
+        if (!_pending || _surgery != operation)
         {
             return false;
         }
-        if (hands || now < started)
+        if (hands || now < _started)
         {
             Started = hands;
-            pending = false;
+            _pending = false;
             return false;
         }
-        if (now - started < (operation ? 4f : 2f))
+        if (now - _started < (operation ? 4f : 2f))
         {
             return false;
         }
-        pending = false;
+        _pending = false;
         if (operation)
         {
-            nextSurgery = now + 8f;
+            _nextSurgery = now + 8f;
         }
         else
         {
-            nextAid = now + 3f;
+            _nextAid = now + 3f;
         }
         return true;
     }

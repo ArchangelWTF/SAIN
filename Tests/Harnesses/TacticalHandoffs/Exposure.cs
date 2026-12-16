@@ -12,7 +12,7 @@ namespace Handoffs
         private FlashSettings Settings=new();
         private float GetDuration(float duration)=>duration;
         private int modifierSets;
-        private void ApplyModifiers(float duration,float recovery)=>modifierSets++;
+        private void ApplyModifiers(float duration,float _recovery)=>modifierSets++;
         public static void Check() {
             var f=new Flash();Time.time=5;
             f.Bot.GoalEnemy=new(){EnemyPosition=new(3,0,9)};

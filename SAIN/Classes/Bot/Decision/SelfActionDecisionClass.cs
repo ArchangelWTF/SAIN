@@ -48,15 +48,15 @@ public class SelfActionDecisionClass : BotBase
         }
         if (StartBotHeal(ref Decision))
         {
-            seekTreatmentUntil = 0f;
+            _seekTreatmentUntil = 0f;
             return true;
         }
         // Keep the movement decision separate from the hands decision.
         return SeekingTreatmentCover && !enemy.IsVisible && !BotOwner.Memory.IsUnderFire;
     }
 
-    private readonly SelfActionVariation variation = new();
-    private static readonly System.Func<double> rollChoice = () => Random.value;
+    private readonly SelfActionVariation _variation = new();
+    private static readonly System.Func<double> _rollChoice = () => Random.value;
 
     private double MistakeChance
     {
@@ -285,7 +285,7 @@ public class SelfActionDecisionClass : BotBase
                 }
                 return false;
             }
-            deferred = variation.HoldReload(Time.time, MistakeChance, ammoRatio, enemy?.EnemyKnown == true, rollChoice);
+            deferred = _variation.HoldReload(Time.time, MistakeChance, ammoRatio, enemy?.EnemyKnown == true, _rollChoice);
             if (deferred)
             {
                 return false;
@@ -417,30 +417,30 @@ public class SelfActionDecisionClass : BotBase
             || health.GetBodyPartHealth(EBodyPart.Head, false).Normalized <= .25f
             || health.GetBodyPartHealth(EBodyPart.Chest, false).Normalized <= .25f
             || health.FindActiveEffect<IHeavyBleeding>() != null;
-        return variation.HoldTreatment(Time.time, chance, urgent, rollChoice);
+        return _variation.HoldTreatment(Time.time, chance, urgent, _rollChoice);
     }
 
-    private readonly TreatmentStartWatch treatment = new();
-    private float seekTreatmentUntil;
-    private float nextTreatmentRoute;
+    private readonly TreatmentStartWatch _treatment = new();
+    private float _seekTreatmentUntil;
+    private float _nextTreatmentRoute;
 
     internal void AwaitNextSurgery()
     {
         if (CurrentSelfAction == ESelfActionType.Surgery)
         {
-            treatment.Begin(Time.time, true);
+            _treatment.Begin(Time.time, true);
         }
     }
 
     internal void DeferTreatmentRoute()
     {
-        seekTreatmentUntil = 0f;
-        nextTreatmentRoute = Time.time + 4f;
+        _seekTreatmentUntil = 0f;
+        _nextTreatmentRoute = Time.time + 4f;
     }
 
     internal bool SeekingTreatmentCover
     {
-        get { return Time.time < seekTreatmentUntil; }
+        get { return Time.time < _seekTreatmentUntil; }
     }
 
     private ESelfActionType ChooseCombatCare()
@@ -449,8 +449,8 @@ public class SelfActionDecisionClass : BotBase
         bool stim = GetCanUseStims();
         bool surgery = Bot.Medical.Surgery.CheckCanStartUsingKit();
         float now = Time.time;
-        aid &= !Bot.SelfActions.FirstAidCooldown && treatment.Ready(now, false);
-        surgery &= treatment.Ready(now, true);
+        aid &= !Bot.SelfActions.FirstAidCooldown && _treatment.Ready(now, false);
+        surgery &= _treatment.Ready(now, true);
         if (!aid && !stim && !surgery)
         {
             return ESelfActionType.None;
@@ -534,13 +534,13 @@ public class SelfActionDecisionClass : BotBase
             waiting = TreatmentStartWatch.Blocker(operating, handsFree, safe, cover != null, areaClear);
             if (
                 waiting == "shelter"
-                && now >= nextTreatmentRoute
+                && now >= _nextTreatmentRoute
                 && !frame.Visible
                 && !BotOwner.Memory.IsUnderFire
                 && Bot.Medical.TimeSinceShot >= .5f
             )
             {
-                seekTreatmentUntil = now + .65f;
+                _seekTreatmentUntil = now + .65f;
             }
 
             if (waiting != null)
@@ -549,7 +549,7 @@ public class SelfActionDecisionClass : BotBase
             }
             else
             {
-                treatment.Begin(now, operating);
+                _treatment.Begin(now, operating);
             }
         }
         var journal = Bot.DiagnosticJournal;
@@ -673,7 +673,7 @@ public class SelfActionDecisionClass : BotBase
         }
         var medical = Bot.Medical;
         bool treating = BotOwner.Medecine.SurgicalKit.Using || Player.HandsController is IMedsController;
-        if (medical.Surgery.Tactical && treatment.TimedOut(Time.time, true, treating))
+        if (medical.Surgery.Tactical && _treatment.TimedOut(Time.time, true, treating))
         {
             Bot.Cover.ClearMedicalCover();
             Decision = ESelfActionType.None;
@@ -709,7 +709,7 @@ public class SelfActionDecisionClass : BotBase
         bool treating = BotOwner.Medecine.Using || Player.HandsController is IMedsController;
         if (
             _firstAid.Interrupted
-            || TacticalFirstAid.Scoped(Bot) && (treatment.TimedOut(Time.time, false, treating) || treatment.Started && !treating)
+            || TacticalFirstAid.Scoped(Bot) && (_treatment.TimedOut(Time.time, false, treating) || _treatment.Started && !treating)
         )
         {
             _nextCheckHealTime = Time.time + .5f;

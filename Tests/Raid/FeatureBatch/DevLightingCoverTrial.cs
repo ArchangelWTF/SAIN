@@ -60,8 +60,8 @@ internal sealed class DevLightingCoverTrial
             if (now >= nextCover && bot.Cover?.CoverFinder is { } finder)
             {
                 nextCover = now + .25f;
-                var store = finder.GetType().GetField("results",Fields).GetValue(finder);
-                var work = (IList) store.GetType().GetField("working", Fields).GetValue(store);
+                var store = finder.GetType().GetField("_results",Fields).GetValue(finder);
+                var work = (IList) store.GetType().GetField("_working", Fields).GetValue(store);
                 record("lot2-cover-scan",subject.ProfileId,new { target=bot.GoalEnemy?.EnemyProfileId,
                     buffered=(bool)store.GetType().GetProperty("Buffered",Fields).GetValue(store),
                     searching=finder.CurrentStatus.ToString(), published=finder.CoverPoints.Select(p=>p.Collider?.GetInstanceID() ?? 0).ToArray(),

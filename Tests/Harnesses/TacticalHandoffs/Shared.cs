@@ -126,7 +126,7 @@ internal class BotComponent {
     public Info Info=new();public Decisions Decision=new();public Squad Squad=new();public SelfActions SelfActions=new();public Cover Cover=new();
     public EnemyList EnemyController=new();public Enemy GoalEnemy;public Door DoorTactic=new();public Grenades Grenade=new();
     public readonly List<string> Events=[];
-    public void OnTacticalManeuver(string feature,string phase)=>Events.Add(phase);
+    public void OnTacticalManeuver(string _feature,string _phase)=>Events.Add(_phase);
 }
 internal static class TacticalRoleScope {public static bool Supports(BotComponent bot)=>bot.Supported;}
 internal static class TacticalIntegration {public static bool Allows(BotComponent bot)=>bot.Local;}

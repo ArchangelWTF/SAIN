@@ -17,8 +17,8 @@ public sealed record ClientStartup(
 public sealed class TacticalStartupReports
 {
     private const int Capacity = 32;
-    private readonly Dictionary<(string Session, Guid Launch), ClientStartup> reports = [];
-    private readonly object gate = new();
+    private readonly Dictionary<(string Session, Guid Launch), ClientStartup> _reports = [];
+    private readonly object _gate = new();
 
     public bool Receive(string session, TacticalStartupReport? report, DateTime now)
     {
@@ -54,36 +54,36 @@ public sealed class TacticalStartupReports
             return false;
         }
         var key = (session, report.Launch);
-        lock (gate)
+        lock (_gate)
         {
             Expire(now);
-            if (reports.ContainsKey(key))
+            if (_reports.ContainsKey(key))
             {
                 return true;
             }
-            if (reports.Count >= Capacity)
+            if (_reports.Count >= Capacity)
             {
-                reports.Remove(reports.MinBy(pair => pair.Value.ReceivedUtc).Key);
+                _reports.Remove(_reports.MinBy(pair => pair.Value.ReceivedUtc).Key);
             }
-            reports.Add(key, new(report.Launch, report.Module, report.Version, report.Provider, report.Step, report.Error, now));
+            _reports.Add(key, new(report.Launch, report.Module, report.Version, report.Provider, report.Step, report.Error, now));
             return true;
         }
     }
 
     public ClientStartup[] Read(DateTime now)
     {
-        lock (gate)
+        lock (_gate)
         {
             Expire(now);
-            return reports.Values.OrderByDescending(row => row.ReceivedUtc).ToArray();
+            return _reports.Values.OrderByDescending(row => row.ReceivedUtc).ToArray();
         }
     }
 
     private void Expire(DateTime now)
     {
-        foreach (var pair in reports.Where(row => now - row.Value.ReceivedUtc >= TimeSpan.FromDays(1)).ToArray())
+        foreach (var pair in _reports.Where(row => now - row.Value.ReceivedUtc >= TimeSpan.FromDays(1)).ToArray())
         {
-            reports.Remove(pair.Key);
+            _reports.Remove(pair.Key);
         }
     }
 }

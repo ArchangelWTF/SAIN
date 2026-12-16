@@ -41,13 +41,13 @@ internal partial class SurgeryProbe
     }
     private Actor Bot=new();
     private Actor BotOwner=>Bot;
-    private object operationItem;
-    private SAIN.SAINComponent.Classes.SurgeryHandsWatch handsWatch;
-    private SAIN.SAINComponent.Classes.CancelledSurgeryReturn cancelledReturn;
+    private object _operationItem;
+    private SAIN.SAINComponent.Classes.SurgeryHandsWatch _handsWatch;
+    private SAIN.SAINComponent.Classes.CancelledSurgeryReturn _cancelledReturn;
     private bool SurgeryStarted;
-    private Limb? operationPart;
-    private bool Tactical=true,interrupted;
-    private float nextSafetyCheck;
+    private Limb? _operationPart;
+    private bool Tactical=true,_interrupted;
+    private float _nextSafetyCheck;
     private float NearestPath(float quiet,out bool ok){ok=true;return 99;}
     internal static void Verify(Action<bool,string> check)
     {
@@ -66,12 +66,12 @@ internal partial class SurgeryProbe
             int callbacks=0;kit.Canceled=()=>{callbacks++;if(callbackEndsUse)kit.Using=false;};
             actor.IsUnderFire=false;
             UnityEngine.Time.time+=1;probe.ManualUpdate();
-            check(probe.CheckCanStartUsingKit() && kit.Starts==0 && ReferenceEquals(probe.operationItem,original),"adopt external kit and allow its native callbacks");
+            check(probe.CheckCanStartUsingKit() && kit.Starts==0 && ReferenceEquals(probe._operationItem,original),"adopt external kit and allow its native callbacks");
             actor.IsUnderFire=true;UnityEngine.Time.time+=1;probe.ManualUpdate();
             UnityEngine.Time.time+=1;probe.ManualUpdate();
             check(callbacks==1 && ReferenceEquals(kit.CurUsingMeds,original),"native cancellation exactly once, delayed or immediate callback");
             kit.Using=false;UnityEngine.Time.time+=1;probe.ManualUpdate();
-            check(probe.operationItem==null && !probe.operationPart.HasValue,"release after native treatment ends");
+            check(probe._operationItem==null && !probe._operationPart.HasValue,"release after native treatment ends");
         }
         void Tick(int seconds)
         {

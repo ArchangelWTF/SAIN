@@ -169,8 +169,8 @@ internal sealed class DevOutdoorManeuverTrial
         if (variant == "maneuver-outdoor") return;
         var type = typeof(BotComponent).Assembly.GetType("SAIN.SAINComponent.Classes.Tactics.ContactManeuvers", true);
         const BindingFlags fields = BindingFlags.Static | BindingFlags.NonPublic;
-        var relocation = (OutdoorRelocationConfig)type.GetField("Relocate",fields).GetValue(null);
-        var feint = (CoverFeintConfig)type.GetField("Feint",fields).GetValue(null);
+        var relocation = (OutdoorRelocationConfig)type.GetField("_relocateConfig",fields).GetValue(null);
+        var feint = (CoverFeintConfig)type.GetField("_feintConfig",fields).GetValue(null);
         var previous = (relocation.Enabled, relocation.Chance, feint.Enabled, feint.MagazineCheck, feint.PeekChance, feint.Jump);
         restoreSettings = () => (relocation.Enabled, relocation.Chance, feint.Enabled, feint.MagazineCheck, feint.PeekChance, feint.Jump) = previous;
         relocation.Enabled = variant == "relocation-outdoor";
@@ -334,7 +334,7 @@ internal sealed class DevOutdoorManeuverTrial
         var relocation=Trace("relocation") as RelocationTrace;
         var feint=Trace("feint") as CoverFeintTrace;
         var feintInput=Policy("feintFrame") as CoverFeintFrame;
-        var config=motor?.GetType().GetField("Feint",BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null) as CoverFeintConfig;
+        var config=motor?.GetType().GetField("_feintConfig",BindingFlags.Static | BindingFlags.NonPublic)?.GetValue(null) as CoverFeintConfig;
         var feintPolicy=Policy("feint") as CoverFeintPolicy;
         static double[] Coordinates(SAIN.SAINComponent.Classes.Tactics.Contact.ContactPoint? p) => p.HasValue ? new[]{p.Value.X,p.Value.Y,p.Value.Z} : null;
         record("lot2-outdoor-contact",subject.ProfileId,new {origin=Coordinates(feintPolicy?.Home),

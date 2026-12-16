@@ -9,19 +9,19 @@ namespace SAIN.Interop;
 internal static class GasIntegration
 {
     internal static readonly ManimalGasBridge Provider = new();
-    private static Harmony hooks;
-    private static GameWorldComponent owner;
+    private static Harmony _hooks;
+    private static GameWorldComponent _owner;
 
     internal static void Start()
     {
-        if (hooks != null || !Provider.Discover())
+        if (_hooks != null || !Provider.Discover())
         {
             return;
         }
         try
         {
-            hooks = new Harmony("me.sol.sain.manimal-integration");
-            Provider.Hook(hooks);
+            _hooks = new Harmony("me.sol.sain.manimal-integration");
+            Provider.Hook(_hooks);
         }
         catch (Exception error)
         {
@@ -47,10 +47,10 @@ internal static class GasIntegration
         {
             return;
         }
-        if (!ReferenceEquals(current, owner))
+        if (!ReferenceEquals(current, _owner))
         {
             Provider.Clear();
-            owner = current;
+            _owner = current;
         }
         try
         {
@@ -88,22 +88,22 @@ internal static class GasIntegration
 
     internal static void EndRaid(GameWorldComponent world)
     {
-        if (!ReferenceEquals(world, owner))
+        if (!ReferenceEquals(world, _owner))
         {
             return;
         }
         Provider.Clear();
-        owner = null;
+        _owner = null;
     }
 
     internal static void Stop()
     {
-        EndRaid(owner);
+        EndRaid(_owner);
         Provider.Ready = false;
-        if (hooks != null)
+        if (_hooks != null)
         {
-            hooks.UnpatchSelf();
+            _hooks.UnpatchSelf();
         }
-        hooks = null;
+        _hooks = null;
     }
 }

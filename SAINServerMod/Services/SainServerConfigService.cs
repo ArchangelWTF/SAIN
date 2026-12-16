@@ -16,7 +16,7 @@ public sealed class SainServerConfigService(ModHelper modHelper, JsonFileStoreUt
     );
 
     public SAINServerConfig Config { get; private set; } = new();
-    private readonly SemaphoreSlim writeGate = new(1, 1);
+    private readonly SemaphoreSlim _writeGate = new(1, 1);
 
     public async Task OnLoadAsync(CancellationToken cancellationToken = default)
     {
@@ -25,7 +25,7 @@ public sealed class SainServerConfigService(ModHelper modHelper, JsonFileStoreUt
 
     public async Task SaveAsync(string? activePreset = null)
     {
-        await writeGate.WaitAsync();
+        await _writeGate.WaitAsync();
         var previous = Config.ForcedPresetName;
         var temporary = _path + ".tmp";
         try
@@ -44,7 +44,7 @@ public sealed class SainServerConfigService(ModHelper modHelper, JsonFileStoreUt
         }
         finally
         {
-            writeGate.Release();
+            _writeGate.Release();
         }
     }
 

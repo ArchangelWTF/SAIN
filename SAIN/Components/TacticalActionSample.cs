@@ -3,17 +3,17 @@ namespace SAIN.Components;
 // A confirmed event remains readable between marker samples. Ownership changes clear it immediately.
 internal sealed class TacticalActionSample
 {
-    private string label;
-    private float until;
+    private string _label;
+    private float _until;
 
     internal string Read(float now)
     {
-        return now < until ? label : null;
+        return now < _until ? _label : null;
     }
 
     internal void Clear()
     {
-        label = null;
+        _label = null;
     }
 
     internal void Observe(string feature, string stage, float now)
@@ -78,8 +78,8 @@ internal sealed class TacticalActionSample
         };
         if (next != null)
         {
-            label = next;
-            until = now + 1.5f;
+            _label = next;
+            _until = now + 1.5f;
         }
     }
 }

@@ -48,14 +48,14 @@ partial class Probe {
     public BotState Bot=new();
     public Owner BotOwner=new();
     public Data c=new();
-    public float holdSince=-1,bannedHoldStamp=-1,lastAcceptedAt;
+    public float _holdSince=-1,_bannedHoldStamp=-1,_lastAcceptedAt;
     public readonly Dictionary<CombatTactic,ECombatDecision> Offers=new();
     public List<CombatTactic> Tried=new();
     object known; Settings settings=new(); Place place=new();
-    Enemy acceptedEnemy,coverIntentEnemy,lastAccepted,refusedRouteEnemy;
-    CombatTactic acceptedTactic; ECombatDecision acceptedDecision,acceptedHidden;
-    public float RefusalStamp => refusedRouteStamp;
-    float coverIntentUntil,refusedRouteStamp,refusedRouteAt; bool hiddenFallback;
+    Enemy _acceptedEnemy,_coverIntentEnemy,_lastAccepted,_refusedRouteEnemy;
+    CombatTactic _acceptedTactic; ECombatDecision _acceptedDecision,_acceptedHidden;
+    public float RefusalStamp => _refusedRouteStamp;
+    float _coverIntentUntil,_refusedRouteStamp,_refusedRouteAt; bool _hiddenFallback;
     bool TryExecuteTactic(CombatTactic option, Enemy e, object context, bool visible,bool shotAt,out ECombatDecision decision,out string reason) {
         Tried.Add(option);
         reason="refused";
@@ -78,12 +78,12 @@ enum ESelfActionType { None, Medical }
 class Progress {public void Reset(){}}
 partial class Probe
 {
-    Enemy tacticalEnemy, observationEnemy; string observationFeature;
-    ECombatDecision tacticalChoice,confirmedChoice; ESquadDecision nativeSquad; ESelfActionType nativeSelf;
-    internal object lastReportedCover;
-    float arrivalUntil; bool yielded,actualObserved; int requestFrame;
-    Progress progress=new(); public event Action<string,string,string,string> ActionObserved;
+    Enemy _tacticalEnemy, _observationEnemy; string _observationFeature;
+    ECombatDecision _tacticalChoice,_confirmedChoice; ESquadDecision _nativeSquad; ESelfActionType _nativeSelf;
+    internal object _lastReportedCover;
+    float _arrivalUntil; bool _yielded,_actualObserved; int _requestFrame;
+    Progress _progress=new(); public event Action<string,string,string,string> ActionObserved;
     bool ObservingActions=>ActionObserved!=null;
     public void Request(Enemy e)=>RequestTactic(e,ECombatDecision.SeekCover,"A14-CLIENT");
-    public bool Owns()=>tacticalEnemy!=null;
+    public bool Owns()=>_tacticalEnemy!=null;
 }

@@ -13,11 +13,11 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
     }
 
     public FriendlyFireStatus FriendlyFireStatus { get; private set; }
-    private float crossingUntil = float.NegativeInfinity;
+    private float _crossingUntil = float.NegativeInfinity;
 
     internal bool HoldingForSquadmate
     {
-        get { return FriendlyFireStatus == FriendlyFireStatus.FriendlyBlock && Time.time < crossingUntil; }
+        get { return FriendlyFireStatus == FriendlyFireStatus.FriendlyBlock && Time.time < _crossingUntil; }
     }
 
     public SAINFriendlyFireClass(BotComponent sain)
@@ -55,11 +55,11 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
             {
                 bot.OnTacticalManeuver("S08", "withheld for squadmate");
             }
-            crossingUntil = Time.time + .25f;
+            _crossingUntil = Time.time + .25f;
             FriendlyFireStatus = FriendlyFireStatus.FriendlyBlock;
             return false;
         }
-        crossingUntil = float.NegativeInfinity;
+        _crossingUntil = float.NegativeInfinity;
         FriendlyFireStatus = CheckFriendlyFireStatus(distance, weaponFirePort, weaponPointDirection, bot);
         return FriendlyFireStatus != FriendlyFireStatus.FriendlyBlock;
     }

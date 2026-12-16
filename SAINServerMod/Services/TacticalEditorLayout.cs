@@ -145,7 +145,7 @@ public static class TacticalEditorLayout
         return result;
     }
 
-    private static readonly Dictionary<string, (string Row, string Column)> DoorPersonalities = new()
+    private static readonly Dictionary<string, (string Row, string Column)> _doorPersonalities = new()
     {
         ["GigaChadChance"] = ("Door tactic chance (%)", "GigaChad"),
         ["ChadChance"] = ("Door tactic chance (%)", "Chad"),
@@ -159,8 +159,8 @@ public static class TacticalEditorLayout
         ["RoomClearNormalChance"] = ("Room clear chance (%)", "Normal"),
     };
 
-    private static readonly TacticalBlock[] Blocks = Build();
-    public static readonly string[] Groups = Blocks.Select(b => b.Group).Distinct().Order().ToArray();
+    private static readonly TacticalBlock[] _blocks = Build();
+    public static readonly string[] Groups = _blocks.Select(b => b.Group).Distinct().Order().ToArray();
 
     private static TacticalBlock[] Build()
     {
@@ -179,7 +179,7 @@ public static class TacticalEditorLayout
                 row = item.Field.Title[..^(leaf.Length + 3)];
                 column = leaf;
             }
-            else if (path.StartsWith("General.DoorTactics.") && DoorPersonalities.TryGetValue(leaf, out var door))
+            else if (path.StartsWith("General.DoorTactics.") && _doorPersonalities.TryGetValue(leaf, out var door))
             {
                 (row, column) = door;
             }
@@ -220,7 +220,7 @@ public static class TacticalEditorLayout
     public static IEnumerable<TacticalBlock> Find(string group, string query, string view, TacticalProfile draft)
     {
         query = query.Trim();
-        foreach (var block in Blocks)
+        foreach (var block in _blocks)
         {
             if (group.Length > 0 && group != block.Group)
             {

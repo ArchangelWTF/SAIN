@@ -21,27 +21,27 @@ internal static class TacticalIntegration
     }
 
     // The first bot is created after BepInEx has finished loading plugins.
-    private static readonly bool StandaloneOwnsTactics = Chainloader.PluginInfos.ContainsKey("com.chazut.comet");
-    private static readonly Func<bool> IsFikaServer = Bind<Func<bool>>(
+    private static readonly bool _standaloneOwnsTactics = Chainloader.PluginInfos.ContainsKey("com.chazut.comet");
+    private static readonly Func<bool> _isFikaServer = Bind<Func<bool>>(
         "com.fika.core",
         "Fika.Core.Main.Utils.FikaBackendUtils",
         "get_IsServer",
         Type.EmptyTypes
     );
-    private static readonly Func<string, bool> IsOrbitDormant = Bind<Func<string, bool>>(
+    private static readonly Func<string, bool> _isBotDormant = Bind<Func<string, bool>>(
         "com.chazut.orbit",
         "Orbit.Api.OrbitTelemetry",
         "IsBotDormant",
         new[] { typeof(string) }
     );
-    private static readonly Func<string, bool> IsQuestingBotAsleep = Bind<Func<string, bool>>(
+    private static readonly Func<string, bool> _isQuestingBotAsleep = Bind<Func<string, bool>>(
         "com.danw.questingbots",
         "QuestingBots.Controllers.BotRegistrationManager",
         "IsBotSleeping",
         new[] { typeof(string) }
     );
-    private static Func<string, string> orbitExtractReason = FindOrbitExtractReason();
-    private static bool integrationFailed;
+    private static Func<string, string> _orbitExtractReason = FindOrbitExtractReason();
+    private static bool _integrationFailed;
 
     private static Func<string, string> FindOrbitExtractReason()
     {
@@ -86,17 +86,17 @@ internal static class TacticalIntegration
     {
         try
         {
-            return orbitExtractReason != null && !string.IsNullOrEmpty(orbitExtractReason(profileId));
+            return _orbitExtractReason != null && !string.IsNullOrEmpty(_orbitExtractReason(profileId));
         }
         catch (Exception ex)
         {
-            orbitExtractReason = null;
+            _orbitExtractReason = null;
             Logger.LogWarning("SAIN could not read ORBIT's extraction reason: " + ex.Message);
             return false;
         }
     }
 
-    private static readonly Dictionary<Type, Func<object, bool>> DownedReaders = new();
+    private static readonly Dictionary<Type, Func<object, bool>> _downedReaders = new();
 
     static TacticalIntegration() { }
 
@@ -109,8 +109,8 @@ internal static class TacticalIntegration
     {
         get
         {
-            return StandaloneOwnsTactics ? "standalone"
-                : integrationFailed ? "integration-failed"
+            return _standaloneOwnsTactics ? "standalone"
+                : _integrationFailed ? "integration-failed"
                 : SAINPlugin.LoadedPreset?.GlobalSettings?.CombatTacticsEnabled == false ? "off"
                 : "native";
         }
@@ -125,7 +125,10 @@ internal static class TacticalIntegration
     {
         try
         {
-            return Enabled && !StandaloneOwnsTactics && !integrationFailed && (IsFikaServer == null || IsFikaServer() && !IsDowned(player));
+            return Enabled
+                && !_standaloneOwnsTactics
+                && !_integrationFailed
+                && (_isFikaServer == null || _isFikaServer() && !IsDowned(player));
         }
         catch (Exception ex)
         {
@@ -138,9 +141,9 @@ internal static class TacticalIntegration
     {
         try
         {
-            return !integrationFailed
-                && !(IsOrbitDormant?.Invoke(profileId) ?? false)
-                && !(IsQuestingBotAsleep?.Invoke(profileId) ?? false);
+            return !_integrationFailed
+                && !(_isBotDormant?.Invoke(profileId) ?? false)
+                && !(_isQuestingBotAsleep?.Invoke(profileId) ?? false);
         }
         catch (Exception ex)
         {
@@ -151,7 +154,7 @@ internal static class TacticalIntegration
 
     internal static Availability Read(BotComponent bot)
     {
-        if (!Enabled || StandaloneOwnsTactics || integrationFailed)
+        if (!Enabled || _standaloneOwnsTactics || _integrationFailed)
         {
             return Availability.ExternalAuthority;
         }
@@ -161,7 +164,7 @@ internal static class TacticalIntegration
         }
         try
         {
-            if (IsFikaServer != null && !IsFikaServer())
+            if (_isFikaServer != null && !_isFikaServer())
             {
                 return Availability.ExternalAuthority;
             }
@@ -170,7 +173,7 @@ internal static class TacticalIntegration
                 return Availability.Ending;
             }
             // Fika may already report dead health while revival is still possible.
-            if (IsFikaServer != null && bot.Player != null && IsDowned(bot.Player))
+            if (_isFikaServer != null && bot.Player != null && IsDowned(bot.Player))
             {
                 return Availability.Downed;
             }
@@ -178,7 +181,7 @@ internal static class TacticalIntegration
             {
                 return Availability.Dead;
             }
-            if ((IsOrbitDormant?.Invoke(bot.ProfileId) ?? false) || (IsQuestingBotAsleep?.Invoke(bot.ProfileId) ?? false))
+            if ((_isBotDormant?.Invoke(bot.ProfileId) ?? false) || (_isQuestingBotAsleep?.Invoke(bot.ProfileId) ?? false))
             {
                 return Availability.Sleeping;
             }
@@ -194,7 +197,7 @@ internal static class TacticalIntegration
     private static bool IsDowned(object player)
     {
         var type = player.GetType();
-        if (!DownedReaders.TryGetValue(type, out var read))
+        if (!_downedReaders.TryGetValue(type, out var read))
         {
             var prop = type.GetProperty("Downed", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
             if (prop == null && !type.FullName.StartsWith("Fika.", StringComparison.Ordinal))
@@ -212,7 +215,7 @@ internal static class TacticalIntegration
                     .Lambda<Func<object, bool>>(Expression.Property(Expression.Convert(instance, type), prop), instance)
                     .Compile();
             }
-            DownedReaders.Add(type, read);
+            _downedReaders.Add(type, read);
         }
         return read(player);
     }
@@ -244,7 +247,7 @@ internal static class TacticalIntegration
 
     private static void Disable(Exception ex)
     {
-        integrationFailed = true;
+        _integrationFailed = true;
         Logger.LogWarning("SAIN disabled ported tactical behavior because an optional mod API failed: " + ex.Message);
     }
 }

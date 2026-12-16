@@ -26,19 +26,19 @@ internal sealed class CombatChoiceVariation
         internal double Until;
     }
 
-    private Verdict hiddenVerdict;
-    private Verdict visibleVerdict;
-    private Random mistakeDice;
-    private string contact;
-    private int encounter;
-    private uint varietySeed;
+    private Verdict _hiddenVerdict;
+    private Verdict _visibleVerdict;
+    private Random _mistakeDice;
+    private string _contact;
+    private int _encounter;
+    private uint _varietySeed;
 
     internal void EndContact()
     {
         // Keep the bot's encounter count and mistake stream across combat handoffs.
-        contact = null;
-        varietySeed = 0;
-        hiddenVerdict = visibleVerdict = default;
+        _contact = null;
+        _varietySeed = 0;
+        _hiddenVerdict = _visibleVerdict = default;
         VarietyDraw = MistakeDraw = null;
     }
 
@@ -60,13 +60,13 @@ internal sealed class CombatChoiceVariation
         double intensity = settings.HiddenChoiceIntensity;
         if (!visible && settings.UseDecisionVariety && intensity > 0 && intensity <= 3)
         {
-            if (contact != target || varietySeed == 0)
+            if (_contact != target || _varietySeed == 0)
             {
-                contact = target;
-                varietySeed = Hash(actor + "|hidden|" + target + "|" + (++encounter));
-                if (varietySeed == 0)
+                _contact = target;
+                _varietySeed = Hash(actor + "|hidden|" + target + "|" + (++_encounter));
+                if (_varietySeed == 0)
                 {
-                    varietySeed = 0x9e3779b9;
+                    _varietySeed = 0x9e3779b9;
                 }
             }
             int choice = Weighted(ranking, 6 * intensity * PersonalityScale(personality));
@@ -85,16 +85,16 @@ internal sealed class CombatChoiceVariation
         {
             return;
         }
-        ref var verdict = ref (visible ? ref visibleVerdict : ref hiddenVerdict);
+        ref var verdict = ref (visible ? ref _visibleVerdict : ref _hiddenVerdict);
         if (now >= verdict.Until || verdict.Best != ranking[0])
         {
-            mistakeDice ??= new Random((int)(Hash(actor + "|mistake") & 0x7fffffff));
+            _mistakeDice ??= new Random((int)(Hash(actor + "|mistake") & 0x7fffffff));
             verdict = new Verdict { Best = ranking[0], Until = now + 5 };
-            double roll = mistakeDice.NextDouble();
+            double roll = _mistakeDice.NextDouble();
             bool third = ranking.Count > 2 && ranking.Score(ranking[2]) > 0;
             int pick =
                 roll >= probability ? 0
-                : third && mistakeDice.NextDouble() < .3 ? 2
+                : third && _mistakeDice.NextDouble() < .3 ? 2
                 : 1;
             if (pick > 0)
             {
@@ -133,11 +133,11 @@ internal sealed class CombatChoiceVariation
         }
         double second = Math.Exp((ranking.Score(ranking[1]) - best) / temperature);
         double third = ranking.Count > 2 && ranking.Score(ranking[2]) > 5 ? Math.Exp((ranking.Score(ranking[2]) - best) / temperature) : 0;
-        varietySeed ^= varietySeed << 13;
-        varietySeed ^= varietySeed >> 17;
-        varietySeed ^= varietySeed << 5;
+        _varietySeed ^= _varietySeed << 13;
+        _varietySeed ^= _varietySeed >> 17;
+        _varietySeed ^= _varietySeed << 5;
         double total = 1 + second + third;
-        double unit = varietySeed / 4294967296d;
+        double unit = _varietySeed / 4294967296d;
         double roll = unit * total;
         int choice =
             roll < 1 ? 0

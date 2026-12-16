@@ -52,7 +52,7 @@ internal partial class Scene
     private List<object> CoverPoints => [];
     private const float ShiftCoverChangeDecisionTime = 3, ShiftCoverTimeSinceSeen = 4,
         ShiftCoverTimeSinceEnemyCreated = 5, ShiftCoverNoEnemyResetTime = 6, ShiftCoverNewCoverTime = 10, ShiftCoverResetTime = 15;
-    private float TimeForNewShift, ShiftResetTimer, nextShiftDiagnostic, TimeSinceChangeDecision = 10;
+    private float TimeForNewShift, ShiftResetTimer, _nextShiftDiagnostic, TimeSinceChangeDecision = 10;
 
     private static class TacticalPresetPermissions { public static bool Jump => true; }
     private static class EFTMath { public static bool RandomBool(float chance) => chance >= 100; }

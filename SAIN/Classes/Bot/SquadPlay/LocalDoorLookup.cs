@@ -9,7 +9,7 @@ namespace SAIN.SAINComponent.Classes.SquadPlay;
 // the same ID cannot identify which exterior opening an acoustic portal means.
 internal sealed class LocalDoorLookup
 {
-    private readonly Dictionary<string, Door?> doors = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Door?> _doors = new(StringComparer.Ordinal);
     internal int Revision { get; private set; }
 
     internal void Add(Door door)
@@ -18,29 +18,29 @@ internal sealed class LocalDoorLookup
         {
             return;
         }
-        if (doors.TryGetValue(door.Id, out var prior))
+        if (_doors.TryGetValue(door.Id, out var prior))
         {
             if (prior is null || prior == door)
             {
                 return;
             }
-            doors[door.Id] = null;
+            _doors[door.Id] = null;
         }
         else
         {
-            doors.Add(door.Id, door);
+            _doors.Add(door.Id, door);
         }
         Revision++;
     }
 
     internal Door? Find(string id)
     {
-        return doors.TryGetValue(id, out var door) ? door : null;
+        return _doors.TryGetValue(id, out var door) ? door : null;
     }
 
     internal void Clear()
     {
-        doors.Clear();
+        _doors.Clear();
         Revision++;
     }
 }

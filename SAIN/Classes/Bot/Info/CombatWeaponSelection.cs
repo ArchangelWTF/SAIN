@@ -10,48 +10,48 @@ namespace SAIN.SAINComponent.Classes.Info;
 
 internal sealed class CombatWeaponSelection
 {
-    private readonly ReturnInventoryRead inventoryRead = new();
-    private Weapon expected;
-    private Weapon lastDraw;
-    private Weapon returnSource;
-    private EquipmentSlot returnSlot;
-    private int drawSequence;
-    private bool hadPistol;
-    private float pistolBlockedUntil;
-    private string feature;
-    private string lastDrawFeature;
+    private readonly ReturnInventoryRead _inventoryRead = new();
+    private Weapon _expected;
+    private Weapon _lastDraw;
+    private Weapon _returnSource;
+    private EquipmentSlot _returnSlot;
+    private int _drawSequence;
+    private bool _hadPistol;
+    private float _pistolBlockedUntil;
+    private string _feature;
+    private string _lastDrawFeature;
 
     internal bool OwnsReturn(Weapon held)
     {
-        return expected != null ? feature == "W03" && expected == held : lastDrawFeature == "W03" && lastDraw == held;
+        return _expected != null ? _feature == "W03" && _expected == held : _lastDrawFeature == "W03" && _lastDraw == held;
     }
 
     internal bool PendingSidearm
     {
-        get { return expected != null && feature == "W02"; }
+        get { return _expected != null && _feature == "W02"; }
     }
 
-    private float sampleAt;
-    private float retryAt;
-    private float drewAt;
-    private float lastPressure = -100f;
-    private float requestedAt;
+    private float _sampleAt;
+    private float _retryAt;
+    private float _drewAt;
+    private float _lastPressure = -100f;
+    private float _requestedAt;
 
     internal void Update(BotComponent bot, TacticalLoadoutSettings cfg)
     {
         float now = Time.time;
-        if (now < sampleAt)
+        if (now < _sampleAt)
         {
             return;
         }
-        sampleAt = now + .25f;
+        _sampleAt = now + .25f;
         var manager = bot.BotOwner.WeaponManager;
         var selector = manager?.Selector;
         if (cfg?.TacticalWeaponSwitch != true || !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
         {
-            expected = lastDraw = returnSource = null;
-            hadPistol = false;
-            pistolBlockedUntil = 0f;
+            _expected = _lastDraw = _returnSource = null;
+            _hadPistol = false;
+            _pistolBlockedUntil = 0f;
             return;
         }
         var firearm = bot.Player.HandsController as Player.FirearmController;
@@ -59,22 +59,22 @@ internal sealed class CombatWeaponSelection
         if (held != null && selector?.IsWeaponReady == true)
         {
             bool pistolNow = held == bot.Player.Inventory?.Equipment?.GetSlot(EquipmentSlot.Holster)?.ContainedItem;
-            if (hadPistol && !pistolNow)
+            if (_hadPistol && !pistolNow)
             {
-                pistolBlockedUntil = now + 5f;
+                _pistolBlockedUntil = now + 5f;
             }
-            hadPistol = pistolNow;
+            _hadPistol = pistolNow;
         }
-        if (expected != null)
+        if (_expected != null)
         {
             bool ready = selector?.IsWeaponReady == true;
-            if (feature == "W03")
+            if (_feature == "W03")
             {
                 var observation = AcceptedWeaponReturn.Observe(
-                    held == expected,
+                    held == _expected,
                     ready,
-                    held != null && held != expected && held != returnSource,
-                    bot.Player.Inventory?.Equipment?.GetSlot(returnSlot)?.ContainedItem == expected
+                    held != null && held != _expected && held != _returnSource,
+                    bot.Player.Inventory?.Equipment?.GetSlot(_returnSlot)?.ContainedItem == _expected
                 );
                 if (observation == ReturnObservation.Pending)
                 {
@@ -82,27 +82,27 @@ internal sealed class CombatWeaponSelection
                 }
                 if (observation == ReturnObservation.Superseded)
                 {
-                    Report(bot, "superseded", expected);
-                    returnSource = expected = null;
+                    Report(bot, "superseded", _expected);
+                    _returnSource = _expected = null;
                     return;
                 }
             }
-            if (held == expected && ready)
+            if (held == _expected && ready)
             {
-                lastDraw = held;
-                lastDrawFeature = feature;
-                drewAt = now;
-                Report(bot, "ready", expected);
-                if (readyReceipt != null)
+                _lastDraw = held;
+                _lastDrawFeature = _feature;
+                _drewAt = now;
+                Report(bot, "ready", _expected);
+                if (_readyReceipt != null)
                 {
-                    bot.ReplayExecution(feature, readyReceipt);
+                    bot.ReplayExecution(_feature, _readyReceipt);
                 }
-                returnSource = expected = null;
+                _returnSource = _expected = null;
             }
-            else if (now - requestedAt >= 4f)
+            else if (now - _requestedAt >= 4f)
             {
-                Report(bot, "draw timed out", expected);
-                expected = null;
+                Report(bot, "draw timed out", _expected);
+                _expected = null;
             }
             return;
         }
@@ -117,18 +117,18 @@ internal sealed class CombatWeaponSelection
         {
             return;
         }
-        if (held != lastDraw && lastDrawFeature == "W03")
+        if (held != _lastDraw && _lastDrawFeature == "W03")
         {
-            lastDraw = null;
+            _lastDraw = null;
         }
         var enemy = bot.GoalEnemy;
         bool seen = enemy?.IsVisible == true || enemy?.Seen == true && enemy.TimeSinceSeen < 1.5f;
         bool close = seen && enemy.RealDistance <= 30f;
         if (close || bot.BotOwner.Memory.IsUnderFire)
         {
-            lastPressure = now;
+            _lastPressure = now;
         }
-        if (now < retryAt || held == lastDraw && now - drewAt < 3f)
+        if (now < _retryAt || held == _lastDraw && now - _drewAt < 3f)
         {
             return;
         }
@@ -173,7 +173,7 @@ internal sealed class CombatWeaponSelection
                     close,
                     distance = enemy?.RealDistance,
                     indoor = bot.Memory.Location.IsIndoors,
-                    secondsSinceDraw = now - drewAt,
+                    secondsSinceDraw = now - _drewAt,
                 },
                 enemy?.EnemyProfileId
             );
@@ -194,9 +194,9 @@ internal sealed class CombatWeaponSelection
             bool incoming =
                 enemy?.Status.ShotAtMe == true && enemy.Status.TimeLastShotAtMe > 0f && now - enemy.Status.TimeLastShotAtMe < 6f;
             bool calm = enemy == null || !enemy.IsVisible && (!enemy.Seen || enemy.TimeSinceSeen > 6f) && !incoming;
-            if ((rounds == 0 || held == lastDraw && lastDrawFeature == "W02" && (far || calm)) && now - drewAt >= 3f)
+            if ((rounds == 0 || held == _lastDraw && _lastDrawFeature == "W02" && (far || calm)) && now - _drewAt >= 3f)
             {
-                using var supply = inventoryRead.Begin();
+                using var supply = _inventoryRead.Begin();
                 if (Usable(main) && IndoorRifleSupply.Enough(main, bot.Player.InventoryController, supply, 1, true))
                 {
                     Draw(bot, main, mainSlot, "W03", now);
@@ -214,7 +214,7 @@ internal sealed class CombatWeaponSelection
         }
         if (
             (!cfg.UseReloadTiming || enemy?.IsVisible != true)
-            && now >= pistolBlockedUntil
+            && now >= _pistolBlockedUntil
             && close
             && Usable(pistol)
             && ReloadMagazineGain.Loaded(pistol) > 0
@@ -226,7 +226,7 @@ internal sealed class CombatWeaponSelection
         }
         if (
             seen
-            && now - lastPressure >= 1f
+            && now - _lastPressure >= 1f
             && MarksmanRules.OutOfRange(enemy.IsScavMarksman, bot.Info.Profile.IsPMC, held.WeapClass, enemy.RealDistance)
         )
         {
@@ -267,7 +267,7 @@ internal sealed class CombatWeaponSelection
                 {
                     return;
                 }
-                using var supply = inventoryRead.Begin();
+                using var supply = _inventoryRead.Begin();
                 if (IndoorRifleSupply.Enough(rifle, bot.Player.InventoryController, supply))
                 {
                     Draw(bot, rifle, rifle == main ? mainSlot : otherSlot, "W05", now);
@@ -293,12 +293,12 @@ internal sealed class CombatWeaponSelection
                 && (other.BoltAction || alternate.HasOptic)
                 && !main.BoltAction
                 && !primary.HasOptic;
-            if (OutdoorWeaponRange.PreferLong(enemy.IsVisible ? 0f : enemy.TimeSinceSeen, distance, now - lastPressure < 1f, better))
+            if (OutdoorWeaponRange.PreferLong(enemy.IsVisible ? 0f : enemy.TimeSinceSeen, distance, now - _lastPressure < 1f, better))
             {
                 Draw(bot, other, otherSlot, "W05", now);
             }
         }
-        else if (held == lastDraw && held == other && lastDrawFeature == "W05" && ReloadMagazineGain.Loaded(main) > 0)
+        else if (held == _lastDraw && held == other && _lastDrawFeature == "W05" && ReloadMagazineGain.Loaded(main) > 0)
         {
             var position = enemy?.LastKnownPosition;
             float age = position.HasValue ? enemy.TimeSinceLastKnownUpdated : -1f;
@@ -336,9 +336,9 @@ internal sealed class CombatWeaponSelection
     {
         float now = Time.time;
         if (
-            expected != null
-            || now < retryAt
-            || now < pistolBlockedUntil
+            _expected != null
+            || now < _retryAt
+            || now < _pistolBlockedUntil
             || bot.Player.HandsController is not Player.FirearmController gun
             || gun.IsInReloadOperation()
             || gun.IsInInteraction()
@@ -353,7 +353,7 @@ internal sealed class CombatWeaponSelection
         if (
             held == null
             || equipment == null
-            || held == lastDraw && now - drewAt < 3f
+            || held == _lastDraw && now - _drewAt < 3f
             || held != equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem
                 && held != equipment.GetSlot(EquipmentSlot.SecondPrimaryWeapon)?.ContainedItem
         )
@@ -364,7 +364,7 @@ internal sealed class CombatWeaponSelection
         return Usable(pistol) && ReloadMagazineGain.Loaded(pistol) > 0 && Draw(bot, pistol, EquipmentSlot.Holster, "W02", now);
     }
 
-    private string readyReceipt;
+    private string _readyReceipt;
 
     private bool Draw(BotComponent bot, Weapon target, EquipmentSlot slot, string key, float now)
     {
@@ -372,9 +372,9 @@ internal sealed class CombatWeaponSelection
         {
             return false;
         }
-        feature = key;
+        _feature = key;
         var source = bot.Player.HandsController?.Item as Weapon;
-        readyReceipt = key switch
+        _readyReceipt = key switch
         {
             "W02" when source != null && ReloadMagazineGain.Loaded(source) == 0 => "sidearm ready empty",
             "W02" => "sidearm ready",
@@ -384,8 +384,8 @@ internal sealed class CombatWeaponSelection
             "W05" => "range weapon ready",
             _ => null,
         };
-        retryAt = now + 3f;
-        requestedAt = now;
+        _retryAt = now + 3f;
+        _requestedAt = now;
         Report(bot, "requested", target);
         var selector = bot.BotOwner.WeaponManager.Selector;
         float priorTimer = selector._nextChangeTime;
@@ -393,25 +393,25 @@ internal sealed class CombatWeaponSelection
         {
             selector._nextChangeTime = 0f;
         }
-        int sequence = ++drawSequence;
-        expected = target;
+        int sequence = ++_drawSequence;
+        _expected = target;
         bool accepted;
         if (key == "W03")
         {
-            returnSource = bot.Player.HandsController?.Item as Weapon;
-            returnSlot = slot;
+            _returnSource = bot.Player.HandsController?.Item as Weapon;
+            _returnSlot = slot;
             accepted = selector.TryChangeToSlot(
                 slot,
                 true,
                 result =>
                 {
-                    if (result.Succeed || drawSequence != sequence || expected != target)
+                    if (result.Succeed || _drawSequence != sequence || _expected != target)
                     {
                         return;
                     }
                     Report(bot, "declined", target);
-                    returnSource = expected = null;
-                    retryAt = Time.time + 3f;
+                    _returnSource = _expected = null;
+                    _retryAt = Time.time + 3f;
                 }
             );
         }
@@ -425,7 +425,7 @@ internal sealed class CombatWeaponSelection
             {
                 selector._nextChangeTime = priorTimer;
             }
-            returnSource = expected = null;
+            _returnSource = _expected = null;
             Report(bot, "declined", target);
             return false;
         }
@@ -439,7 +439,7 @@ internal sealed class CombatWeaponSelection
             "weapon",
             phase,
             target.Id.ToString(),
-            feature: feature,
+            feature: _feature,
             data: bot.DiagnosticJournal == null
                 ? null
                 : new
@@ -447,10 +447,10 @@ internal sealed class CombatWeaponSelection
                     template = target.TemplateId.ToString(),
                     target.ShortName,
                     loaded = ReloadMagazineGain.Loaded(target),
-                    drawSequence,
+                    drawSequence = _drawSequence,
                     held = bot.Player.HandsController?.Item?.Id.ToString(),
                 }
         );
-        bot.OnTacticalManeuver(feature, phase + " " + target.Id);
+        bot.OnTacticalManeuver(_feature, phase + " " + target.Id);
     }
 }

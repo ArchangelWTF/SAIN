@@ -18,8 +18,8 @@ public partial class GrenadeThrowDecider
         internal readonly Door Door = door;
     }
 
-    private static readonly AIGreandeAng[] DoorAngles = [AIGreandeAng.ang15, AIGreandeAng.ang25];
-    private static readonly AIGreandeAng[] CornerAngles = [AIGreandeAng.ang15, AIGreandeAng.ang5];
+    private static readonly AIGreandeAng[] _doorAngles = [AIGreandeAng.ang15, AIGreandeAng.ang25];
+    private static readonly AIGreandeAng[] _cornerAngles = [AIGreandeAng.ang15, AIGreandeAng.ang5];
     private readonly Aim[] _aims = new Aim[5];
     private readonly AIGreandeAng[] _validAngles = new AIGreandeAng[4];
     private int _aimCount;
@@ -34,7 +34,7 @@ public partial class GrenadeThrowDecider
     private AIGreanageThrowData _prepared;
     private AIGreandeAng _preparedAngle;
     private float _selectedAt;
-    private static readonly ProjectileFrameBudget ArcBudget = new();
+    private static readonly ProjectileFrameBudget _arcBudget = new();
 
     public event Action<string, string> OnTacticalThrow;
 
@@ -112,7 +112,7 @@ public partial class GrenadeThrowDecider
         {
             ResetTacticalThrow();
         }
-        if (_lastArcFrame == Time.frameCount || !ArcBudget.TryBegin(Time.frameCount))
+        if (_lastArcFrame == Time.frameCount || !_arcBudget.TryBegin(Time.frameCount))
         {
             return false;
         }
@@ -238,7 +238,7 @@ public partial class GrenadeThrowDecider
         }
         finally
         {
-            ArcBudget.Charge(Stopwatch.GetTimestamp() - start);
+            _arcBudget.Charge(Stopwatch.GetTimestamp() - start);
         }
     }
 
@@ -296,13 +296,13 @@ public partial class GrenadeThrowDecider
         float distance = place.DistanceToBot;
         var settings = GlobalSettings.General;
         bool indoors = Bot.Memory.Location.IsIndoors || Player.Environment == EnvironmentType.Indoor;
-        _aims[_aimCount++] = new(Dispersed(known, distance), indoors && distance < 6 ? DoorAngles : _outdoorAngles, null);
+        _aims[_aimCount++] = new(Dispersed(known, distance), indoors && distance < 6 ? _doorAngles : _outdoorAngles, null);
         if (settings.GrenadeCornerTargets && enemy.VisiblePathPoint is Vector3 corner)
         {
             float separation = Vector3.Distance(corner, known);
             if (separation <= settings.TacticalThrowCornerDistance)
             {
-                _aims[_aimCount++] = new(Dispersed(corner, separation), CornerAngles, null);
+                _aims[_aimCount++] = new(Dispersed(corner, separation), _cornerAngles, null);
             }
         }
         if (
@@ -328,6 +328,6 @@ public partial class GrenadeThrowDecider
         {
             return;
         }
-        _aims[_aimCount++] = new(point + Vector3.up * .25f, DoorAngles, door);
+        _aims[_aimCount++] = new(point + Vector3.up * .25f, _doorAngles, door);
     }
 }

@@ -15,7 +15,7 @@ public sealed record TacticalImport(TacticalProfile Profile)
 public static class TacticalPresetImport
 {
     private const string DoorPrefix = "General.DoorTactics.";
-    private static readonly Dictionary<string, string> DoorAdmission = new()
+    private static readonly Dictionary<string, string> _doorAdmission = new()
     {
         ["GigaChad"] = "GigaChadChance",
         ["Chad"] = "ChadChance",
@@ -24,7 +24,7 @@ public static class TacticalPresetImport
         ["Normal"] = "RoomClearNormalChance",
         ["Wreckless"] = "RoomClearWrecklessChance",
     };
-    private static readonly Dictionary<string, string> Legacy = new(StringComparer.Ordinal)
+    private static readonly Dictionary<string, string> _legacy = new(StringComparer.Ordinal)
     {
         ["EnablePmcs"] = "General.TacticsForPmcs",
         ["EnableAiPlayerScavs"] = "General.TacticsForAiPlayerScavs",
@@ -48,18 +48,18 @@ public static class TacticalPresetImport
 
     static TacticalPresetImport()
     {
-        foreach (var pair in DoorAdmission)
+        foreach (var pair in _doorAdmission)
         {
-            Legacy.Add("DoorJumpPeek.Chances." + pair.Key, DoorPrefix + pair.Value);
+            _legacy.Add("DoorJumpPeek.Chances." + pair.Key, DoorPrefix + pair.Value);
         }
         foreach (var field in TacticalCatalog.Settings)
         {
             if (field.LegacyPath != null)
             {
-                Legacy.Add(field.LegacyPath, field.Path);
+                _legacy.Add(field.LegacyPath, field.Path);
             }
         }
-        SourceNames = Legacy.ToLookup(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
+        SourceNames = _legacy.ToLookup(pair => pair.Value, pair => pair.Key, StringComparer.Ordinal);
     }
 
     public static ILookup<string, string> SourceNames { get; }
@@ -109,7 +109,7 @@ public static class TacticalPresetImport
         var result = TacticalCatalog.BuiltIn(text(settings, "DifficultyPreset") ?? "Hard");
         result.Name = wrapped ? text(root, "Name") ?? throw new InvalidDataException("Missing COMET preset name.") : "Imported COMET";
         ReadValues(settings, "");
-        if (DoorAdmission.Values.Any(field => result.Values.ContainsKey(DoorPrefix + field)))
+        if (_doorAdmission.Values.Any(field => result.Values.ContainsKey(DoorPrefix + field)))
         {
             ImportAbsoluteDoorChances(result);
         }
@@ -121,7 +121,7 @@ public static class TacticalPresetImport
             foreach (var pair in element.EnumerateObject())
             {
                 string path = prefix + pair.Name;
-                if (Legacy.TryGetValue(path, out var dest))
+                if (_legacy.TryGetValue(path, out var dest))
                 {
                     if (pair.Value.ValueKind is not (JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False))
                     {
@@ -149,7 +149,7 @@ public static class TacticalPresetImport
         string multiplier = DoorPrefix + "ChanceMultiplier";
         var culture = CultureInfo.InvariantCulture;
         decimal scale = decimal.Parse(TacticalCatalog.DefaultValue(profile.Base, fields[multiplier]), culture);
-        foreach (var name in DoorAdmission.Values)
+        foreach (var name in _doorAdmission.Values)
         {
             string path = DoorPrefix + name;
             if (!profile.Values.ContainsKey(path))

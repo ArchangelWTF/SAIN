@@ -14,16 +14,16 @@ def method(text, name):
 def portion(text, first, end):
     return text[text.index(first):text.index(end,text.index(first))]
 
-recovery = source("Layers/AfterContactLayer.cs")
+_recovery = source("Layers/AfterContactLayer.cs")
 squad = source("Classes/Bot/Tactics/SquadCombatClass.cs")
 contact = source("Classes/Bot/Tactics/ContactManeuvers.cs")
 shoot = source("Classes/Bot/WeaponFunction/SAINShootData.cs")
 register = source("Plugin/BigBrainHandler.cs")
 chunks = ["using SAIN.Layers;", "using SAIN.SAINComponent.Classes.Tactics;", "namespace Handoffs;", "partial class Recovery {"]
-chunks += [method(recovery,n) for n in ("Available","Act","Move","StopRoute","Set")]
+chunks += [method(_recovery,n) for n in ("Available","Act","Move","StopRoute","Set")]
 chunks += ["}","partial class SquadProbe {"]
 chunks += [method(squad,n) for n in ("OrderSquadMove","BackDoorTimeUp","TryStartCrossfire","StartFlank","RingRadii","SampleNav","Flat")]
-# Use the exact ring and sidestep code preceding the native route/physics checks.
+# Use the exact ring and sidestep code preceding the native _route/physics checks.
 angle=method(squad,"FindAnglePoint")
 chunks += ["private void BuildAngles(Vector3 enemyPos,Vector3 reference,bool indoor) {",
            portion(angle,"        Vector3 fromEnemy","        float bestPath"),

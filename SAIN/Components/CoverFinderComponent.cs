@@ -20,16 +20,16 @@ public class CoverFinderComponent : BotComponentBase
     public ECoverFinderStatus CurrentStatus { get; private set; }
 
     public BotComponent Bot { get; private set; }
-    private readonly CoverScanResults<CoverPoint> results = new();
+    private readonly CoverScanResults<CoverPoint> _results = new();
 
     public List<CoverPoint> CoverPoints
     {
-        get { return results.Published; }
+        get { return _results.Published; }
     }
 
     internal bool UsesCompletedResults
     {
-        get { return results.Buffered; }
+        get { return _results.Buffered; }
     }
 
     private CoverAnalyzer CoverAnalyzer { get; set; }
@@ -133,7 +133,7 @@ public class CoverFinderComponent : BotComponentBase
         finally
         {
             (iterator as System.IDisposable)?.Dispose();
-            results.Clear();
+            _results.Clear();
         }
     }
 
@@ -149,14 +149,14 @@ public class CoverFinderComponent : BotComponentBase
             var mode = ScanMode();
             if (mode == ScanOwnership.Suspend || mode == ScanOwnership.Buffered && enemy?.LastKnownPosition == null)
             {
-                results.Clear();
+                _results.Clear();
                 CurrentStatus = ECoverFinderStatus.None;
                 yield return wait;
                 continue;
             }
-            if (results.Buffered && mode == ScanOwnership.Native)
+            if (_results.Buffered && mode == ScanOwnership.Native)
             {
-                results.Clear();
+                _results.Clear();
             }
             if (enemy != null)
             {
@@ -181,7 +181,7 @@ public class CoverFinderComponent : BotComponentBase
                 _totalChecked = 0;
 
                 string target = mode == ScanOwnership.Buffered ? enemy.EnemyProfileId : null;
-                var candidates = results.Begin(target);
+                var candidates = _results.Begin(target);
                 CurrentStatus = ECoverFinderStatus.SearchingColliders;
                 List<SainBotColliderData> validCollders = CoverData.ValidCollidersList;
                 int validCount = validCollders.Count;
@@ -192,7 +192,7 @@ public class CoverFinderComponent : BotComponentBase
                     var lastKnown = enemy?.LastKnownPosition;
                     if (buffered && (lastKnown == null || enemy.EnemyProfileId != target || ScanMode() != mode))
                     {
-                        results.Clear();
+                        _results.Clear();
                         break;
                     }
                     SainBotColliderData colliderData = validCollders[i];
@@ -266,11 +266,11 @@ public class CoverFinderComponent : BotComponentBase
                 sort(candidateCount, candidates);
                 if (mode == ScanOwnership.Buffered && !CanFinish(target))
                 {
-                    results.Clear();
+                    _results.Clear();
                 }
                 else
                 {
-                    results.Complete();
+                    _results.Complete();
                 }
                 var journal = Bot.DiagnosticJournal;
                 if (journal?.Sample(Bot.ProfileId, "C07") == true)

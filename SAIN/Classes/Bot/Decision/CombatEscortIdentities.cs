@@ -28,24 +28,24 @@ internal static class CombatEscortIdentities
         }
     }
 
-    private static ConditionalWeakTable<Player, Identification> identifications = new();
-    private static FieldInfo factionIndex;
-    private static Type managerType;
-    private static BepInEx.BaseUnityPlugin provider;
-    private static GameWorldComponent world;
+    private static ConditionalWeakTable<Player, Identification> _identifications = new();
+    private static FieldInfo _factionIndex;
+    private static Type _managerType;
+    private static BepInEx.BaseUnityPlugin _provider;
+    private static GameWorldComponent _world;
 
     // MoreBotsAPI attaches the manager to its plugin. Read its already-loaded raid index,
     // never its server endpoint or another bot's live group. No hard dependency for solo installs.
     private static IReadOnlyList<string> FactionsFor(WildSpawnType role)
     {
-        if (factionIndex == null || managerType == null || provider == null)
+        if (_factionIndex == null || _managerType == null || _provider == null)
         {
             return null;
         }
-        var manager = provider.GetComponent(managerType);
+        var manager = _provider.GetComponent(_managerType);
         return
             manager != null
-            && factionIndex.GetValue(manager) is IDictionary<WildSpawnType, List<string>> byRole
+            && _factionIndex.GetValue(manager) is IDictionary<WildSpawnType, List<string>> byRole
             && byRole.TryGetValue(role, out var factions)
             ? factions
             : null;
@@ -53,7 +53,7 @@ internal static class CombatEscortIdentities
 
     internal static void ClearWorld(GameWorldComponent ended)
     {
-        if (!ReferenceEquals(world, ended))
+        if (!ReferenceEquals(_world, ended))
         {
             return;
         }
@@ -62,21 +62,21 @@ internal static class CombatEscortIdentities
 
     private static void Bind(GameWorldComponent current, BepInEx.BaseUnityPlugin plugin)
     {
-        world = current;
-        provider = plugin;
-        identifications = new ConditionalWeakTable<Player, Identification>();
-        managerType = plugin?.GetType().Assembly.GetType("MoreBotsAPI.Components.FactionManager");
-        factionIndex = managerType?.GetField("WildSpawnTypeFactionDict");
+        _world = current;
+        _provider = plugin;
+        _identifications = new ConditionalWeakTable<Player, Identification>();
+        _managerType = plugin?.GetType().Assembly.GetType("MoreBotsAPI.Components.FactionManager");
+        _factionIndex = _managerType?.GetField("WildSpawnTypeFactionDict");
     }
 
     internal static EnemyIdentity IdentityOf(Player player)
     {
         Chainloader.PluginInfos.TryGetValue("com.morebotsapi.tacticaltoaster", out var info);
         var instance = info?.Instance;
-        if (!ReferenceEquals(world, GameWorldComponent.Instance) || !ReferenceEquals(instance, provider))
+        if (!ReferenceEquals(_world, GameWorldComponent.Instance) || !ReferenceEquals(instance, _provider))
         {
             Bind(GameWorldComponent.Instance, instance);
         }
-        return identifications.GetValue(player, p => new Identification(p)).Identity;
+        return _identifications.GetValue(player, p => new Identification(p)).Identity;
     }
 }

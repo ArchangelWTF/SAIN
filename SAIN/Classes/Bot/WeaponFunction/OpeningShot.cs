@@ -5,10 +5,10 @@ internal sealed class OpeningShot
 {
     internal const float FreshSeconds = 1.5f;
     internal float SettleSeconds { get; }
-    private readonly float deadline;
-    private readonly float sightStart;
-    private float readySince = -1f;
-    private float authorizedAt = -1f;
+    private readonly float _deadline;
+    private readonly float _sightStart;
+    private float _readySince = -1f;
+    private float _authorizedAt = -1f;
     internal bool Finished { get; private set; }
     internal bool Head { get; }
 
@@ -16,8 +16,8 @@ internal sealed class OpeningShot
     {
         // Pick once at acquisition: one second up close, two at 100 m and beyond.
         SettleSeconds = 1f + System.Math.Clamp((distance - 10f) / 90f, 0f, 1f);
-        deadline = now + FreshSeconds + SettleSeconds;
-        this.sightStart = sightStart;
+        _deadline = now + FreshSeconds + SettleSeconds;
+        _sightStart = sightStart;
         Head = head;
     }
 
@@ -28,7 +28,7 @@ internal sealed class OpeningShot
 
     internal bool Continue(float now, float visibleSince, bool eligible)
     {
-        if (!eligible || now > deadline || visibleSince != sightStart)
+        if (!eligible || now > _deadline || visibleSince != _sightStart)
         {
             Finish();
         }
@@ -43,18 +43,18 @@ internal sealed class OpeningShot
         }
         if (!nativeReady)
         {
-            readySince = -1f;
+            _readySince = -1f;
             return false;
         }
-        if (readySince < 0f)
+        if (_readySince < 0f)
         {
-            readySince = now;
+            _readySince = now;
         }
-        if (!aligned || now - readySince < SettleSeconds)
+        if (!aligned || now - _readySince < SettleSeconds)
         {
             return false;
         }
-        authorizedAt = now;
+        _authorizedAt = now;
         return true;
     }
 
@@ -62,7 +62,7 @@ internal sealed class OpeningShot
     // a later native burst or another weapon must never be cut short.
     internal bool OwnsTrigger(float triggerAt)
     {
-        return !Finished && authorizedAt >= 0f && triggerAt == authorizedAt;
+        return !Finished && _authorizedAt >= 0f && triggerAt == _authorizedAt;
     }
 
     internal bool ObserveShot(float triggerAt)

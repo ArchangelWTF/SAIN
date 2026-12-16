@@ -4,10 +4,10 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 internal sealed class SquadAssaultWillingness
 {
-    private string target;
-    private object owner;
-    private double next;
-    private double roll;
+    private string _target;
+    private object _owner;
+    private double _next;
+    private double _roll;
 
     internal static double Chance(double baseline, double caution)
     {
@@ -25,13 +25,13 @@ internal sealed class SquadAssaultWillingness
         {
             return false;
         }
-        if (!ReferenceEquals(owner, group) || target != contact || now >= next || now < next - 20)
+        if (!ReferenceEquals(_owner, group) || _target != contact || now >= _next || now < _next - 20)
         {
-            owner = group;
-            target = contact;
-            next = now + 20;
-            roll = draw();
+            _owner = group;
+            _target = contact;
+            _next = now + 20;
+            _roll = draw();
         }
-        return roll < chance;
+        return _roll < chance;
     }
 }

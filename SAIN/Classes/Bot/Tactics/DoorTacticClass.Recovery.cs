@@ -26,7 +26,7 @@ public partial class DoorTacticClass
         internal float CheckAt;
     }
 
-    private static readonly DoorTransitBudget RecoveryBudget = new();
+    private static readonly DoorTransitBudget _recoveryBudget = new();
     private RecoveryMove _recovery;
 
     internal ECombatDecision RecoveryDecision
@@ -56,7 +56,7 @@ public partial class DoorTacticClass
             ReleaseRecovery();
             return false;
         }
-        if (!RecoveryBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
+        if (!_recoveryBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
         {
             return true;
         }
@@ -97,7 +97,7 @@ public partial class DoorTacticClass
         }
         finally
         {
-            RecoveryBudget.Charge(Stopwatch.GetTimestamp() - start);
+            _recoveryBudget.Charge(Stopwatch.GetTimestamp() - start);
         }
     }
 
@@ -229,7 +229,7 @@ public partial class DoorTacticClass
         {
             return true;
         }
-        if (!RecoveryBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
+        if (!_recoveryBudget.TryBegin(Time.timeAsDouble, Bot.GetInstanceID()))
         {
             if (now - move.CheckAt <= .5f)
             {
@@ -252,7 +252,7 @@ public partial class DoorTacticClass
         }
         finally
         {
-            RecoveryBudget.Charge(Stopwatch.GetTimestamp() - start);
+            _recoveryBudget.Charge(Stopwatch.GetTimestamp() - start);
         }
         ReleaseRecovery();
         return false;

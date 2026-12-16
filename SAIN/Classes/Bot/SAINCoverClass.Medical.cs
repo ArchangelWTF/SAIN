@@ -8,7 +8,7 @@ namespace SAIN.SAINComponent.Classes;
 
 public partial class SAINCoverClass
 {
-    private CoverPoint medicalHandoff;
+    private CoverPoint _medicalHandoff;
 
     private bool SurgerySelected
     {
@@ -123,16 +123,16 @@ public partial class SAINCoverClass
 
     internal void RememberMedicalCover()
     {
-        medicalHandoff = null;
+        _medicalHandoff = null;
         if (SurgerySelected && TacticalRoleScope.OwnsNativeCorrections(Bot))
         {
-            medicalHandoff = MedicalCoverAtFeet();
+            _medicalHandoff = MedicalCoverAtFeet();
         }
     }
 
     internal void ClearMedicalCover()
     {
-        medicalHandoff = null;
+        _medicalHandoff = null;
     }
 
     internal CoverPoint MedicalCoverAtFeet()
@@ -140,9 +140,9 @@ public partial class SAINCoverClass
         var current = CoverInUse;
         if (current != null || CoverPoint_MovingTo != null || !SurgerySelected)
         {
-            medicalHandoff = null;
+            _medicalHandoff = null;
         }
-        var point = current ?? CoverPoint_MovingTo ?? medicalHandoff;
+        var point = current ?? CoverPoint_MovingTo ?? _medicalHandoff;
         if (
             point == null
             || point.Collider == null
@@ -152,7 +152,7 @@ public partial class SAINCoverClass
             || point.GetStraightDistanceStatus(point.GetDistance(Bot.Position)) != CoverStatus.InCover
         )
         {
-            medicalHandoff = null;
+            _medicalHandoff = null;
             return null;
         }
         return point;

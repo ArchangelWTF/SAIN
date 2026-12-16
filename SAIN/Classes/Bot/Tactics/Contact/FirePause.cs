@@ -107,16 +107,16 @@ public sealed class FirePause
         get { return Trace?.State is "waiting" or "resumed"; }
     }
 
-    private double durationRoll;
-    private double requestedAt;
-    private double settledAt;
-    private double last;
-    private double deadline;
-    private double sequenceDeadline;
+    private double _durationRoll;
+    private double _requestedAt;
+    private double _settledAt;
+    private double _last;
+    private double _deadline;
+    private double _sequenceDeadline;
     internal const double StationarySpeed = .12;
     private const double StableTime = .05;
     private const double MaxGap = .1;
-    private int tapsAtLastPlant;
+    private int _tapsAtLastPlant;
 
     public void Begin(int episode, string target, double now, double roll, double durationSample, FirePauseConfig c)
     {
@@ -124,9 +124,9 @@ public sealed class FirePause
         {
             throw new ArgumentException("Firing pause: invalid sample.");
         }
-        durationRoll = durationSample;
-        last = now;
-        tapsAtLastPlant = 0;
+        _durationRoll = durationSample;
+        _last = now;
+        _tapsAtLastPlant = 0;
         bool selected = c.Enabled && roll * 100 < c.Chance;
         Trace = new()
         {
@@ -158,7 +158,7 @@ public sealed class FirePause
         {
             why = "pause-waiting-for-fire";
         }
-        if (why.Length == 0 && f.CompletedSteps - tapsAtLastPlant < c.StepsBeforePause)
+        if (why.Length == 0 && f.CompletedSteps - _tapsAtLastPlant < c.StepsBeforePause)
         {
             why = "pause-waiting-for-two-steps";
         }
@@ -169,16 +169,16 @@ public sealed class FirePause
         }
         double min = f.Mode == "single" ? c.SingleMin : c.AutomaticMin;
         double max = f.Mode == "single" ? c.SingleMax : c.AutomaticMax;
-        double duration = min + (max - min) * durationRoll;
+        double duration = min + (max - min) * _durationRoll;
         Trace!.State = "settled";
         Trace.Reason = "pause-stop-planned";
         Trace.Duration = Trace.Remaining = duration;
         Trace.Weapon = f.Weapon;
         Trace.Mode = f.Mode;
-        requestedAt = settledAt = last = f.Now;
-        sequenceDeadline = f.SequenceDeadline;
-        tapsAtLastPlant = f.CompletedSteps;
-        deadline = f.Now + duration;
+        _requestedAt = _settledAt = _last = f.Now;
+        _sequenceDeadline = f.SequenceDeadline;
+        _tapsAtLastPlant = f.CompletedSteps;
+        _deadline = f.Now + duration;
         Trace.ValidFor = duration;
         return true;
     }
@@ -212,25 +212,25 @@ public sealed class FirePause
             End(why);
             return false;
         }
-        last = f.Now;
+        _last = f.Now;
         Update(f);
         Trace!.StopObserved |= f.Speed <= StationarySpeed;
         if (Trace.State == "settled")
         {
-            Trace.Remaining = Math.Max(0, deadline - f.Now);
+            Trace.Remaining = Math.Max(0, _deadline - f.Now);
         }
-        if (f.Now >= deadline)
+        if (f.Now >= _deadline)
         {
             End(Trace.Shots > 0 ? "pause-completed" : "pause-completed-without-shot", true);
             return false;
         }
-        Trace.ValidFor = Math.Min(MaxGap, Math.Min(deadline, sequenceDeadline) - f.Now);
+        Trace.ValidFor = Math.Min(MaxGap, Math.Min(_deadline, _sequenceDeadline) - f.Now);
         return true;
     }
 
     public void Shot(double now)
     {
-        if (!Pausing || !Trace!.StopRequested || now < last || now - last > MaxGap || now >= deadline || now >= sequenceDeadline)
+        if (!Pausing || !Trace!.StopRequested || now < _last || now - _last > MaxGap || now >= _deadline || now >= _sequenceDeadline)
         {
             return;
         }

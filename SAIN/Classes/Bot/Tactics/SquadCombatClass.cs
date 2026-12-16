@@ -234,8 +234,8 @@ public class SquadCombatClass : BotComponentClassBase
 
     private static readonly List<(Vector3 point, float until)> _claimedPoints = new();
     private static readonly List<Vector3> _candidates = new();
-    private static readonly float[] RING_SCALES = { 1f, 0.7f, 0.45f };
-    private static readonly float[] SIDESTEPS = { 3f, 6f, 9f, 12f };
+    private static readonly float[] _ringScales = { 1f, 0.7f, 0.45f };
+    private static readonly float[] _sidesteps = { 3f, 6f, 9f, 12f };
 
     private bool TryStartCrossfire(Enemy enemy, Vector3 known, out string reason)
     {
@@ -352,7 +352,7 @@ public class SquadCombatClass : BotComponentClassBase
         if (toEnemyFromBot.sqrMagnitude > 1f)
         {
             Vector3 lateral = Vector3.Cross(Vector3.up, toEnemyFromBot.normalized);
-            foreach (float step in SIDESTEPS)
+            foreach (float step in _sidesteps)
             {
                 _candidates.Add(Bot.Position + lateral * step);
                 _candidates.Add(Bot.Position - lateral * step);
@@ -422,7 +422,7 @@ public class SquadCombatClass : BotComponentClassBase
             yield return Mathf.Clamp(range * 0.7f, 8f, 14f);
             yield break;
         }
-        foreach (float scale in RING_SCALES)
+        foreach (float scale in _ringScales)
         {
             yield return Mathf.Max(range * scale, 8f);
         }

@@ -21,54 +21,54 @@ public sealed class ConflictAvoidanceConfig
     public int ValuableLoot { get; set; } = 250000;
 
     // Presets saved before individual thresholds only contained the Timmy/base value.
-    private int? rat;
-    private int? coward;
-    private int? snappingTurtle;
-    private int? normal;
-    private int? chad;
-    private int? wreckless;
-    private int? gigaChad;
+    private int? _rat;
+    private int? _coward;
+    private int? _snappingTurtle;
+    private int? _normal;
+    private int? _chad;
+    private int? _wreckless;
+    private int? _gigaChad;
 
     public int RatCargo
     {
-        get { return rat ?? ValuableLoot * 2; }
-        set { rat = value; }
+        get { return _rat ?? ValuableLoot * 2; }
+        set { _rat = value; }
     }
 
     public int CowardCargo
     {
-        get { return coward ?? ValuableLoot * 2; }
-        set { coward = value; }
+        get { return _coward ?? ValuableLoot * 2; }
+        set { _coward = value; }
     }
 
     public int SnappingTurtleCargo
     {
-        get { return snappingTurtle ?? ValuableLoot * 2; }
-        set { snappingTurtle = value; }
+        get { return _snappingTurtle ?? ValuableLoot * 2; }
+        set { _snappingTurtle = value; }
     }
 
     public int NormalCargo
     {
-        get { return normal ?? ValuableLoot * 3; }
-        set { normal = value; }
+        get { return _normal ?? ValuableLoot * 3; }
+        set { _normal = value; }
     }
 
     public int ChadCargo
     {
-        get { return chad ?? ValuableLoot * 5; }
-        set { chad = value; }
+        get { return _chad ?? ValuableLoot * 5; }
+        set { _chad = value; }
     }
 
     public int WrecklessCargo
     {
-        get { return wreckless ?? ValuableLoot * 5; }
-        set { wreckless = value; }
+        get { return _wreckless ?? ValuableLoot * 5; }
+        set { _wreckless = value; }
     }
 
     public int GigaChadCargo
     {
-        get { return gigaChad ?? ValuableLoot * 8; }
-        set { gigaChad = value; }
+        get { return _gigaChad ?? ValuableLoot * 8; }
+        set { _gigaChad = value; }
     }
 
     public double ChanceScale { get; set; } = 1;

@@ -38,26 +38,26 @@ public readonly struct CeilingResult
 // Own-position observations only. No world objects, contacts or inferred cover are retained.
 public sealed class EnvironmentContext
 {
-    private double at = double.NegativeInfinity;
-    private double x;
-    private double y;
-    private double z;
-    private double roofAt = double.NegativeInfinity;
-    private double attemptAt = double.NegativeInfinity;
-    private double rx;
-    private double ry;
-    private double rz;
-    private double range;
-    private bool? ai;
-    private bool? eft;
-    private CeilingResult roof = new("not-checked", "not-requested");
+    private double _sampledAt = double.NegativeInfinity;
+    private double _sampleX;
+    private double _sampleY;
+    private double _sampleZ;
+    private double _roofAt = double.NegativeInfinity;
+    private double _attemptAt = double.NegativeInfinity;
+    private double _roofX;
+    private double _roofY;
+    private double _roofZ;
+    private double _range;
+    private bool? _aiIndoorZone;
+    private bool? _eftIndoor;
+    private CeilingResult _roof = new("not-checked", "not-requested");
 
     public void Clear()
     {
-        at = roofAt = attemptAt = double.NegativeInfinity;
-        ai = eft = null;
-        roof = new("not-checked", "not-requested");
-        range = 0;
+        _sampledAt = _roofAt = _attemptAt = double.NegativeInfinity;
+        _aiIndoorZone = _eftIndoor = null;
+        _roof = new("not-checked", "not-requested");
+        _range = 0;
     }
 
     private static bool Valid(
@@ -83,34 +83,34 @@ public sealed class EnvironmentContext
 
     public bool NeedsSample(double now, double px, double py, double pz, TacticalEnvironmentSettings c)
     {
-        return !Valid(now, at, px, py, pz, x, y, z, c);
+        return !Valid(now, _sampledAt, px, py, pz, _sampleX, _sampleY, _sampleZ, c);
     }
 
     public bool NeedsCeiling(double now, double px, double py, double pz, TacticalEnvironmentSettings c)
     {
-        return range != c.CeilingDistance || !Valid(now, roofAt, px, py, pz, rx, ry, rz, c);
+        return _range != c.CeilingDistance || !Valid(now, _roofAt, px, py, pz, _roofX, _roofY, _roofZ, c);
     }
 
     public void Observe(double now, double px, double py, double pz, bool? aiZone, bool? eftIndoor)
     {
-        at = now;
-        x = px;
-        y = py;
-        z = pz;
-        ai = aiZone;
-        eft = eftIndoor;
+        _sampledAt = now;
+        _sampleX = px;
+        _sampleY = py;
+        _sampleZ = pz;
+        _aiIndoorZone = aiZone;
+        _eftIndoor = eftIndoor;
     }
 
     public void ObserveCeiling(double now, double px, double py, double pz, TacticalEnvironmentSettings c, CeilingResult result)
     {
         // Deferred work does not consume the cache lifetime; a later caller may retry.
-        attemptAt = now;
-        roofAt = result.State == "deferred" ? double.NegativeInfinity : now;
-        rx = px;
-        ry = py;
-        rz = pz;
-        range = c.CeilingDistance;
-        roof = result;
+        _attemptAt = now;
+        _roofAt = result.State == "deferred" ? double.NegativeInfinity : now;
+        _roofX = px;
+        _roofY = py;
+        _roofZ = pz;
+        _range = c.CeilingDistance;
+        _roof = result;
     }
 
     public EnvironmentTrace Read(double now, double px, double py, double pz, TacticalEnvironmentSettings c, string purpose = "context")
@@ -120,36 +120,36 @@ public sealed class EnvironmentContext
         {
             return t;
         }
-        t.AiIndoorZone = ai;
-        t.EftIndoor = eft;
-        t.Age = now - at;
+        t.AiIndoorZone = _aiIndoorZone;
+        t.EftIndoor = _eftIndoor;
+        t.Age = now - _sampledAt;
         t.ValidFor = Math.Max(0, c.Refresh - t.Age);
-        t.Source = ai.HasValue
-            ? (eft.HasValue ? "ai-zone+eft-environment" : "ai-zone")
-            : (eft.HasValue ? "eft-environment" : "unavailable");
+        t.Source = _aiIndoorZone.HasValue
+            ? (_eftIndoor.HasValue ? "ai-zone+eft-environment" : "ai-zone")
+            : (_eftIndoor.HasValue ? "eft-environment" : "unavailable");
         // No AI zone is not positive outdoor evidence (notably on Factory).
-        t.Conflict = ai == true && eft == false;
+        t.Conflict = _aiIndoorZone == true && _eftIndoor == false;
         t.Reported =
             t.Conflict ? "conflicting"
-            : ai == true || eft == true ? "indoor"
-            : eft == false ? "outdoor"
+            : _aiIndoorZone == true || _eftIndoor == true ? "indoor"
+            : _eftIndoor == false ? "outdoor"
             : "unknown";
         if (!NeedsCeiling(now, px, py, pz, c))
         {
-            t.Ceiling = roof.State;
-            t.CeilingHeight = roof.Height;
-            t.CeilingAge = now - roofAt;
-            t.CheckedDistance = range;
-            t.ProbeReason = roof.Reason;
-            t.ValidFor = Math.Min(t.ValidFor, Math.Max(0, c.Refresh - (now - roofAt)));
+            t.Ceiling = _roof.State;
+            t.CeilingHeight = _roof.Height;
+            t.CeilingAge = now - _roofAt;
+            t.CheckedDistance = _range;
+            t.ProbeReason = _roof.Reason;
+            t.ValidFor = Math.Min(t.ValidFor, Math.Max(0, c.Refresh - (now - _roofAt)));
         }
-        else if (roof.State == "deferred" && Valid(now, attemptAt, px, py, pz, rx, ry, rz, c))
+        else if (_roof.State == "deferred" && Valid(now, _attemptAt, px, py, pz, _roofX, _roofY, _roofZ, c))
         {
             t.Ceiling = "deferred";
-            t.ProbeReason = roof.Reason;
-            t.ValidFor = Math.Min(t.ValidFor, c.Refresh - (now - attemptAt));
+            t.ProbeReason = _roof.Reason;
+            t.ValidFor = Math.Min(t.ValidFor, c.Refresh - (now - _attemptAt));
         }
-        else if (range > 0)
+        else if (_range > 0)
         {
             t.ProbeReason = "stale-or-moved";
         }
@@ -161,36 +161,36 @@ public sealed class EnvironmentContext
 // Time is a soft cutoff between queries, not a promise about the cost of a Unity call.
 public sealed class EnvironmentProbeBudget
 {
-    private int frame = -1;
-    private int count;
-    private double elapsed;
+    private int _frame = -1;
+    private int _count;
+    private double _elapsed;
 
     public bool TryBegin(int currentFrame)
     {
-        if (currentFrame != frame)
+        if (currentFrame != _frame)
         {
-            frame = currentFrame;
-            count = 0;
-            elapsed = 0;
+            _frame = currentFrame;
+            _count = 0;
+            _elapsed = 0;
         }
-        if (count >= 4 || elapsed >= .25)
+        if (_count >= 4 || _elapsed >= .25)
         {
             return false;
         }
-        count++;
+        _count++;
         return true;
     }
 
     public void Charge(double ms)
     {
-        elapsed += double.IsNaN(ms) || ms < 0 ? double.PositiveInfinity : ms;
+        _elapsed += double.IsNaN(ms) || ms < 0 ? double.PositiveInfinity : ms;
     }
 
     public void Clear()
     {
-        frame = -1;
-        count = 0;
-        elapsed = 0;
+        _frame = -1;
+        _count = 0;
+        _elapsed = 0;
     }
 }
 

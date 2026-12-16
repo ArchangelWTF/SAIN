@@ -8,13 +8,13 @@ namespace SAIN.SAINComponent.Classes.Memory;
 
 public partial class LocationTracker
 {
-    private static readonly EnvironmentProbeBudget environmentBudget = new();
-    private static readonly RaycastHit[] environmentHits = new RaycastHit[16];
-    private static readonly Stopwatch environmentClock = new();
-    private readonly EnvironmentContext environment = new();
-    private bool environmentSampled;
-    private bool environmentFault;
-    private bool observerWarned;
+    private static readonly EnvironmentProbeBudget _environmentBudget = new();
+    private static readonly RaycastHit[] _environmentHits = new RaycastHit[16];
+    private static readonly Stopwatch _environmentClock = new();
+    private readonly EnvironmentContext _environment = new();
+    private bool _environmentSampled;
+    private bool _environmentFault;
+    private bool _observerWarned;
 
     public static event Action<BotComponent, EnvironmentTrace> TacticalEnvironmentObserved;
 
@@ -22,19 +22,25 @@ public partial class LocationTracker
     {
         ObserveTacticalEnvironment();
         var p = Bot.Position;
-        return environment.Read(Time.time, p.x, p.y, p.z, GlobalSettings.General.TacticalEnvironment, consumer);
+        return _environment.Read(Time.time, p.x, p.y, p.z, GlobalSettings.General.TacticalEnvironment, consumer);
     }
 
     internal void ObserveTacticalEnvironment(bool ceiling = false)
     {
         var c = GlobalSettings.General.TacticalEnvironment;
-        if (environmentFault || !c.Enabled || Bot.GoalEnemy == null || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
+        if (
+            _environmentFault
+            || !c.Enabled
+            || Bot.GoalEnemy == null
+            || !TacticalRoleScope.Supports(Bot)
+            || !TacticalIntegration.Allows(Bot)
+        )
         {
-            if (environmentSampled)
+            if (_environmentSampled)
             {
-                environment.Clear();
+                _environment.Clear();
             }
-            environmentSampled = false;
+            _environmentSampled = false;
             return;
         }
 
@@ -42,7 +48,7 @@ public partial class LocationTracker
         {
             var p = Bot.Position;
             var now = Time.time;
-            bool changed = environment.NeedsSample(now, p.x, p.y, p.z, c);
+            bool changed = _environment.NeedsSample(now, p.x, p.y, p.z, c);
             if (changed)
             {
                 var data = Player.AIData;
@@ -51,19 +57,19 @@ public partial class LocationTracker
                     Player.Environment == EnvironmentType.Indoor ? true
                     : Player.Environment == EnvironmentType.Outdoor ? false
                     : null;
-                environment.Observe(now, p.x, p.y, p.z, zone, eft);
-                environmentSampled = true;
+                _environment.Observe(now, p.x, p.y, p.z, zone, eft);
+                _environmentSampled = true;
             }
-            if (ceiling && environment.NeedsCeiling(now, p.x, p.y, p.z, c))
+            if (ceiling && _environment.NeedsCeiling(now, p.x, p.y, p.z, c))
             {
-                environment.ObserveCeiling(now, p.x, p.y, p.z, c, ProbeCeiling(c));
+                _environment.ObserveCeiling(now, p.x, p.y, p.z, c, ProbeCeiling(c));
                 changed = true;
             }
             var observers = TacticalEnvironmentObserved;
             var journal = Bot.DiagnosticJournal;
             if (changed && (journal != null || observers != null))
             {
-                var trace = environment.Read(now, p.x, p.y, p.z, c, ceiling ? "grenade-preparation" : "combat-context");
+                var trace = _environment.Read(now, p.x, p.y, p.z, c, ceiling ? "grenade-preparation" : "combat-context");
                 journal?.Detail(Bot, "P10", "evaluated", trace);
                 if (observers == null)
                 {
@@ -77,19 +83,19 @@ public partial class LocationTracker
                     }
                     catch (Exception ex)
                     {
-                        if (!observerWarned)
+                        if (!_observerWarned)
                         {
                             Logger.LogWarning($"Tactical environment observer failed for {Bot.ProfileId}: {ex.Message}");
                         }
-                        observerWarned = true;
+                        _observerWarned = true;
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-            environment.Clear();
-            environmentFault = true;
+            _environment.Clear();
+            _environmentFault = true;
             Logger.LogWarning($"Tactical environment unavailable for {Bot.ProfileId}: {ex.Message}");
         }
     }
@@ -102,19 +108,19 @@ public partial class LocationTracker
         {
             result = new("uncertain", "invalid-probe-origin");
         }
-        else if (!environmentBudget.TryBegin(Time.frameCount))
+        else if (!_environmentBudget.TryBegin(Time.frameCount))
         {
             result = new("deferred", "probe-budget-deferred");
         }
         else
         {
-            environmentClock.Restart();
+            _environmentClock.Restart();
             try
             {
                 int n = Physics.RaycastNonAlloc(
                     eye,
                     Vector3.up,
-                    environmentHits,
+                    _environmentHits,
                     (float)c.CeilingDistance,
                     LayersMaskController.HighPolyWithTerrainMask,
                     QueryTriggerInteraction.Ignore
@@ -123,17 +129,17 @@ public partial class LocationTracker
                 float distance = float.PositiveInfinity;
                 for (int i = 0; i < n; i++)
                 {
-                    if (environmentHits[i].distance < distance)
+                    if (_environmentHits[i].distance < distance)
                     {
                         nearest = i;
-                        distance = environmentHits[i].distance;
+                        distance = _environmentHits[i].distance;
                     }
                 }
-                var h = nearest < 0 ? default : environmentHits[nearest];
+                var h = nearest < 0 ? default : _environmentHits[nearest];
                 var col = h.collider;
                 bool structural = col != null && col.attachedRigidbody == null && (col is MeshCollider || col is BoxCollider);
                 result = CeilingClassifier.Classify(
-                    n >= environmentHits.Length,
+                    n >= _environmentHits.Length,
                     nearest >= 0,
                     structural,
                     h.distance,
@@ -143,9 +149,9 @@ public partial class LocationTracker
             }
             finally
             {
-                Array.Clear(environmentHits, 0, environmentHits.Length);
-                environmentClock.Stop();
-                environmentBudget.Charge(environmentClock.Elapsed.TotalMilliseconds);
+                Array.Clear(_environmentHits, 0, _environmentHits.Length);
+                _environmentClock.Stop();
+                _environmentBudget.Charge(_environmentClock.Elapsed.TotalMilliseconds);
             }
         }
         return result;

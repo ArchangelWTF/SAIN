@@ -9,10 +9,10 @@ namespace SAIN.SAINComponent.Classes.Mover;
 // buffer; a saturated retry cannot certify the lane.
 internal static class DoorEntryClearance
 {
-    private static readonly Collider[] SmallOverlaps = new Collider[24];
-    private static readonly Collider[] LargeOverlaps = new Collider[128];
-    private static readonly RaycastHit[] SmallHits = new RaycastHit[24];
-    private static readonly RaycastHit[] LargeHits = new RaycastHit[128];
+    private static readonly Collider[] _smallOverlaps = new Collider[24];
+    private static readonly Collider[] _largeOverlaps = new Collider[128];
+    private static readonly RaycastHit[] _smallHits = new RaycastHit[24];
+    private static readonly RaycastHit[] _largeHits = new RaycastHit[128];
 
     private static int Mask
     {
@@ -93,8 +93,8 @@ internal static class DoorEntryClearance
         bool sweep = travel.sqrMagnitude > .0001f;
         for (int retry = 0; retry < 2; retry++)
         {
-            Collider[] contacts = retry == 0 ? SmallOverlaps : LargeOverlaps;
-            RaycastHit[] hits = retry == 0 ? SmallHits : LargeHits;
+            Collider[] contacts = retry == 0 ? _smallOverlaps : _largeOverlaps;
+            RaycastHit[] hits = retry == 0 ? _smallHits : _largeHits;
             int count = 0;
             try
             {

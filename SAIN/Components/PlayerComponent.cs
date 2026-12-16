@@ -344,7 +344,7 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
             AIData = new SAINAIData(Equipment.GearInfo, this);
             SoundController = new PlayerSoundController(this);
             Player.MovementContext.OnStateChanged += SoundController.HandleMovementState;
-            fearWorld = GameWorldComponent.Instance;
+            _fearWorld = GameWorldComponent.Instance;
             Player.OnPlayerDead += RecordTacticalDeath;
             ActivationClass.OnPlayerActiveChanged += HandleCoroutines;
             HandleCoroutines(true);
@@ -389,29 +389,29 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         StopAllCoroutines();
     }
 
-    private GameWorldComponent fearWorld;
-    private bool deathRecorded;
+    private GameWorldComponent _fearWorld;
+    private bool _deathRecorded;
 
     private void RecordTacticalDeath(Player victim, IPlayer aggressor, DamageInfo damage, EBodyPart part)
     {
         if (
-            deathRecorded
-            || fearWorld == null
-            || !ReferenceEquals(fearWorld, GameWorldComponent.Instance)
+            _deathRecorded
+            || _fearWorld == null
+            || !ReferenceEquals(_fearWorld, GameWorldComponent.Instance)
             || victim.HealthController?.IsAlive != false
             || !SAINComponent.Classes.TacticalIntegration.CanRecordDeath(victim)
         )
         {
             return;
         }
-        deathRecorded = true;
-        fearWorld.TacticalJournal.Record(BotComponent, "combat", "death", target: aggressor?.ProfileId);
+        _deathRecorded = true;
+        _fearWorld.TacticalJournal.Record(BotComponent, "combat", "death", target: aggressor?.ProfileId);
         if (SAINPlugin.LoadedPreset?.GlobalSettings.General.TacticalFear?.Enabled != true)
         {
             return;
         }
         var pos = victim.Position;
-        fearWorld.FearHistory.Record(
+        _fearWorld.FearHistory.Record(
             victim.AIData?.BotOwner?.BotsGroup,
             new System.Numerics.Vector3(pos.x, pos.y, pos.z),
             aggressor?.IsAI == false,
@@ -431,7 +431,7 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         {
             Player.OnPlayerDead -= RecordTacticalDeath;
         }
-        fearWorld = null;
+        _fearWorld = null;
         StopAllCoroutines();
         ActivationClass.Disable();
         ActivationClass.OnPlayerActiveChanged -= HandleCoroutines;

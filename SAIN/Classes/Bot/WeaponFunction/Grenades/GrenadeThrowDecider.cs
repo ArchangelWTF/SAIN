@@ -379,8 +379,8 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
         }
         if (_throwEnemy != null || useJudgment)
         {
-            pendingRelease = grenades.grenade;
-            releaseDeadline = Time.time + 8f;
+            _pendingRelease = grenades.grenade;
+            _releaseDeadline = Time.time + 8f;
         }
         var selected = grenades.grenade;
         if (grenades.DoThrow())
@@ -392,7 +392,7 @@ public partial class GrenadeThrowDecider : BotSubClass<BotGrenadeManager>, IBotD
             return true;
         }
 
-        pendingRelease = null;
+        _pendingRelease = null;
         return false;
     }
 

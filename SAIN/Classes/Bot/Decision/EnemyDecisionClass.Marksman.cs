@@ -7,34 +7,34 @@ namespace SAIN.SAINComponent.Classes.Decision;
 
 public partial class EnemyDecisionClass
 {
-    private bool selectedPost;
-    private bool postFailed;
-    private bool postApproachBlocked;
-    private string postId;
-    private float postSightStart;
-    private float postSeenAt;
-    private float postBegan;
-    private float postProgressAt;
-    private float nextPostCheck;
-    private Vector3 postLocation;
-    private int postProbe;
-    private NavMeshPath postRoute;
-    private Vector3 postProgress;
-    private Vector3 postEnd;
+    private bool _selectedPost;
+    private bool _postFailed;
+    private bool _postApproachBlocked;
+    private string _postId;
+    private float _postSightStart;
+    private float _postSeenAt;
+    private float _postBegan;
+    private float _postProgressAt;
+    private float _nextPostCheck;
+    private Vector3 _postLocation;
+    private int _postProbe;
+    private NavMeshPath _postRoute;
+    private Vector3 _postProgress;
+    private Vector3 _postEnd;
 
     // A visible but obstructed contact refreshes the knowledge timestamp every frame.
     // Only a new personal sighting or a different location warrants a fresh path budget.
     private bool SamePost(Enemy e)
     {
-        return postId == e.EnemyProfileId
+        return _postId == e.EnemyProfileId
             && e.LastKnownPosition is Vector3 position
-            && (postLocation - position).sqrMagnitude <= 9f
-            && (e.IsVisible ? postSightStart == e.Vision.VisibleStartTime : e.Vision.TimeLastSeen <= postSeenAt);
+            && (_postLocation - position).sqrMagnitude <= 9f
+            && (e.IsVisible ? _postSightStart == e.Vision.VisibleStartTime : e.Vision.TimeLastSeen <= _postSeenAt);
     }
 
     internal bool PostUnreachable(Enemy e)
     {
-        return postFailed
+        return _postFailed
             && SamePost(e)
             && !e.IsVisible
             && TacticalRoleScope.Supports(Bot, e.EnemyPlayer)
@@ -44,13 +44,13 @@ public partial class EnemyDecisionClass
     private void BeginPost(Enemy e, Vector3 known)
     {
         StopPostRoute();
-        postId = e.EnemyProfileId;
-        postLocation = known;
-        postSightStart = e.Vision.VisibleStartTime;
-        postSeenAt = e.Vision.TimeLastSeen;
-        postProbe = 0;
-        postFailed = postApproachBlocked = false;
-        nextPostCheck = 0;
+        _postId = e.EnemyProfileId;
+        _postLocation = known;
+        _postSightStart = e.Vision.VisibleStartTime;
+        _postSeenAt = e.Vision.TimeLastSeen;
+        _postProbe = 0;
+        _postFailed = _postApproachBlocked = false;
+        _nextPostCheck = 0;
     }
 
     // Only the part of the segment below the post matters. A staircase may reach
@@ -124,18 +124,18 @@ public partial class EnemyDecisionClass
                 {
                     BeginPost(e, known);
                 }
-                if (!postApproachBlocked)
+                if (!_postApproachBlocked)
                 {
                     Bot.DiagnosticJournal?.Detail(
                         Bot,
                         "X-OPEN",
                         "avoid route below post",
                         new { fromRange = Range(here, known), toRange = Range(next, known) },
-                        postId
+                        _postId
                     );
                 }
-                postApproachBlocked = true;
-                postSeenAt = e.Vision.TimeLastSeen;
+                _postApproachBlocked = true;
+                _postSeenAt = e.Vision.TimeLastSeen;
                 return true;
             }
             here = next;
@@ -145,7 +145,7 @@ public partial class EnemyDecisionClass
 
     internal bool NeedsPostDetour(Enemy e, ESquadDecision order)
     {
-        return postApproachBlocked
+        return _postApproachBlocked
             && order
                 is (
                     ESquadDecision.Search
@@ -181,9 +181,9 @@ public partial class EnemyDecisionClass
         }
 
         bool same = SamePost(e);
-        if (same && (postProbe > 0 || postApproachBlocked))
+        if (same && (_postProbe > 0 || _postApproachBlocked))
         {
-            return !postFailed;
+            return !_postFailed;
         }
         var offset = known - Bot.Position;
         if (!MarksmanRules.BelowPost(offset.y, offset.x * offset.x + offset.z * offset.z))
@@ -194,23 +194,23 @@ public partial class EnemyDecisionClass
         {
             BeginPost(e, known);
         }
-        return !postFailed;
+        return !_postFailed;
     }
 
     internal void StopPostRoute()
     {
-        if (postRoute != null)
+        if (_postRoute != null)
         {
-            Bot.Mover.CancelTacticalRoute(postRoute);
+            Bot.Mover.CancelTacticalRoute(_postRoute);
         }
-        postRoute = null;
+        _postRoute = null;
     }
 
     internal bool MoveForPost(Enemy e)
     {
         if (
-            !selectedPost
-            || postFailed
+            !_selectedPost
+            || _postFailed
             || !SamePost(e)
             || e.IsVisible && e.CanShoot
             || ImmediateDanger(e)
@@ -230,19 +230,19 @@ public partial class EnemyDecisionClass
 
         float now = Time.time;
         Vector3 here = Bot.Position;
-        if (postRoute != null)
+        if (_postRoute != null)
         {
-            if ((here - postProgress).sqrMagnitude >= .36f)
+            if ((here - _postProgress).sqrMagnitude >= .36f)
             {
-                postProgress = here;
-                postProgressAt = now;
+                _postProgress = here;
+                _postProgressAt = now;
             }
-            if ((here - postEnd).sqrMagnitude <= 2.25f)
+            if ((here - _postEnd).sqrMagnitude <= 2.25f)
             {
                 StopPostRoute();
-                nextPostCheck = now + .65f;
+                _nextPostCheck = now + .65f;
             }
-            else if (now - postBegan < 12f && now - postProgressAt < 2f && Bot.Mover.FindTacticalRoute(postRoute) != null)
+            else if (now - _postBegan < 12f && now - _postProgressAt < 2f && Bot.Mover.FindTacticalRoute(_postRoute) != null)
             {
                 return true;
             }
@@ -252,28 +252,28 @@ public partial class EnemyDecisionClass
             }
         }
 
-        if (now < nextPostCheck)
+        if (now < _nextPostCheck)
         {
             return true;
         }
-        if (postProbe == 0)
+        if (_postProbe == 0)
         {
-            postBegan = now;
+            _postBegan = now;
         }
-        if (postProbe >= 12 || now - postBegan >= 12f)
+        if (_postProbe >= 12 || now - _postBegan >= 12f)
         {
-            postFailed = true;
-            Bot.DiagnosticJournal?.Detail(Bot, "X-OPEN", "post unreachable", new { postProbe }, postId);
+            _postFailed = true;
+            Bot.DiagnosticJournal?.Detail(Bot, "X-OPEN", "post unreachable", new { postProbe = _postProbe }, _postId);
             return true;
         }
 
         // Probe one path at a time. Only use the recorded position, never a hidden transform.
-        if (postProbe == 0 && Bot.Mover.Moving)
+        if (_postProbe == 0 && Bot.Mover.Moving)
         {
             Bot.Mover.Stop();
         }
-        int i = postProbe++;
-        nextPostCheck = now + .18f;
+        int i = _postProbe++;
+        _nextPostCheck = now + .18f;
         Vector3 away = here - last.Position;
         away.y = 0;
         float range = away.magnitude;
@@ -315,10 +315,10 @@ public partial class EnemyDecisionClass
         {
             return true;
         }
-        postRoute = path;
-        postProgress = here;
-        postProgressAt = now;
-        postEnd = end;
+        _postRoute = path;
+        _postProgress = here;
+        _postProgressAt = now;
+        _postEnd = end;
         Bot.DiagnosticJournal?.Detail(
             Bot,
             "X-OPEN",
@@ -327,9 +327,9 @@ public partial class EnemyDecisionClass
             {
                 range,
                 length,
-                postProbe,
+                postProbe = _postProbe,
             },
-            postId
+            _postId
         );
         return true;
     }

@@ -10,45 +10,45 @@ internal sealed class TacticalReplayTimeline
     internal const int Medical = 3;
     private const int DoorRole = 4;
     private const int Reservation = 5;
-    private readonly string[] activities = new string[6];
-    private readonly Action<string, string, string> publish;
-    private bool search;
-    private string fake;
+    private readonly string[] _activities = new string[6];
+    private readonly Action<string, string, string> _publish;
+    private bool _search;
+    private string _fake;
 
     internal TacticalReplayTimeline(Action<string, string, string> publish)
     {
-        this.publish = publish;
+        _publish = publish;
     }
 
     internal void Gesture(string action, string reason = null)
     {
         if (action != null)
         {
-            publish("gesture", action, reason);
+            _publish("gesture", action, reason);
         }
     }
 
     internal void Activity(int slot, string next)
     {
-        string previous = activities[slot];
+        string previous = _activities[slot];
         if (previous == next)
         {
             return;
         }
-        activities[slot] = next;
+        _activities[slot] = next;
         if (previous != null)
         {
-            publish("end", previous, null);
+            _publish("end", previous, null);
         }
         if (next != null)
         {
-            publish("start", next, null);
+            _publish("start", next, null);
         }
     }
 
     internal void Close()
     {
-        for (int i = 0; i < activities.Length; i++)
+        for (int i = 0; i < _activities.Length; i++)
         {
             Activity(i, null);
         }
@@ -62,12 +62,12 @@ internal sealed class TacticalReplayTimeline
         }
         if (feature == "W04" && stage.StartsWith("dropped ", StringComparison.Ordinal))
         {
-            publish("magazine", "DroppedMagazine", stage.Substring(8));
+            _publish("magazine", "DroppedMagazine", stage.Substring(8));
         }
         else if (feature == "W11" && stage.StartsWith("completed ", StringComparison.Ordinal))
         {
             int end = stage.IndexOf(' ', 10);
-            publish("magazine", "RecoveredMagazine", end < 0 ? stage.Substring(10) : stage.Substring(10, end - 10));
+            _publish("magazine", "RecoveredMagazine", end < 0 ? stage.Substring(10) : stage.Substring(10, end - 10));
         }
         else
         {
@@ -79,10 +79,10 @@ internal sealed class TacticalReplayTimeline
     {
         if (receipt.StartsWith("door.start.", StringComparison.Ordinal))
         {
-            search = receipt.StartsWith("door.start.search.", StringComparison.Ordinal);
+            _search = receipt.StartsWith("door.start.search.", StringComparison.Ordinal);
             if (plan == "Clear")
             {
-                Gesture(TacticalReplayActions.Door("door.clear.preparing", search));
+                Gesture(TacticalReplayActions.Door("door.clear.preparing", _search));
             }
         }
         if (receipt == "reservation.acquired")
@@ -95,12 +95,12 @@ internal sealed class TacticalReplayTimeline
         }
         if (receipt == "fakeStim.started" || receipt == "fakeHeal.started")
         {
-            fake = receipt.Substring(0, 8);
+            _fake = receipt.Substring(0, 8);
         }
-        if (receipt == "fakeMedical.returnedUnspent" && fake != null)
+        if (receipt == "fakeMedical.returnedUnspent" && _fake != null)
         {
-            Gesture(TacticalReplayActions.Door(fake + ".returnedUnspent", search));
-            fake = null;
+            Gesture(TacticalReplayActions.Door(_fake + ".returnedUnspent", _search));
+            _fake = null;
         }
         if (receipt.StartsWith("step.", StringComparison.Ordinal))
         {
@@ -120,9 +120,9 @@ internal sealed class TacticalReplayTimeline
         if (receipt.StartsWith("door.end.", StringComparison.Ordinal))
         {
             Activity(DoorRole, null);
-            search = false;
-            fake = null;
+            _search = false;
+            _fake = null;
         }
-        Gesture(TacticalReplayActions.Door(receipt, search));
+        Gesture(TacticalReplayActions.Door(receipt, _search));
     }
 }

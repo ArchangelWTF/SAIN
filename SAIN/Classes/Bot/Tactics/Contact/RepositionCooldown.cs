@@ -5,5 +5,8 @@ public sealed class RepositionCooldown
 {
     public double Until { get; private set; }
 
-    internal double AfterSession(double now) => Until = now + 5;
+    internal double AfterSession(double now)
+    {
+        return Until = now + 5;
+    }
 }

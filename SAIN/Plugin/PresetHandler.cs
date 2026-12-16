@@ -30,11 +30,18 @@ internal class PresetHandler
 
     internal static void ReportSelection()
     {
-        if (LoadedPreset?.Info == null || ServerConfigClient.Tactics == null) return;
+        if (LoadedPreset?.Info == null || ServerConfigClient.Tactics == null)
+        {
+            return;
+        }
         var selection = $"SAIN '{LoadedPreset.Info.Name}', tactics '{ServerConfigClient.Tactics.Name}'";
         selection += LoadedPreset.GlobalSettings.CombatTacticsEnabled
-            ? $", corner prefire {LoadedPreset.GlobalSettings.General.TacticalDifficulty.PrefireChance}%." : ".";
-        if (selection == lastSelection) return;
+            ? $", corner prefire {LoadedPreset.GlobalSettings.General.TacticalDifficulty.PrefireChance}%."
+            : ".";
+        if (selection == lastSelection)
+        {
+            return;
+        }
         lastSelection = selection;
         SelectionLog.LogInfo(selection);
     }

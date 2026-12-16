@@ -90,6 +90,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
     public float DistanceToEnemyPositionFromLastCorner { get; private set; }
 
     public NavMeshPath PathToEnemy { get; } = new NavMeshPath();
+
     public NavMeshPathStatus PathToEnemyStatus
     {
         get { return PathToEnemy.status; }
@@ -118,6 +119,7 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
 
     public BotVisiblePathNode[] AllPathNodes { get; } =
         enemyData.EnemyPlayer.IsAI ? new BotVisiblePathNode[512] : new BotVisiblePathNode[1024];
+
     public List<BotVisiblePathNode> VisibleNodes { get; } = [];
 
     public int AllPathNodeCount { get; private set; } = 0;
@@ -239,7 +241,10 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
 
         if (_calcPathTime + calcDelayOnDistance() > currentTime)
         {
-            if (!TacticalRoleScope.OwnsNativeCorrections(Bot)) CachePositions(position, LastKnown.Value);
+            if (!TacticalRoleScope.OwnsNativeCorrections(Bot))
+            {
+                CachePositions(position, LastKnown.Value);
+            }
             return false;
         }
         CachePositions(position, LastKnown.Value);
@@ -392,7 +397,10 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
     public void Clear()
     {
         _calcPathTime = 0;
-        if (TacticalRoleScope.OwnsNativeCorrections(Bot)) _enemyLastPosChecked = null;
+        if (TacticalRoleScope.OwnsNativeCorrections(Bot))
+        {
+            _enemyLastPosChecked = null;
+        }
         PathToEnemy.ClearCorners();
         PathCornerCount = 0;
         PathLength = float.MaxValue;
@@ -479,9 +487,12 @@ public class SAINEnemyPath(EnemyData enemyData) : EnemyBase(enemyData, enemyData
     private const float MAX_CALCPATH_RANGE = 500f;
     private const float MAX_CALCPATH_RANGE_AI = 300f;
 
-    private bool PositionsChanged(Vector3 botPosition, Vector3 enemyPosition) =>
-        !_enemyLastPosChecked.HasValue || (_enemyLastPosChecked.Value - enemyPosition).sqrMagnitude >= .1f ||
-        (_botLastPosChecked - botPosition).sqrMagnitude >= .1f;
+    private bool PositionsChanged(Vector3 botPosition, Vector3 enemyPosition)
+    {
+        return !_enemyLastPosChecked.HasValue
+            || (_enemyLastPosChecked.Value - enemyPosition).sqrMagnitude >= .1f
+            || (_botLastPosChecked - botPosition).sqrMagnitude >= .1f;
+    }
 
     private void CachePositions(Vector3 botPosition, Vector3 enemyPosition)
     {

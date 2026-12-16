@@ -17,7 +17,10 @@ public class SAINWeatherClass : BotManagerBase
     public float RainSoundModifierOutdoor { get; private set; } = 1f;
     public float RainSoundModifierIndoor { get; private set; } = 1f;
 
-    public static SAINWeatherClass Instance => ActiveRaidOwner<SAINWeatherClass>.Current;
+    public static SAINWeatherClass Instance
+    {
+        get { return ActiveRaidOwner<SAINWeatherClass>.Current; }
+    }
 
     public SAINWeatherClass(BotManagerComponent botController)
         : base(botController)

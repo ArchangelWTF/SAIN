@@ -129,8 +129,11 @@ public class PlayerSpawnTracker
 #endif
             return;
         }
-        if (AlivePlayersDictionary.TryGetValue(player.ProfileId, out var current)
-            && ReferenceEquals(current.Player, player) && TryRemove(player.ProfileId, out _))
+        if (
+            AlivePlayersDictionary.TryGetValue(player.ProfileId, out var current)
+            && ReferenceEquals(current.Player, player)
+            && TryRemove(player.ProfileId, out _)
+        )
         {
 #if DEBUG
             Logger.LogDebug($"Removed Player Component [{player.Profile.Nickname}]");
@@ -167,7 +170,9 @@ public class PlayerSpawnTracker
             if (player != null)
             {
                 if (player.Player != null)
+                {
                     player.Player.OnIPlayerDeadOrUnspawn -= RemovePerson;
+                }
                 player.Dispose();
             }
         }
@@ -215,7 +220,9 @@ public class PlayerSpawnTracker
             {
                 destroyedComponent = true;
                 if (playerComponent.Player != null)
+                {
                     playerComponent.Player.OnIPlayerDeadOrUnspawn -= RemovePerson;
+                }
                 playerComponent.Dispose();
             }
             return true;

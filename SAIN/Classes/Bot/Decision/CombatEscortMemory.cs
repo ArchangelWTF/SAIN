@@ -10,15 +10,31 @@ internal sealed class CombatEscortMemory
 {
     private EscortSighting sighting;
 
-    internal void Clear() => sighting = default;
-
-    internal double Caution(BotComponent bot, Enemy enemy, UnityEngine.Vector3 mark, float now,
-        int groupContacts, int allies, double aggression)
+    internal void Clear()
     {
-        if (!bot.Info.Profile.IsPMC) return 0;
+        sighting = default;
+    }
+
+    internal double Caution(
+        BotComponent bot,
+        Enemy enemy,
+        UnityEngine.Vector3 mark,
+        float now,
+        int groupContacts,
+        int allies,
+        double aggression
+    )
+    {
+        if (!bot.Info.Profile.IsPMC)
+        {
+            return 0;
+        }
         var seen = enemy.KnownPlaces.LastSeenPlace;
         var shared = enemy.KnownPlaces.LastSquadSeenPlace;
-        if (shared != null && (seen == null || shared.TimeSincePositionUpdated < seen.TimeSincePositionUpdated)) seen = shared;
+        if (shared != null && (seen == null || shared.TimeSincePositionUpdated < seen.TimeSincePositionUpdated))
+        {
+            seen = shared;
+        }
         EnemyIdentity identity = default;
         if ((enemy.IsVisible || enemy.Seen || seen != null) && enemy.IsAI && enemy.EnemyPlayer is Player player)
         {
@@ -31,9 +47,12 @@ internal sealed class CombatEscortMemory
             }
         }
         var cue = sighting.Near(new(mark.x, mark.y, mark.z), now);
-        if (!(identity.ExpectsGroup || cue.ExpectsGroup)) return 0;
+        if (!(identity.ExpectsGroup || cue.ExpectsGroup))
+        {
+            return 0;
+        }
         var timer = Singleton<AbstractGame>.Instance?.GameTimer;
         double? elapsed = timer?.SessionTime is TimeSpan t && t.TotalSeconds > 0 ? timer.PastTime.TotalSeconds / t.TotalSeconds : null;
-        return new EnemyRoleAssessment(identity,cue,elapsed,groupContacts,allies).Caution(aggression);
+        return new EnemyRoleAssessment(identity, cue, elapsed, groupContacts, allies).Caution(aggression);
     }
 }

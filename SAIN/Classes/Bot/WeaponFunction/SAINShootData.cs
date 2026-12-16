@@ -125,8 +125,21 @@ public partial class SAINShootData : BotComponentClassBase
     {
         var journal = Bot.DiagnosticJournal;
         if (journal?.Sample(Bot.ProfileId, "fire-check") == true)
-            journal.Detail(Bot, "T01", "fire-check", new { reason, visible = enemy?.IsVisible,
-                canShoot = enemy?.CanShoot, distance = enemy?.RealDistance }, enemy?.EnemyProfileId);
+        {
+            journal.Detail(
+                Bot,
+                "T01",
+                "fire-check",
+                new
+                {
+                    reason,
+                    visible = enemy?.IsVisible,
+                    canShoot = enemy?.CanShoot,
+                    distance = enemy?.RealDistance,
+                },
+                enemy?.EnemyProfileId
+            );
+        }
     }
 
     private void UpdateADS(Enemy enemy)
@@ -149,9 +162,14 @@ public partial class SAINShootData : BotComponentClassBase
 
     private bool AimAndShootAtEnemy(Enemy Enemy, BotComponent bot)
     {
-        if (Enemy?.IsScavMarksman == true && Enemy.UnsuitedForPost()) return false;
+        if (Enemy?.IsScavMarksman == true && Enemy.UnsuitedForPost())
+        {
+            return false;
+        }
         if (Enemy?.IsVisible == true && Enemy.CanShoot)
+        {
             bot.AimDownSightsController.GivePriorityToFire();
+        }
         if (Enemy == null)
         {
             return false;
@@ -190,7 +208,16 @@ public partial class SAINShootData : BotComponentClassBase
         {
             bot.BotLight.HandleLightForEnemy(Enemy);
 
-            if (bot.Aim.AimAtContact(target.Value, Enemy, out bool AimComplete, bot.BotOwner.AimingManager.CurrentAiming, bot, preparedOpening))
+            if (
+                bot.Aim.AimAtContact(
+                    target.Value,
+                    Enemy,
+                    out bool AimComplete,
+                    bot.BotOwner.AimingManager.CurrentAiming,
+                    bot,
+                    preparedOpening
+                )
+            )
             {
                 ShootWhenAimComplete(Enemy, bot, AimComplete);
                 return true;
@@ -202,7 +229,10 @@ public partial class SAINShootData : BotComponentClassBase
     private void ShootWhenAimComplete(Enemy Enemy, BotComponent bot, bool AimComplete)
     {
         OpeningTrigger(Enemy, bot, ref AimComplete);
-        if (AimComplete && (bot.Decision.EnemyDecisions.WithholdShot(Enemy) || bot.ContactMotion?.AirFireHeld() == true)) return;
+        if (AimComplete && (bot.Decision.EnemyDecisions.WithholdShot(Enemy) || bot.ContactMotion?.AirFireHeld() == true))
+        {
+            return;
+        }
         if (AimComplete)
         {
             var shootData = bot.BotOwner.ShootData;

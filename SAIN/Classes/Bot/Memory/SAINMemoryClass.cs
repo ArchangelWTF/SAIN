@@ -45,8 +45,16 @@ public class SAINMemoryClass : BotComponentClassBase
 
     public void SetUnderFire(Enemy enemy, Vector3 position)
     {
-        if (enemy?.EnemyPlayer == null || !float.IsFinite(position.sqrMagnitude) || BotOwner == null || BotOwner.IsDead ||
-            enemy.EnemyPlayer is EFT.Player p && (p == null || p.Transform?.Original == null)) return;
+        if (
+            enemy?.EnemyPlayer == null
+            || !float.IsFinite(position.sqrMagnitude)
+            || BotOwner == null
+            || BotOwner.IsDead
+            || enemy.EnemyPlayer is EFT.Player p && (p == null || p.Transform?.Original == null)
+        )
+        {
+            return;
+        }
         try
         {
             BotOwner.Memory.SetUnderFire(enemy.EnemyPlayer);

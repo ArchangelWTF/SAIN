@@ -12,7 +12,10 @@ internal sealed class DoorMaintenanceObservers
 
     internal void Subscribe(Action<string, string, string> handler)
     {
-        if (handler == null) return;
+        if (handler == null)
+        {
+            return;
+        }
         lock (_subscriptions)
         {
             _handlers += handler;
@@ -22,7 +25,10 @@ internal sealed class DoorMaintenanceObservers
 
     internal void Unsubscribe(Action<string, string, string> handler)
     {
-        if (handler == null) return;
+        if (handler == null)
+        {
+            return;
+        }
         lock (_subscriptions)
         {
             _handlers -= handler;
@@ -34,12 +40,17 @@ internal sealed class DoorMaintenanceObservers
     {
         foreach (Action<string, string, string> notify in Volatile.Read(ref _snapshot))
         {
-            try { notify(feature, doorId, phase); }
+            try
+            {
+                notify(feature, doorId, phase);
+            }
             catch (Exception ex)
             {
                 Unsubscribe(notify);
                 if (Interlocked.Exchange(ref _reportedFailure, 1) == 0)
+                {
                     Logger.LogWarning($"Disabled a failing door maintenance observer ({notify.Method.Name}) for this bot: {ex}");
+                }
             }
         }
     }

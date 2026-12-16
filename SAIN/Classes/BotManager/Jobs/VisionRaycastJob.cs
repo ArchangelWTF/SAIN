@@ -25,6 +25,7 @@ public class VisionRaycastJob : BotManagerBase
     private readonly HashSet<string> _faultsReported = [];
     private SAINBodyPartRaycast[] _samples = [];
     private readonly EnemyPartDataClass.BatchColliders _resolved = new();
+
     // Physics poses cannot advance during this synchronous command-building pass.
     private readonly Dictionary<BodyPartCollider, EnemyPartDataClass.ColliderSample> _colliderSamples = new();
 
@@ -60,7 +61,10 @@ public class VisionRaycastJob : BotManagerBase
             if (scheduled)
             {
                 yield return null;
-                if (_disposed) yield break;
+                if (_disposed)
+                {
+                    yield break;
+                }
                 try
                 {
                     ReadBatch();
@@ -166,7 +170,10 @@ public class VisionRaycastJob : BotManagerBase
 
     private void ReserveBatch(int parts)
     {
-        if (_samples.Length >= parts && _commands.IsCreated && _hits.IsCreated) return;
+        if (_samples.Length >= parts && _commands.IsCreated && _hits.IsCreated)
+        {
+            return;
+        }
         ReleaseBatch();
         int capacity = Mathf.NextPowerOfTwo(parts);
         _samples = new SAINBodyPartRaycast[capacity];
@@ -186,8 +193,14 @@ public class VisionRaycastJob : BotManagerBase
     private void ReleaseBatch()
     {
         CompleteBatch();
-        if (_commands.IsCreated) _commands.Dispose();
-        if (_hits.IsCreated) _hits.Dispose();
+        if (_commands.IsCreated)
+        {
+            _commands.Dispose();
+        }
+        if (_hits.IsCreated)
+        {
+            _hits.Dispose();
+        }
     }
 
     private void CreateCommands(NativeArray<RaycastCommand> raycastCommands, int enemyCount)
@@ -269,7 +282,15 @@ public class VisionRaycastJob : BotManagerBase
                     }
                 }
 
-                part.ApplyRaycastHits(castPoint, colliderType, raycastHits[hits], raycastHits[hits + 1], raycastHits[hits + 2], time, _resolved);
+                part.ApplyRaycastHits(
+                    castPoint,
+                    colliderType,
+                    raycastHits[hits],
+                    raycastHits[hits + 1],
+                    raycastHits[hits + 2],
+                    time,
+                    _resolved
+                );
                 hits += RAYCAST_CHECKS;
             }
         }

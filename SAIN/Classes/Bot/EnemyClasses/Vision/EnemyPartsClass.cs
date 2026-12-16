@@ -24,14 +24,19 @@ public class EnemyPartsClass
     private bool _expired;
     private float _expiredAt;
 
-    internal void Invalidate() => _expired = false;
+    internal void Invalidate()
+    {
+        _expired = false;
+    }
 
     public void Update(float currentTime)
     {
         // Once every flag is false, time alone cannot reactivate a part.
         // Re-evaluate on a new ray, an independent part update or a clock rewind.
         if (_expired && currentTime >= _expiredAt)
+        {
             return;
+        }
 
         CanBeSeen = false;
         LineOfSight = false;
@@ -68,7 +73,10 @@ public class EnemyPartsClass
             {
                 continue;
             }
-            Parts.Add(bodyPart.Key, new EnemyPartDataClass(bodyPart.Key, bodyPart.Value.Transform, bodyPart.Value.Colliders) { Owner = this });
+            Parts.Add(
+                bodyPart.Key,
+                new EnemyPartDataClass(bodyPart.Key, bodyPart.Value.Transform, bodyPart.Value.Colliders) { Owner = this }
+            );
         }
     }
 }

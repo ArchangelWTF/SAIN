@@ -1,5 +1,5 @@
-using System.Runtime.Serialization;
 using System.Collections.Generic;
+using System.Runtime.Serialization;
 using SAIN.Preset.Shared.Attributes;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
 
@@ -24,11 +24,16 @@ public partial class GeneralSettings
     public bool TacticalSurgery = true;
 
     [Description("After a fight, the bot can get to cover, treat injuries, reload or rejoin its squad leader.")]
-    [DataMember, Name("Recover after contact")] public bool RecoverAfterContact = true;
+    [DataMember, Name("Recover after contact")]
+    public bool RecoverAfterContact = true;
+
     [Description("Lets a bot react to a squadmate's death when it witnesses the loss.")]
-    [DataMember, Name("React to a witnessed squadmate death")] public bool ReactToSquadLoss = true;
+    [DataMember, Name("React to a witnessed squadmate death")]
+    public bool ReactToSquadLoss = true;
+
     [Description("A free squadmate can watch for danger while another heals or reloads.")]
-    [DataMember, Name("Watch for a squadmate who is healing or reloading")] public bool CoverBusySquadmate = true;
+    [DataMember, Name("Watch for a squadmate who is healing or reloading")]
+    public bool CoverBusySquadmate = true;
 
     [Description("Checks that a first-aid item has usable charges and avoids repeating a treatment that cannot help.")]
     [DataMember, Category("Combat tactics"), Name("Check first-aid charges and treatment repeats")]
@@ -42,11 +47,15 @@ public partial class GeneralSettings
     [DataMember, Category("Combat tactics"), Name("Leave exposed cover after confirmed hits")]
     public bool LeaveSpottedCover = true;
 
-    [Description("Keeps warnings and errors in the SAIN log. If the raid journal is enabled, it still writes raid boundaries, configuration and a summary. Turn off to use the selected log level.")]
+    [Description(
+        "Keeps warnings and errors in the SAIN log. If the raid journal is enabled, it still writes raid boundaries, configuration and a summary. Turn off to use the selected log level."
+    )]
     [DataMember, Category("Diagnostics"), Name("Quiet mode")]
     public bool QuietLogging = true;
 
-    [Description("Warnings logs warnings and errors. Info adds action requests and what actually happened. Debug also records decisions, refusal reasons and sampled measurements. Quiet mode takes priority. BepInEx can further filter its own output.")]
+    [Description(
+        "Warnings logs warnings and errors. Info adds action requests and what actually happened. Debug also records decisions, refusal reasons and sampled measurements. Quiet mode takes priority. BepInEx can further filter its own output."
+    )]
     [DataMember, Category("Diagnostics"), Name("Log level")]
     public DiagnosticLogLevel LogLevel = DiagnosticLogLevel.Warnings;
 
@@ -58,11 +67,15 @@ public partial class GeneralSettings
     [DataMember, Category("Diagnostics"), Name("Record essential tactical events")]
     public bool RecordEssentialTactics = true;
 
-    [Description("Includes essential events for Satellite. When the tactical journal is active, each shot also records the bot's current combat decision.")]
+    [Description(
+        "Includes essential events for Satellite. When the tactical journal is active, each shot also records the bot's current combat decision."
+    )]
     [DataMember, Category("Diagnostics"), Name("Record extended tactical events")]
     public bool RecordExtendedTactics = false;
 
-    [Description("Allows an external CPU sampler to measure the game process and its Unity main thread during the raid. Writes the capture session to BepInEx/SAIN/Performance.")]
+    [Description(
+        "Allows an external CPU sampler to measure the game process and its Unity main thread during the raid. Writes the capture session to BepInEx/SAIN/Performance."
+    )]
     [DataMember, Category("Diagnostics"), Name("Record a session for external CPU sampling")]
     public bool CaptureTacticalCpu = false;
 
@@ -70,7 +83,9 @@ public partial class GeneralSettings
     [DataMember, Category("Combat tactics"), Name("Recover stalled tactical movement")]
     public bool RecoverTacticalMovement = true;
 
-    [Description("If ordinary movement recovery fails, lets a stuck bot move a short distance to a new position out of the player's sight.")]
+    [Description(
+        "If ordinary movement recovery fails, lets a stuck bot move a short distance to a new position out of the player's sight."
+    )]
     [DataMember, Category("Combat tactics"), Name("Allow short out-of-sight reposition for a stalled bot")]
     public bool AllowTacticalReposition = false;
 
@@ -113,7 +128,9 @@ public partial class GeneralSettings
     [DataMember, Category("Combat tactics"), Name("Fear and panic")]
     public TacticalFearSettings TacticalFear = new();
 
-    [Description("When an enemy disappears, a bot can try another promising move, such as flanking instead of holding the same angle every time.")]
+    [Description(
+        "When an enemy disappears, a bot can try another promising move, such as flanking instead of holding the same angle every time."
+    )]
     [DataMember, Category("Combat tactics"), Name("Vary hidden contact decisions")]
     public bool UseDecisionVariety = true;
 
@@ -129,16 +146,23 @@ public partial class GeneralSettings
     [DataMember, Category("Combat tactics"), Name("Mistake chances by personality")]
     public Dictionary<EPersonality, float> TacticalMistakeChances = new()
     {
-        [EPersonality.Timmy] = .12f, [EPersonality.Wreckless] = .08f, [EPersonality.Coward] = .06f,
-        [EPersonality.Normal] = .05f, [EPersonality.Chad] = .04f, [EPersonality.Rat] = .03f,
-        [EPersonality.SnappingTurtle] = .03f, [EPersonality.GigaChad] = .02f
+        [EPersonality.Timmy] = .12f,
+        [EPersonality.Wreckless] = .08f,
+        [EPersonality.Coward] = .06f,
+        [EPersonality.Normal] = .05f,
+        [EPersonality.Chad] = .04f,
+        [EPersonality.Rat] = .03f,
+        [EPersonality.SnappingTurtle] = .03f,
+        [EPersonality.GigaChad] = .02f,
     };
 
     [Description("Scales every personality's mistake chance. Use 0 to remove these mistakes or 2 to double their chances.")]
     [DataMember, Category("Combat tactics"), Name("Mistake chance multiplier"), MinMax(0f, 3f)]
     public float TacticalMistakeMultiplier = 1f;
 
-    [Description("After losing sight of an enemy, the bot weighs pushing, holding, flanking, searching, throwing a grenade or falling back.")]
+    [Description(
+        "After losing sight of an enemy, the bot weighs pushing, holding, flanking, searching, throwing a grenade or falling back."
+    )]
     [DataMember, Category("Combat tactics"), Name("Hidden contact tactics")]
     public bool UseHiddenContactTactics = true;
 
@@ -182,7 +206,9 @@ public partial class GeneralSettings
     [DataMember, Category("Combat tactics"), Name("Visible push weight"), MinMax(0f, 3f, 100f)]
     public float VisiblePushWeight = 1f;
 
-    [Description("How close a visible enemy must be, in metres, for the bot to consider pushing. A higher value allows pushes from farther away.")]
+    [Description(
+        "How close a visible enemy must be, in metres, for the bot to consider pushing. A higher value allows pushes from farther away."
+    )]
     [DataMember, Category("Combat tactics"), Name("Visible push maximum distance"), MinMax(3f, 50f, 1f)]
     public float VisiblePushDistance = 25f;
 

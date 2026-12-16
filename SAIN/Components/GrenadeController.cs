@@ -7,9 +7,9 @@ using EFT;
 using HarmonyLib;
 using SAIN.Components.PlayerComponentSpace;
 using SAIN.Helpers;
-using SAIN.SAINComponent.Classes;
 using SAIN.Models.Structs;
 using SAIN.Preset.Shared.Enums;
+using SAIN.SAINComponent.Classes;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
 
@@ -105,10 +105,17 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
                 {
                     Enemy enemy = bot.EnemyController.GetEnemy(playerProfileID, true);
                     var settings = SAINPlugin.LoadedPreset.GlobalSettings.General;
-                    if (enemy == null && settings.HearNearbyThrower && distance < settings.ExplosionContactRange &&
-                        bot.ProfileId != playerProfileID && bot.Squad?.Members?.ContainsKey(playerProfileID) != true &&
-                        TacticalRoleScope.Supports(bot) && TacticalIntegration.Allows(bot) &&
-                        bot.BotOwner.BotsGroup is { } group && group.IsPlayerEnemy(player))
+                    if (
+                        enemy == null
+                        && settings.HearNearbyThrower
+                        && distance < settings.ExplosionContactRange
+                        && bot.ProfileId != playerProfileID
+                        && bot.Squad?.Members?.ContainsKey(playerProfileID) != true
+                        && TacticalRoleScope.Supports(bot)
+                        && TacticalIntegration.Allows(bot)
+                        && bot.BotOwner.BotsGroup is { } group
+                        && group.IsPlayerEnemy(player)
+                    )
                     {
                         enemy = bot.EnemyController.CheckAddEnemy(player);
                         if (enemy == null && !group.Enemies.ContainsKey(player))
@@ -133,9 +140,22 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
                             shallReportToSquad = true,
                         };
                         enemy.Hearing.SetHeard(report, currentTime);
-                        bot.DiagnosticJournal?.Detail(bot, "G10", "heard-explosion", new { distance, range, dispersion,
-                            estimatedX = estimatedThrowPosition.x, estimatedY = estimatedThrowPosition.y,
-                            estimatedZ = estimatedThrowPosition.z, report.isDanger }, playerProfileID);
+                        bot.DiagnosticJournal?.Detail(
+                            bot,
+                            "G10",
+                            "heard-explosion",
+                            new
+                            {
+                                distance,
+                                range,
+                                dispersion,
+                                estimatedX = estimatedThrowPosition.x,
+                                estimatedY = estimatedThrowPosition.y,
+                                estimatedZ = estimatedThrowPosition.z,
+                                report.isDanger,
+                            },
+                            playerProfileID
+                        );
                     }
                 }
             }

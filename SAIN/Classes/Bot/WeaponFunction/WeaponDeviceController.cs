@@ -17,18 +17,23 @@ internal sealed class WeaponDeviceController
         internal readonly DeviceCommandClock Clock = new();
     }
 
-    private readonly List<Entry> current = new(4), refreshed = new(4);
+    private readonly List<Entry> current = new(4);
+    private readonly List<Entry> refreshed = new(4);
     private readonly List<LightsState> commands = new(4);
     private readonly LightDiscipline discipline = new();
     private const float ScanInterval = 5f;
     private static int scanOrdinal;
-    private readonly double scanPhase =
-        (uint)System.Threading.Interlocked.Increment(ref scanOrdinal) % 17 * (ScanInterval / 17d);
+    private readonly double scanPhase = (uint)System.Threading.Interlocked.Increment(ref scanOrdinal) % 17 * (ScanInterval / 17d);
     private readonly DeviceTransition transition = new();
     private Weapon weapon;
     private string commandOwner;
-    private float lastTick, nextScan, nextPoll, nextAmbushRequest;
-    private bool wanted, unsupported, faulted;
+    private float lastTick;
+    private float nextScan;
+    private float nextPoll;
+    private float nextAmbushRequest;
+    private bool wanted;
+    private bool unsupported;
+    private bool faulted;
 
     internal void Release()
     {
@@ -42,13 +47,25 @@ internal sealed class WeaponDeviceController
         discipline.Release();
     }
 
-    internal void InventoryChanged() => nextScan = nextPoll = 0;
+    internal void InventoryChanged()
+    {
+        nextScan = nextPoll = 0;
+    }
 
     internal void BeforeHolster(BotComponent bot, Player.FirearmController hand, TacticalDeviceSettings settings)
     {
-        if (faulted || settings?.Enabled != true || !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot) ||
-            !ReferenceEquals(bot.Player.HandsController, hand) || hand.Item is not Weapon held || !HandsReady(bot, hand))
+        if (
+            faulted
+            || settings?.Enabled != true
+            || !TacticalRoleScope.Supports(bot)
+            || !TacticalIntegration.Allows(bot)
+            || !ReferenceEquals(bot.Player.HandsController, hand)
+            || hand.Item is not Weapon held
+            || !HandsReady(bot, hand)
+        )
+        {
             return;
+        }
         InventoryChanged();
         TurnOffActive(bot, hand, held, Time.time, settings, true);
         transition.Reset();
@@ -58,34 +75,58 @@ internal sealed class WeaponDeviceController
     private static bool HandsReady(BotComponent bot, Player.FirearmController hand)
     {
         var owner = bot.BotOwner;
-        return owner.WeaponManager.Selector?.IsWeaponReady == true && !hand.IsInRemoveOperation() &&
-            !hand.IsInReloadOperation() && !hand.IsInSpawnOperation() && !hand.IsInventoryOpen() &&
-            !hand.IsInInteractionStrictCheck() && !hand.IsHandsProcessing() && !owner.Medecine.Using &&
-            !owner.WeaponManager.Reload.Reloading && !owner.DoorOpener.Interacting && !bot.DoorOpener.Interacting;
+        return owner.WeaponManager.Selector?.IsWeaponReady == true
+            && !hand.IsInRemoveOperation()
+            && !hand.IsInReloadOperation()
+            && !hand.IsInSpawnOperation()
+            && !hand.IsInventoryOpen()
+            && !hand.IsInInteractionStrictCheck()
+            && !hand.IsHandsProcessing()
+            && !owner.Medecine.Using
+            && !owner.WeaponManager.Reload.Reloading
+            && !owner.DoorOpener.Interacting
+            && !bot.DoorOpener.Interacting;
     }
 
     private void SuspendCommands()
     {
-        foreach (var entry in current) entry.Clock.Suspend();
+        foreach (var entry in current)
+        {
+            entry.Clock.Suspend();
+        }
     }
 
     internal bool Update(BotComponent bot, bool desired, TacticalDeviceSettings settings)
     {
-        if (faulted || settings == null || !(settings.Enabled || settings.StayDark || settings.RestLights) ||
-            !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
+        if (
+            faulted
+            || settings == null
+            || !(settings.Enabled || settings.StayDark || settings.RestLights)
+            || !TacticalRoleScope.Supports(bot)
+            || !TacticalIntegration.Allows(bot)
+        )
         {
-            if (weapon != null) Release();
+            if (weapon != null)
+            {
+                Release();
+            }
             return false;
         }
         var owner = bot.BotOwner;
-        if (bot.Player.HandsController is not Player.FirearmController hand ||
-            hand.Item is not Weapon held || !ReferenceEquals(held,owner.WeaponManager?.CurrentWeapon))
+        if (
+            bot.Player.HandsController is not Player.FirearmController hand
+            || hand.Item is not Weapon held
+            || !ReferenceEquals(held, owner.WeaponManager?.CurrentWeapon)
+        )
         {
-            if (weapon != null) Release();
+            if (weapon != null)
+            {
+                Release();
+            }
             return settings.Enabled && (bot.SAINLayersActive || bot.HasEnemy);
         }
         float now = Time.time;
-        if (!ReferenceEquals(weapon,held) || now < lastTick)
+        if (!ReferenceEquals(weapon, held) || now < lastTick)
         {
             Release();
             weapon = held;
@@ -100,18 +141,42 @@ internal sealed class WeaponDeviceController
         bool resting = !bot.SAINLayersActive && enemy?.IsVisible != true;
         float speed = bot.Player.Velocity.magnitude;
         bool restDue = discipline.RestDue(settings, now, resting, speed);
-        bool ambush = discipline.HoldDark(settings, now,
-            bot.SAINLayersActive && enemy != null && (enemy.Seen || enemy.Heard), enemy?.IsVisible == true, bot.Decision.CurrentCombatDecision == ECombatDecision.Search,
-            enemy?.TimeSinceLastKnownUpdated ?? -1f, enemy?.RealDistance ?? -1f, speed);
+        bool ambush = discipline.HoldDark(
+            settings,
+            now,
+            bot.SAINLayersActive && enemy != null && (enemy.Seen || enemy.Heard),
+            enemy?.IsVisible == true,
+            bot.Decision.CurrentCombatDecision == ECombatDecision.Search,
+            enemy?.TimeSinceLastKnownUpdated ?? -1f,
+            enemy?.RealDistance ?? -1f,
+            speed
+        );
         var journal = bot.DiagnosticJournal;
         if (journal?.Sample(bot.ProfileId, resting ? "L03" : "L01") == true)
-            journal.Detail(bot, resting ? "L03" : "L01", "evaluated", new { resting, restDue, ambush, speed, desired },
-                enemy?.EnemyProfileId);
+        {
+            journal.Detail(
+                bot,
+                resting ? "L03" : "L01",
+                "evaluated",
+                new
+                {
+                    resting,
+                    restDue,
+                    ambush,
+                    speed,
+                    desired,
+                },
+                enemy?.EnemyProfileId
+            );
+        }
         if (ambush || restDue)
         {
             if (restDue || now >= nextAmbushRequest)
             {
-                if (ambush) nextAmbushRequest = now + .5f;
+                if (ambush)
+                {
+                    nextAmbushRequest = now + .5f;
+                }
                 TurnOffActive(bot, hand, held, now, settings, rest: restDue);
             }
             return true;
@@ -121,7 +186,10 @@ internal sealed class WeaponDeviceController
             SuspendCommands();
             return false;
         }
-        if (now < nextPoll && wanted == desired) return true;
+        if (now < nextPoll && wanted == desired)
+        {
+            return true;
+        }
         wanted = desired;
         nextPoll = now + .05f;
         var flash = SAINPlugin.LoadedPreset.GlobalSettings.General.Flashlight;
@@ -131,8 +199,23 @@ internal sealed class WeaponDeviceController
         bool blockedByNative = desired ? !native.CanUseBySettings || !dark && owner.Memory.GoalEnemy == null && offWithoutEnemy : dark;
         bool readyToApply = !blockedByNative && HandsReady(bot, hand);
         if (journal?.Sample(bot.ProfileId, "L02") == true)
-            journal.Detail(bot, "L02", "evaluated", new { desired, dark, blockedByNative, readyToApply,
-                weapon = held.Id.ToString(), devices = current.Count }, enemy?.EnemyProfileId);
+        {
+            journal.Detail(
+                bot,
+                "L02",
+                "evaluated",
+                new
+                {
+                    desired,
+                    dark,
+                    blockedByNative,
+                    readyToApply,
+                    weapon = held.Id.ToString(),
+                    devices = current.Count,
+                },
+                enemy?.EnemyProfileId
+            );
+        }
         if (!readyToApply)
         {
             SuspendCommands();
@@ -140,8 +223,14 @@ internal sealed class WeaponDeviceController
         }
         try
         {
-            if (now >= nextScan) Scan(held, now);
-            if (unsupported || !transition.Allow(desired, now)) return true;
+            if (now >= nextScan)
+            {
+                Scan(held, now);
+            }
+            if (unsupported || !transition.Allow(desired, now))
+            {
+                return true;
+            }
             commands.Clear();
             foreach (var e in current)
             {
@@ -150,14 +239,31 @@ internal sealed class WeaponDeviceController
                 if (!e.Clock.ShouldSend(desired, light.IsActive, now, settings))
                 {
                     if (!yielding && e.Clock.Yielding)
-                        journal?.Detail(bot, "L02", "device-overridden", new
-                        {
-                            weapon = held.Id.ToString(), device = light.Item.Id.ToString(), desired, observed = light.IsActive
-                        });
+                    {
+                        journal?.Detail(
+                            bot,
+                            "L02",
+                            "device-overridden",
+                            new
+                            {
+                                weapon = held.Id.ToString(),
+                                device = light.Item.Id.ToString(),
+                                desired,
+                                observed = light.IsActive,
+                            }
+                        );
+                    }
                     continue;
                 }
-                commands.Add(new LightsState { Id=light.Item.Id, IsActive=desired, LightMode=light.SelectedMode });
-                e.Clock.Sent(now,settings);
+                commands.Add(
+                    new LightsState
+                    {
+                        Id = light.Item.Id,
+                        IsActive = desired,
+                        LightMode = light.SelectedMode,
+                    }
+                );
+                e.Clock.Sent(now, settings);
             }
             ApplyCommands(bot, hand, desired, "combat");
             return true;
@@ -171,21 +277,55 @@ internal sealed class WeaponDeviceController
         }
     }
 
-    private void TurnOffActive(BotComponent bot, Player.FirearmController hand, Weapon held, float now, TacticalDeviceSettings settings, bool holster = false, bool rest = false)
+    private void TurnOffActive(
+        BotComponent bot,
+        Player.FirearmController hand,
+        Weapon held,
+        float now,
+        TacticalDeviceSettings settings,
+        bool holster = false,
+        bool rest = false
+    )
     {
-        if (!holster && (!HandsReady(bot,hand) || !transition.Allow(false,now))) return;
+        if (!holster && (!HandsReady(bot, hand) || !transition.Allow(false, now)))
+        {
+            return;
+        }
         try
         {
-            if (now >= nextScan) Scan(held, now);
-            if (unsupported) return;
+            if (now >= nextScan)
+            {
+                Scan(held, now);
+            }
+            if (unsupported)
+            {
+                return;
+            }
             commands.Clear();
             foreach (var e in current)
             {
-                if (holster ? !e.Light.IsActive : !e.Clock.ShouldSend(false,e.Light.IsActive,now,settings)) continue;
-                commands.Add(new LightsState { Id=e.Light.Item.Id, IsActive=false, LightMode=e.Light.SelectedMode });
-                e.Clock.Sent(now,settings);
+                if (holster ? !e.Light.IsActive : !e.Clock.ShouldSend(false, e.Light.IsActive, now, settings))
+                {
+                    continue;
+                }
+                commands.Add(
+                    new LightsState
+                    {
+                        Id = e.Light.Item.Id,
+                        IsActive = false,
+                        LightMode = e.Light.SelectedMode,
+                    }
+                );
+                e.Clock.Sent(now, settings);
             }
-            ApplyCommands(bot, hand, false, holster ? "holster" : rest ? "rest" : "ambush");
+            ApplyCommands(
+                bot,
+                hand,
+                false,
+                holster ? "holster"
+                    : rest ? "rest"
+                    : "ambush"
+            );
         }
         catch (Exception ex)
         {
@@ -197,22 +337,46 @@ internal sealed class WeaponDeviceController
 
     private void ApplyCommands(BotComponent bot, Player.FirearmController hand, bool active, string source)
     {
-        if (commands.Count == 0) return;
-        transition.Sent(active,Time.time);
+        if (commands.Count == 0)
+        {
+            return;
+        }
+        transition.Sent(active, Time.time);
         hand.SetLightsState(commands.ToArray());
         bool confirmed = true;
         foreach (var device in current)
         {
-            if (device.Light.IsActive != active) { confirmed = false; continue; }
+            if (device.Light.IsActive != active)
+            {
+                confirmed = false;
+                continue;
+            }
             foreach (var command in commands)
-                if (command.Id == device.Light.Item.Id) { device.Clock.Confirmed(Time.time); break; }
+            {
+                if (command.Id == device.Light.Item.Id)
+                {
+                    device.Clock.Confirmed(Time.time);
+                    break;
+                }
+            }
         }
-        if (!confirmed) return;
-        bot.DiagnosticJournal?.Detail(bot, "L02", "confirmed", new
+        if (!confirmed)
         {
-            active, devices = commands.Count, source, weapon = ((Weapon)hand.Item).Id.ToString(),
-            changed = commands.ConvertAll(x => x.Id.ToString())
-        });
+            return;
+        }
+        bot.DiagnosticJournal?.Detail(
+            bot,
+            "L02",
+            "confirmed",
+            new
+            {
+                active,
+                devices = commands.Count,
+                source,
+                weapon = ((Weapon)hand.Item).Id.ToString(),
+                changed = commands.ConvertAll(x => x.Id.ToString()),
+            }
+        );
         bot.ReplayExecution("W08", active ? "devices on" : "devices dark");
     }
 
@@ -224,18 +388,43 @@ internal sealed class WeaponDeviceController
         refreshed.Clear();
         foreach (var mod in held.Mods)
         {
-            if (mod.GetItemComponent<LightComponent>() is not { } light) continue;
-            if (refreshed.Count >= 16) { unsupported = true; break; }
+            if (mod.GetItemComponent<LightComponent>() is not { } light)
+            {
+                continue;
+            }
+            if (refreshed.Count >= 16)
+            {
+                unsupported = true;
+                break;
+            }
             Entry existing = null;
             foreach (var e in refreshed)
-                if (e.Light.Item.Id == light.Item.Id) { unsupported = true; break; }
-            if (unsupported) break;
+            {
+                if (e.Light.Item.Id == light.Item.Id)
+                {
+                    unsupported = true;
+                    break;
+                }
+            }
+            if (unsupported)
+            {
+                break;
+            }
             foreach (var e in current)
-                if (ReferenceEquals(e.Light,light)) { existing = e; break; }
+            {
+                if (ReferenceEquals(e.Light, light))
+                {
+                    existing = e;
+                    break;
+                }
+            }
             refreshed.Add(existing ?? new Entry(light));
         }
         current.Clear();
-        if (!unsupported) current.AddRange(refreshed);
+        if (!unsupported)
+        {
+            current.AddRange(refreshed);
+        }
         refreshed.Clear();
     }
 }

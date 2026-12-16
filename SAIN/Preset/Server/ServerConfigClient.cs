@@ -36,7 +36,10 @@ public static class ServerConfigClient
             var config = Json.Deserialize<ClientConfig>(json);
             if (config != null)
             {
-                if (config.Tactics != null) TacticalCatalog.Validate(config.Tactics);
+                if (config.Tactics != null)
+                {
+                    TacticalCatalog.Validate(config.Tactics);
+                }
                 ForcedPresetName = config.ForcedPresetName;
                 EditingAllowed = config.EditingAllowed;
                 Tactics = config.Tactics;

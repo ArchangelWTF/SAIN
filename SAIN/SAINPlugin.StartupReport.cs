@@ -15,23 +15,35 @@ public partial class SAINPlugin
 
     private async void ReportStartup(string provider, string error)
     {
-        if (_startupReported) return;
+        if (_startupReported)
+        {
+            return;
+        }
         _startupReported = true;
         try
         {
             var report = new TacticalStartupReport
             {
-                Schema = 1, Launch = Guid.NewGuid(), Module = typeof(SAINPlugin).Module.ModuleVersionId,
-                Version = SAINCompileConstants.SAIN_FULL_VERSION, Provider = provider, Step = _startupStep, Error = error
+                Schema = 1,
+                Launch = Guid.NewGuid(),
+                Module = typeof(SAINPlugin).Module.ModuleVersionId,
+                Version = SAINCompileConstants.SAIN_FULL_VERSION,
+                Provider = provider,
+                Step = _startupStep,
+                Error = error,
             };
             string response = await RequestHandler.PostJsonAsync("/sain/diagnostics/startup", JsonConvert.SerializeObject(report));
             var receipt = JObject.Parse(response);
             if (receipt.Value<bool?>("ok") != true || receipt.Value<string>("launch") != report.Launch.ToString("N"))
+            {
                 Logger.LogWarning("[SAIN] Server declined the client startup report.");
+            }
             else
             {
                 AcknowledgedStartup = report;
-                Logger.LogInfo($"[SAIN] Server received startup report {report.Launch:N} for module {report.Module} ({provider}, {report.Step}).");
+                Logger.LogInfo(
+                    $"[SAIN] Server received startup report {report.Launch:N} for module {report.Module} ({provider}, {report.Step})."
+                );
             }
         }
         catch (Exception ex)

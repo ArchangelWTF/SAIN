@@ -1,9 +1,9 @@
-using SAIN.SAINComponent.Classes.Tactics;
-using UnityEngine;
 using System.Text;
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.Tactics;
+using UnityEngine;
 
 namespace SAIN.Layers.Combat.Solo;
 
@@ -14,7 +14,11 @@ namespace SAIN.Layers.Combat.Solo;
 internal class DoorTacticAction(BotOwner bot) : BotAction(bot, nameof(DoorTacticAction)), IBotAction
 {
     private object _executingSession;
-    internal bool IsExecuting(object session) => session != null && ReferenceEquals(_executingSession, session);
+
+    internal bool IsExecuting(object session)
+    {
+        return session != null && ReferenceEquals(_executingSession, session);
+    }
 
     public override void Update(CustomLayer.ActionData data)
     {
@@ -34,7 +38,9 @@ internal class DoorTacticAction(BotOwner bot) : BotAction(bot, nameof(DoorTactic
         if (lookTarget != null)
         {
             // Door / room look points kept level (crouched bots aimed up at "door center + 1.2m" from close).
-            Bot.Steering.LookToPoint(CornerSightline.ClampPitch(Bot.Transform.WeaponRoot, lookTarget.Value, Bot.Transform.LookDirection, 12f));
+            Bot.Steering.LookToPoint(
+                CornerSightline.ClampPitch(Bot.Transform.WeaponRoot, lookTarget.Value, Bot.Transform.LookDirection, 12f)
+            );
             return;
         }
         Bot.Steering.SteerByPriority(enemy);
@@ -45,7 +51,9 @@ internal class DoorTacticAction(BotOwner bot) : BotAction(bot, nameof(DoorTactic
     /// </summary>
     public override void BuildDebugText(StringBuilder stringBuilder)
     {
-        stringBuilder.AppendLine($"Door Tactic: plan={Bot.DoorTactic.Plan} step={Bot.DoorTactic.Step} look={(Bot.DoorTactic.LookTarget != null ? "door/room" : "default")}");
+        stringBuilder.AppendLine(
+            $"Door Tactic: plan={Bot.DoorTactic.Plan} step={Bot.DoorTactic.Step} look={(Bot.DoorTactic.LookTarget != null ? "door/room" : "default")}"
+        );
         base.BuildDebugText(stringBuilder);
     }
 

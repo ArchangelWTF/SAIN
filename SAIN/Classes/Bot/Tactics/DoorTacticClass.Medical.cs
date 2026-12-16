@@ -15,31 +15,57 @@ public partial class DoorTacticClass
         internal readonly bool Stim = stim;
         internal readonly int Door = door;
         internal readonly DoorMedicalReceipt Receipt = new(item.MedKitComponent?.HpResource);
-        internal float PreviousEnd, OriginalDelay, NextReturn;
-        internal bool CancelPending, Drawn, DrawFailed, Closed;
+        internal float PreviousEnd;
+        internal float OriginalDelay;
+        internal float NextReturn;
+        internal bool CancelPending;
+        internal bool Drawn;
+        internal bool DrawFailed;
+        internal bool Closed;
     }
 
     private MedicalUse _medicalUse;
     private static readonly ConditionalWeakTable<Item, DoorMedicalReceipt> Receipts = new();
-    private bool HasMedicalPriority() => BotOwner.Medecine == null || BotOwner.Medecine.FirstAid?.IsBleeding == true ||
-        Bot.Memory.Health.HealthStatus is ETagStatus.BadlyInjured or ETagStatus.Dying ||
-        Bot.Decision.CurrentSelfDecision is ESelfActionType.FirstAid or ESelfActionType.Surgery or ESelfActionType.Stims ||
-        Player.HealthController.FindExistingEffect<IHeavyBleeding>() != null ||
-        Player.HealthController.FindExistingEffect<ILightBleeding>() != null;
+
+    private bool HasMedicalPriority()
+    {
+        return BotOwner.Medecine == null
+            || BotOwner.Medecine.FirstAid?.IsBleeding == true
+            || Bot.Memory.Health.HealthStatus is ETagStatus.BadlyInjured or ETagStatus.Dying
+            || Bot.Decision.CurrentSelfDecision is ESelfActionType.FirstAid or ESelfActionType.Surgery or ESelfActionType.Stims
+            || Player.HealthController.FindExistingEffect<IHeavyBleeding>() != null
+            || Player.HealthController.FindExistingEffect<ILightBleeding>() != null;
+    }
 
     internal static void ObserveConsumedMedical(Item item)
     {
-        if (item != null && Receipts.TryGetValue(item, out var receipt)) receipt.Observe(null, true);
+        if (item != null && Receipts.TryGetValue(item, out var receipt))
+        {
+            receipt.Observe(null, true);
+        }
     }
 
     private Meds FindMedical(out EBodyPart part)
     {
         part = EBodyPart.Chest;
-        if (!Settings.FakeHeal || !BotOwner.Settings.FileSettings.Mind.CAN_USE_MEDS || HasMedicalPriority() ||
-            BotOwner.Medecine.Using || Player.HandsController is IMedsController) return null;
+        if (
+            !Settings.FakeHeal
+            || !BotOwner.Settings.FileSettings.Mind.CAN_USE_MEDS
+            || HasMedicalPriority()
+            || BotOwner.Medecine.Using
+            || Player.HandsController is IMedsController
+        )
+        {
+            return null;
+        }
         var first = BotOwner.Medecine.FirstAid;
-        if (first?.ShallStartUse() == true && !first.IsBleeding && first._bodyPartToHeal is EBodyPart injured &&
-            first.CurUsingMeds is Meds kit && Player.HealthController.CanApplyItem(kit, injured))
+        if (
+            first?.ShallStartUse() == true
+            && !first.IsBleeding
+            && first._bodyPartToHeal is EBodyPart injured
+            && first.CurUsingMeds is Meds kit
+            && Player.HealthController.CanApplyItem(kit, injured)
+        )
         {
             part = injured;
             return kit;
@@ -48,27 +74,49 @@ public partial class DoorTacticClass
         return Settings.FakeStimulators && stims?.Using == false && stims.CanUseNow() ? stims._stimulator : null;
     }
 
-    private bool CanFakeHeal() => FindMedical(out _) != null;
+    private bool CanFakeHeal()
+    {
+        return FindMedical(out _) != null;
+    }
 
     private bool StartFakeHeal()
     {
-        if (!HasReadyWeapon || FindMedical(out var part) is not Meds item) return false;
+        if (!HasReadyWeapon || FindMedical(out var part) is not Meds item)
+        {
+            return false;
+        }
         var use = new MedicalUse(item, item is Stimulator, _session.Door.Id);
         _medicalUse = use;
         Receipts.Remove(item);
         Receipts.Add(item, use.Receipt);
         if (use.Stim)
         {
-            Player.SetInHands(item, part, item.GetRandomAnimationVariant(), (Comfort.Common.Callback<IMedsController>)(result =>
-            {
-                if (!ReferenceEquals(_medicalUse, use)) return;
-                use.Drawn = result.Succeed && result.Value != null;
-                use.DrawFailed = !use.Drawn;
-                if (!use.Drawn) return;
-                result.Value.SetOnUsedCallback(_ => use.Receipt.CallbackFinished = true);
-                Record("fakeStim.drawn", doorId: use.Door);
-                if (use.CancelPending) CancelFakeHeal("drawCallback");
-            }));
+            Player.SetInHands(
+                item,
+                part,
+                item.GetRandomAnimationVariant(),
+                (Comfort.Common.Callback<IMedsController>)(
+                    result =>
+                    {
+                        if (!ReferenceEquals(_medicalUse, use))
+                        {
+                            return;
+                        }
+                        use.Drawn = result.Succeed && result.Value != null;
+                        use.DrawFailed = !use.Drawn;
+                        if (!use.Drawn)
+                        {
+                            return;
+                        }
+                        result.Value.SetOnUsedCallback(_ => use.Receipt.CallbackFinished = true);
+                        Record("fakeStim.drawn", doorId: use.Door);
+                        if (use.CancelPending)
+                        {
+                            CancelFakeHeal("drawCallback");
+                        }
+                    }
+                )
+            );
         }
         else
         {
@@ -77,19 +125,39 @@ public partial class DoorTacticClass
             use.OriginalDelay = first._nextPosibleUseTime;
             first.TryApplyToCurrentPart(callback: () =>
             {
-                if (!ReferenceEquals(_medicalUse, use)) return;
+                if (!ReferenceEquals(_medicalUse, use))
+                {
+                    return;
+                }
                 use.Receipt.CallbackFinished = true;
                 float finishedAt = Time.time;
                 // EFT writes LastEndTime and the new delay after invoking this callback.
-                BotOwner.AITaskManager.RegisterDelayedTask(BotOwner, .02f, () =>
-                {
-                    if (!Alive() || !ReferenceEquals(_medicalUse, use)) return;
-                    use.Receipt.Observe(item.MedKitComponent?.HpResource, false);
-                    bool owned = !first.Using && ReferenceEquals(first.CurUsingMeds, item) && first.LastEndTime == finishedAt;
-                    var restored = use.Receipt.RestoreDelay(use.OriginalDelay, first._nextPosibleUseTime, finishedAt,
-                        BotOwner.Settings.FileSettings.Mind.HEAL_DELAY_SEC, owned, HasMedicalPriority(), true);
-                    if (restored.HasValue) first._nextPosibleUseTime = restored.Value;
-                });
+                BotOwner.AITaskManager.RegisterDelayedTask(
+                    BotOwner,
+                    .02f,
+                    () =>
+                    {
+                        if (!Alive() || !ReferenceEquals(_medicalUse, use))
+                        {
+                            return;
+                        }
+                        use.Receipt.Observe(item.MedKitComponent?.HpResource, false);
+                        bool owned = !first.Using && ReferenceEquals(first.CurUsingMeds, item) && first.LastEndTime == finishedAt;
+                        var restored = use.Receipt.RestoreDelay(
+                            use.OriginalDelay,
+                            first._nextPosibleUseTime,
+                            finishedAt,
+                            BotOwner.Settings.FileSettings.Mind.HEAL_DELAY_SEC,
+                            owned,
+                            HasMedicalPriority(),
+                            true
+                        );
+                        if (restored.HasValue)
+                        {
+                            first._nextPosibleUseTime = restored.Value;
+                        }
+                    }
+                );
             });
             if (!first.Using)
             {
@@ -106,7 +174,10 @@ public partial class DoorTacticClass
     private void CancelFakeHeal(string reason)
     {
         var use = _medicalUse;
-        if (use == null || !Alive() || use.Receipt.HandedOff || use.Closed) return;
+        if (use == null || !Alive() || use.Receipt.HandedOff || use.Closed)
+        {
+            return;
+        }
         use.CancelPending = true;
         use.Receipt.Observe(use.Item.MedKitComponent?.HpResource, false);
         if (use.Receipt.YieldToNativeTreatment(HasMedicalPriority()))
@@ -116,8 +187,10 @@ public partial class DoorTacticClass
         }
         if (use.Stim)
         {
-            if (use.DrawFailed || !use.Drawn || !ReferenceEquals(Player.HandsController?.Item, use.Item) ||
-                Time.time < use.NextReturn) return;
+            if (use.DrawFailed || !use.Drawn || !ReferenceEquals(Player.HandsController?.Item, use.Item) || Time.time < use.NextReturn)
+            {
+                return;
+            }
             use.NextReturn = Time.time + .2f;
             bool accepted = BotOwner.WeaponManager?.Selector?.TakePrevWeapon() == true;
             use.Receipt.StopRequested |= accepted;
@@ -125,7 +198,10 @@ public partial class DoorTacticClass
             return;
         }
         var first = BotOwner.Medecine?.FirstAid;
-        if (use.Receipt.StopRequested || first?.Using != true) return;
+        if (use.Receipt.StopRequested || first?.Using != true)
+        {
+            return;
+        }
         if (!ReferenceEquals(first.CurUsingMeds, use.Item) || first.LastEndTime != use.PreviousEnd)
         {
             use.Receipt.HandedOff = true;
@@ -138,15 +214,27 @@ public partial class DoorTacticClass
         first.StopUse();
         use.Receipt.Observe(use.Item.MedKitComponent?.HpResource, false);
         bool sameUse = !first.Using && ReferenceEquals(first.CurUsingMeds, use.Item);
-        var delay = use.Receipt.RestoreDelay(before, first._nextPosibleUseTime, now,
-            BotOwner.Settings.FileSettings.Mind.HEAL_DELAY_SEC, sameUse, HasMedicalPriority());
-        if (delay.HasValue) first._nextPosibleUseTime = delay.Value;
+        var delay = use.Receipt.RestoreDelay(
+            before,
+            first._nextPosibleUseTime,
+            now,
+            BotOwner.Settings.FileSettings.Mind.HEAL_DELAY_SEC,
+            sameUse,
+            HasMedicalPriority()
+        );
+        if (delay.HasValue)
+        {
+            first._nextPosibleUseTime = delay.Value;
+        }
     }
 
     private bool FinishMedicalRecovery()
     {
         var use = _medicalUse;
-        if (use == null || !HasReadyWeapon || !use.Receipt.StopRequested) return false;
+        if (use == null || !HasReadyWeapon || !use.Receipt.StopRequested)
+        {
+            return false;
+        }
         use.Receipt.Observe(use.Item.MedKitComponent?.HpResource, false);
         use.Closed = true;
         Record(use.Receipt.Consumed ? "fakeMedical.consumed" : "fakeMedical.returnedUnspent", doorId: use.Door);

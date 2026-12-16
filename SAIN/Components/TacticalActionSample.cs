@@ -5,12 +5,23 @@ internal sealed class TacticalActionSample
 {
     private string label;
     private float until;
-    internal string Read(float now) => now < until ? label : null;
-    internal void Clear() => label = null;
+
+    internal string Read(float now)
+    {
+        return now < until ? label : null;
+    }
+
+    internal void Clear()
+    {
+        label = null;
+    }
 
     internal void Observe(string feature, string stage, float now)
     {
-        if (string.IsNullOrEmpty(stage)) return;
+        if (string.IsNullOrEmpty(stage))
+        {
+            return;
+        }
         var next = (feature, stage) switch
         {
             ("G01", "projectile released") => "SAIN:Action:Grenade throw:Left hand",
@@ -63,7 +74,7 @@ internal sealed class TacticalActionSample
             ("W11", _) when stage.StartsWith("arrived ") => "SAIN:Action:Magazine recovery:Reached magazine",
             ("W11", _) when stage.StartsWith("pickup-started ") => "SAIN:Action:Magazine recovery:Picking up magazine",
             ("W11", _) when stage.StartsWith("completed ") => "SAIN:Action:Magazine recovery:Magazine recovered",
-            _ => null
+            _ => null,
         };
         if (next != null)
         {

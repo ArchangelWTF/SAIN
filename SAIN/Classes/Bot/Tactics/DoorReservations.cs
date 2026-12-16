@@ -8,8 +8,11 @@ namespace SAIN.SAINComponent.Classes.Tactics;
 internal sealed class DoorReservationGroups
 {
     private readonly ConditionalWeakTable<object, DoorReservations> _groups = new();
-    internal DoorReservations For(object squadOrSoloBot) =>
-        _groups.GetValue(squadOrSoloBot, static _ => new DoorReservations());
+
+    internal DoorReservations For(object squadOrSoloBot)
+    {
+        return _groups.GetValue(squadOrSoloBot, static _ => new DoorReservations());
+    }
 }
 
 // One board per squad. Tokens distinguish owners even if a revived bot reuses a profile.
@@ -28,9 +31,13 @@ internal sealed class DoorReservations
     internal Lease Current(int door, float now)
     {
         if (!_claims.TryGetValue(door, out var lease))
+        {
             return null;
+        }
         if (now < lease.Until)
+        {
             return lease;
+        }
         _claims.Remove(door);
         return null;
     }
@@ -38,9 +45,18 @@ internal sealed class DoorReservations
     internal bool TryAcquire(int door, string owner, float now, float deadline, float duration, out Lease lease)
     {
         lease = null;
-        if (!float.IsFinite(now) || !float.IsFinite(deadline) || deadline <= now
-            || !float.IsFinite(duration) || duration <= 0 || string.IsNullOrEmpty(owner) || Current(door, now) != null)
+        if (
+            !float.IsFinite(now)
+            || !float.IsFinite(deadline)
+            || deadline <= now
+            || !float.IsFinite(duration)
+            || duration <= 0
+            || string.IsNullOrEmpty(owner)
+            || Current(door, now) != null
+        )
+        {
             return false;
+        }
         lease = new Lease(door, owner, deadline) { Until = Math.Min(now + duration, deadline) };
         _claims.Add(door, lease);
         return true;
@@ -48,13 +64,25 @@ internal sealed class DoorReservations
 
     internal bool Renew(Lease lease, float now, float duration)
     {
-        if (lease == null || !float.IsFinite(now) || !float.IsFinite(duration) || duration <= 0
-            || !ReferenceEquals(Current(lease.Door, now), lease))
+        if (
+            lease == null
+            || !float.IsFinite(now)
+            || !float.IsFinite(duration)
+            || duration <= 0
+            || !ReferenceEquals(Current(lease.Door, now), lease)
+        )
+        {
             return false;
+        }
         lease.Until = Math.Min(now + duration, lease.Deadline);
         return true;
     }
 
-    internal bool Release(Lease lease) => lease != null && _claims.TryGetValue(lease.Door, out var current)
-        && ReferenceEquals(current, lease) && _claims.Remove(lease.Door);
+    internal bool Release(Lease lease)
+    {
+        return lease != null
+            && _claims.TryGetValue(lease.Door, out var current)
+            && ReferenceEquals(current, lease)
+            && _claims.Remove(lease.Door);
+    }
 }

@@ -12,19 +12,32 @@ public partial class SAINPlugin
 
     private void BindWebUiShortcut()
     {
-        if (Application.isBatchMode || Chainloader.PluginInfos.ContainsKey(AssemblyInfoClass.FikaHeadlessGUID)) return;
+        if (Application.isBatchMode || Chainloader.PluginInfos.ContainsKey(AssemblyInfoClass.FikaHeadlessGUID))
+        {
+            return;
+        }
         // Keep the original config key so players retain their custom binding.
-        _webUiShortcut = Config.Bind("SAIN Editor", "Open Editor Shortcut", new KeyboardShortcut(KeyCode.F6),
-            "Open the current server's SAIN presets page in your default browser.");
+        _webUiShortcut = Config.Bind(
+            "SAIN Editor",
+            "Open Editor Shortcut",
+            new KeyboardShortcut(KeyCode.F6),
+            "Open the current server's SAIN presets page in your default browser."
+        );
     }
 
     private void UpdateWebUiShortcut()
     {
-        if (_webUiShortcut == null || !_webUiShortcut.Value.IsDown() || !Application.isFocused) return;
+        if (_webUiShortcut == null || !_webUiShortcut.Value.IsDown() || !Application.isFocused)
+        {
+            return;
+        }
         try
         {
-            if (!Uri.TryCreate(RequestHandler.Host, UriKind.Absolute, out var server) ||
-                (server.Scheme != Uri.UriSchemeHttp && server.Scheme != Uri.UriSchemeHttps) || server.UserInfo.Length != 0)
+            if (
+                !Uri.TryCreate(RequestHandler.Host, UriKind.Absolute, out var server)
+                || (server.Scheme != Uri.UriSchemeHttp && server.Scheme != Uri.UriSchemeHttps)
+                || server.UserInfo.Length != 0
+            )
             {
                 Logger.LogWarning("Cannot open the SAIN WebUI because the server address is unavailable.");
                 return;

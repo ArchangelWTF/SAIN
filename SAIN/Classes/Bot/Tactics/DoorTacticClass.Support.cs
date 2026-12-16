@@ -35,17 +35,36 @@ public partial class DoorTacticClass
     internal void OfferEntrySupport(DoorDataStruct data, object entry)
     {
         var enemy = Bot.GoalEnemy;
-        if (!Settings.SquadRoles || !TacticsOn || entry == null || enemy == null || Bot.Squad?.Members?.Count <= 1 ||
-            data.Link == null || !DoorOpener.TryDoorway(data.Link, out var frame)) return;
+        if (
+            !Settings.SquadRoles
+            || !TacticsOn
+            || entry == null
+            || enemy == null
+            || Bot.Squad?.Members?.Count <= 1
+            || data.Link == null
+            || !DoorOpener.TryDoorway(data.Link, out var frame)
+        )
+        {
+            return;
+        }
         Vector3 center = new(frame.Center.X, frame.Center.Y, frame.Center.Z);
         Vector3 axis = new(frame.Axis.X, 0, frame.Axis.Z);
         Vector3 normal = Vector3.Cross(Vector3.up, axis);
-        var geo = new DoorGeometry { Data = data, Center = center, Axis = axis, HalfWidth = frame.HalfWidth,
-            BotSide = Vector3.Dot(Bot.Position - center, normal) >= 0 ? normal : -normal };
+        var geo = new DoorGeometry
+        {
+            Data = data,
+            Center = center,
+            Axis = axis,
+            HalfWidth = frame.HalfWidth,
+            BotSide = Vector3.Dot(Bot.Position - center, normal) >= 0 ? normal : -normal,
+        };
         AssignSquadRoles(entry, enemy, geo, null);
     }
 
-    private bool StillLeading(object owner) => ReferenceEquals(_session, owner) || ReferenceEquals(Bot.DoorOpener.TacticalEntryOwner, owner);
+    private bool StillLeading(object owner)
+    {
+        return ReferenceEquals(_session, owner) || ReferenceEquals(Bot.DoorOpener.TacticalEntryOwner, owner);
+    }
 
     /// <summary>
     /// Leader side: the nearest teammate who knows the same enemy gets Overwatch (cross angle on the
@@ -53,7 +72,10 @@ public partial class DoorTacticClass
     /// gets Rear Guard (holds where it is and watches away from the door). Assignments expire in 3s if
     /// the teammate's own decision loop doesn't pick them up.
     /// </summary>
-    private void AssignSquadRoles(Session leader, DoorGeometry geo) => AssignSquadRoles(leader, leader.Enemy, geo, leader.SupportIds);
+    private void AssignSquadRoles(Session leader, DoorGeometry geo)
+    {
+        AssignSquadRoles(leader, leader.Enemy, geo, leader.SupportIds);
+    }
 
     private void AssignSquadRoles(object leader, Enemy enemy, DoorGeometry geo, HashSet<string> exemptRecipients)
     {
@@ -67,7 +89,10 @@ public partial class DoorTacticClass
         List<BotComponent> candidates = FindRoleCandidates(geo, enemyId);
         if (candidates.Count == 0)
         {
-            if (LogOn) Log($"{Who()} squad roles: no teammate near the door who knows this enemy");
+            if (LogOn)
+            {
+                Log($"{Who()} squad roles: no teammate near the door who knows this enemy");
+            }
             Record("door.role.noMateAvailable");
             return;
         }
@@ -80,7 +105,8 @@ public partial class DoorTacticClass
         if (FindOverwatchPoint(geo, out Vector3 overwatch))
         {
             BotComponent mate = candidates[index++];
-            bool offered = mate.DoorTactic.ReceiveRole(operation,
+            bool offered = mate.DoorTactic.ReceiveRole(
+                operation,
                 new RoleAssignment
                 {
                     Role = EPlan.Overwatch,
@@ -111,7 +137,8 @@ public partial class DoorTacticClass
             Vector3 away = mate.Position - geo.Center;
             away.y = 0f;
             away = away.sqrMagnitude > 0.01f ? away.normalized : geo.BotSide;
-            bool offered = mate.DoorTactic.ReceiveRole(operation,
+            bool offered = mate.DoorTactic.ReceiveRole(
+                operation,
                 new RoleAssignment
                 {
                     Role = EPlan.RearGuard,
@@ -132,7 +159,12 @@ public partial class DoorTacticClass
                 Record("door.role.rearGuardAssigned", doorId: geo.Data.Id);
             }
         }
-        if (LogOn) Log($"{Who()} squad roles for door {geo.Data.Id}: overwatch={overwatchName} rearGuard={rearName} (candidates={candidates.Count})");
+        if (LogOn)
+        {
+            Log(
+                $"{Who()} squad roles for door {geo.Data.Id}: overwatch={overwatchName} rearGuard={rearName} (candidates={candidates.Count})"
+            );
+        }
     }
 
     private List<BotComponent> FindRoleCandidates(DoorGeometry geo, string enemyId)
@@ -145,8 +177,17 @@ public partial class DoorTacticClass
         }
         foreach (var member in members.Values)
         {
-            if (member == null || ReferenceEquals(member, Bot) || member.IsDead || !member.BotActive || member.GameEnding ||
-                member.DoorTactic == null || !member.DoorTactic.TacticsOn || member.DoorTactic.Active || member.DoorOpener.HasTacticalEntry)
+            if (
+                member == null
+                || ReferenceEquals(member, Bot)
+                || member.IsDead
+                || !member.BotActive
+                || member.GameEnding
+                || member.DoorTactic == null
+                || !member.DoorTactic.TacticsOn
+                || member.DoorTactic.Active
+                || member.DoorOpener.HasTacticalEntry
+            )
             {
                 continue;
             }
@@ -195,13 +236,24 @@ public partial class DoorTacticClass
 
     private bool ReceiveRole(DoorSupportOperation operation, RoleAssignment role)
     {
-        if (_pendingRole != null && (!_pendingRole.Lease.IsLive(Time.time) || !_pendingRole.Leader ||
-            !_pendingRole.Leader.DoorTactic.StillLeading(_pendingRole.LeaderOwner)))
+        if (
+            _pendingRole != null
+            && (
+                !_pendingRole.Lease.IsLive(Time.time)
+                || !_pendingRole.Leader
+                || !_pendingRole.Leader.DoorTactic.StillLeading(_pendingRole.LeaderOwner)
+            )
+        )
+        {
             ReleaseSupport(ref _pendingRole);
+        }
         var lease = operation.Offer(_supportSlot ??= new(), role.Role == EPlan.RearGuard, Time.time, Settings.SquadRoleOfferLifetime);
-        if (lease == null) return false;
-        var positions=GameWorldComponent.Instance?.DoorSupportPositions;
-        if (positions==null || !positions.Reserve(lease,new(role.Point.x,role.Point.y,role.Point.z),Time.time))
+        if (lease == null)
+        {
+            return false;
+        }
+        var positions = GameWorldComponent.Instance?.DoorSupportPositions;
+        if (positions == null || !positions.Reserve(lease, new(role.Point.x, role.Point.y, role.Point.z), Time.time))
         {
             lease.Release();
             return false;
@@ -214,12 +266,20 @@ public partial class DoorTacticClass
 
     private void ReleaseSupport(ref RoleAssignment role)
     {
-        if (role == null) return;
+        if (role == null)
+        {
+            return;
+        }
         if (role.Path != null)
         {
-            if (ReferenceEquals(role.Path, Bot.Mover.ActivePath) && role.Path.TimeStarted == role.PathStarted &&
-                (role.Path.Destination - role.Point).sqrMagnitude <= .25f)
+            if (
+                ReferenceEquals(role.Path, Bot.Mover.ActivePath)
+                && role.Path.TimeStarted == role.PathStarted
+                && (role.Path.Destination - role.Point).sqrMagnitude <= .25f
+            )
+            {
                 role.Path.Cancel();
+            }
             role.Path = null;
         }
         role.ExemptRecipients?.Remove(Bot.ProfileId);
@@ -230,7 +290,9 @@ public partial class DoorTacticClass
     private bool HasSupportExemption(HashSet<string> recipients)
     {
         if (_pendingRole != null && !_pendingRole.Lease.IsLive(Time.time))
+        {
             ReleaseSupport(ref _pendingRole);
+        }
         var role = _activeSupport ?? _pendingRole;
         return role != null && ReferenceEquals(recipients, role.ExemptRecipients) && role.Lease.IsLive(Time.time);
     }
@@ -239,8 +301,10 @@ public partial class DoorTacticClass
     {
         var role = _activeSupport;
         var path = Bot.Mover.ActivePath;
-        if (role == null || path == null || path.TimeStarted < 0 ||
-            (path.Destination - role.Point).sqrMagnitude > .25f) return;
+        if (role == null || path == null || path.TimeStarted < 0 || (path.Destination - role.Point).sqrMagnitude > .25f)
+        {
+            return;
+        }
         role.Path = path;
         role.PathStarted = path.TimeStarted; // SAIN recycles the same two path objects for later orders.
     }
@@ -262,7 +326,12 @@ public partial class DoorTacticClass
             reason = "rolesDisabled";
             return false;
         }
-        if (!role.Lease.IsLive(Time.time) || role.Leader == null || role.Leader.IsDead || !role.Leader.DoorTactic.StillLeading(role.LeaderOwner))
+        if (
+            !role.Lease.IsLive(Time.time)
+            || role.Leader == null
+            || role.Leader.IsDead
+            || !role.Leader.DoorTactic.StillLeading(role.LeaderOwner)
+        )
         {
             ReleaseSupport(ref _pendingRole);
             reason = "roleExpired";
@@ -306,11 +375,17 @@ public partial class DoorTacticClass
             },
         };
         _session = s;
-        if (ActionObserved != null) Record($"door.role.start.{role.Role}");
-        if (LogOn) Log(
-            $"{Who()} START plan={role.Role} for leader {role.Leader.name} door={role.Door.Id} "
-                + $"point={HorizontalDistance(role.Point, role.Center):0.0}m from door"
-        );
+        if (ActionObserved != null)
+        {
+            Record($"door.role.start.{role.Role}");
+        }
+        if (LogOn)
+        {
+            Log(
+                $"{Who()} START plan={role.Role} for leader {role.Leader.name} door={role.Door.Id} "
+                    + $"point={HorizontalDistance(role.Point, role.Center):0.0}m from door"
+            );
+        }
         SetStep(s.FirstStep, "squadRole");
         reason = $"support:{role.Role}";
         return true;

@@ -33,8 +33,8 @@ public readonly struct SoundEvent(
     internal readonly bool IsMovementPlayback;
     internal readonly bool UseGaitRange;
 
-    internal SoundEvent(SAINSoundType type, Vector3 position, PlayerComponent source, float range, float volume,
-        float speed, bool gait) : this(type, position, source, range, volume, speed)
+    internal SoundEvent(SAINSoundType type, Vector3 position, PlayerComponent source, float range, float volume, float speed, bool gait)
+        : this(type, position, source, range, volume, speed)
     {
         IsMovementPlayback = true;
         UseGaitRange = gait;

@@ -15,7 +15,8 @@ public struct HearingDelaySettings(
     float InRandomizationMax = 1f
 )
 {
-    public HearingDelaySettings() : this(.2f, .2f, .2f, .2f) { }
+    public HearingDelaySettings()
+        : this(.2f, .2f, .2f, .2f) { }
 
     [DataMember, Name("Out of combat (s)"), MinMax(0f, 1f, 100f)]
     [Description("Seconds before a bot without an active enemy reacts to a sound, after the sound reaches it.")]
@@ -612,9 +613,12 @@ public class HearingSettings : SAINSettingsBase<HearingSettings>, ISAINSettings
     [Description("Each listed sound uses its own delays. Remove an entry to use the default reaction delays again.")]
     public Dictionary<SAINSoundType, HearingDelaySettings> HEARINGDELAY_SETTINGS = new();
 
-    public HearingDelaySettings GetDelaySettings(SAINSoundType soundType) =>
-        HEARINGDELAY_SETTINGS != null && HEARINGDELAY_SETTINGS.TryGetValue(soundType, out var settings)
-            ? settings : BaseHearingDelaySettings;
+    public HearingDelaySettings GetDelaySettings(SAINSoundType soundType)
+    {
+        return HEARINGDELAY_SETTINGS != null && HEARINGDELAY_SETTINGS.TryGetValue(soundType, out var settings)
+            ? settings
+            : BaseHearingDelaySettings;
+    }
 
     [DataMember]
     [Name("Global Gunshot Audible Range Multiplier")]

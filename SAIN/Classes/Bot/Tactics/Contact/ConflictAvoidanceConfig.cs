@@ -19,15 +19,58 @@ public sealed class ConflictAvoidanceConfig
     public double SupplyFightTime { get; set; } = 12;
     public bool Enabled { get; set; } = true;
     public int ValuableLoot { get; set; } = 250000;
+
     // Presets saved before individual thresholds only contained the Timmy/base value.
-    private int? rat, coward, snappingTurtle, normal, chad, wreckless, gigaChad;
-    public int RatCargo { get => rat ?? ValuableLoot * 2; set => rat = value; }
-    public int CowardCargo { get => coward ?? ValuableLoot * 2; set => coward = value; }
-    public int SnappingTurtleCargo { get => snappingTurtle ?? ValuableLoot * 2; set => snappingTurtle = value; }
-    public int NormalCargo { get => normal ?? ValuableLoot * 3; set => normal = value; }
-    public int ChadCargo { get => chad ?? ValuableLoot * 5; set => chad = value; }
-    public int WrecklessCargo { get => wreckless ?? ValuableLoot * 5; set => wreckless = value; }
-    public int GigaChadCargo { get => gigaChad ?? ValuableLoot * 8; set => gigaChad = value; }
+    private int? rat;
+    private int? coward;
+    private int? snappingTurtle;
+    private int? normal;
+    private int? chad;
+    private int? wreckless;
+    private int? gigaChad;
+
+    public int RatCargo
+    {
+        get { return rat ?? ValuableLoot * 2; }
+        set { rat = value; }
+    }
+
+    public int CowardCargo
+    {
+        get { return coward ?? ValuableLoot * 2; }
+        set { coward = value; }
+    }
+
+    public int SnappingTurtleCargo
+    {
+        get { return snappingTurtle ?? ValuableLoot * 2; }
+        set { snappingTurtle = value; }
+    }
+
+    public int NormalCargo
+    {
+        get { return normal ?? ValuableLoot * 3; }
+        set { normal = value; }
+    }
+
+    public int ChadCargo
+    {
+        get { return chad ?? ValuableLoot * 5; }
+        set { chad = value; }
+    }
+
+    public int WrecklessCargo
+    {
+        get { return wreckless ?? ValuableLoot * 5; }
+        set { wreckless = value; }
+    }
+
+    public int GigaChadCargo
+    {
+        get { return gigaChad ?? ValuableLoot * 8; }
+        set { gigaChad = value; }
+    }
+
     public double ChanceScale { get; set; } = 1;
 
     public int CargoThreshold(string personality)
@@ -41,7 +84,7 @@ public sealed class ConflictAvoidanceConfig
             "Chad" => ChadCargo,
             "Wreckless" => WrecklessCargo,
             "GigaChad" => GigaChadCargo,
-            _ => NormalCargo
+            _ => NormalCargo,
         };
     }
 
@@ -67,4 +110,3 @@ public sealed class ConflictAvoidanceConfig
         TacticValue.Range(ChanceScale, 0, 2, nameof(ChanceScale));
     }
 }
-

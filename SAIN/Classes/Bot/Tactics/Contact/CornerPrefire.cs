@@ -22,8 +22,11 @@ public sealed class CornerPrefireConfig
         void R(double n, double min, double max)
         {
             if (!TacticValue.Finite(n) || n < min || n > max)
+            {
                 throw new ArgumentException("Corner prefire: invalid limit.");
+            }
         }
+
         R(Chance, 0, 100);
         R(ObservationMaxAge, .5, 3);
         R(KnownCornerDistance, .5, 4);
@@ -36,78 +39,84 @@ public sealed class CornerPrefireConfig
         R(ReserveRounds, 1, 20);
         R(ReservePercent, 10, 90);
         if (StartRounds <= ReserveRounds || StartPercent <= ReservePercent)
+        {
             throw new ArgumentException("Corner prefire: start ammunition must exceed reserve.");
+        }
     }
 
-    public int Start(int capacity) =>
-        Math.Max(StartRounds, (int)Math.Ceiling(capacity * StartPercent / 100));
+    public int Start(int capacity)
+    {
+        return Math.Max(StartRounds, (int)Math.Ceiling(capacity * StartPercent / 100));
+    }
 
-    public int Reserve(int capacity) =>
-        Math.Max(ReserveRounds, (int)Math.Ceiling(capacity * ReservePercent / 100));
+    public int Reserve(int capacity)
+    {
+        return Math.Max(ReserveRounds, (int)Math.Ceiling(capacity * ReservePercent / 100));
+    }
 }
 
 public sealed class CornerPrefireFrame
 {
-    public double Now,
-        SeenAt,
-        ParentDeadline,
-        CornerDistance,
-        KnownCornerDistance;
-    public int ParentEpisode,
-        Ammo,
-        Capacity;
-    public string Target = "",
-        Weapon = "",
-        Mode = "",
-        ParentStyle = "pie",
-        Block = "";
-    public ContactPoint Known,
-        Aim;
-    public bool ParentActive,
-        Automatic,
-        Clear,
-        AllySafe = true,
-        Aligned,
-        Fresh = true;
+    public double Now;
+    public double SeenAt;
+    public double ParentDeadline;
+    public double CornerDistance;
+    public double KnownCornerDistance;
+    public int ParentEpisode;
+    public int Ammo;
+    public int Capacity;
+    public string Target = "";
+    public string Weapon = "";
+    public string Mode = "";
+    public string ParentStyle = "pie";
+    public string Block = "";
+    public ContactPoint Known;
+    public ContactPoint Aim;
+    public bool ParentActive;
+    public bool Automatic;
+    public bool Clear;
+    public bool AllySafe = true;
+    public bool Aligned;
+    public bool Fresh = true;
 }
 
 public sealed class CornerPrefireTrace
 {
-    public string State = "waiting",
-        Reason = "prefire-selected",
-        Target = "",
-        Weapon = "",
-        Mode = "",
-        Action = "RushEnemy",
-        Source = "personal-vision";
-    public int Episode,
-        ParentEpisode,
-        AmmoStart,
-        Ammo,
-        Capacity,
-        Reserve,
-        Quota,
-        ActualShots;
-    public double Chance,
-        Roll,
-        Remaining,
-        ValidFor,
-        ContactAge,
-        CornerDistance,
-        KnownCornerDistance,
-        KnownX,
-        KnownY,
-        KnownZ,
-        AimX,
-        AimY,
-        AimZ,
-        FireElapsed;
-    public bool Selected,
-        Requested,
-        Accepted,
-        Clear,
-        AllySafe,
-        Aligned;
+    public string State = "waiting";
+    public string Reason = "prefire-selected";
+    public string Target = "";
+    public string Weapon = "";
+    public string Mode = "";
+    public string Action = "RushEnemy";
+    public string Source = "personal-vision";
+    public int Episode;
+    public int ParentEpisode;
+    public int AmmoStart;
+    public int Ammo;
+    public int Capacity;
+    public int Reserve;
+    public int Quota;
+    public int ActualShots;
+    public double Chance;
+    public double Roll;
+    public double Remaining;
+    public double ValidFor;
+    public double ContactAge;
+    public double CornerDistance;
+    public double KnownCornerDistance;
+    public double KnownX;
+    public double KnownY;
+    public double KnownZ;
+    public double AimX;
+    public double AimY;
+    public double AimZ;
+    public double FireElapsed;
+    public bool Selected;
+    public bool Requested;
+    public bool Accepted;
+    public bool Clear;
+    public bool AllySafe;
+    public bool Aligned;
     public string[] Alternatives = Array.Empty<string>();
 }
 
@@ -115,19 +124,26 @@ public sealed class CornerPrefireTrace
 public sealed class CornerPrefire
 {
     public CornerPrefireTrace? Trace { get; private set; }
-    public bool Active => Trace is { Selected: true } && Trace.State != "ended";
+
+    public bool Active
+    {
+        get { return Trace is { Selected: true } && Trace.State != "ended"; }
+    }
+
     public double Deadline { get; private set; }
-    private int consumed = -1,
-        episode;
-    private double seenAt,
-        last,
-        fireAt = -1,
-        fireLimit;
+    private int consumed = -1;
+    private int episode;
+    private double seenAt;
+    private double last;
+    private double fireAt = -1;
+    private double fireLimit;
 
     public bool Begin(CornerPrefireFrame f, CornerPrefireConfig c, double roll)
     {
         if (Active || !f.ParentActive || f.ParentEpisode == consumed)
+        {
             return false;
+        }
         consumed = f.ParentEpisode;
         seenAt = f.SeenAt;
         last = f.Now;
@@ -162,7 +178,9 @@ public sealed class CornerPrefire
         Snapshot(f);
         string gate = Gate(f, c);
         if (gate.Length == 0 && f.Ammo < c.Start(f.Capacity))
+        {
             gate = "prefire-start-ammo";
+        }
         // Style has already been drawn by CornerChase; no second independent roll.
         if (gate.Length > 0)
         {
@@ -177,15 +195,25 @@ public sealed class CornerPrefire
     private string Gate(CornerPrefireFrame f, CornerPrefireConfig c)
     {
         if (!c.Enabled)
+        {
             return "prefire-disabled";
+        }
         if (!f.ParentActive || f.ParentEpisode != Trace!.ParentEpisode)
+        {
             return "prefire-parent-ended";
+        }
         if (f.ParentStyle != "prefire")
+        {
             return "prefire-other-style";
+        }
         if (f.Block.Length > 0)
+        {
             return f.Block;
+        }
         if (f.Target != Trace.Target || f.Weapon != Trace.Weapon || f.Mode != Trace.Mode)
+        {
             return "prefire-contact-or-weapon-changed";
+        }
         if (
             f.Target.Length == 0
             || f.Weapon.Length == 0
@@ -201,24 +229,34 @@ public sealed class CornerPrefire
             || !TacticValue.Finite(f.KnownCornerDistance)
             || f.KnownCornerDistance < 0
         )
+        {
             return "prefire-invalid-evidence";
+        }
 
         if (f.Capacity <= 0 || f.Ammo <= Trace.Reserve)
+        {
             return "prefire-ammo-reserve";
+        }
         // ManualShoot performs the source friendly-fire check.
         if (f.Now >= Deadline)
+        {
             return "prefire-window-expired";
+        }
         return "";
     }
 
     public bool Observe(CornerPrefireFrame f, CornerPrefireConfig c)
     {
         if (!Active)
+        {
             return false;
+        }
         Snapshot(f);
         string gate = Gate(f, c);
         if (gate.Length == 0 && f.Now < last)
+        {
             gate = "prefire-callback-expired";
+        }
 
         if (gate.Length > 0)
         {
@@ -227,19 +265,23 @@ public sealed class CornerPrefire
         }
         last = f.Now;
         if (!Trace!.Requested)
+        {
             Trace.Reason =
                 !f.Fresh ? "prefire-awaiting-safety"
                 : !f.Clear ? "prefire-awaiting-muzzle-clear"
                 : f.CornerDistance > c.FireCornerDistance ? "prefire-approaching-corner"
                 : !f.Aligned ? "prefire-aiming"
                 : "prefire-ready";
+        }
         return true;
     }
 
     public bool Request(CornerPrefireFrame f, CornerPrefireConfig c)
     {
         if (!Observe(f, c) || f.CornerDistance > c.FireCornerDistance)
+        {
             return false;
+        }
         if (fireAt < 0 && f.Ammo < c.Start(f.Capacity))
         {
             End("prefire-start-ammo");
@@ -257,14 +299,18 @@ public sealed class CornerPrefire
     public bool AuthorizeRequest(CornerPrefireFrame f, CornerPrefireConfig c)
     {
         if (!Active || Trace!.Requested != true)
+        {
             return false;
+        }
         return Observe(f, c);
     }
 
     public void Result(bool accepted)
     {
         if (Trace?.Requested != true)
+        {
             return;
+        }
         Trace.Accepted = accepted;
         if (accepted)
         {
@@ -285,13 +331,19 @@ public sealed class CornerPrefire
     public void Shot(CornerPrefireFrame f, CornerPrefireConfig c)
     {
         if (!Active || Trace!.Requested != true)
+        {
             return;
+        }
         Trace.ActualShots++;
         Snapshot(f);
         if (f.Ammo <= Trace.Reserve)
+        {
             End("prefire-ammo-reserve");
+        }
         else if (Observe(f, c))
+        {
             Trace.Reason = "prefire-shot-observed";
+        }
     }
 
     private void Snapshot(CornerPrefireFrame f)
@@ -312,7 +364,9 @@ public sealed class CornerPrefire
     public void End(string reason)
     {
         if (Trace == null || Trace.State == "ended")
+        {
             return;
+        }
         Trace.State = "ended";
         Trace.Reason = reason;
         Trace.Remaining = Trace.ValidFor = 0;

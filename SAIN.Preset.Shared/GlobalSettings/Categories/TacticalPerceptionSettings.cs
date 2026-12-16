@@ -32,7 +32,10 @@ public sealed class FloorHearingSettings : SAINSettingsBase<FloorHearingSettings
     public float SeveralFloorsGunfire = .85f;
 
     [OnDeserialized]
-    private void OnDeserialized(StreamingContext context) => Update();
+    private void OnDeserialized(StreamingContext context)
+    {
+        Update();
+    }
 
     public override void Update()
     {
@@ -64,7 +67,10 @@ public sealed class CloseDetectionSettings : SAINSettingsBase<CloseDetectionSett
     public float ReductionPercent = 100f;
 
     [OnDeserialized]
-    private void OnDeserialized(StreamingContext context) => Update();
+    private void OnDeserialized(StreamingContext context)
+    {
+        Update();
+    }
 
     public override void Update()
     {
@@ -76,6 +82,8 @@ public sealed class CloseDetectionSettings : SAINSettingsBase<CloseDetectionSett
 
 internal static class PerceptionBounds
 {
-    internal static float Clamp(float value, float min, float max, float fallback) =>
-        Math.Clamp(float.IsNaN(value) || float.IsInfinity(value) ? fallback : value, min, max);
+    internal static float Clamp(float value, float min, float max, float fallback)
+    {
+        return Math.Clamp(float.IsNaN(value) || float.IsInfinity(value) ? fallback : value, min, max);
+    }
 }

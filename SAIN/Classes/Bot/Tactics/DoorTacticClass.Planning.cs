@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
-using EFT.Interactive;
 using EFT.Ballistics;
+using EFT.Interactive;
 using EFT.InventoryLogic;
 using SAIN.Components;
 using SAIN.Models.Enums;
+using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
-using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.Classes.Mover;
@@ -40,7 +40,8 @@ public partial class DoorTacticClass
             }
         }
 
-        public bool ApproachObserved, RunBySprintObserved;
+        public bool ApproachObserved;
+        public bool RunBySprintObserved;
         public EPlan Plan;
         public Enemy Enemy;
         public DoorDataStruct Door;
@@ -100,7 +101,14 @@ public partial class DoorTacticClass
         public readonly HashSet<string> SupportIds = new();
     }
 
-    private Session BuildSession(EPersonality personality, Enemy enemy, DoorGeometry geo, bool holdStance, out string reason, bool searchClear = false)
+    private Session BuildSession(
+        EPersonality personality,
+        Enemy enemy,
+        DoorGeometry geo,
+        bool holdStance,
+        out string reason,
+        bool searchClear = false
+    )
     {
         bool testMode = Settings.TestModeAllPmcGigaChad && Bot.Info.Profile.IsPMC;
         bool doorOpen = geo.Data.Door.DoorState == EDoorState.Open;
@@ -127,12 +135,19 @@ public partial class DoorTacticClass
         Vector3 mouth = geo.Center + geo.BotSide * .65f + Vector3.up * 1.2f;
         bool retainHold = holdStance && CanHoldFromHere(geo, mouth);
         if (retainHold)
+        {
             s.Stack = Bot.Position;
+        }
         else if (!FindStackPoint(geo, side, out s.Stack))
         {
             bool nav = NavMesh.SamplePosition(geo.Center + geo.BotSide * STACK_DEPTH, out NavMeshHit near, 3f, -1);
-            if (LogOn) Log($"{Who()} no stack point at door {geo.Data.Id}: center y={geo.Center.y:0.00} linkMid y={geo.Data.Link.MidClose.y:0.00} "
-                + $"bottomY={geo.Data.Link.BottomY:0.00} width={geo.HalfWidth * 2f:0.00} nearestNav={(nav ? $"{(near.position - (geo.Center + geo.BotSide * STACK_DEPTH)).magnitude:0.00}m away" : "none within 3m")}");
+            if (LogOn)
+            {
+                Log(
+                    $"{Who()} no stack point at door {geo.Data.Id}: center y={geo.Center.y:0.00} linkMid y={geo.Data.Link.MidClose.y:0.00} "
+                        + $"bottomY={geo.Data.Link.BottomY:0.00} width={geo.HalfWidth * 2f:0.00} nearestNav={(nav ? $"{(near.position - (geo.Center + geo.BotSide * STACK_DEPTH)).magnitude:0.00}m away" : "none within 3m")}"
+                );
+            }
             reason = "noStackPointOnNavmesh";
             return null;
         }
@@ -153,13 +168,14 @@ public partial class DoorTacticClass
                 BuildTrap(s);
                 s.HoldTime = personality == EPersonality.SnappingTurtle ? Random.Range(30f, 60f) : Random.Range(15f, 35f);
                 s.HoldPose = personality == EPersonality.SnappingTurtle ? 0.4f : 0.7f;
-                float holdFake = personality switch
-                {
-                    EPersonality.GigaChad => Settings.GigaChadFakeTrickChance,
-                    EPersonality.Chad => Settings.ChadFakeTrickChance,
-                    EPersonality.Normal => Settings.NormalFakeTrickChance,
-                    _ => 0f,
-                } / 100f;
+                float holdFake =
+                    personality switch
+                    {
+                        EPersonality.GigaChad => Settings.GigaChadFakeTrickChance,
+                        EPersonality.Chad => Settings.ChadFakeTrickChance,
+                        EPersonality.Normal => Settings.NormalFakeTrickChance,
+                        _ => 0f,
+                    } / 100f;
                 bool holdTrick = Random.value < (testMode ? 1f : holdFake);
                 bool holdNadeOk = Settings.FakeGrenade && haveNade;
                 s.WantFakeHeal = holdTrick && CanFakeHeal() && (!holdNadeOk || Random.value * 100f < Settings.FakeMedicalPreference);
@@ -189,7 +205,8 @@ public partial class DoorTacticClass
         {
             pushPick = PickPushPlan(personality, enemy, geo, peekPointOk, haveNade);
         }
-        bool clearPersonality = personality == EPersonality.Wreckless || (personality == EPersonality.Normal && !normalPeeker) || pushPick == EPlan.Clear;
+        bool clearPersonality =
+            personality == EPersonality.Wreckless || (personality == EPersonality.Normal && !normalPeeker) || pushPick == EPlan.Clear;
         if (Settings.RoomClear && clearPersonality)
         {
             BuildClear(s, geo, enemy, haveNade, doorOpen);
@@ -210,8 +227,13 @@ public partial class DoorTacticClass
                     s.Plan = EPlan.Peek;
                     s.FirstStep = EStep.MoveToStack;
                     s.NeedsOpenForPeek = !doorOpen;
-                    float fakeChance = testMode ? 1f : (personality == EPersonality.GigaChad ? Settings.GigaChadFakeTrickChance
-                        : personality == EPersonality.Normal ? Settings.NormalFakeTrickChance : Settings.ChadFakeTrickChance) / 100f;
+                    float fakeChance = testMode
+                        ? 1f
+                        : (
+                            personality == EPersonality.GigaChad ? Settings.GigaChadFakeTrickChance
+                            : personality == EPersonality.Normal ? Settings.NormalFakeTrickChance
+                            : Settings.ChadFakeTrickChance
+                        ) / 100f;
                     bool trick = Random.value < fakeChance;
                     bool nadeOk = Settings.FakeGrenade && haveNade;
                     s.WantFakeHeal = trick && CanFakeHeal() && (!nadeOk || Random.value * 100f < Settings.FakeMedicalPreference);
@@ -226,7 +248,11 @@ public partial class DoorTacticClass
                     s.HoldPose = 0.7f;
                     s.WantFakeHeal = CanFakeHeal() && Random.value < Settings.GigaChadTrapFakeHealChance / 100f;
                     // Trap holders fake too: grenade draw sound right at the frame, gun straight back up.
-                    s.WantFakeNade = !s.WantFakeHeal && Settings.FakeGrenade && haveNade && Random.value < (testMode ? 1f : Settings.GigaChadFakeTrickChance / 100f);
+                    s.WantFakeNade =
+                        !s.WantFakeHeal
+                        && Settings.FakeGrenade
+                        && haveNade
+                        && Random.value < (testMode ? 1f : Settings.GigaChadFakeTrickChance / 100f);
                 }
                 else
                 {
@@ -331,9 +357,13 @@ public partial class DoorTacticClass
             why?.Append("not sure where he is -> peek first; ");
         }
         var hearing = enemy.KnownPlaces.LastHeardPlace;
-        if (hearing != null && hearing.TimeSincePositionUpdated < 3f
+        if (
+            hearing != null
+            && hearing.TimeSincePositionUpdated < 3f
             && (hearing.SoundType == SAINSoundType.FootStep || hearing.SoundType == SAINSoundType.Sprint)
-            && (hearing.Position - geo.Center).magnitude < 5f && wTrap > 0f)
+            && (hearing.Position - geo.Center).magnitude < 5f
+            && wTrap > 0f
+        )
         {
             wTrap += 1.5f;
             why?.Append("he's moving by the door -> trap it; ");
@@ -344,9 +374,20 @@ public partial class DoorTacticClass
             return EPlan.None;
         }
         float roll = Random.value * total;
-        EPlan pick = roll < wClear ? EPlan.Clear : roll < wClear + wPeek ? EPlan.Peek : EPlan.Trap;
-        if (LogOn) Log($"{Who()} door plan {pick} (weights clear {wClear:0.0} / peek {wPeek:0.0} / trap {wTrap:0.0}) because: {(why.Length > 0 ? why.ToString() : "nothing special")}");
-        if (ActionObserved != null) Record($"door.pick.{pick}");
+        EPlan pick =
+            roll < wClear ? EPlan.Clear
+            : roll < wClear + wPeek ? EPlan.Peek
+            : EPlan.Trap;
+        if (LogOn)
+        {
+            Log(
+                $"{Who()} door plan {pick} (weights clear {wClear:0.0} / peek {wPeek:0.0} / trap {wTrap:0.0}) because: {(why.Length > 0 ? why.ToString() : "nothing special")}"
+            );
+        }
+        if (ActionObserved != null)
+        {
+            Record($"door.pick.{pick}");
+        }
         return pick;
     }
 
@@ -360,19 +401,33 @@ public partial class DoorTacticClass
         //   dash    - he's moving/repositioning (not set up yet), weak, or we're a healthy pusher;
         //   fakes   - more when he's camping (bait him out / keep him guessing), none when he's on the move.
         var hearing = enemy.KnownPlaces.LastHeardPlace;
-        bool moving = hearing != null && hearing.TimeSincePositionUpdated < 2f
+        bool moving =
+            hearing != null
+            && hearing.TimeSincePositionUpdated < 2f
             && (hearing.SoundType == SAINSoundType.FootStep || hearing.SoundType == SAINSoundType.Sprint);
         bool camping = !moving && enemy.TimeSinceLastKnownUpdated > 3f;
         float weakness = EnemyWeakness.Score(Bot, enemy);
         var health = Bot.Memory.Health.HealthStatus;
         bool healthy = health == ETagStatus.Healthy;
         var why = LogOn ? new System.Text.StringBuilder() : null;
-        bool allowFakes = Settings.FakeGrenade && Settings.RoomClearAllowsFeints &&
-            (!searching || Settings.SearchRoomClearAllowsFeints);
-        (s.ClearReal, s.ClearFakesLeft) = DoorClearChoice.Choose(haveNade, Settings.RoomClearGrenadeChance,
-            geo.EnemyDepth, camping, moving, weakness, healthy, Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal,
-            allowFakes, static () => Random.value, why);
-        if (LogOn) Log($"{Who()} room clear: {(s.ClearReal ? "grenade then dash" : "dash")} after {s.ClearFakesLeft} fake(s). {why}");
+        bool allowFakes = Settings.FakeGrenade && Settings.RoomClearAllowsFeints && (!searching || Settings.SearchRoomClearAllowsFeints);
+        (s.ClearReal, s.ClearFakesLeft) = DoorClearChoice.Choose(
+            haveNade,
+            Settings.RoomClearGrenadeChance,
+            geo.EnemyDepth,
+            camping,
+            moving,
+            weakness,
+            healthy,
+            Bot.Info.PersonalitySettings.Rush.CanRushEnemyReloadHeal,
+            allowFakes,
+            static () => Random.value,
+            why
+        );
+        if (LogOn)
+        {
+            Log($"{Who()} room clear: {(s.ClearReal ? "grenade then dash" : "dash")} after {s.ClearFakesLeft} fake(s). {why}");
+        }
         s.HoldTime = Random.Range(2f, 4f);
         s.HoldPose = 1f;
         // Dash point: 3m into the room, stepped 1m away from the side the enemy was last known on so the bot doesn't
@@ -393,8 +448,18 @@ public partial class DoorTacticClass
         OpenSegment(geo.Data.Link, out var a, out var b);
         return DistanceToSegmentFlat(Bot.Position, a, b) >= .8f
             && DoorPanelClearance.CanStandAt(geo.Data.Door, Bot.Position)
-            && !Physics.Linecast(Bot.Transform.EyePosition, mouth, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore)
-            && !Physics.Linecast(Bot.Transform.WeaponRoot, mouth, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore);
+            && !Physics.Linecast(
+                Bot.Transform.EyePosition,
+                mouth,
+                LayersMaskController.HighPolyWithTerrainMask,
+                QueryTriggerInteraction.Ignore
+            )
+            && !Physics.Linecast(
+                Bot.Transform.WeaponRoot,
+                mouth,
+                LayersMaskController.HighPolyWithTerrainMask,
+                QueryTriggerInteraction.Ignore
+            );
     }
 
     private static void BuildTrap(Session s)

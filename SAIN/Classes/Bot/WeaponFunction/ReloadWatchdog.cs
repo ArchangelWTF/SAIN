@@ -2,7 +2,8 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
 internal sealed class ReloadWatchdog
 {
-    private double _started = double.NaN, _last = double.NaN;
+    private double _started = double.NaN;
+    private double _last = double.NaN;
 
     internal bool IsStale(double now, bool flagged, bool nativeReload, float timeout)
     {
@@ -11,7 +12,10 @@ internal sealed class ReloadWatchdog
             _started = _last = double.NaN;
             return false;
         }
-        if (double.IsNaN(_started) || now < _last) _started = now;
+        if (double.IsNaN(_started) || now < _last)
+        {
+            _started = now;
+        }
         _last = now;
         return !nativeReload && now - _started >= timeout;
     }
@@ -21,15 +25,17 @@ internal sealed class ReloadWatchdog
 // external reload. Give EFT one chance to finish that exact operation.
 internal sealed class MagazineProgress
 {
-    private object operation, magazine;
-    private double since, last;
-    private int count, state;
+    private object operation;
+    private object magazine;
+    private double since;
+    private double last;
+    private int count;
+    private int state;
     private bool attempted;
 
     internal bool Stalled(double now, object current, object mag, int rounds, int phase)
     {
-        if (current == null || operation != current || magazine != mag || rounds != count ||
-            phase != state || now < last || now - last > 2)
+        if (current == null || operation != current || magazine != mag || rounds != count || phase != state || now < last || now - last > 2)
         {
             operation = current;
             magazine = mag;
@@ -39,7 +45,10 @@ internal sealed class MagazineProgress
             attempted = false;
         }
         last = now;
-        if (current == null || attempted || now - since < 24) return false;
+        if (current == null || attempted || now - since < 24)
+        {
+            return false;
+        }
         attempted = true;
         return true;
     }

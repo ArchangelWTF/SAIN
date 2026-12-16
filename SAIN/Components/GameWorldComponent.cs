@@ -17,6 +17,7 @@ public class GameWorldComponent : MonoBehaviour
     private readonly RaidCpuCapture cpuCapture = new();
     public TacticalRaidJournal TacticalJournal { get; } = new();
     internal SAINComponent.Classes.Tactics.DoorSupportOperation.Positions DoorSupportPositions { get; } = new();
+
     public static bool TryGetPlayerComponent(IPlayer Player, out PlayerComponent PlayerComponent)
     {
         if (Player == null)
@@ -115,16 +116,27 @@ public class GameWorldComponent : MonoBehaviour
         }
     }
 
-    public static GameWorldComponent Instance => ActiveRaidOwner<GameWorldComponent>.Current;
+    public static GameWorldComponent Instance
+    {
+        get { return ActiveRaidOwner<GameWorldComponent>.Current; }
+    }
+
     internal RaidBotEligibility BotEligibility { get; } = new();
     internal SAINComponent.Classes.Decision.CombatFearHistory FearHistory { get; } = new();
     private SceneExposure _exposure;
     private float _exposureRetry;
-    internal SceneExposure RequestExposure() => _exposure ??= new SceneExposure();
+
+    internal SceneExposure RequestExposure()
+    {
+        return _exposure ??= new SceneExposure();
+    }
 
     private void TickExposure(float now)
     {
-        if (_exposure == null || now < _exposureRetry) return;
+        if (_exposure == null || now < _exposureRetry)
+        {
+            return;
+        }
         if (!SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalEnvironment.LightBasedDetection)
         {
             _exposure.EndRaid();
@@ -136,9 +148,23 @@ public class GameWorldComponent : MonoBehaviour
             _exposure.RefreshFixtures(now);
             _exposure.MeasurePendingAi(now);
             if (TacticalJournal.Sample(null, "local-lighting", 10f))
-                TacticalJournal.RaidDetail("local-lighting", "sample", new { _exposure.Samples, _exposure.AiSamples,
-                    _exposure.AiCacheHits, _exposure.AiDeferred, _exposure.AiSampleTicks, _exposure.MaxAiSampleTicks,
-                    _exposure.PendingAi, _exposure.FixtureCount });
+            {
+                TacticalJournal.RaidDetail(
+                    "local-lighting",
+                    "sample",
+                    new
+                    {
+                        _exposure.Samples,
+                        _exposure.AiSamples,
+                        _exposure.AiCacheHits,
+                        _exposure.AiDeferred,
+                        _exposure.AiSampleTicks,
+                        _exposure.MaxAiSampleTicks,
+                        _exposure.PendingAi,
+                        _exposure.FixtureCount,
+                    }
+                );
+            }
         }
         catch (Exception ex)
         {
@@ -352,11 +378,16 @@ public class GameWorldComponent : MonoBehaviour
     public void DestroyComponent()
     {
         if (_disposing)
+        {
             return;
+        }
         _disposing = true;
         long cleanupStart = TacticalJournal.WritesDebug ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
         int cleanupFailures = 0;
-        if (ReferenceEquals(Instance,this)) SAINComponent.Classes.Tactics.SquadCombatClass.ClearStatic();
+        if (ReferenceEquals(Instance, this))
+        {
+            SAINComponent.Classes.Tactics.SquadCombatClass.ClearStatic();
+        }
         Interop.GasIntegration.EndRaid(this);
         ActiveRaidOwner<GameWorldComponent>.Release(this);
         _exposure?.EndRaid();
@@ -381,16 +412,33 @@ public class GameWorldComponent : MonoBehaviour
             DisposePart(() => Location?.Dispose());
             DisposePart(() => JobManager?.Dispose());
             if (cleanupStart != 0)
-                TacticalJournal.RaidDetail("C13", "cleanup", new { failures = cleanupFailures, elapsedMs =
-                    (System.Diagnostics.Stopwatch.GetTimestamp() - cleanupStart) * 1000d / System.Diagnostics.Stopwatch.Frequency });
+            {
+                TacticalJournal.RaidDetail(
+                    "C13",
+                    "cleanup",
+                    new
+                    {
+                        failures = cleanupFailures,
+                        elapsedMs = (System.Diagnostics.Stopwatch.GetTimestamp() - cleanupStart)
+                            * 1000d
+                            / System.Diagnostics.Stopwatch.Frequency,
+                    }
+                );
+            }
         }
-        finally { DisposePart(TacticalJournal.Dispose); }
+        finally
+        {
+            DisposePart(TacticalJournal.Dispose);
+        }
         StopAllCoroutines();
         Destroy(this);
 
         void DisposePart(Action dispose)
         {
-            try { dispose(); }
+            try
+            {
+                dispose();
+            }
             catch (Exception ex)
             {
                 cleanupFailures++;

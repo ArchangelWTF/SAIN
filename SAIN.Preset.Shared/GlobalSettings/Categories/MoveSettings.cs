@@ -123,9 +123,7 @@ public class MoveSettings : SAINSettingsBase<MoveSettings>, ISAINSettings
 
     [DataMember]
     [Name("Max Corner Angle to Pause Sprint")]
-    [Description(
-        "Pause sprinting when the bot looks more than this many degrees away from the next path corner."
-    )]
+    [Description("Pause sprinting when the bot looks more than this many degrees away from the next path corner.")]
     [Category("Sprinting")]
     [Advanced]
     [MinMax(1f, 90f, 1f)]

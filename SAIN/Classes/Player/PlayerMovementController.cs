@@ -64,7 +64,14 @@ public class PlayerMovementController
         }
     }
 
-    private void SetPlayerSpeed(Player player, float magnitude, float playerSpeed, float START_SLOW_DIST, bool shallSprint, float speedLimit)
+    private void SetPlayerSpeed(
+        Player player,
+        float magnitude,
+        float playerSpeed,
+        float START_SLOW_DIST,
+        bool shallSprint,
+        float speedLimit
+    )
     {
         const float SLOW_COEF = 10f;
         if (shallSprint || (player.IsSprintEnabled && speedLimit >= 1f))
@@ -124,7 +131,11 @@ public class PlayerMovementController
         _targetMoveSpeed = Mathf.Clamp01(value);
     }
 
-    internal float TargetMoveSpeed => _targetMoveSpeed;
+    internal float TargetMoveSpeed
+    {
+        get { return _targetMoveSpeed; }
+    }
+
     private float _targetMoveSpeed;
 
     private Vector3 RandomSwayOffset;
@@ -208,10 +219,17 @@ public class PlayerMovementController
     )
     {
         RetreatLookPoint = null;
-        if (playerComp == null || playerComp.Player == null || playerComp.Player.MovementContext == null ||
-            playerComp.Player.CharacterController == null || playerComp.Player.Transform?.Original == null ||
-            playerComp.Player.HealthController?.IsAlive != true || !float.IsFinite(direction.sqrMagnitude) ||
-            !float.IsFinite(finalMoveDestination.sqrMagnitude) || direction.sqrMagnitude < Mathf.Epsilon)
+        if (
+            playerComp == null
+            || playerComp.Player == null
+            || playerComp.Player.MovementContext == null
+            || playerComp.Player.CharacterController == null
+            || playerComp.Player.Transform?.Original == null
+            || playerComp.Player.HealthController?.IsAlive != true
+            || !float.IsFinite(direction.sqrMagnitude)
+            || !float.IsFinite(finalMoveDestination.sqrMagnitude)
+            || direction.sqrMagnitude < Mathf.Epsilon
+        )
         {
             return;
         }
@@ -225,7 +243,10 @@ public class PlayerMovementController
         }
         float playerSpeed = player.Speed;
 
-        if (player.IsSprintEnabled) RetreatLookPoint = playerComp.BotComponent?.ActiveContactMotion()?.FilterRetreat(ref direction, finalMoveDestination);
+        if (player.IsSprintEnabled)
+        {
+            RetreatLookPoint = playerComp.BotComponent?.ActiveContactMotion()?.FilterRetreat(ref direction, finalMoveDestination);
+        }
         float destinationDistance = (finalMoveDestination - playerComp.Position).magnitude;
         bool canSprint = player.MovementContext.CanSprint && CheckCanSprintByDistanceRemaining(destinationDistance, STOP_SPRINT_DIST);
         bool shallSprint = canSprint && _wantToSprint;

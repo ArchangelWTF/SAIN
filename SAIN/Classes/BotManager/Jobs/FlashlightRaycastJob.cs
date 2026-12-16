@@ -169,14 +169,14 @@ public class FlashlightRaycastJob : SainJobTemplate, IDisposable
                         FlashLightClass EnemyLight = Enemy.EnemyPlayerComponent.Flashlight;
                         var points = corrected ? EnemyLight.LightDetection.BeamPoints : EnemyLight.LightDetection.LightPoints;
                         bool seesBeam = corrected
-                            ? LightDetectionClass.VisibleToObserver(EnemyLight.WhiteLight, EnemyLight.Laser,
-                                Bot.BotOwner.NightVision?.UsingNow == true, points.Count)
+                            ? LightDetectionClass.VisibleToObserver(
+                                EnemyLight.WhiteLight,
+                                EnemyLight.Laser,
+                                Bot.BotOwner.NightVision?.UsingNow == true,
+                                points.Count
+                            )
                             : Bot.PlayerComponent.Flashlight.LightDetection.CheckIsBeamVisible(EnemyLight);
-                        if (
-                            EnemyLight.DeviceActive
-                            && seesBeam
-                            && Enemy.RealDistance <= 125f
-                        )
+                        if (EnemyLight.DeviceActive && seesBeam && Enemy.RealDistance <= 125f)
                         {
                             RaycastJobs.Add(
                                 new RaycastJob(

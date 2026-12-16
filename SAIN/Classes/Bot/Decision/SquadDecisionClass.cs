@@ -47,15 +47,28 @@ public class SquadDecisionClass : BotBase
     {
         Decision = ESquadDecision.None;
         Enemy myEnemy = Bot.GoalEnemy;
-        if (Squad.SquadInfo.CoordinatedThrow.ShouldHold(Bot)) { Decision=ESquadDecision.CoverSquadThrow; return true; }
+        if (Squad.SquadInfo.CoordinatedThrow.ShouldHold(Bot))
+        {
+            Decision = ESquadDecision.CoverSquadThrow;
+            return true;
+        }
 
         // A safe, ongoing pass takes precedence over a new offensive order on that contact.
         // Return to the personal decision path so it still handles danger, expiry and release.
-        if (Bot.Decision.CurrentCombatDecision == ECombatDecision.Freeze &&
-            Bot.Decision.EnemyDecisions.WithholdShot(enemy)) return false;
+        if (Bot.Decision.CurrentCombatDecision == ECombatDecision.Freeze && Bot.Decision.EnemyDecisions.WithholdShot(enemy))
+        {
+            return false;
+        }
 
-        if (Squad.SquadInfo.ObservedAssault.TryDecision(Bot, myEnemy, out Decision)) return true;
-        if (Squad.SquadInfo.Siege.TryHold(Bot)) { Decision=ESquadDecision.WatchBuildingExit; return true; }
+        if (Squad.SquadInfo.ObservedAssault.TryDecision(Bot, myEnemy, out Decision))
+        {
+            return true;
+        }
+        if (Squad.SquadInfo.Siege.TryHold(Bot))
+        {
+            Decision = ESquadDecision.WatchBuildingExit;
+            return true;
+        }
 
         if (shallPushSuppressedEnemy(myEnemy))
         {
@@ -112,14 +125,20 @@ public class SquadDecisionClass : BotBase
 
     private readonly SquadAssaultWillingness assault = new();
     private readonly SquadAssaultWillingness squadRole = new();
-    internal bool ChooseSquadRole(string target, float now, double chance, double caution) =>
-        squadRole.Accept(target, now, chance, caution, rollAssault, BotOwner.BotsGroup);
+
+    internal bool ChooseSquadRole(string target, float now, double chance, double caution)
+    {
+        return squadRole.Accept(target, now, chance, caution, rollAssault, BotOwner.BotsGroup);
+    }
+
     private static readonly System.Func<double> rollAssault = () => Random.value;
 
     private bool CommitAssault(Enemy enemy)
     {
-        if (Bot.Decision.CurrentSquadDecision == ESquadDecision.PushSuppressedEnemy &&
-            ReferenceEquals(committedAssaultTarget, enemy)) return true;
+        if (Bot.Decision.CurrentSquadDecision == ESquadDecision.PushSuppressedEnemy && ReferenceEquals(committedAssaultTarget, enemy))
+        {
+            return true;
+        }
         double caution = Bot.Decision.EnemyDecisions.AssaultCaution(enemy);
         bool accept = assault.Accept(enemy.EnemyProfileId, Time.time, 1, caution, rollAssault);
         committedAssaultTarget = accept ? enemy : null;
@@ -155,8 +174,10 @@ public class SquadDecisionClass : BotBase
             )
             {
                 var health = enemy.EnemyPlayer.HealthStatus;
-                bool opportunity = enemy.Status.VulnerableAction != EEnemyAction.None
-                    || health is ETagStatus.Dying or ETagStatus.BadlyInjured || enemy.EnemyPlayer.IsInPronePose;
+                bool opportunity =
+                    enemy.Status.VulnerableAction != EEnemyAction.None
+                    || health is ETagStatus.Dying or ETagStatus.BadlyInjured
+                    || enemy.EnemyPlayer.IsInPronePose;
                 return opportunity && CommitAssault(enemy);
             }
         }
@@ -213,8 +234,11 @@ public class SquadDecisionClass : BotBase
         if (TacticalRoleScope.OwnsNativeCorrections(Bot))
         {
             var leader = Bot.Squad.SquadInfo?.LeaderComponent;
-            return leader != null && leader != Bot && Bot.GoalEnemy != null &&
-                leader.Decision.CurrentCombatDecision == ECombatDecision.Search && doesMemberShareEnemy(leader);
+            return leader != null
+                && leader != Bot
+                && Bot.GoalEnemy != null
+                && leader.Decision.CurrentCombatDecision == ECombatDecision.Search
+                && doesMemberShareEnemy(leader);
         }
 
         foreach (var member in Bot.Squad.Members.Values)

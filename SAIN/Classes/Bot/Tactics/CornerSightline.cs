@@ -8,7 +8,10 @@ internal static class CornerSightline
     {
         var aim = corner;
         var beyond = Vector3.ProjectOnPlane(known - corner, Vector3.up);
-        if (beyond.magnitude > .5f) aim += Vector3.ClampMagnitude(beyond, 1f);
+        if (beyond.magnitude > .5f)
+        {
+            aim += Vector3.ClampMagnitude(beyond, 1f);
+        }
 
         var approach = Vector3.ProjectOnPlane(corner - root, Vector3.up);
         var contact = known - root;

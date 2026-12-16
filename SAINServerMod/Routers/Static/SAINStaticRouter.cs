@@ -10,15 +10,24 @@ using SPTarkov.Server.Core.Utils;
 namespace SAINServerMod.Routers.Static;
 
 [Injectable(TypePriority = OnLoadOrder.Routers + 5)]
-public sealed class SAINStaticRouter(JsonUtil jsonUtil, SAINCallbacks callbacks, TacticalStartupReports startupReports, SaveServer saveServer)
+public sealed class SAINStaticRouter(
+    JsonUtil jsonUtil,
+    SAINCallbacks callbacks,
+    TacticalStartupReports startupReports,
+    SaveServer saveServer
+)
     : StaticRouter(
         jsonUtil,
         [
             new RouteAction<TacticalStartupRequest>(
                 "/sain/diagnostics/startup",
                 (url, info, sessionID, output, cancellationToken) =>
-                    ValueTask.FromResult(saveServer.GetProfiles().ContainsKey(sessionID) && startupReports.Receive(sessionID.ToString(), info, DateTime.UtcNow)
-                        ? $"{{\"ok\":true,\"launch\":\"{info.Launch:N}\"}}" : "{\"ok\":false}")
+                    ValueTask.FromResult(
+                        saveServer.GetProfiles().ContainsKey(sessionID)
+                        && startupReports.Receive(sessionID.ToString(), info, DateTime.UtcNow)
+                            ? $"{{\"ok\":true,\"launch\":\"{info.Launch:N}\"}}"
+                            : "{\"ok\":false}"
+                    )
             ),
             new StreamedRouteAction<EmptyRequestData>(
                 "/sain/config",

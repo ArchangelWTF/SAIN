@@ -11,22 +11,32 @@ namespace SAIN.Patches.Shoot.Aim;
 
 internal class BotMovementAimTimingPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BotAimingData), nameof(BotAimingData.Move));
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(BotAimingData), nameof(BotAimingData.Move));
+    }
 
     [PatchTranspiler]
     public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
     {
         var delta = AccessTools.PropertyGetter(typeof(Time), nameof(Time.deltaTime));
         var lerp = AccessTools.Method(typeof(Mathf), nameof(Mathf.Lerp));
-        var matcher = new CodeMatcher(instructions).MatchForward(false,
-            new CodeMatch(OpCodes.Ldarg_1), new CodeMatch(i => i.Calls(delta)), new CodeMatch(OpCodes.Mul));
+        var matcher = new CodeMatcher(instructions).MatchForward(
+            false,
+            new CodeMatch(OpCodes.Ldarg_1),
+            new CodeMatch(i => i.Calls(delta)),
+            new CodeMatch(OpCodes.Mul)
+        );
         if (matcher.IsValid)
         {
             var sampleStep = matcher.Advance(1).Instruction;
-            matcher.MatchForward(false,
+            matcher.MatchForward(
+                false,
                 new CodeMatch(i => i.opcode == OpCodes.Ldfld && i.operand is FieldInfo { Name: "_lastFrameMoveDelta" }),
-                new CodeMatch(OpCodes.Ldc_R4), new CodeMatch(i => i.Calls(lerp)),
-                new CodeMatch(i => i.opcode == OpCodes.Stfld && i.operand is FieldInfo { Name: "_lastFrameMoveDelta" }));
+                new CodeMatch(OpCodes.Ldc_R4),
+                new CodeMatch(i => i.Calls(lerp)),
+                new CodeMatch(i => i.opcode == OpCodes.Stfld && i.operand is FieldInfo { Name: "_lastFrameMoveDelta" })
+            );
             if (matcher.IsValid)
             {
                 // Both changes belong together. Leave unrelated movement or interpolation hooks alone.
@@ -38,23 +48,32 @@ internal class BotMovementAimTimingPatch : ModulePatch
         return matcher.InstructionEnumeration();
     }
 
-    private static float SmoothMovement(float sample, float previous, float previousWeight) =>
-        BotFrameTiming.SmoothMovement(sample, previous, previousWeight, Time.deltaTime);
+    private static float SmoothMovement(float sample, float previous, float previousWeight)
+    {
+        return BotFrameTiming.SmoothMovement(sample, previous, previousWeight, Time.deltaTime);
+    }
 }
 
 internal class LauncherMovementAimTimingPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() =>
-        AccessTools.Method(typeof(UnderbarrelLauncherBotAiming), nameof(UnderbarrelLauncherBotAiming.Move));
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(UnderbarrelLauncherBotAiming), nameof(UnderbarrelLauncherBotAiming.Move));
+    }
 
     [PatchTranspiler]
-    public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions) =>
-        BotMovementAimTimingPatch.Transpile(instructions);
+    public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
+    {
+        return BotMovementAimTimingPatch.Transpile(instructions);
+    }
 }
 
 internal class BotPoseTimingPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BotMover), "method_18");
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(BotMover), "method_18");
+    }
 
     [PatchTranspiler]
     public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
@@ -65,9 +84,14 @@ internal class BotPoseTimingPatch : ModulePatch
         {
             yield return instruction;
             if (instruction.LoadsField(coefficient))
+            {
                 yield return new CodeInstruction(OpCodes.Call, scale);
+            }
         }
     }
 
-    private static float ScalePoseStep(float coefficient) => BotFrameTiming.Blend(coefficient, Time.deltaTime);
+    private static float ScalePoseStep(float coefficient)
+    {
+        return BotFrameTiming.Blend(coefficient, Time.deltaTime);
+    }
 }

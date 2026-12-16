@@ -12,10 +12,16 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 public partial class EnemyKnownChecker
 {
     private CoverCircuit circuit;
-    private TacticalContactWatch emptyRetreat, unstarted, staleCover, distantHold, passiveHold, refusedHold;
+    private TacticalContactWatch emptyRetreat;
+    private TacticalContactWatch unstarted;
+    private TacticalContactWatch staleCover;
+    private TacticalContactWatch distantHold;
+    private TacticalContactWatch passiveHold;
+    private TacticalContactWatch refusedHold;
     public string LastSearchRelease { get; private set; }
 
-    private float? releasedScavEvidence, releasedPmcEvidence;
+    private float? releasedScavEvidence;
+    private float? releasedPmcEvidence;
     private float unsuitableSince = -1f;
 
     private void ClearSearchWatch()
@@ -38,40 +44,77 @@ public partial class EnemyKnownChecker
         {
             // Give W05 a chance to change slots before handing back an unproductive contact.
             var postManager = b.BotOwner.WeaponManager;
-            bool postDanger = b.BotOwner.Memory.IsUnderFire || b.Suppression.IsSuppressed ||
-                Enemy.Status.ShotAtMeRecently || Enemy.Status.ShotMeRecently;
+            bool postDanger =
+                b.BotOwner.Memory.IsUnderFire || b.Suppression.IsSuppressed || Enemy.Status.ShotAtMeRecently || Enemy.Status.ShotMeRecently;
             if (!postDanger && b.Decision.EnemyDecisions.PostUnreachable(Enemy))
+            {
                 return "marksman-post-unreachable";
-            if (MarksmanRules.Defer(ref unsuitableSince, now, Enemy.UnsuitedForPost(), postDanger,
-                postManager?.Selector?.IsChanging == true || postManager?.Reload?.Reloading == true))
+            }
+            if (
+                MarksmanRules.Defer(
+                    ref unsuitableSince,
+                    now,
+                    Enemy.UnsuitedForPost(),
+                    postDanger,
+                    postManager?.Selector?.IsChanging == true || postManager?.Reload?.Reloading == true
+                )
+            )
+            {
                 return "marksman-out-of-range";
+            }
         }
         // A cached moving flag can survive an abandoned route. Observe the actual
         // displacement while the same, unrefreshed contact owns the decision.
         if (b.Info.Profile.WildSpawnType == WildSpawnType.assault && !b.Info.Profile.IsPlayerScav)
         {
             float evidence = Enemy.KnownPlaces.TimeLastKnownUpdated;
-            bool danger = place == null || Enemy.IsVisible || Enemy.InLineOfSight ||
-                b.BotOwner.Memory.IsUnderFire || b.Suppression.IsSuppressed || b.Medical.TimeSinceShot < 5f ||
-                b.BotOwner.ShootData.Shooting || Enemy.Status.ShotAtMeRecently || Enemy.Status.ShotMeRecently;
-            if (!danger && releasedScavEvidence == evidence) return "scav-contact-exhausted";
+            bool danger =
+                place == null
+                || Enemy.IsVisible
+                || Enemy.InLineOfSight
+                || b.BotOwner.Memory.IsUnderFire
+                || b.Suppression.IsSuppressed
+                || b.Medical.TimeSinceShot < 5f
+                || b.BotOwner.ShootData.Shooting
+                || Enemy.Status.ShotAtMeRecently
+                || Enemy.Status.ShotMeRecently;
+            if (!danger && releasedScavEvidence == evidence)
+            {
+                return "scav-contact-exhausted";
+            }
             releasedScavEvidence = null;
             bool searching = b.Decision.CurrentCombatDecision == ECombatDecision.Search;
-            if (danger || !ReferenceEquals(b.GoalEnemy, Enemy) || !b.SAINLayersActive ||
-                !searching && b.Decision.CurrentCombatDecision != ECombatDecision.SeekCover ||
-                b.Decision.CurrentSelfDecision != ESelfActionType.None || b.Decision.CurrentSquadDecision != ESquadDecision.None ||
-                b.Aim.AimStatus != AimStatus.NoTarget || b.ManualShoot.Reason != EShootReason.None ||
-                b.DoorTactic?.Active == true || searching && b.Search.CurrentState == ESearchMove.Wait)
+            if (
+                danger
+                || !ReferenceEquals(b.GoalEnemy, Enemy)
+                || !b.SAINLayersActive
+                || !searching && b.Decision.CurrentCombatDecision != ECombatDecision.SeekCover
+                || b.Decision.CurrentSelfDecision != ESelfActionType.None
+                || b.Decision.CurrentSquadDecision != ESquadDecision.None
+                || b.Aim.AimStatus != AimStatus.NoTarget
+                || b.ManualShoot.Reason != EShootReason.None
+                || b.DoorTactic?.Active == true
+                || searching && b.Search.CurrentState == ESearchMove.Wait
+            )
             {
                 distantHold.Clear();
                 return null;
             }
             float range = Enemy.KnownPlaces.BotDistanceFromLastKnown;
-            float still = distantHold.Observe(Enemy, now, evidence,
+            float still = distantHold.Observe(
+                Enemy,
+                now,
+                evidence,
                 new Vector3(b.Position.x, b.Position.y, b.Position.z),
-                new Vector3(place.Position.x, place.Position.y, place.Position.z), 1f, true);
+                new Vector3(place.Position.x, place.Position.y, place.Position.z),
+                1f,
+                true
+            );
             string release = TacticalContactWatch.ScavRelease(searching, Enemy.Seen, range, now - evidence, still);
-            if (release != null) releasedScavEvidence = evidence;
+            if (release != null)
+            {
+                releasedScavEvidence = evidence;
+            }
             return release;
         }
         if (place == null || !cfg.ForgetEmptySearch || !TacticalRoleScope.Supports(b, Enemy.EnemyPlayer) || !TacticalIntegration.Allows(b))
@@ -85,102 +128,179 @@ public partial class EnemyKnownChecker
         string reason = TacticalContactWatch.ForgetReason(Enemy.IsVisible, visited, silence, cfg.ForgetAfterSilence, 0f);
         bool freeze = b.Decision.CurrentCombatDecision == ECombatDecision.Freeze;
         bool owned = b.Decision.EnemyDecisions.TacticalDecisionOwnsMovement;
-        bool Threatened() => Enemy.IsVisible || Enemy.InLineOfSight || Enemy.Status.ShotAtMeRecently ||
-            Enemy.Status.ShotMeRecently || b.BotOwner.Memory.IsUnderFire || b.Suppression.IsSuppressed ||
-            b.BotOwner.ShootData.Shooting || b.Medical.TimeSinceShot < 5f;
+
+        bool Threatened()
+        {
+            return Enemy.IsVisible
+                || Enemy.InLineOfSight
+                || Enemy.Status.ShotAtMeRecently
+                || Enemy.Status.ShotMeRecently
+                || b.BotOwner.Memory.IsUnderFire
+                || b.Suppression.IsSuppressed
+                || b.BotOwner.ShootData.Shooting
+                || b.Medical.TimeSinceShot < 5f;
+        }
+
         if (releasedPmcEvidence.HasValue)
         {
-            if (releasedPmcEvidence == stamp && !Threatened()) return "pmc-contact-exhausted";
+            if (releasedPmcEvidence == stamp && !Threatened())
+            {
+                return "pmc-contact-exhausted";
+            }
             releasedPmcEvidence = null;
         }
         // A bot with no usable selection can have no move order to recover.
         // Look at physical progress even when an abandoned path still says Moving.
-        bool dry = b.Decision.CurrentCombatDecision == ECombatDecision.Retreat &&
-            b.BotOwner.WeaponManager is { HaveBullets: false } manager && !manager.Reload.Reloading &&
-            manager.Selector?.IsChanging != true;
-        bool distantCover = b.Decision.CurrentCombatDecision == ECombatDecision.SeekCover &&
-            silence >= System.Math.Max(60f, cfg.ForgetAfterSilence) && Enemy.KnownPlaces.BotDistanceFromLastKnown >= 120f;
-        if ((dry || distantCover) && b.Info.Profile.IsPMC && b.SAINLayersActive && ReferenceEquals(b.GoalEnemy, Enemy) &&
-            b.Decision.CurrentSelfDecision == ESelfActionType.None && b.Decision.CurrentSquadDecision == ESquadDecision.None &&
-            b.DoorTactic?.Active != true && !b.Search.SearchActive && b.ManualShoot.Reason == EShootReason.None &&
-            !Threatened() && !b.BotOwner.Medecine.Using && !b.BotOwner.WeaponManager.Reload.Reloading &&
-            Enemy.KnownPlaces.BotDistanceFromLastKnown is >= 15f and < float.MaxValue)
+        bool dry =
+            b.Decision.CurrentCombatDecision == ECombatDecision.Retreat
+            && b.BotOwner.WeaponManager is { HaveBullets: false } manager
+            && !manager.Reload.Reloading
+            && manager.Selector?.IsChanging != true;
+        bool distantCover =
+            b.Decision.CurrentCombatDecision == ECombatDecision.SeekCover
+            && silence >= System.Math.Max(60f, cfg.ForgetAfterSilence)
+            && Enemy.KnownPlaces.BotDistanceFromLastKnown >= 120f;
+        if (
+            (dry || distantCover)
+            && b.Info.Profile.IsPMC
+            && b.SAINLayersActive
+            && ReferenceEquals(b.GoalEnemy, Enemy)
+            && b.Decision.CurrentSelfDecision == ESelfActionType.None
+            && b.Decision.CurrentSquadDecision == ESquadDecision.None
+            && b.DoorTactic?.Active != true
+            && !b.Search.SearchActive
+            && b.ManualShoot.Reason == EShootReason.None
+            && !Threatened()
+            && !b.BotOwner.Medecine.Using
+            && !b.BotOwner.WeaponManager.Reload.Reloading
+            && Enemy.KnownPlaces.BotDistanceFromLastKnown is >= 15f and < float.MaxValue
+        )
         {
             // An unobserved, remote contact must not hold up surgery through
             // several minutes of changing covers (AbsenseG on Streets).
-            float stationaryFor = emptyRetreat.Observe(Enemy, now, stamp,
+            float stationaryFor = emptyRetreat.Observe(
+                Enemy,
+                now,
+                stamp,
                 new Vector3(b.Position.x, b.Position.y, b.Position.z),
-                new Vector3(place.Position.x, place.Position.y, place.Position.z), 1.5f, dry);
-            if ((distantCover && !owned || dry && stationaryFor >= 12f && silence >= 12f) &&
-                !OtherThreat())
+                new Vector3(place.Position.x, place.Position.y, place.Position.z),
+                1.5f,
+                dry
+            );
+            if ((distantCover && !owned || dry && stationaryFor >= 12f && silence >= 12f) && !OtherThreat())
             {
                 releasedPmcEvidence = stamp;
                 ClearSearchWatch();
                 return dry ? "pmc-empty-retreat-stalled" : "pmc-remote-cover-expired";
             }
         }
-        else emptyRetreat.Clear();
+        else
+        {
+            emptyRetreat.Clear();
+        }
 
         bool OtherThreat()
         {
             foreach (var other in b.EnemyController.KnownEnemies)
+            {
                 if (other?.Status != null && (other.Status.ShotAtMeRecently || other.Status.ShotMeRecently || other.IsVisible))
+                {
                     return true;
+                }
+            }
             return false;
         }
 
-        if (reason != null || Enemy.IsVisible || !ReferenceEquals(b.GoalEnemy, Enemy) || !b.Info.Profile.IsPMC ||
-            !b.SAINLayersActive || b.Decision.CurrentSelfDecision != ESelfActionType.None ||
-            b.Decision.CurrentSquadDecision != ESquadDecision.None || b.Aim.AimStatus != AimStatus.NoTarget ||
-            b.Suppression.IsSuppressed || b.ManualShoot.Reason != EShootReason.None ||
-            b.BotOwner.ShootData.Shooting || b.BotOwner.Memory.IsUnderFire || b.Medical.TimeSinceShot < 5f ||
-            b.DoorTactic?.Active == true || owned && !freeze)
+        if (
+            reason != null
+            || Enemy.IsVisible
+            || !ReferenceEquals(b.GoalEnemy, Enemy)
+            || !b.Info.Profile.IsPMC
+            || !b.SAINLayersActive
+            || b.Decision.CurrentSelfDecision != ESelfActionType.None
+            || b.Decision.CurrentSquadDecision != ESquadDecision.None
+            || b.Aim.AimStatus != AimStatus.NoTarget
+            || b.Suppression.IsSuppressed
+            || b.ManualShoot.Reason != EShootReason.None
+            || b.BotOwner.ShootData.Shooting
+            || b.BotOwner.Memory.IsUnderFire
+            || b.Medical.TimeSinceShot < 5f
+            || b.DoorTactic?.Active == true
+            || owned && !freeze
+        )
         {
             ClearSearchWatch();
             return reason;
         }
         foreach (var other in b.EnemyController.KnownEnemies)
+        {
             if (other?.Status != null && (other.Status.ShotAtMeRecently || other.Status.ShotMeRecently))
             {
                 ClearSearchWatch();
                 return null;
             }
+        }
 
         var position = new Vector3(b.Position.x, b.Position.y, b.Position.z);
         var point = new Vector3(place.Position.x, place.Position.y, place.Position.z);
         bool reachable = Enemy.Path.PathToEnemyStatus == NavMeshPathStatus.PathComplete;
         // A brief hold can interrupt a failed search without refreshing the contact.
         // Count that time, but only release during the unowned native cover fallback.
-        bool fallback = !owned && b.Decision.CurrentCombatDecision == ECombatDecision.SeekCover &&
-            b.Decision.EnemyDecisions.IsNativeFallbackFor(Enemy, now);
+        bool fallback =
+            !owned
+            && b.Decision.CurrentCombatDecision == ECombatDecision.SeekCover
+            && b.Decision.EnemyDecisions.IsNativeFallbackFor(Enemy, now);
         bool refused = b.Decision.EnemyDecisions.AllSearchRoutesRefused(Enemy, stamp);
         float rangeToContact = Enemy.KnownPlaces.BotDistanceFromLastKnown;
         // Streets: Bili_Ling covered 410 m while circling within 38 m. A
         // complete route to an old position is not evidence of progress.
-        if (!fallback || visited || Threatened() || !float.IsFinite(rangeToContact) ||
-            rangeToContact <= System.Math.Max(45f, cfg.AmbushRadius) || b.Search.SearchActive ||
-            b.Search.CurrentState == ESearchMove.Wait)
+        if (
+            !fallback
+            || visited
+            || Threatened()
+            || !float.IsFinite(rangeToContact)
+            || rangeToContact <= System.Math.Max(45f, cfg.AmbushRadius)
+            || b.Search.SearchActive
+            || b.Search.CurrentState == ESearchMove.Wait
+        )
+        {
             circuit = default;
+        }
         else if (circuit.Repeating(now, stamp, position, point))
         {
             releasedPmcEvidence = stamp;
             ClearSearchWatch();
             return "pmc-stale-cover-circuit";
         }
-        bool quietContact = !visited && !Threatened() && float.IsFinite(rangeToContact) &&
-            rangeToContact >= 15f && !b.Search.SearchActive && b.Search.CurrentState != ESearchMove.Wait;
+        bool quietContact =
+            !visited
+            && !Threatened()
+            && float.IsFinite(rangeToContact)
+            && rangeToContact >= 15f
+            && !b.Search.SearchActive
+            && b.Search.CurrentState != ESearchMove.Wait;
         // An old path can still report Moving while every new search and flank fails.
         // Require continuous refusal and measure displacement independently of the mover.
-        float denied = refusedHold.Observe(Enemy, now, stamp, position, point, 1.5f,
-            quietContact && (fallback || freeze) && refused && b.Decision.EnemyDecisions.RecentRouteRefusal(now));
+        float denied = refusedHold.Observe(
+            Enemy,
+            now,
+            stamp,
+            position,
+            point,
+            1.5f,
+            quietContact && (fallback || freeze) && refused && b.Decision.EnemyDecisions.RecentRouteRefusal(now)
+        );
         if (fallback && denied >= 15f && silence >= System.Math.Max(15f, cfg.ForgetAfterSilence))
         {
             releasedPmcEvidence = stamp;
             ClearSearchWatch();
             return "pmc-refused-cover-idle";
         }
-        bool passive = (freeze || fallback) && quietContact && (refused || !reachable) &&
-            b.Mover.ActivePath?.Status is null or EBotMoveStatus.None or EBotMoveStatus.Complete;
+        bool passive =
+            (freeze || fallback)
+            && quietContact
+            && (refused || !reachable)
+            && b.Mover.ActivePath?.Status is null or EBotMoveStatus.None or EBotMoveStatus.Complete;
         float stationary = passiveHold.Observe(Enemy, now, stamp, position, point, 1.5f, passive);
         if (fallback && stationary >= 60f && silence >= 90f)
         {
@@ -194,24 +314,36 @@ public partial class EnemyKnownChecker
             staleCover.Clear();
             return null;
         }
-        bool idle = !visited && reachable && b.Decision.CurrentCombatDecision == ECombatDecision.Search &&
-            b.Search.SearchActive && b.Search.CurrentState == ESearchMove.None &&
-            ReferenceEquals(b.Search.SearchTarget, Enemy) && ReferenceEquals(b.Search.PathFinder.TargetPlace, place) &&
-            b.Mover.ActivePath?.Status is null or EBotMoveStatus.None or EBotMoveStatus.Complete &&
-            b.CurrentAction is SearchAction;
+        bool idle =
+            !visited
+            && reachable
+            && b.Decision.CurrentCombatDecision == ECombatDecision.Search
+            && b.Search.SearchActive
+            && b.Search.CurrentState == ESearchMove.None
+            && ReferenceEquals(b.Search.SearchTarget, Enemy)
+            && ReferenceEquals(b.Search.PathFinder.TargetPlace, place)
+            && b.Mover.ActivePath?.Status is null or EBotMoveStatus.None or EBotMoveStatus.Complete
+            && b.CurrentAction is SearchAction;
         float duration = unstarted.Observe(Enemy, now, stamp, position, point, 1f, idle);
         reason = TacticalContactWatch.ForgetReason(false, visited, silence, cfg.ForgetAfterSilence, duration);
-        if (reason != null) { ClearSearchWatch(); return reason; }
+        if (reason != null)
+        {
+            ClearSearchWatch();
+            return reason;
+        }
 
         bool inCover = b.Cover.CoverInUse?.BotInThisCover == true;
         float knownDistance = Enemy.KnownPlaces.BotDistanceFromLastKnown;
         float ambushRadius = cfg.AmbushRadius;
-        bool cover = b.Decision.CurrentCombatDecision == ECombatDecision.SeekCover && !b.Mover.Moving && b.Mover.ActivePath == null &&
-            b.Search.PathFinder.TargetPlace == null && (!reachable || knownDistance > ambushRadius && !inCover)
+        bool cover =
+            b.Decision.CurrentCombatDecision == ECombatDecision.SeekCover
+            && !b.Mover.Moving
+            && b.Mover.ActivePath == null
+            && b.Search.PathFinder.TargetPlace == null
+            && (!reachable || knownDistance > ambushRadius && !inCover)
             && !(inCover && knownDistance <= ambushRadius);
         float wait = reachable ? 90f : 45f;
-        duration = staleCover.Observe(Enemy, now, stamp, position, point, .5f,
-            cover && fallback && (!reachable || refused));
+        duration = staleCover.Observe(Enemy, now, stamp, position, point, .5f, cover && fallback && (!reachable || refused));
         if (duration >= wait && silence >= wait)
         {
             ClearSearchWatch();

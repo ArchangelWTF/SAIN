@@ -23,16 +23,16 @@ internal sealed class RaidLogRetention
 
     internal sealed class Entry
     {
-        public string Path = "",
-            Sha256 = "";
+        public string Path = "";
+        public string Sha256 = "";
         public long Bytes;
     }
 
     internal sealed class Manifest
     {
         public int Schema = 1;
-        public string Mod = "",
-            Id = "";
+        public string Mod = "";
+        public string Id = "";
         public DateTime StartedUtc;
         public List<Entry> Files = new();
     }
@@ -40,8 +40,8 @@ internal sealed class RaidLogRetention
     internal sealed class Group
     {
         public string Id = "";
-        public DateTime StartedUtc,
-            LastWriteUtc;
+        public DateTime StartedUtc;
+        public DateTime LastWriteUtc;
         public readonly List<string> Files = new();
         public string? Archive;
         public bool Pinned;
@@ -49,50 +49,48 @@ internal sealed class RaidLogRetention
 
     internal sealed class Report
     {
-        public long BeforeBytes,
-            AfterBytes,
-            LimitBytes;
-        public int Raids,
-            KeptRaids,
-            ArchivedRaids,
-            RemovedOriginals,
-            PurgedArchives;
+        public long BeforeBytes;
+        public long AfterBytes;
+        public long LimitBytes;
+        public int Raids;
+        public int KeptRaids;
+        public int ArchivedRaids;
+        public int RemovedOriginals;
+        public int PurgedArchives;
         public string[] KeptIds = Array.Empty<string>();
         public readonly List<string> Warnings = new();
-        public bool OverBudget => AfterBytes > LimitBytes;
+
+        public bool OverBudget
+        {
+            get { return AfterBytes > LimitBytes; }
+        }
     }
 
-    private static readonly Regex LogName = new(
-        @"^(?<id>[a-fA-F0-9]{32})(?:\.part\d{4,})?\.jsonl$",
-        RegexOptions.CultureInvariant
-    );
+    private static readonly Regex LogName = new(@"^(?<id>[a-fA-F0-9]{32})(?:\.part\d{4,})?\.jsonl$", RegexOptions.CultureInvariant);
     private readonly string root;
     private const string mod = "SAIN";
     private readonly Options options;
     private readonly Action<string>? progress;
 
-    internal RaidLogRetention(
-        string root,
-        Options? options = null,
-        Action<string>? progress = null
-    )
+    internal RaidLogRetention(string root, Options? options = null, Action<string>? progress = null)
     {
-        this.root = Path.GetFullPath(root)
-            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        this.root = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
         this.options = options ?? new Options();
         this.progress = progress;
         if (this.options.KeepRaids < 1 || this.options.MaxBytes < 1)
+        {
             throw new ArgumentException("Invalid retention settings");
+        }
         CheckPath(this.root, true);
     }
 
     private string Full(string relative)
     {
         if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative))
+        {
             throw new IOException("Invalid relative path");
-        string path = Path.GetFullPath(
-            Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar))
-        );
+        }
+        string path = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
         CheckPath(path, false);
         return path;
     }
@@ -101,37 +99,49 @@ internal sealed class RaidLogRetention
     {
         if (
             !(allowRoot && path.Equals(root, StringComparison.OrdinalIgnoreCase))
-            && !path.StartsWith(
-                root + Path.DirectorySeparatorChar,
-                StringComparison.OrdinalIgnoreCase
-            )
+            && !path.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
         )
+        {
             throw new IOException("Path leaves the diagnostic folder");
+        }
         // Check every parent, including ancestors of the supplied root, before any mutation.
         for (string? at = path; at != null; at = Path.GetDirectoryName(at))
-            if (
-                (File.Exists(at) || Directory.Exists(at))
-                && (File.GetAttributes(at) & FileAttributes.ReparsePoint) != 0
-            )
+        {
+            if ((File.Exists(at) || Directory.Exists(at)) && (File.GetAttributes(at) & FileAttributes.ReparsePoint) != 0)
+            {
                 throw new IOException("Linked diagnostic paths are not managed");
+            }
+        }
     }
 
-    private string Relative(string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
+    private string Relative(string path)
+    {
+        return Path.GetRelativePath(root, path).Replace('\\', '/');
+    }
 
     private IEnumerable<string> Files(string relative, string pattern)
     {
         string path = relative.Length == 0 ? root : Full(relative);
         CheckPath(path, true);
         if (!Directory.Exists(path))
+        {
             return Array.Empty<string>();
+        }
         var files = new List<string>();
         foreach (string file in Directory.GetFiles(path, pattern, SearchOption.TopDirectoryOnly))
+        {
             if ((File.GetAttributes(file) & FileAttributes.ReparsePoint) == 0)
+            {
                 files.Add(file);
+            }
+        }
         return files;
     }
 
-    private static bool Id(string value) => Guid.TryParseExact(value, "N", out _);
+    private static bool Id(string value)
+    {
+        return Guid.TryParseExact(value, "N", out _);
+    }
 
     private bool OwnedRaw(string path)
     {
@@ -141,67 +151,80 @@ internal sealed class RaidLogRetention
     private void Add(Group group, string path)
     {
         if (!File.Exists(path))
+        {
             return;
+        }
         CheckPath(path, false);
         if (!group.Files.Exists(f => f.Equals(path, StringComparison.OrdinalIgnoreCase)))
+        {
             group.Files.Add(path);
-        group.LastWriteUtc =
-            group.LastWriteUtc > File.GetLastWriteTimeUtc(path)
-                ? group.LastWriteUtc
-                : File.GetLastWriteTimeUtc(path);
+        }
+        group.LastWriteUtc = group.LastWriteUtc > File.GetLastWriteTimeUtc(path) ? group.LastWriteUtc : File.GetLastWriteTimeUtc(path);
         group.Pinned |= File.Exists(path + ".keep");
     }
 
     internal List<Group> Discover(Report report)
     {
-        var groups = new Dictionary<string,Group>(StringComparer.OrdinalIgnoreCase);
+        var groups = new Dictionary<string, Group>(StringComparer.OrdinalIgnoreCase);
         foreach (string path in Files("", "*.jsonl"))
         {
             var match = LogName.Match(Path.GetFileName(path));
-            if (!match.Success) continue;
+            if (!match.Success)
+            {
+                continue;
+            }
             var id = match.Groups["id"].Value;
             var created = File.GetCreationTimeUtc(path);
-            if (!groups.TryGetValue(id,out var group))
-                groups.Add(id,group = new Group { Id=id, StartedUtc=created });
-            if (created < group.StartedUtc) group.StartedUtc=created;
-            Add(group,path);
+            if (!groups.TryGetValue(id, out var group))
+            {
+                groups.Add(id, group = new Group { Id = id, StartedUtc = created });
+            }
+            if (created < group.StartedUtc)
+            {
+                group.StartedUtc = created;
+            }
+            Add(group, path);
         }
         foreach (string path in Files("archives", "raid-*.zip"))
+        {
             try
             {
                 using var zip = ZipFile.OpenRead(path);
                 var record = ReadManifest(zip);
                 if (!groups.TryGetValue(record.Id, out var group))
-                    groups.Add(
-                        record.Id,
-                        group = new Group { Id = record.Id, StartedUtc = record.StartedUtc }
-                    );
+                {
+                    groups.Add(record.Id, group = new Group { Id = record.Id, StartedUtc = record.StartedUtc });
+                }
                 if (group.Archive != null)
+                {
                     throw new IOException("Duplicate archive identity");
+                }
                 group.Archive = path;
                 group.Pinned |= File.Exists(path + ".keep");
             }
             catch (Exception e)
             {
-                report.Warnings.Add(
-                    "Archive retained: " + Path.GetFileName(path) + ": " + e.Message
-                );
+                report.Warnings.Add("Archive retained: " + Path.GetFileName(path) + ": " + e.Message);
             }
+        }
         var sorted = new List<Group>(groups.Values);
-        sorted.Sort((a, b) =>
-        {
-            int newest = b.StartedUtc.CompareTo(a.StartedUtc);
-            return newest != 0 ? newest : string.CompareOrdinal(a.Id, b.Id);
-        });
+        sorted.Sort(
+            (a, b) =>
+            {
+                int newest = b.StartedUtc.CompareTo(a.StartedUtc);
+                return newest != 0 ? newest : string.CompareOrdinal(a.Id, b.Id);
+            }
+        );
         return sorted;
     }
 
     private Manifest ReadManifest(ZipArchive zip)
     {
-        var entry = zip.GetEntry("retention.json")
-            ?? throw new IOException("Missing retention manifest");
+        var entry = zip.GetEntry("retention.json") ?? throw new IOException("Missing retention manifest");
         if (entry.Length > 1024 * 1024)
+        {
             throw new IOException("Oversized retention manifest");
+        }
         using var reader = new StreamReader(entry.Open());
         var record = JsonConvert.DeserializeObject<Manifest>(reader.ReadToEnd());
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -212,12 +235,20 @@ internal sealed class RaidLogRetention
             || !Id(record.Id)
             || record.Files.Count == 0
             || record.Files.Exists(f =>
-                !OwnedRaw(f.Path) || !LogName.Match(f.Path).Groups["id"].Value.Equals(record.Id,StringComparison.OrdinalIgnoreCase) || f.Bytes < 0 || !Regex.IsMatch(f.Sha256, "^[A-F0-9]{64}$") || !paths.Add(f.Path)
+                !OwnedRaw(f.Path)
+                || !LogName.Match(f.Path).Groups["id"].Value.Equals(record.Id, StringComparison.OrdinalIgnoreCase)
+                || f.Bytes < 0
+                || !Regex.IsMatch(f.Sha256, "^[A-F0-9]{64}$")
+                || !paths.Add(f.Path)
             )
         )
+        {
             throw new IOException("Invalid retention manifest");
+        }
         foreach (var file in record.Files)
+        {
             Full(file.Path);
+        }
         return record;
     }
 
@@ -242,14 +273,18 @@ internal sealed class RaidLogRetention
         using var zip = ZipFile.OpenRead(archive);
         var record = ReadManifest(zip);
         if (zip.Entries.Count != record.Files.Count + 1)
+        {
             throw new IOException("Unexpected archive entries");
+        }
         foreach (var file in record.Files)
         {
             cancel.ThrowIfCancellationRequested();
             var entry = zip.GetEntry(file.Path) ?? throw new IOException("Missing archive entry");
             using var stream = entry.Open();
             if (entry.Length != file.Bytes || Transfer(stream, null, cancel) != file.Sha256)
+            {
                 throw new IOException("Archive verification failed");
+            }
         }
         return record;
     }
@@ -264,20 +299,12 @@ internal sealed class RaidLogRetention
             {
                 CheckPath(path, false);
                 if (File.Exists(path + ".keep"))
+                {
                     return;
+                }
                 // Reject active writers, retain read access for observers, and hold
                 // these handles until deletion so a writer cannot race verification.
-                opened.Add(
-                    (
-                        path,
-                        new FileStream(
-                            path,
-                            FileMode.Open,
-                            FileAccess.Read,
-                            FileShare.Read | FileShare.Delete
-                        )
-                    )
-                );
+                opened.Add((path, new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete)));
             }
             string archive;
             if (group.Archive != null)
@@ -287,12 +314,10 @@ internal sealed class RaidLogRetention
                 foreach (var file in opened)
                 {
                     var entry = existing.Files.Find(e => e.Path == Relative(file.Path));
-                    if (
-                        entry == null
-                        || entry.Bytes != file.Stream.Length
-                        || entry.Sha256 != Transfer(file.Stream, null, cancel)
-                    )
+                    if (entry == null || entry.Bytes != file.Stream.Length || entry.Sha256 != Transfer(file.Stream, null, cancel))
+                    {
                         throw new IOException("Existing archive differs from remaining originals");
+                    }
                 }
             }
             else
@@ -306,42 +331,23 @@ internal sealed class RaidLogRetention
                 string directory = Full("archives");
                 Directory.CreateDirectory(directory);
                 archive = Full(
-                    "archives/raid-"
-                        + group.StartedUtc.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture)
-                        + "-"
-                        + group.Id
-                        + ".zip"
+                    "archives/raid-" + group.StartedUtc.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + "-" + group.Id + ".zip"
                 );
                 temporary = archive + "." + Guid.NewGuid().ToString("N") + ".tmp";
-                using (
-                    var stream = new FileStream(
-                        temporary,
-                        FileMode.CreateNew,
-                        FileAccess.ReadWrite,
-                        FileShare.None
-                    )
-                )
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
                 using (var zip = new ZipArchive(stream, ZipArchiveMode.Create))
                 {
                     foreach (var file in opened)
                     {
                         cancel.ThrowIfCancellationRequested();
-                        var entry = new Entry
+                        var entry = new Entry { Path = Relative(file.Path), Bytes = file.Stream.Length };
+                        using (var output = zip.CreateEntry(entry.Path, CompressionLevel.Optimal).Open())
                         {
-                            Path = Relative(file.Path),
-                            Bytes = file.Stream.Length,
-                        };
-                        using (
-                            var output = zip.CreateEntry(entry.Path, CompressionLevel.Optimal)
-                                .Open()
-                        )
                             entry.Sha256 = Transfer(file.Stream, output, cancel);
+                        }
                         record.Files.Add(entry);
                     }
-                    using var writer = new StreamWriter(
-                        zip.CreateEntry("retention.json").Open(),
-                        new UTF8Encoding(false)
-                    );
+                    using var writer = new StreamWriter(zip.CreateEntry("retention.json").Open(), new UTF8Encoding(false));
                     writer.Write(JsonConvert.SerializeObject(record));
                 }
                 Verify(temporary, cancel);
@@ -352,7 +358,9 @@ internal sealed class RaidLogRetention
             }
             cancel.ThrowIfCancellationRequested();
             if (File.Exists(archive + ".keep") || opened.Exists(f => File.Exists(f.Path + ".keep")))
+            {
                 return;
+            }
             foreach (var file in opened)
             {
                 CheckPath(file.Path, false);
@@ -364,7 +372,9 @@ internal sealed class RaidLogRetention
         finally
         {
             foreach (var file in opened)
+            {
                 file.Stream.Dispose();
+            }
             if (temporary != null && File.Exists(temporary))
             {
                 CheckPath(temporary, false);
@@ -382,24 +392,29 @@ internal sealed class RaidLogRetention
         {
             var directory = pending.Pop();
             if (!Directory.Exists(directory))
+            {
                 continue;
+            }
             CheckPath(directory, true);
             foreach (string item in Directory.GetFileSystemEntries(directory))
             {
                 var attr = File.GetAttributes(item);
                 if ((attr & FileAttributes.ReparsePoint) != 0)
+                {
                     continue;
+                }
                 if ((attr & FileAttributes.Directory) != 0)
                 {
                     // User-managed comparisons are outside both deletion and quota.
-                    if (
-                        !Path.GetFileName(item)
-                            .Equals("protected", StringComparison.OrdinalIgnoreCase)
-                    )
+                    if (!Path.GetFileName(item).Equals("protected", StringComparison.OrdinalIgnoreCase))
+                    {
                         pending.Push(item);
+                    }
                 }
                 else
+                {
                     bytes += new FileInfo(item).Length;
+                }
             }
         }
         return bytes;
@@ -413,7 +428,9 @@ internal sealed class RaidLogRetention
         report.KeptRaids = Math.Min(options.KeepRaids, groups.Count);
         report.KeptIds = new string[report.KeptRaids];
         for (int i = 0; i < report.KeptRaids; i++)
+        {
             report.KeptIds[i] = groups[i].Id;
+        }
         report.AfterBytes = report.BeforeBytes;
         return report;
     }
@@ -422,20 +439,19 @@ internal sealed class RaidLogRetention
     {
         var report = Plan();
         if (!Directory.Exists(root))
+        {
             return report;
+        }
         string lockPath = Full(".retention.lock");
-        using var exclusive = new FileStream(
-            lockPath,
-            FileMode.OpenOrCreate,
-            FileAccess.ReadWrite,
-            FileShare.None
-        );
+        using var exclusive = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         var groups = Discover(report);
         for (int i = options.KeepRaids; i < groups.Count; i++)
         {
             var group = groups[i];
             if (group.Pinned || group.Files.Count == 0)
+            {
                 continue;
+            }
             cancel.ThrowIfCancellationRequested();
             try
             {
@@ -457,15 +473,21 @@ internal sealed class RaidLogRetention
             var group = groups[i];
             cancel.ThrowIfCancellationRequested();
             if (report.AfterBytes <= options.MaxBytes)
+            {
                 break;
+            }
             if (group.Pinned || group.Archive == null || group.Files.Count != 0)
+            {
                 continue;
+            }
             try
             {
                 Verify(group.Archive, cancel);
                 cancel.ThrowIfCancellationRequested();
                 if (File.Exists(group.Archive + ".keep"))
+                {
                     continue;
+                }
                 CheckPath(group.Archive, false);
                 long length = new FileInfo(group.Archive).Length;
                 File.Delete(group.Archive);

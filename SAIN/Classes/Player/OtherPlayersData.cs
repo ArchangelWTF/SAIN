@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
-using SAIN.SAINComponent;
 using System.Runtime.CompilerServices;
+using SAIN.SAINComponent;
 
 namespace SAIN.Components.PlayerComponentSpace;
 
@@ -61,8 +61,13 @@ public class OtherPlayersData : PlayerComponentBase
     /// </summary>
     public OtherPlayerData GetOrAddData(PlayerComponent playerComp)
     {
-        if (playerComp == null || playerComp == PlayerComponent || playerComp.Player == null ||
-            playerComp.Player.Transform?.Original == null || retired.TryGetValue(playerComp,out _))
+        if (
+            playerComp == null
+            || playerComp == PlayerComponent
+            || playerComp.Player == null
+            || playerComp.Player.Transform?.Original == null
+            || retired.TryGetValue(playerComp, out _)
+        )
         {
             return null;
         }
@@ -81,7 +86,10 @@ public class OtherPlayersData : PlayerComponentBase
                 return data;
             }
 
-            if (data.OtherPlayerComponent is { } replaced) retired.GetValue(replaced,_=>retiredMarker);
+            if (data.OtherPlayerComponent is { } replaced)
+            {
+                retired.GetValue(replaced, _ => retiredMarker);
+            }
             RemoveData(profileId, data);
         }
 
@@ -102,9 +110,15 @@ public class OtherPlayersData : PlayerComponentBase
 
     private void PlayerRemoved(string profileId, PlayerComponent playerComp)
     {
-        if (!ReferenceEquals(playerComp,null)) retired.GetValue(playerComp,_=>retiredMarker);
-        if (!string.IsNullOrEmpty(profileId) && DataDictionary.TryGetValue(profileId, out OtherPlayerData data)
-            && ReferenceEquals(data.OtherPlayerComponent,playerComp))
+        if (!ReferenceEquals(playerComp, null))
+        {
+            retired.GetValue(playerComp, _ => retiredMarker);
+        }
+        if (
+            !string.IsNullOrEmpty(profileId)
+            && DataDictionary.TryGetValue(profileId, out OtherPlayerData data)
+            && ReferenceEquals(data.OtherPlayerComponent, playerComp)
+        )
         {
             RemoveData(profileId, data);
         }

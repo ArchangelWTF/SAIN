@@ -19,6 +19,7 @@ public class EnemyTalk : BotBase
 {
     private BotHearingClass _talkSource;
     private GlobalEventDispatcher _grenadeSource;
+
     public EnemyTalk(BotComponent bot)
         : base(bot)
     {
@@ -33,7 +34,10 @@ public class EnemyTalk : BotBase
             _grenadeSource.OnGrenadeExplosive += tryFakeDeathGrenade;
         }
         _talkSource = BotManagerComponent.Instance?.BotHearing;
-        if (_talkSource != null) _talkSource.PlayerTalk += playerTalked;
+        if (_talkSource != null)
+        {
+            _talkSource.PlayerTalk += playerTalked;
+        }
         Bot.EnemyController.Events.OnEnemyKilled += enemyKilled;
         Bot.Memory.Health.HealthStatusChanged += OnWoundChanged;
         base.Init();
@@ -106,9 +110,15 @@ public class EnemyTalk : BotBase
             _grenadeSource.OnGrenadeExplosive -= tryFakeDeathGrenade;
             _grenadeSource = null;
         }
-        if (_talkSource != null) _talkSource.PlayerTalk -= playerTalked;
+        if (_talkSource != null)
+        {
+            _talkSource.PlayerTalk -= playerTalked;
+        }
         _talkSource = null;
-        if (Bot?.Memory?.Health != null) Bot.Memory.Health.HealthStatusChanged -= OnWoundChanged;
+        if (Bot?.Memory?.Health != null)
+        {
+            Bot.Memory.Health.HealthStatusChanged -= OnWoundChanged;
+        }
         if (Bot?.EnemyController != null)
         {
             Bot.EnemyController.Events.OnEnemyKilled -= enemyKilled;
@@ -140,7 +150,10 @@ public class EnemyTalk : BotBase
             TauntFreq = PersonalitySettings.TauntFrequency * _randomizationFactor;
             bool ownsSettings = TacticalRoleScope.OwnsNativeCorrections(Bot);
             _canRespondToEnemy = PersonalitySettings.CanRespondToEnemyVoice && (!ownsSettings || FileSettings.Mind.BotTaunts);
-            if (ownsSettings) Bot.Talk.GroupTalk.updateConfigSettings(preset);
+            if (ownsSettings)
+            {
+                Bot.Talk.GroupTalk.updateConfigSettings(preset);
+            }
         }
         else
         {
@@ -167,21 +180,39 @@ public class EnemyTalk : BotBase
 
     private void OnWoundChanged(ETagStatus status)
     {
-        if (status != ETagStatus.BadlyInjured && status != ETagStatus.Dying) _rolledThisWound = false;
+        if (status != ETagStatus.BadlyInjured && status != ETagStatus.Dying)
+        {
+            _rolledThisWound = false;
+        }
     }
 
-    private bool SeriouslyWounded() => Bot.Memory.Health.HealthStatus is ETagStatus.BadlyInjured or ETagStatus.Dying;
+    private bool SeriouslyWounded()
+    {
+        return Bot.Memory.Health.HealthStatus is ETagStatus.BadlyInjured or ETagStatus.Dying;
+    }
 
     private bool ShallFakeDeath()
     {
         if (TacticalRoleScope.OwnsNativeCorrections(Bot))
         {
-            if (_rolledThisWound || !SeriouslyWounded() || !CanFakeDeath || !Bot.Talk.CanTalk ||
-                Bot.GoalEnemy == null || Bot.Squad.BotInGroup || _fakeDeathTimer >= Time.time ||
-                (Bot.GoalEnemy.EnemyPosition - BotOwner.Position).sqrMagnitude >= 70f * 70f)
+            if (
+                _rolledThisWound
+                || !SeriouslyWounded()
+                || !CanFakeDeath
+                || !Bot.Talk.CanTalk
+                || Bot.GoalEnemy == null
+                || Bot.Squad.BotInGroup
+                || _fakeDeathTimer >= Time.time
+                || (Bot.GoalEnemy.EnemyPosition - BotOwner.Position).sqrMagnitude >= 70f * 70f
+            )
+            {
                 return false;
+            }
             _rolledThisWound = true;
-            if (!EFTMath.RandomBool(FakeDeathChance)) return false;
+            if (!EFTMath.RandomBool(FakeDeathChance))
+            {
+                return false;
+            }
             _fakeDeathTimer = Time.time + 30f;
             Bot.Talk.Say(EPhraseTrigger.OnDeath);
             return true;
@@ -212,7 +243,10 @@ public class EnemyTalk : BotBase
         int throwableId
     )
     {
-        if (TacticalRoleScope.OwnsNativeCorrections(Bot) && !Bot.Talk.CanTalk) return;
+        if (TacticalRoleScope.OwnsNativeCorrections(Bot) && !Bot.Talk.CanTalk)
+        {
+            return;
+        }
         if (
             CanFakeDeath
             && EFTMath.RandomBool(FakeDeathChance)

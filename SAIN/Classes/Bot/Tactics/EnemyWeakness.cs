@@ -14,7 +14,10 @@ internal static class EnemyWeakness
 {
     private static readonly List<ArmorComponent> _armor = new();
 
-    internal static float Score(BotComponent b, Enemy e) => Evaluate(b, e, null);
+    internal static float Score(BotComponent b, Enemy e)
+    {
+        return Evaluate(b, e, null);
+    }
 
     private static float Evaluate(BotComponent b, Enemy e, List<string> parts)
     {
@@ -120,10 +123,7 @@ internal static class EnemyWeakness
             {
                 continue;
             }
-            if (
-                (other.EnemyPosition - pos).sqrMagnitude < 20f * 20f
-                && other.TimeSinceLastKnownUpdated < 20f
-            )
+            if ((other.EnemyPosition - pos).sqrMagnitude < 20f * 20f && other.TimeSinceLastKnownUpdated < 20f)
             {
                 return false;
             }

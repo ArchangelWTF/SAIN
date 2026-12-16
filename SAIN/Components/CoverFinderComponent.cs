@@ -21,8 +21,17 @@ public class CoverFinderComponent : BotComponentBase
 
     public BotComponent Bot { get; private set; }
     private readonly CoverScanResults<CoverPoint> results = new();
-    public List<CoverPoint> CoverPoints => results.Published;
-    internal bool UsesCompletedResults => results.Buffered;
+
+    public List<CoverPoint> CoverPoints
+    {
+        get { return results.Published; }
+    }
+
+    internal bool UsesCompletedResults
+    {
+        get { return results.Buffered; }
+    }
+
     private CoverAnalyzer CoverAnalyzer { get; set; }
 
     public void Init(BotComponent bot)
@@ -93,10 +102,20 @@ public class CoverFinderComponent : BotComponentBase
 
     public void LookForCover()
     {
-        if (_findCoverIterator != null) return;
+        if (_findCoverIterator != null)
+        {
+            return;
+        }
         _findCoverIterator = FindCoverLoop();
-        try { StartCoroutine(_findCoverIterator); }
-        catch { StopLooking(); throw; }
+        try
+        {
+            StartCoroutine(_findCoverIterator);
+        }
+        catch
+        {
+            StopLooking();
+            throw;
+        }
     }
 
     public void StopLooking()
@@ -106,7 +125,10 @@ public class CoverFinderComponent : BotComponentBase
         CurrentStatus = ECoverFinderStatus.None;
         try
         {
-            if (iterator != null) StopCoroutine(iterator);
+            if (iterator != null)
+            {
+                StopCoroutine(iterator);
+            }
         }
         finally
         {
@@ -132,7 +154,10 @@ public class CoverFinderComponent : BotComponentBase
                 yield return wait;
                 continue;
             }
-            if (results.Buffered && mode == ScanOwnership.Native) results.Clear();
+            if (results.Buffered && mode == ScanOwnership.Native)
+            {
+                results.Clear();
+            }
             if (enemy != null)
             {
                 int max = 5;
@@ -202,9 +227,19 @@ public class CoverFinderComponent : BotComponentBase
                         // Only the buffered branch just checked the live target, role and authority.
                         // Never carry those checks over a yield, even for the same target.
                         var botPosition = Bot.NavMeshPosition;
-                        bool valid = CoverAnalyzer.TryCandidate(in colliderData, lastKnown.Value, botPosition,
-                            (lastKnown.Value - botPosition).normalized, buffered, out var result, out _);
-                        if (point != null) point.CoverData.IsBad = !valid;
+                        bool valid = CoverAnalyzer.TryCandidate(
+                            in colliderData,
+                            lastKnown.Value,
+                            botPosition,
+                            (lastKnown.Value - botPosition).normalized,
+                            buffered,
+                            out var result,
+                            out _
+                        );
+                        if (point != null)
+                        {
+                            point.CoverData.IsBad = !valid;
+                        }
                         if (valid)
                         {
                             candidates.Add(result);
@@ -229,12 +264,32 @@ public class CoverFinderComponent : BotComponentBase
                 }
                 int candidateCount = candidates.Count;
                 sort(candidateCount, candidates);
-                if (mode == ScanOwnership.Buffered && !CanFinish(target)) results.Clear();
-                else results.Complete();
+                if (mode == ScanOwnership.Buffered && !CanFinish(target))
+                {
+                    results.Clear();
+                }
+                else
+                {
+                    results.Complete();
+                }
                 var journal = Bot.DiagnosticJournal;
                 if (journal?.Sample(Bot.ProfileId, "C07") == true)
-                    journal.Detail(Bot, "C07", "scan", new { mode = mode.ToString(), availableColliders = validCount,
-                        candidates = candidateCount, published = CoverPoints.Count, max }, target);
+                {
+                    journal.Detail(
+                        Bot,
+                        "C07",
+                        "scan",
+                        new
+                        {
+                            mode = mode.ToString(),
+                            availableColliders = validCount,
+                            candidates = candidateCount,
+                            published = CoverPoints.Count,
+                            max,
+                        },
+                        target
+                    );
+                }
 #if DEBUG
                 log(CoverPoints.Count);
 #endif
@@ -244,7 +299,12 @@ public class CoverFinderComponent : BotComponentBase
         }
     }
 
-    private enum ScanOwnership { Native, Buffered, Suspend }
+    private enum ScanOwnership
+    {
+        Native,
+        Buffered,
+        Suspend,
+    }
 
     private bool CanFinish(string target)
     {
@@ -255,12 +315,14 @@ public class CoverFinderComponent : BotComponentBase
     private ScanOwnership ScanMode()
     {
         if (!SAINPlugin.LoadedPreset.GlobalSettings.General.Cover.KeepCompletedSearch || !TacticalRoleScope.Supports(Bot))
+        {
             return ScanOwnership.Native;
+        }
         return TacticalIntegration.Read(Bot) switch
         {
             TacticalIntegration.Availability.Alive => ScanOwnership.Buffered,
             TacticalIntegration.Availability.ExternalAuthority => ScanOwnership.Native,
-            _ => ScanOwnership.Suspend
+            _ => ScanOwnership.Suspend,
         };
     }
 

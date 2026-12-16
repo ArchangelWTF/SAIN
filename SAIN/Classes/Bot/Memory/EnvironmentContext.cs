@@ -1,5 +1,5 @@
-using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 using System;
+using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 
 namespace SAIN.SAINComponent.Classes.Memory;
 
@@ -23,8 +23,8 @@ public sealed class EnvironmentTrace
 
 public readonly struct CeilingResult
 {
-    public readonly string State,
-        Reason;
+    public readonly string State;
+    public readonly string Reason;
     public readonly double? Height;
 
     public CeilingResult(string state, string reason, double? height = null)
@@ -38,18 +38,18 @@ public readonly struct CeilingResult
 // Own-position observations only. No world objects, contacts or inferred cover are retained.
 public sealed class EnvironmentContext
 {
-    private double at = double.NegativeInfinity,
-        x,
-        y,
-        z,
-        roofAt = double.NegativeInfinity,
-        attemptAt = double.NegativeInfinity,
-        rx,
-        ry,
-        rz,
-        range;
-    private bool? ai,
-        eft;
+    private double at = double.NegativeInfinity;
+    private double x;
+    private double y;
+    private double z;
+    private double roofAt = double.NegativeInfinity;
+    private double attemptAt = double.NegativeInfinity;
+    private double rx;
+    private double ry;
+    private double rz;
+    private double range;
+    private bool? ai;
+    private bool? eft;
     private CeilingResult roof = new("not-checked", "not-requested");
 
     public void Clear()
@@ -70,31 +70,26 @@ public sealed class EnvironmentContext
         double qy,
         double qz,
         TacticalEnvironmentSettings c
-    ) =>
-        double.IsFinite(now)
-        && double.IsFinite(px)
-        && double.IsFinite(py)
-        && double.IsFinite(pz)
-        && now >= a
-        && now - a < c.Refresh
-        && (px - qx) * (px - qx) + (py - qy) * (py - qy) + (pz - qz) * (pz - qz)
-            < c.Movement * c.Movement;
+    )
+    {
+        return double.IsFinite(now)
+            && double.IsFinite(px)
+            && double.IsFinite(py)
+            && double.IsFinite(pz)
+            && now >= a
+            && now - a < c.Refresh
+            && (px - qx) * (px - qx) + (py - qy) * (py - qy) + (pz - qz) * (pz - qz) < c.Movement * c.Movement;
+    }
 
-    public bool NeedsSample(
-        double now,
-        double px,
-        double py,
-        double pz,
-        TacticalEnvironmentSettings c
-    ) => !Valid(now, at, px, py, pz, x, y, z, c);
+    public bool NeedsSample(double now, double px, double py, double pz, TacticalEnvironmentSettings c)
+    {
+        return !Valid(now, at, px, py, pz, x, y, z, c);
+    }
 
-    public bool NeedsCeiling(
-        double now,
-        double px,
-        double py,
-        double pz,
-        TacticalEnvironmentSettings c
-    ) => range != c.CeilingDistance || !Valid(now, roofAt, px, py, pz, rx, ry, rz, c);
+    public bool NeedsCeiling(double now, double px, double py, double pz, TacticalEnvironmentSettings c)
+    {
+        return range != c.CeilingDistance || !Valid(now, roofAt, px, py, pz, rx, ry, rz, c);
+    }
 
     public void Observe(double now, double px, double py, double pz, bool? aiZone, bool? eftIndoor)
     {
@@ -106,14 +101,7 @@ public sealed class EnvironmentContext
         eft = eftIndoor;
     }
 
-    public void ObserveCeiling(
-        double now,
-        double px,
-        double py,
-        double pz,
-        TacticalEnvironmentSettings c,
-        CeilingResult result
-    )
+    public void ObserveCeiling(double now, double px, double py, double pz, TacticalEnvironmentSettings c, CeilingResult result)
     {
         // Deferred work does not consume the cache lifetime; a later caller may retry.
         attemptAt = now;
@@ -125,18 +113,13 @@ public sealed class EnvironmentContext
         roof = result;
     }
 
-    public EnvironmentTrace Read(
-        double now,
-        double px,
-        double py,
-        double pz,
-        TacticalEnvironmentSettings c,
-        string purpose = "context"
-    )
+    public EnvironmentTrace Read(double now, double px, double py, double pz, TacticalEnvironmentSettings c, string purpose = "context")
     {
         var t = new EnvironmentTrace { Purpose = purpose };
         if (!c.Enabled || NeedsSample(now, px, py, pz, c))
+        {
             return t;
+        }
         t.AiIndoorZone = ai;
         t.EftIndoor = eft;
         t.Age = now - at;
@@ -167,7 +150,9 @@ public sealed class EnvironmentContext
             t.ValidFor = Math.Min(t.ValidFor, c.Refresh - (now - attemptAt));
         }
         else if (range > 0)
+        {
             t.ProbeReason = "stale-or-moved";
+        }
         return t;
     }
 }
@@ -176,8 +161,8 @@ public sealed class EnvironmentContext
 // Time is a soft cutoff between queries, not a promise about the cost of a Unity call.
 public sealed class EnvironmentProbeBudget
 {
-    private int frame = -1,
-        count;
+    private int frame = -1;
+    private int count;
     private double elapsed;
 
     public bool TryBegin(int currentFrame)
@@ -189,7 +174,9 @@ public sealed class EnvironmentProbeBudget
             elapsed = 0;
         }
         if (count >= 4 || elapsed >= .25)
+        {
             return false;
+        }
         count++;
         return true;
     }
@@ -211,28 +198,20 @@ public static class CeilingClassifier
 {
     // Inspect the nearest upward blocker. A wall side, vegetation or a dynamic prop is uncertain.
     // Never skip an uncertain first blocker and call a roof further above confirmed.
-    public static CeilingResult Classify(
-        bool saturated,
-        bool hit,
-        bool structural,
-        double distance,
-        double normalY,
-        double range
-    )
+    public static CeilingResult Classify(bool saturated, bool hit, bool structural, double distance, double normalY, double range)
     {
         if (saturated)
+        {
             return new("uncertain", "probe-saturated");
+        }
         if (!hit)
+        {
             return new("clear-to-limit", "no-hit-within-limit");
-        if (
-            !structural
-            || !double.IsFinite(distance)
-            || distance <= 0
-            || distance > range
-            || !double.IsFinite(normalY)
-            || normalY > -.5
-        )
+        }
+        if (!structural || !double.IsFinite(distance) || distance <= 0 || distance > range || !double.IsFinite(normalY) || normalY > -.5)
+        {
             return new("uncertain", "unconfirmed-overhead-obstacle");
+        }
         return new("detected", "overhead-surface", distance);
     }
 }

@@ -13,7 +13,9 @@ public partial class SAINEnemyController : BotComponentClassBase
     internal void ObserveVisibleOpponent(Enemy enemy)
     {
         if (enemy.IsCurrentEnemy && !enemy.IsZombie)
+        {
             enemy.Events.ObserveVisibleOpponent(enemy.RealDistance, ref nextOpponentSample);
+        }
     }
 
     public override void Init()
@@ -215,9 +217,15 @@ public partial class SAINEnemyController : BotComponentClassBase
 
             LastGoalEnemy = _goalEnemy;
             _goalEnemy = value;
-            if (!TacticalRoleScope.AllowsOpponent(Bot, value?.EnemyPlayer) && LastGoalEnemy?.EnemyPlayer is { } previous
-                && TacticalRoleScope.Supports(Bot, previous) && TacticalIntegration.Allows(Bot))
+            if (
+                !TacticalRoleScope.AllowsOpponent(Bot, value?.EnemyPlayer)
+                && LastGoalEnemy?.EnemyPlayer is { } previous
+                && TacticalRoleScope.Supports(Bot, previous)
+                && TacticalIntegration.Allows(Bot)
+            )
+            {
                 Bot.LeaveTacticalContact();
+            }
             Events.EnemyChanged(value, LastGoalEnemy);
         }
     }
@@ -253,7 +261,10 @@ public partial class SAINEnemyController : BotComponentClassBase
             chosenThreat = null;
             return dogFightEnemy;
         }
-        if (PrioritizeThreat() is { } tacticalEnemy) return tacticalEnemy;
+        if (PrioritizeThreat() is { } tacticalEnemy)
+        {
+            return tacticalEnemy;
+        }
         const float CHANGE_ENEMY_DIST_RATIO_SHOOTER = 0.75f;
         const float CHANGE_ENEMY_DIST_RATIO_NON_SHOOTER = 0.33f;
         const float CHANGE_ENEMY_KNOWN_KNOWN_DIST_RATIO = 0.5f;
@@ -282,10 +293,18 @@ public partial class SAINEnemyController : BotComponentClassBase
             }
 
             var visible = SelectVisibleEnemy(CHANGE_ENEMY_DIST_RATIO_SHOOTER, CHANGE_ENEMY_DIST_RATIO_NON_SHOOTER);
-            if (visible == null || !visible.DeferredPost) return visible;
+            if (visible == null || !visible.DeferredPost)
+            {
+                return visible;
+            }
             // A deferred post may still be visible while another contact is known.
             foreach (var other in VisibleEnemies)
-                if (other != null && !other.DeferredPost) return other;
+            {
+                if (other != null && !other.DeferredPost)
+                {
+                    return other;
+                }
+            }
         }
 
         if (Bot.Medical.TimeSinceShot < 2f)

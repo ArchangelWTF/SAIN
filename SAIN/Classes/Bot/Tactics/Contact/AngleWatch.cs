@@ -29,71 +29,71 @@ public sealed class AngleWatchConfig
         TacticValue.Range(Refresh, .1, .5, nameof(Refresh));
         TacticValue.Range(PitchLimit, 5, 45, nameof(PitchLimit));
         if (StillWall < MovingWall)
-            throw new ArgumentException(
-                "Stationary wall distance must not be smaller than moving distance."
-            );
+        {
+            throw new ArgumentException("Stationary wall distance must not be smaller than moving distance.");
+        }
     }
 }
 
 public sealed class AngleCandidate
 {
-    public string Id = "",
-        Kind = "";
+    public string Id = "";
+    public string Kind = "";
     public ContactPoint Aim;
-    public bool Clear,
-        Elevation,
-        LeanSafe;
+    public bool Clear;
+    public bool Elevation;
+    public bool LeanSafe;
     public int Side;
 }
 
 public sealed class AngleWatchFrame
 {
-    public double Now,
-        ObservedAt,
-        GeometryAt;
-    public string Target = "",
-        Source = "",
-        Action = "",
-        Block = "";
-    public ContactPoint Known,
-        Position,
-        Origin,
-        NativeDirection,
-        ObservedDirection;
-    public bool Moving,
-        WallBlocked;
+    public double Now;
+    public double ObservedAt;
+    public double GeometryAt;
+    public string Target = "";
+    public string Source = "";
+    public string Action = "";
+    public string Block = "";
+    public ContactPoint Known;
+    public ContactPoint Position;
+    public ContactPoint Origin;
+    public ContactPoint NativeDirection;
+    public ContactPoint ObservedDirection;
+    public bool Moving;
+    public bool WallBlocked;
     public AngleCandidate[] Candidates = Array.Empty<AngleCandidate>();
 }
 
 public sealed class AngleWatchTrace
 {
-    public string State = "watching",
-        Reason = "",
-        Target = "",
-        Source = "",
-        Action = "",
-        Candidate = "",
-        Kind = "";
-    public int Episode,
-        LeanSide;
-    public double ContactAge,
-        Remaining,
-        ValidFor,
-        KnownX,
-        KnownY,
-        KnownZ,
-        AimX,
-        AimY,
-        AimZ,
-        RequestedPitch,
-        ObservedPitch,
-        AngleError;
-    public bool Requested,
-        Aligned,
-        Elevation,
-        WallBlocked,
-        Moving,
-        LeanRequested;
+    public string State = "watching";
+    public string Reason = "";
+    public string Target = "";
+    public string Source = "";
+    public string Action = "";
+    public string Candidate = "";
+    public string Kind = "";
+    public int Episode;
+    public int LeanSide;
+    public double ContactAge;
+    public double Remaining;
+    public double ValidFor;
+    public double KnownX;
+    public double KnownY;
+    public double KnownZ;
+    public double AimX;
+    public double AimY;
+    public double AimZ;
+    public double RequestedPitch;
+    public double ObservedPitch;
+    public double AngleError;
+    public bool Requested;
+    public bool Aligned;
+    public bool Elevation;
+    public bool WallBlocked;
+    public bool Moving;
+    public bool LeanRequested;
     public string[] Alternatives = Array.Empty<string>();
 }
 
@@ -102,26 +102,37 @@ public sealed class AngleWatch
 {
     public AngleWatchTrace? Trace { get; private set; }
     public bool DescribeAlternatives { get; set; } = true;
-    public bool Active => Trace?.State == "watching";
+
+    public bool Active
+    {
+        get { return Trace?.State == "watching"; }
+    }
+
     public ContactPoint Aim { get; private set; }
     public int Side { get; private set; }
-    private double started,
-        selectedAt,
-        last,
-        deadline;
+    private double started;
+    private double selectedAt;
+    private double last;
+    private double deadline;
     private int episode;
     private string exhaustedTarget = "";
-    private ContactPoint exhaustedPosition,
-        exhaustedKnown;
+    private ContactPoint exhaustedPosition;
+    private ContactPoint exhaustedKnown;
 
     public static string Gate(AngleWatchFrame f, AngleWatchConfig c)
     {
         if (!c.Enabled)
+        {
             return "angle-disabled";
+        }
         if (f.Block.Length > 0)
+        {
             return f.Block;
+        }
         if (f.Target.Length == 0 || f.Action.Length == 0)
+        {
             return "angle-no-contact-or-action";
+        }
         if (
             !TacticValue.Finite(f.Now)
             || !TacticValue.Finite(f.ObservedAt)
@@ -135,7 +146,9 @@ public sealed class AngleWatch
             || !f.ObservedDirection.Finite
             || f.ObservedDirection.Length < .1
         )
+        {
             return "angle-invalid-evidence";
+        }
         return "";
     }
 
@@ -147,38 +160,39 @@ public sealed class AngleWatch
             End(gate);
             return false;
         }
-        if (
-            Active
-            && (
-                f.Target != Trace!.Target
-                || f.Source != Trace.Source
-                || f.Action != Trace.Action
-                || f.Now < last
-            )
-        )
+        if (Active && (f.Target != Trace!.Target || f.Source != Trace.Source || f.Action != Trace.Action || f.Now < last))
+        {
             End("angle-context-changed");
+        }
         if (exhaustedTarget.Length > 0)
+        {
             exhaustedTarget = "";
+        }
         AngleCandidate? chosen = null;
         // Hold only while the exact angle remains safe; newly blocked geometry cancels the hold immediately.
         foreach (var a in f.Candidates)
         {
             if (!a.Clear || !CornerChase.Point(a.Aim) || (a.Aim - f.Origin).Length < .5)
+            {
                 continue;
+            }
             if (!a.Elevation && Math.Abs(Pitch(a.Aim - f.Origin)) > c.PitchLimit + .01)
+            {
                 continue;
+            }
             if (a.Kind == "wall" && !c.WallCorrection || a.Kind == "wall" && !f.WallBlocked)
+            {
                 continue;
+            }
             if (a.Kind != "corner" && a.Kind != "wall" && a.Kind != "pitch")
+            {
                 continue;
+            }
             if (chosen == null)
+            {
                 chosen = a;
-            if (
-                Active
-                && a.Id == Trace!.Candidate
-                && (a.Aim - Aim).Length < .4
-                && f.Now - selectedAt < c.HoldMinimum
-            )
+            }
+            if (Active && a.Id == Trace!.Candidate && (a.Aim - Aim).Length < .4 && f.Now - selectedAt < c.HoldMinimum)
             {
                 chosen = a;
                 break;
@@ -188,6 +202,7 @@ public sealed class AngleWatch
         {
             End("angle-no-useful-clear-opening");
             if (Trace == null || Trace.Target != f.Target)
+            {
                 Trace = new()
                 {
                     State = "ended",
@@ -204,12 +219,9 @@ public sealed class AngleWatch
                     KnownZ = f.Known.Z,
                     ObservedPitch = Pitch(f.ObservedDirection),
                     AngleError = 180,
-                    Alternatives = new[]
-                    {
-                        "No opening has both clear eye and muzzle lanes",
-                        "Keep native SAIN gaze",
-                    },
+                    Alternatives = new[] { "No opening has both clear eye and muzzle lanes", "Keep native SAIN gaze" },
                 };
+            }
             return false;
         }
         if (!Active)
@@ -225,7 +237,9 @@ public sealed class AngleWatch
             };
         }
         if (Trace!.Candidate != chosen.Id)
+        {
             selectedAt = f.Now;
+        }
         Aim = chosen.Aim;
         Side = c.SafeLean && chosen.LeanSafe ? chosen.Side : 0;
         last = f.Now;
@@ -257,17 +271,16 @@ public sealed class AngleWatch
         t.Requested = true;
         t.LeanRequested = false;
         if (!DescribeAlternatives)
+        {
             return true;
+        }
         var alt = new string[Math.Min(6, f.Candidates.Length) + 1];
         alt[0] = "Native SAIN gaze; no firing or movement requested";
         for (int i = 1; i < alt.Length; i++)
         {
             var a = f.Candidates[i - 1];
             alt[i] =
-                a.Id
-                + ": "
-                + (a.Clear ? "clear eye and muzzle lanes" : "blocked")
-                + (a.Id == chosen.Id ? "; selected" : "; alternative");
+                a.Id + ": " + (a.Clear ? "clear eye and muzzle lanes" : "blocked") + (a.Id == chosen.Id ? "; selected" : "; alternative");
         }
         t.Alternatives = alt;
         return true;
@@ -276,28 +289,34 @@ public sealed class AngleWatch
     public void End(string reason)
     {
         if (!Active)
+        {
             return;
+        }
         Trace!.State = "ended";
         Trace.Reason = reason;
         Trace.ValidFor = Trace.Remaining = 0;
         Side = 0;
     }
 
-    public static double Pitch(ContactPoint p) =>
-        Math.Atan2(p.Y, Math.Sqrt(p.X * p.X + p.Z * p.Z)) * 180 / Math.PI;
+    public static double Pitch(ContactPoint p)
+    {
+        return Math.Atan2(p.Y, Math.Sqrt(p.X * p.X + p.Z * p.Z)) * 180 / Math.PI;
+    }
 
-    public static double Angle(ContactPoint a, ContactPoint b) =>
-        a.Length < .001 || b.Length < .001
+    public static double Angle(ContactPoint a, ContactPoint b)
+    {
+        return a.Length < .001 || b.Length < .001
             ? 180
-            : Math.Acos(Math.Max(-1, Math.Min(1, a.Dot(b) / (a.Length * b.Length))))
-                * 180
-                / Math.PI;
+            : Math.Acos(Math.Max(-1, Math.Min(1, a.Dot(b) / (a.Length * b.Length)))) * 180 / Math.PI;
+    }
 
     public static ContactPoint ClampPitch(ContactPoint d, double degrees)
     {
         double h = Math.Sqrt(d.X * d.X + d.Z * d.Z);
         if (h < .001)
+        {
             return new(0, 0, 1);
+        }
         double cap = h * Math.Tan(degrees * Math.PI / 180);
         return new(d.X, Math.Max(-cap, Math.Min(cap, d.Y)), d.Z);
     }

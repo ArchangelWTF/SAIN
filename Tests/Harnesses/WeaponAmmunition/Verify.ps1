@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $file = Join-Path $PSScriptRoot '../../../SAIN/Classes/Bot/WeaponFunction/SAINBotSuppressClass.cs'
 $source = Get-Content -Raw -LiteralPath $file
-$method = [regex]::Match($source, '(?ms)^    public static float CalcAmmoRatio\(BotOwner botowner, out int currentAmmoCount\).*?^    }')
+$method = [regex]::Match($source, '(?ms)^    public static float CalcAmmoRatio\(BotOwner botowner, out int currentAmmoCount\).*?^    }.*?^    }')
 if (-not $method.Success) { throw 'Cannot find the native ammo reader' }
 # Each consuming tactic must use the tested magazine/chamber measurement.
 $client = Join-Path $PSScriptRoot '../../../SAIN'
@@ -14,8 +14,8 @@ $uses = @(
     @('Layers/AfterContactLayer.cs', 'AfterContactWindow.Reload(loaded, capacity)') # H04
 )
 foreach ($use in $uses) {
-    $caller = Get-Content -Raw -LiteralPath (Join-Path $client $use[0])
-    if (!$caller.Contains($use[1]) -or $caller.Contains('.MaxBulletCount')) { throw "Ammo consumer drift in $($use[0])" }
+    $caller = (Get-Content -Raw -LiteralPath (Join-Path $client $use[0])) -replace '\s', ''
+    if (!$caller.Contains(($use[1] -replace '\s', '')) -or $caller.Contains('.MaxBulletCount')) { throw "Ammo consumer drift in $($use[0])" }
 }
 $generated = Join-Path $PSScriptRoot 'obj/AmmoReader.cs'
 [void](New-Item -ItemType Directory -Force (Split-Path $generated))

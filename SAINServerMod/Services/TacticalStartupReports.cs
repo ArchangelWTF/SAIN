@@ -3,7 +3,15 @@ using SPTarkov.DI.Annotations;
 
 namespace SAINServerMod.Services;
 
-public sealed record ClientStartup(Guid Launch, Guid Module, string Version, string Provider, string Step, string? Error, DateTime ReceivedUtc);
+public sealed record ClientStartup(
+    Guid Launch,
+    Guid Module,
+    string Version,
+    string Provider,
+    string Step,
+    string? Error,
+    DateTime ReceivedUtc
+);
 
 [Injectable(InjectionType.Singleton)]
 public sealed class TacticalStartupReports
@@ -14,21 +22,49 @@ public sealed class TacticalStartupReports
 
     public bool Receive(string session, TacticalStartupReport? report, DateTime now)
     {
-        if (string.IsNullOrWhiteSpace(session) || session.Length > 128 || session.All(c => c == '0') ||
-            report is not { Schema: 1 } || report.Launch == Guid.Empty || report.Module == Guid.Empty ||
-            string.IsNullOrWhiteSpace(report.Version) || report.Version.Length > 100 || report.Error?.Length > 120 ||
-            report.Provider is not ("native" or "off" or "standalone" or "startup-incomplete" or "integration-failed") ||
-            report.Step is not ("patch-manager" or "presets" or "core-settings" or "bot-exclusions" or
-                "client-configuration" or "patches" or "brain-layers" or "complete"))
+        if (
+            string.IsNullOrWhiteSpace(session)
+            || session.Length > 128
+            || session.All(c => c == '0')
+            || report is not { Schema: 1 }
+            || report.Launch == Guid.Empty
+            || report.Module == Guid.Empty
+            || string.IsNullOrWhiteSpace(report.Version)
+            || report.Version.Length > 100
+            || report.Error?.Length > 120
+            || report.Provider is not ("native" or "off" or "standalone" or "startup-incomplete" or "integration-failed")
+            || report.Step
+                is not (
+                    "patch-manager"
+                    or "presets"
+                    or "core-settings"
+                    or "bot-exclusions"
+                    or "client-configuration"
+                    or "patches"
+                    or "brain-layers"
+                    or "complete"
+                )
+        )
+        {
             return false;
+        }
         bool startupFinished = report.Step == "complete";
-        if (startupFinished != (report.Provider != "startup-incomplete")) return false;
+        if (startupFinished != (report.Provider != "startup-incomplete"))
+        {
+            return false;
+        }
         var key = (session, report.Launch);
         lock (gate)
         {
             Expire(now);
-            if (reports.ContainsKey(key)) return true;
-            if (reports.Count >= Capacity) reports.Remove(reports.MinBy(pair => pair.Value.ReceivedUtc).Key);
+            if (reports.ContainsKey(key))
+            {
+                return true;
+            }
+            if (reports.Count >= Capacity)
+            {
+                reports.Remove(reports.MinBy(pair => pair.Value.ReceivedUtc).Key);
+            }
             reports.Add(key, new(report.Launch, report.Module, report.Version, report.Provider, report.Step, report.Error, now));
             return true;
         }
@@ -46,6 +82,8 @@ public sealed class TacticalStartupReports
     private void Expire(DateTime now)
     {
         foreach (var pair in reports.Where(row => now - row.Value.ReceivedUtc >= TimeSpan.FromDays(1)).ToArray())
+        {
             reports.Remove(pair.Key);
+        }
     }
 }

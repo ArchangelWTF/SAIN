@@ -104,8 +104,10 @@ public class DogFightDecisionClass : BotBase
 
     private float _nextHeldTargetReview;
 
-    private bool SupportsCloseTargetReview() =>
-        TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+    private bool SupportsCloseTargetReview()
+    {
+        return TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+    }
 
     private Enemy FindCloserVisibleEnemy(EnemyList known, Enemy current)
     {
@@ -113,8 +115,16 @@ public class DogFightDecisionClass : BotBase
         Enemy closest = current;
         foreach (var other in known)
         {
-            if (other == null || ReferenceEquals(other,current) || !other.IsVisible ||
-                !(other.Path.PathLength < limit) || !ShallDogfightEnemy(other)) continue;
+            if (
+                other == null
+                || ReferenceEquals(other, current)
+                || !other.IsVisible
+                || !(other.Path.PathLength < limit)
+                || !ShallDogfightEnemy(other)
+            )
+            {
+                continue;
+            }
             closest = other;
             limit = other.Path.PathLength;
         }

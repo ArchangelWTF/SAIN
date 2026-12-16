@@ -26,7 +26,10 @@ public class BotLightController : BotComponentClassBase
 
     private void updateLightToggle()
     {
-        if (devices.Update(Bot, wantLightOn, SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDevices)) return;
+        if (devices.Update(Bot, wantLightOn, SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDevices))
+        {
+            return;
+        }
         if ((Bot.SAINLayersActive || Bot.HasEnemy) && IsLightEnabled != wantLightOn && _nextLightChangeTime < Time.time)
         {
             _nextLightChangeTime = Time.time + _changelightFreq * UnityEngine.Random.Range(0.66f, 1.33f);
@@ -68,10 +71,15 @@ public class BotLightController : BotComponentClassBase
     private bool wantLightOn;
     private readonly WeaponDeviceController devices = new();
 
-    internal void InventoryChanged() => devices.InventoryChanged();
+    internal void InventoryChanged()
+    {
+        devices.InventoryChanged();
+    }
 
-    internal void BeforeHolster(Player.FirearmController hand) =>
+    internal void BeforeHolster(Player.FirearmController hand)
+    {
         devices.BeforeHolster(Bot, hand, SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalDevices);
+    }
 
     public void ToggleLaser(bool value) { }
 

@@ -12,7 +12,10 @@ internal sealed class LastSeenAngle<TPoint>
 
     internal void Observe(object target, float now, TPoint position, ECombatDecision action)
     {
-        if (!ReferenceEquals(subject, target)) Clear();
+        if (!ReferenceEquals(subject, target))
+        {
+            Clear();
+        }
         Until = -1f;
         if (action is ECombatDecision.StandAndShoot or ECombatDecision.RushEnemy or ECombatDecision.DogFight)
         {
@@ -22,18 +25,44 @@ internal sealed class LastSeenAngle<TPoint>
         }
     }
 
-    internal bool TryKeep(object target, ECombatDecision action, float now, float seenAge,
-        float distance, bool otherThreat, bool jiggling, float closeDistance, float maxDistance,
-        float closeDuration, float mediumDuration)
+    internal bool TryKeep(
+        object target,
+        ECombatDecision action,
+        float now,
+        float seenAge,
+        float distance,
+        bool otherThreat,
+        bool jiggling,
+        float closeDistance,
+        float maxDistance,
+        float closeDuration,
+        float mediumDuration
+    )
     {
         bool close = distance <= closeDistance;
-        float window = jiggling ? 1.2f : close ? closeDuration : mediumDuration;
-        bool eligible = subject != null && ReferenceEquals(subject, target) && !otherThreat &&
-            seenAge >= 0f && seenAge <= window && now >= lastVisible && now - lastVisible <= window + .4f &&
-            (jiggling || distance <= maxDistance) &&
-            (action == ECombatDecision.StandAndShoot || (action == ECombatDecision.RushEnemy && (close || jiggling))
-                || (jiggling && action == ECombatDecision.DogFight));
-        if (!eligible) { Clear(); return false; }
+        float window =
+            jiggling ? 1.2f
+            : close ? closeDuration
+            : mediumDuration;
+        bool eligible =
+            subject != null
+            && ReferenceEquals(subject, target)
+            && !otherThreat
+            && seenAge >= 0f
+            && seenAge <= window
+            && now >= lastVisible
+            && now - lastVisible <= window + .4f
+            && (jiggling || distance <= maxDistance)
+            && (
+                action == ECombatDecision.StandAndShoot
+                || (action == ECombatDecision.RushEnemy && (close || jiggling))
+                || (jiggling && action == ECombatDecision.DogFight)
+            );
+        if (!eligible)
+        {
+            Clear();
+            return false;
+        }
         Until = now - seenAge + window;
         return true;
     }

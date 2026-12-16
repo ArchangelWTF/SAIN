@@ -34,7 +34,7 @@ public class EnemyAimTarget(EnemyData enemyData) : EnemyBase(enemyData, enemyDat
     {
         get { return SAINPlugin.LoadedPreset.GlobalSettings.Aiming.AimTarget; }
     }
-    
+
     public Vector3? GetPointToShoot(bool allowRepick = true)
     {
         if (!Settings.Enabled)

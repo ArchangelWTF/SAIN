@@ -22,7 +22,9 @@ public class MindSettings : SAINSettingsBase<MindSettings>, ISAINSettings
 
     [DataMember]
     [Name("Custom Role Injury Reports")]
-    [Description("When a bot with a registered custom brain is hit by an enemy, it remembers the attacker's position and reacts as under fire.")]
+    [Description(
+        "When a bot with a registered custom brain is hit by an enemy, it remembers the attacker's position and reacts as under fire."
+    )]
     [Category("Perception")]
     public bool CustomRoleInjuryReports = true;
 

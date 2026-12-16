@@ -13,17 +13,30 @@ namespace SAIN.Classes;
 public sealed partial class PlayerSoundController
 {
     private List<SoundEvent> movementSounds;
-    private MovementSoundStamp step, jump, land;
+    private MovementSoundStamp step;
+    private MovementSoundStamp jump;
+    private MovementSoundStamp land;
 
     internal void CaptureAiMovement(EAudioMovementState movement, float volume)
     {
-        if (!SAINPlugin.NativeStartupComplete || TacticalRoleScope.HumanOpponentsOnly) return;
+        if (!SAINPlugin.NativeStartupComplete || TacticalRoleScope.HumanOpponentsOnly)
+        {
+            return;
+        }
         var hearing = SAINPlugin.LoadedPreset?.GlobalSettings?.Hearing;
         var options = hearing?.MovementSounds;
-        if (options?.Enabled != true || !(volume > 0) || float.IsInfinity(volume) || !PlayerComponent.IsActive ||
-            TacticalIntegration.ProviderStatus != "native" || !TacticalIntegration.IsAwakeTarget(Player.ProfileId) ||
-            PlayerComponent.AIData?.AISoundPlayer?.ShallPlayAISound() != true)
+        if (
+            options?.Enabled != true
+            || !(volume > 0)
+            || float.IsInfinity(volume)
+            || !PlayerComponent.IsActive
+            || TacticalIntegration.ProviderStatus != "native"
+            || !TacticalIntegration.IsAwakeTarget(Player.ProfileId)
+            || PlayerComponent.AIData?.AISoundPlayer?.ShallPlayAISound() != true
+        )
+        {
             return;
+        }
 
         SAINSoundType type;
         float range;
@@ -34,24 +47,45 @@ public sealed partial class PlayerSoundController
             case EAudioMovementState.Run:
             case EAudioMovementState.Duck:
             case EAudioMovementState.Sprint:
-                if (!options.Footsteps) return;
+                if (!options.Footsteps)
+                {
+                    return;
+                }
                 bool sprint = movement == EAudioMovementState.Sprint;
                 type = sprint ? SAINSoundType.Sprint : SAINSoundType.FootStep;
                 gait = options.GaitBasedRange;
                 var motion = Player.MovementContext;
-                if (gait && motion == null) return;
-                range = gait ? FootstepAudibility.Range(options, sprint, movement == EAudioMovementState.Duck,
-                    motion.CovertEfficiency > .9f, motion.ClampedSpeed, motion.MaxSpeed)
-                    : sprint ? hearing.BaseSoundRange_Sprint : hearing.BaseSoundRange_Footstep;
+                if (gait && motion == null)
+                {
+                    return;
+                }
+                range =
+                    gait
+                        ? FootstepAudibility.Range(
+                            options,
+                            sprint,
+                            movement == EAudioMovementState.Duck,
+                            motion.CovertEfficiency > .9f,
+                            motion.ClampedSpeed,
+                            motion.MaxSpeed
+                        )
+                    : sprint ? hearing.BaseSoundRange_Sprint
+                    : hearing.BaseSoundRange_Footstep;
                 break;
             case EAudioMovementState.Jump:
-                if (!options.JumpsAndLandings) return;
+                if (!options.JumpsAndLandings)
+                {
+                    return;
+                }
                 type = SAINSoundType.Jump;
                 stamp = ref jump;
                 range = hearing.BaseSoundRange_Jump;
                 break;
             case EAudioMovementState.Land:
-                if (!options.JumpsAndLandings) return;
+                if (!options.JumpsAndLandings)
+                {
+                    return;
+                }
                 type = SAINSoundType.Land;
                 stamp = ref land;
                 range = hearing.MaxSoundRange_FallLanding;
@@ -63,35 +97,57 @@ public sealed partial class PlayerSoundController
         bool bunker = PlayerComponent.AIData.PlayerLocation.InBunker;
         bool outdoors = Player.AIData.EnvironmentId == 0;
         if (gait)
+        {
             volume = outdoors && !bunker ? Mathf.Lerp(1f, .2f, WeatherController.Instance?.WeatherCurve?.Rain ?? 0f) : 1f;
+        }
         else
         {
             range *= options.RangeMultiplier;
             volume *= hearing.FootstepAudioMultiplier;
             var weather = SAINWeatherClass.Instance;
             if (!bunker && weather != null)
+            {
                 volume *= outdoors ? weather.RainSoundModifierOutdoor : weather.RainSoundModifierIndoor;
+            }
         }
-        if (!(range > 0 && volume > 0) || float.IsInfinity(range * volume) ||
-            movementSounds?.Count >= 3 || !stamp.Accept(Time.time, true, options.MinimumInterval)) return;
+        if (
+            !(range > 0 && volume > 0)
+            || float.IsInfinity(range * volume)
+            || movementSounds?.Count >= 3
+            || !stamp.Accept(Time.time, true, options.MinimumInterval)
+        )
+        {
+            return;
+        }
         (movementSounds ??= new(3)).Add(new SoundEvent(type, Player.Position, PlayerComponent, range, volume, 343f, gait));
     }
 
     internal void DispatchAiMovement()
     {
-        if (movementSounds == null || movementSounds.Count == 0) return;
+        if (movementSounds == null || movementSounds.Count == 0)
+        {
+            return;
+        }
         if (!TacticalRoleScope.HumanOpponentsOnly && PlayerComponent.IsActive && TacticalIntegration.IsAwakeTarget(Player.ProfileId))
         {
             foreach (var other in PlayerComponent.OtherPlayersData.DataHashSet)
             {
                 var bot = other?.OtherPlayerComponent?.BotComponent;
-                if (bot == null || !TacticalRoleScope.Supports(bot, Player)) continue;
+                if (bot == null || !TacticalRoleScope.Supports(bot, Player))
+                {
+                    continue;
+                }
                 float distance = other.DistanceData.Distance;
                 foreach (var sound in movementSounds)
                 {
-                    if (distance <= sound.BaseRangeWithVolume && (sound.UseGaitRange || other.IsInHearingRadius_Footsteps) &&
-                        TacticalIntegration.Allows(bot))
+                    if (
+                        distance <= sound.BaseRangeWithVolume
+                        && (sound.UseGaitRange || other.IsInHearingRadius_Footsteps)
+                        && TacticalIntegration.Allows(bot)
+                    )
+                    {
                         bot.Hearing.HearingInput.CheckAddSoundToCache(sound, distance);
+                    }
                 }
             }
         }

@@ -11,6 +11,7 @@ namespace SAIN.SAINComponent.Classes.Mover;
 public class PoseClass : BotBase
 {
     private MovementSampleClock poseClock;
+
     public PoseClass(BotComponent sain)
         : base(sain) { }
 

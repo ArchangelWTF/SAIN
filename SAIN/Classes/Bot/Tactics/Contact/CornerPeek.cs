@@ -26,8 +26,11 @@ public sealed class CornerPeekConfig
         void Range(double x, double a, double b, string n)
         {
             if (!TacticValue.Finite(x) || x < a || x > b)
+            {
                 throw new ArgumentException("Corner peek: invalid " + n);
+            }
         }
+
         Range(Chance, 0, 100, nameof(Chance));
         Range(MinDistance, 3, 20, nameof(MinDistance));
         Range(MaxDistance, 5, 40, nameof(MaxDistance));
@@ -51,67 +54,69 @@ public sealed class CornerPeekConfig
             || JumpShare + RunShare > 100
             || HiddenMax >= SightGrace
         )
+        {
             throw new ArgumentException("Corner peek: inconsistent ranges or style shares.");
+        }
     }
 }
 
 public sealed class CornerPeekFrame
 {
     public CombatStepFrame Combat = new();
-    public bool GeometryFresh,
-        LaneSafe,
-        AtGoal,
-        Hidden,
-        Open,
-        Grounded = true,
-        RouteValid = true;
-    public double Speed,
-        SinceHit = 10;
+    public bool GeometryFresh;
+    public bool LaneSafe;
+    public bool AtGoal;
+    public bool Hidden;
+    public bool Open;
+    public bool Grounded = true;
+    public bool RouteValid = true;
+    public double Speed;
+    public double SinceHit = 10;
 }
 
 public sealed class CornerPeekTrace
 {
     internal int LastOpenPeek;
-    public string State = "planning",
-        Reason = "corner-selected",
-        Target = "",
-        Action = "",
-        Style = "step",
-        RequestedStyle = "step",
-        Source = "personal-vision";
-    public int Episode,
-        Peeks,
-        Shots,
-        ExposedShots,
-        Jumps;
-    public double Chance,
-        Roll,
-        StyleRoll,
-        Remaining,
-        PhaseRemaining,
-        ValidFor,
-        ContactAge,
-        KnownX,
-        KnownY,
-        KnownZ;
-    public double ExposedX,
-        ExposedY,
-        ExposedZ,
-        HiddenX,
-        HiddenY,
-        HiddenZ,
-        GoalX,
-        GoalY,
-        GoalZ,
-        Travel;
-    public bool Selected,
-        Requested,
-        Arrived,
-        HiddenObserved,
-        OpenObserved,
-        AirborneObserved,
-        LandedObserved,
-        Grace;
+    public string State = "planning";
+    public string Reason = "corner-selected";
+    public string Target = "";
+    public string Action = "";
+    public string Style = "step";
+    public string RequestedStyle = "step";
+    public string Source = "personal-vision";
+    public int Episode;
+    public int Peeks;
+    public int Shots;
+    public int ExposedShots;
+    public int Jumps;
+    public double Chance;
+    public double Roll;
+    public double StyleRoll;
+    public double Remaining;
+    public double PhaseRemaining;
+    public double ValidFor;
+    public double ContactAge;
+    public double KnownX;
+    public double KnownY;
+    public double KnownZ;
+    public double ExposedX;
+    public double ExposedY;
+    public double ExposedZ;
+    public double HiddenX;
+    public double HiddenY;
+    public double HiddenZ;
+    public double GoalX;
+    public double GoalY;
+    public double GoalZ;
+    public double Travel;
+    public bool Selected;
+    public bool Requested;
+    public bool Arrived;
+    public bool HiddenObserved;
+    public bool OpenObserved;
+    public bool AirborneObserved;
+    public bool LandedObserved;
+    public bool Grace;
     public string[] Alternatives = Array.Empty<string>();
 }
 
@@ -121,31 +126,47 @@ public sealed class CornerPeek
     public readonly PreparationWait Preparation = new();
 
     public CornerPeekTrace? Trace { get; private set; }
-    public bool Active => Trace != null && Trace.Selected && Trace.State != "ended";
-    public bool Moving => Trace?.State is "retreat" or "peek" or "crossing";
-    public bool WantsRoute =>
-        Trace?.State is "retreat-pending" or "peek-pending" or "crossing-pending";
-    public bool Holding => Trace?.State is "exposed" or "hidden";
+
+    public bool Active
+    {
+        get { return Trace != null && Trace.Selected && Trace.State != "ended"; }
+    }
+
+    public bool Moving
+    {
+        get { return Trace?.State is "retreat" or "peek" or "crossing"; }
+    }
+
+    public bool WantsRoute
+    {
+        get { return Trace?.State is "retreat-pending" or "peek-pending" or "crossing-pending"; }
+    }
+
+    public bool Holding
+    {
+        get { return Trace?.State is "exposed" or "hidden"; }
+    }
+
     public double Deadline { get; private set; }
     public double NextAttempt { get; private set; }
     public ContactPoint Exposed { get; private set; }
     public ContactPoint HiddenPoint { get; private set; }
     public ContactPoint Goal { get; private set; }
     public ContactPoint Known { get; private set; }
-    private double last,
-        started,
-        lastVisible,
-        phaseEnd,
-        cooldown,
-        progressAt;
-    private ContactPoint previous,
-        progress;
-    private double exposedDuration,
-        hiddenDuration;
+    private double last;
+    private double started;
+    private double lastVisible;
+    private double phaseEnd;
+    private double cooldown;
+    private double progressAt;
+    private ContactPoint previous;
+    private ContactPoint progress;
+    private double exposedDuration;
+    private double hiddenDuration;
     private ContactPoint selectionOrigin;
     private bool originSettled;
-    private double nextJump,
-        jumpWindow;
+    private double nextJump;
+    private double jumpWindow;
 
     public bool Begin(
         CombatStepFrame f,
@@ -167,7 +188,9 @@ public sealed class CornerPeek
             || !Unit(cooldownRoll)
             || !Finite(f.Now)
         )
+        {
             return false;
+        }
         cooldown = 0;
         NextAttempt = f.Now;
         Trace = new()
@@ -184,14 +207,7 @@ public sealed class CornerPeek
             End(!c.Enabled ? "corner-disabled" : "corner-roll-declined", f.Now);
             return false;
         }
-        if (
-            Scope(f).Length > 0
-            || !f.Visible
-            || f.Source != "personal-vision"
-            || !Point(f.Known)
-            || !Point(f.Position)
-            || !Distance(f, c)
-        )
+        if (Scope(f).Length > 0 || !f.Visible || f.Source != "personal-vision" || !Point(f.Known) || !Point(f.Position) || !Distance(f, c))
         {
             End("corner-no-visible-opportunity", f.Now);
             return false;
@@ -224,7 +240,9 @@ public sealed class CornerPeek
     public bool SettleOrigin(ContactPoint position, double speed, bool grounded, double now)
     {
         if (!Active || Trace!.State != "planning")
+        {
             return false;
+        }
         if (!Point(position) || !Finite(speed) || speed < 0 || !Finite(now) || now < last)
         {
             End("corner-invalid-planning-origin", now);
@@ -250,7 +268,9 @@ public sealed class CornerPeek
             || now < last
             || now >= Deadline
         )
+        {
             return false;
+        }
         HiddenPoint = hidden;
         Trace.HiddenX = hidden.X;
         Trace.HiddenY = hidden.Y;
@@ -267,13 +287,17 @@ public sealed class CornerPeek
     public void Alternative(string reason)
     {
         if (Trace != null)
+        {
             Trace.Alternatives = TacticValue.KeepLast(Trace.Alternatives, reason, 6);
+        }
     }
 
     public bool Request(double now)
     {
         if (!Active || !WantsRoute || !Finite(now) || now < last || now >= Deadline)
+        {
             return false;
+        }
         string phase = Trace!.State;
         Trace.State =
             phase == "peek-pending" ? "peek"
@@ -283,7 +307,9 @@ public sealed class CornerPeek
         Trace.Requested = true;
         Trace.Arrived = false;
         if (phase == "peek-pending")
+        {
             jumpWindow = now + .45;
+        }
         Trace.GoalX = Goal.X;
         Trace.GoalY = Goal.Y;
         Trace.GoalZ = Goal.Z;
@@ -304,11 +330,15 @@ public sealed class CornerPeek
     public bool Observe(CornerPeekFrame f, CornerPeekConfig c, string gate)
     {
         if (!Active)
+        {
             return false;
+        }
         var b = f.Combat;
         double now = b.Now;
         if (gate.Length == 0)
+        {
             gate = Scope(b, Trace!.State == "peek" && Trace.Jumps == 1, Trace.State == "crossing");
+        }
         if (gate.Length > 0)
         {
             End(gate, now);
@@ -355,7 +385,9 @@ public sealed class CornerPeek
         }
         double delta = (b.Position - previous).Length;
         if (Moving)
+        {
             Trace.Travel += delta;
+        }
         if ((b.Position - progress).Length >= .06)
         {
             progress = b.Position;
@@ -370,9 +402,13 @@ public sealed class CornerPeek
             return Active;
         }
         if (Trace.State == "peek" && Trace.Jumps > 0 && !f.Grounded)
+        {
             Trace.AirborneObserved = true;
+        }
         if (Trace.AirborneObserved && f.Grounded)
+        {
             Trace.LandedObserved = true;
+        }
         if (Moving)
         {
             bool arrived = f.AtGoal;
@@ -441,28 +477,25 @@ public sealed class CornerPeek
         return Active;
     }
 
-    public bool MayKeep(double now, CornerPeekConfig c) =>
-        Active && Finite(now) && now >= last && now - lastVisible <= c.SightGrace && now < Deadline;
+    public bool MayKeep(double now, CornerPeekConfig c)
+    {
+        return Active && Finite(now) && now >= last && now - lastVisible <= c.SightGrace && now < Deadline;
+    }
 
-    public bool MayJump(
-        double now,
-        double forwardSpeed,
-        double remaining,
-        bool grounded,
-        bool canJump,
-        double stamina
-    ) =>
-        Active
-        && Trace!.Style == "jump"
-        && Trace.State == "peek"
-        && Trace.Jumps < 3
-        && grounded
-        && canJump
-        && Finite(forwardSpeed)
-        && forwardSpeed >= 1.1
-        && Finite(now)
-        && now >= nextJump
-        && now <= jumpWindow;
+    public bool MayJump(double now, double forwardSpeed, double remaining, bool grounded, bool canJump, double stamina)
+    {
+        return Active
+            && Trace!.Style == "jump"
+            && Trace.State == "peek"
+            && Trace.Jumps < 3
+            && grounded
+            && canJump
+            && Finite(forwardSpeed)
+            && forwardSpeed >= 1.1
+            && Finite(now)
+            && now >= nextJump
+            && now <= jumpWindow;
+    }
 
     public void JumpAccepted(bool accepted, double cooldownRoll = .5)
     {
@@ -476,49 +509,57 @@ public sealed class CornerPeek
                 Trace.Reason = "corner-jump-requested";
             }
             else
+            {
                 Fallback("jump refused by native mover");
+            }
         }
     }
 
     public void Fallback(string why)
     {
         if (Trace == null)
+        {
             return;
+        }
         Alternative(Trace.Style + ": " + why + "; using lateral step");
         Trace.Style = "step";
     }
 
     public void Shot(double now, bool canShoot)
     {
-        if (
-            !Active
-            || !Trace!.Requested && !Trace.OpenObserved
-            || !Finite(now)
-            || now < last
-            || now >= Deadline
-        )
+        if (!Active || !Trace!.Requested && !Trace.OpenObserved || !Finite(now) || now < last || now >= Deadline)
+        {
             return;
+        }
         Trace.Shots++;
         if (canShoot && Trace.State == "exposed" && Trace.OpenObserved)
+        {
             Trace.ExposedShots++;
+        }
     }
 
     public void End(string why, double now)
     {
         if (Trace == null || Trace.State == "ended")
+        {
             return;
+        }
         Trace.State = "ended";
         Trace.Reason = why;
         Trace.ValidFor = Trace.Remaining = Trace.PhaseRemaining = 0;
         Trace.Grace = false;
         if (Finite(now))
+        {
             NextAttempt = Math.Max(NextAttempt, now + cooldown);
+        }
     }
 
     private void Update(double now)
     {
         if (!Active)
+        {
             return;
+        }
         var t = Trace!;
         t.Remaining = 0;
         t.PhaseRemaining = Holding ? Math.Max(0, phaseEnd - now) : 0;
@@ -532,14 +573,18 @@ public sealed class CornerPeek
     public static bool Lane(ContactPoint start, ContactPoint end, ContactPoint p, bool airborne = false)
     {
         if (!Point(start) || !Point(end) || !Point(p))
+        {
             return false;
+        }
         var d = end - start;
         double len = d.X * d.X + d.Z * d.Z;
         if (len < .01)
+        {
             return (p - start).Length <= .2;
+        }
         double u = ((p.X - start.X) * d.X + (p.Z - start.Z) * d.Z) / len;
-        double x = start.X + u * d.X,
-            z = start.Z + u * d.Z;
+        double x = start.X + u * d.X;
+        double z = start.Z + u * d.Z;
         return u >= -.15
             && u <= 1.15
             && Math.Sqrt((p.X - x) * (p.X - x) + (p.Z - z) * (p.Z - z)) <= .25
@@ -550,22 +595,42 @@ public sealed class CornerPeek
     public static string Scope(CombatStepFrame f, bool ownedAir = false, bool ownedSprint = false)
     {
         if (!f.Enabled || !f.Pmc || !f.Authority || !f.Active || f.Ghost)
+        {
             return "corner-out-of-scope";
+        }
         if (f.Action != "StandAndShoot" && f.Action != "DogFight" || !f.NativeRouteValid)
+        {
             return "corner-native-owner-changed";
+        }
         if (f.Busy || f.Immobile)
+        {
             return "corner-native-priority";
+        }
         return "";
     }
 
-    private static bool Distance(CombatStepFrame f, CornerPeekConfig c) =>
-        Finite(f.Distance) && f.Distance >= c.MinDistance && f.Distance <= c.MaxDistance;
+    private static bool Distance(CombatStepFrame f, CornerPeekConfig c)
+    {
+        return Finite(f.Distance) && f.Distance >= c.MinDistance && f.Distance <= c.MaxDistance;
+    }
 
-    private static bool Unit(double x) => Finite(x) && x >= 0 && x < 1;
+    private static bool Unit(double x)
+    {
+        return Finite(x) && x >= 0 && x < 1;
+    }
 
-    private static bool Point(ContactPoint x) => Finite(x.X) && Finite(x.Y) && Finite(x.Z);
+    private static bool Point(ContactPoint x)
+    {
+        return Finite(x.X) && Finite(x.Y) && Finite(x.Z);
+    }
 
-    private static bool Finite(double x) => TacticValue.Finite(x);
+    private static bool Finite(double x)
+    {
+        return TacticValue.Finite(x);
+    }
 
-    private static double Mix(double a, double b, double x) => a + (b - a) * x;
+    private static double Mix(double a, double b, double x)
+    {
+        return a + (b - a) * x;
+    }
 }

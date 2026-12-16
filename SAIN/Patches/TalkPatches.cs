@@ -22,7 +22,10 @@ public class PlayerHurtPatch : ModulePatch
             return;
         }
 
-        if (SAINPlugin.LoadedPreset.GlobalSettings.Talk.DisableBotTalkPatching || BotVoiceFilter.IsMuted(__instance, EPhraseTrigger.OnBeingHurt))
+        if (
+            SAINPlugin.LoadedPreset.GlobalSettings.Talk.DisableBotTalkPatching
+            || BotVoiceFilter.IsMuted(__instance, EPhraseTrigger.OnBeingHurt)
+        )
         {
             return;
         }
@@ -139,26 +142,44 @@ public class BotTalkPatch : ModulePatch
 // Direct, replicated and external-bank audio can all bypass Player.Say.
 public class SpeakerPlayPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BaseSpeaker), nameof(BaseSpeaker.Play));
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(BaseSpeaker), nameof(BaseSpeaker.Play));
+    }
 
     [PatchPrefix]
-    public static bool PatchPrefix(BaseSpeaker __instance, EPhraseTrigger trigger) => BotVoiceFilter.AllowPlayback(__instance, trigger);
+    public static bool PatchPrefix(BaseSpeaker __instance, EPhraseTrigger trigger)
+    {
+        return BotVoiceFilter.AllowPlayback(__instance, trigger);
+    }
 }
 
 public class SpeakerPlayDirectPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BaseSpeaker), nameof(BaseSpeaker.PlayDirect));
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(BaseSpeaker), nameof(BaseSpeaker.PlayDirect));
+    }
 
     [PatchPrefix]
-    public static bool PatchPrefix(BaseSpeaker __instance, EPhraseTrigger trigger) => BotVoiceFilter.AllowPlayback(__instance, trigger);
+    public static bool PatchPrefix(BaseSpeaker __instance, EPhraseTrigger trigger)
+    {
+        return BotVoiceFilter.AllowPlayback(__instance, trigger);
+    }
 }
 
 public class SpeakerPlayExternalPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(BaseSpeaker), nameof(BaseSpeaker.PlayExternal));
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(BaseSpeaker), nameof(BaseSpeaker.PlayExternal));
+    }
 
     [PatchPrefix]
-    public static bool PatchPrefix(BaseSpeaker __instance, EPhraseTrigger trigger) => BotVoiceFilter.AllowPlayback(__instance, trigger);
+    public static bool PatchPrefix(BaseSpeaker __instance, EPhraseTrigger trigger)
+    {
+        return BotVoiceFilter.AllowPlayback(__instance, trigger);
+    }
 }
 
 public class BotTalkManualUpdatePatch : ModulePatch

@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
-using SAIN.Interop;
-using SAIN.SAINComponent.Classes.Mover;
 using EFT.Interactive;
+using SAIN.Interop;
 using SAIN.Preset.Shared.GlobalSettings;
+using SAIN.SAINComponent.Classes.Mover;
 using UnityEngine;
 
 namespace SAIN.Components;
@@ -23,19 +23,30 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
 
     internal bool IsDoorCover(Collider collider)
     {
-        if (collider == null) return false;
-        if (coverDoorParts.TryGetValue(collider, out bool cached)) return cached;
+        if (collider == null)
+        {
+            return false;
+        }
+        if (coverDoorParts.TryGetValue(collider, out bool cached))
+        {
+            return cached;
+        }
 
         bool isDoor = collider.GetComponentInParent<Door>() != null;
         var parent = collider.transform.parent;
         if (!isDoor && parent != null)
+        {
             for (int i = 0; i < parent.childCount; i++)
             {
                 var sibling = parent.GetChild(i).GetComponent<Door>();
-                if (sibling == null || (sibling.transform.position - collider.bounds.center).sqrMagnitude >= 2.25f) continue;
+                if (sibling == null || (sibling.transform.position - collider.bounds.center).sqrMagnitude >= 2.25f)
+                {
+                    continue;
+                }
                 isDoor = true;
                 break;
             }
+        }
         coverDoorParts.Add(collider, isDoor);
         return isDoor;
     }
@@ -43,12 +54,20 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
     private OpenLeafCarver openLeaves;
     private BotDoorsController controller;
     private float nextControllerSearch;
-    internal OpenLeafCarver OpenLeaves => openLeaves;
+
+    internal OpenLeafCarver OpenLeaves
+    {
+        get { return openLeaves; }
+    }
+
     internal SAINComponent.Classes.SquadPlay.SquadRoomIndex TacticalRooms { get; } = new();
 
     internal BotDoorsController ResolveController()
     {
-        if (controller != null || Time.time < nextControllerSearch) return controller;
+        if (controller != null || Time.time < nextControllerSearch)
+        {
+            return controller;
+        }
         nextControllerSearch = Time.time + 5;
         return controller = UnityEngine.Object.FindObjectOfType<BotDoorsController>();
     }
@@ -61,10 +80,16 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
         var world = Singleton<EFT.GameWorld>.Instance;
         var settings = SAINPlugin.LoadedPreset?.GlobalSettings?.General;
         if (TacticalRooms.Requested && !TacticalRooms.Complete)
+        {
             TacticalRooms.Refresh(ResolveController());
-        if (settings?.Doors.CarveOpenDoorLeaves == true && !settings.Doors.DisableAllDoors && world != null &&
-            !BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.chazut.comet") &&
-            (!ModDetection.ProjectFikaLoaded || ModDetection.FikaInterop.IsServer()))
+        }
+        if (
+            settings?.Doors.CarveOpenDoorLeaves == true
+            && !settings.Doors.DisableAllDoors
+            && world != null
+            && !BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.chazut.comet")
+            && (!ModDetection.ProjectFikaLoaded || ModDetection.FikaInterop.IsServer())
+        )
         {
             openLeaves ??= new OpenLeafCarver(currentTime, message => Logger.LogInfo(message), ResolveController);
             openLeaves.Tick(currentTime, world);

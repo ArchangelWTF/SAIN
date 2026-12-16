@@ -114,8 +114,10 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
 #endif
                 _currentWeapon = value;
                 var journal = GameWorldComponent.Instance?.TacticalJournal;
-                if (journal?.Recording == true && BotComponent!=null)
-                    journal.Record(BotComponent,"weapon","in hands",value?.Id.ToString() ?? "");
+                if (journal?.Recording == true && BotComponent != null)
+                {
+                    journal.Record(BotComponent, "weapon", "in hands", value?.Id.ToString() ?? "");
+                }
                 OnWeaponEquipped?.Invoke(value, LastWeapon);
             }
         }
@@ -273,6 +275,7 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
     }
 
     internal float LastRecoveryShot = float.NegativeInfinity;
+
     public void OnMakingShot(IWeapon Weapon, Vector3 Force)
     {
         if (IsActive)
@@ -286,12 +289,27 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
             if (journal?.Recording == true && BotComponent is { } shooter)
             {
                 var target = shooter.ManualShoot?.ObservedShotTarget ?? shooter.GoalEnemy;
-                string action = journal.WritesDebug || SAINPlugin.LoadedPreset?.GlobalSettings.General.RecordExtendedTactics == true
-                    ? shooter.Decision?.CurrentCombatDecision.ToString()
-                    : null;
-                journal.Record(shooter, "combat", "shot", target: target?.EnemyProfileId ?? "", action: action,
-                    data: journal.WritesDebug ? new { weapon = WeaponInfo?.Weapon?.Id.ToString(), name = shooter.Player?.Profile?.Nickname,
-                        range = target?.RealDistance, layer = shooter.ActiveLayer.ToString(), manualReason = shooter.ManualShoot?.Reason.ToString() } : null);
+                string action =
+                    journal.WritesDebug || SAINPlugin.LoadedPreset?.GlobalSettings.General.RecordExtendedTactics == true
+                        ? shooter.Decision?.CurrentCombatDecision.ToString()
+                        : null;
+                journal.Record(
+                    shooter,
+                    "combat",
+                    "shot",
+                    target: target?.EnemyProfileId ?? "",
+                    action: action,
+                    data: journal.WritesDebug
+                        ? new
+                        {
+                            weapon = WeaponInfo?.Weapon?.Id.ToString(),
+                            name = shooter.Player?.Profile?.Nickname,
+                            range = target?.RealDistance,
+                            layer = shooter.ActiveLayer.ToString(),
+                            manualReason = shooter.ManualShoot?.Reason.ToString(),
+                        }
+                        : null
+                );
             }
             BotComponent?.ContactMotion?.Shot();
             BotComponent?.ReplaySquadShot();
@@ -376,15 +394,29 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
 
     private void RecordTacticalDeath(Player victim, IPlayer aggressor, DamageInfo damage, EBodyPart part)
     {
-        if (deathRecorded || fearWorld == null || !ReferenceEquals(fearWorld, GameWorldComponent.Instance) ||
-            victim.HealthController?.IsAlive != false ||
-            !SAINComponent.Classes.TacticalIntegration.CanRecordDeath(victim)) return;
+        if (
+            deathRecorded
+            || fearWorld == null
+            || !ReferenceEquals(fearWorld, GameWorldComponent.Instance)
+            || victim.HealthController?.IsAlive != false
+            || !SAINComponent.Classes.TacticalIntegration.CanRecordDeath(victim)
+        )
+        {
+            return;
+        }
         deathRecorded = true;
-        fearWorld.TacticalJournal.Record(BotComponent,"combat","death",target:aggressor?.ProfileId);
-        if (SAINPlugin.LoadedPreset?.GlobalSettings.General.TacticalFear?.Enabled != true) return;
+        fearWorld.TacticalJournal.Record(BotComponent, "combat", "death", target: aggressor?.ProfileId);
+        if (SAINPlugin.LoadedPreset?.GlobalSettings.General.TacticalFear?.Enabled != true)
+        {
+            return;
+        }
         var pos = victim.Position;
-        fearWorld.FearHistory.Record(victim.AIData?.BotOwner?.BotsGroup,
-            new System.Numerics.Vector3(pos.x, pos.y, pos.z), aggressor?.IsAI == false, Time.timeAsDouble);
+        fearWorld.FearHistory.Record(
+            victim.AIData?.BotOwner?.BotsGroup,
+            new System.Numerics.Vector3(pos.x, pos.y, pos.z),
+            aggressor?.IsAI == false,
+            Time.timeAsDouble
+        );
     }
 
     public void Dispose()
@@ -395,7 +427,10 @@ public class PlayerComponent : MonoBehaviour, IDisposable, ISPlayer
         );
 #endif
         OnComponentDestroyed?.Invoke(this);
-        if (Player != null) Player.OnPlayerDead -= RecordTacticalDeath;
+        if (Player != null)
+        {
+            Player.OnPlayerDead -= RecordTacticalDeath;
+        }
         fearWorld = null;
         StopAllCoroutines();
         ActivationClass.Disable();

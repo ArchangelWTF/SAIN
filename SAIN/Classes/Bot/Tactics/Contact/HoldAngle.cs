@@ -24,69 +24,71 @@ public sealed class HoldAngleConfig
         TacticValue.Range(Retry, 4, 30, nameof(Retry));
         TacticValue.Range(RepeatRetry, 8, 60, nameof(RepeatRetry));
         if (RepeatRetry < Retry || Spacing > MaxStep)
+        {
             throw new ArgumentException("Hold angle retry/spacing order is invalid.");
+        }
     }
 }
 
 public sealed class HoldAngleFrame
 {
-    public double Now,
-        HoldStarted,
-        ObservedAt,
-        GeometryAt,
-        Pose,
-        Speed;
-    public string Target = "",
-        Source = "",
-        Block = "";
-    public ContactPoint Position,
-        Known;
-    public bool EyesClear,
-        MuzzleClear,
-        RouteOwned = true;
+    public double Now;
+    public double HoldStarted;
+    public double ObservedAt;
+    public double GeometryAt;
+    public double Pose;
+    public double Speed;
+    public string Target = "";
+    public string Source = "";
+    public string Block = "";
+    public ContactPoint Position;
+    public ContactPoint Known;
+    public bool EyesClear;
+    public bool MuzzleClear;
+    public bool RouteOwned = true;
 }
 
 public sealed class HoldAngleCandidate
 {
-    public string Id = "",
-        Reason = "";
+    public string Id = "";
+    public string Reason = "";
     public ContactPoint Position;
-    public double Pose,
-        Cost;
+    public double Pose;
+    public double Cost;
     public bool Safe;
 }
 
 public sealed class HoldAngleTrace
 {
     public int Episode;
-    public string State = "planning",
-        Reason = "hold-angle-blocked",
-        Target = "",
-        Source = "",
-        Candidate = "none";
-    public double ContactAge,
-        Remaining,
-        ValidFor,
-        KnownX,
-        KnownY,
-        KnownZ,
-        AimX,
-        AimY,
-        AimZ;
-    public double OriginX,
-        OriginY,
-        OriginZ,
-        X,
-        Y,
-        Z,
-        RequestedPose,
-        ObservedPose,
-        Distance;
-    public bool PoseRequested,
-        MoveRequested,
-        Arrived,
-        EyesClear,
-        MuzzleClear;
+    public string State = "planning";
+    public string Reason = "hold-angle-blocked";
+    public string Target = "";
+    public string Source = "";
+    public string Candidate = "none";
+    public double ContactAge;
+    public double Remaining;
+    public double ValidFor;
+    public double KnownX;
+    public double KnownY;
+    public double KnownZ;
+    public double AimX;
+    public double AimY;
+    public double AimZ;
+    public double OriginX;
+    public double OriginY;
+    public double OriginZ;
+    public double X;
+    public double Y;
+    public double Z;
+    public double RequestedPose;
+    public double ObservedPose;
+    public double Distance;
+    public bool PoseRequested;
+    public bool MoveRequested;
+    public bool Arrived;
+    public bool EyesClear;
+    public bool MuzzleClear;
     public string[] Alternatives = Array.Empty<string>();
 }
 
@@ -96,31 +98,42 @@ public sealed class HoldAngle
     public readonly PreparationWait Preparation = new();
 
     public HoldAngleTrace? Trace { get; private set; }
-    public bool Active => Trace?.State is "planning" or "adjusting" or "watching";
+
+    public bool Active
+    {
+        get { return Trace?.State is "planning" or "adjusting" or "watching"; }
+    }
+
     public ContactPoint Origin { get; private set; }
     public ContactPoint Goal { get; private set; }
     public double Pose { get; private set; }
     public double NextAttempt { get; private set; }
-    private double hold,
-        deadline,
-        last,
-        basePose,
-        lastHold = -1;
-    private string lastTarget = "",
-        failedTarget = "";
-    private ContactPoint failedPosition,
-        failedKnown;
-    private int failures,
-        episode;
+    private double hold;
+    private double deadline;
+    private double last;
+    private double basePose;
+    private double lastHold = -1;
+    private string lastTarget = "";
+    private string failedTarget = "";
+    private ContactPoint failedPosition;
+    private ContactPoint failedKnown;
+    private int failures;
+    private int episode;
 
     public static string Gate(HoldAngleFrame f, HoldAngleConfig c)
     {
         if (!c.Enabled)
+        {
             return "hold-angle-disabled";
+        }
         if (f.Block.Length > 0)
+        {
             return f.Block;
+        }
         if (f.Target.Length == 0)
+        {
             return "hold-angle-no-personal-evidence";
+        }
         if (
             !TacticValue.Finite(f.Now)
             || !TacticValue.Finite(f.HoldStarted)
@@ -137,14 +150,18 @@ public sealed class HoldAngle
             || !TacticValue.Finite(f.Speed)
             || f.Speed < 0
         )
+        {
             return "hold-angle-invalid-evidence";
+        }
         return "";
     }
 
     public bool Begin(HoldAngleFrame f, HoldAngleConfig c)
     {
         if (Active || Gate(f, c).Length > 0 || f.Now - f.HoldStarted < c.Delay)
+        {
             return false;
+        }
         Preparation.Clear();
         Origin = Goal = f.Position;
         Pose = basePose = f.Pose;
@@ -172,7 +189,9 @@ public sealed class HoldAngle
     public void SourceObservation(bool moving, bool standing, ContactPoint goal, int tries)
     {
         if (!Active)
+        {
             return;
+        }
         Goal = goal;
         Pose = standing ? 1 : basePose;
         Trace!.State = moving ? "adjusting" : "watching";
@@ -195,7 +214,9 @@ public sealed class HoldAngle
     public void Requested(bool pose, bool move)
     {
         if (!Active)
+        {
             return;
+        }
         Trace!.PoseRequested |= pose;
         Trace.MoveRequested |= move;
     }
@@ -203,7 +224,9 @@ public sealed class HoldAngle
     public void End(string reason, HoldAngleFrame f, HoldAngleConfig c, bool failed)
     {
         if (!Active)
+        {
             return;
+        }
         UpdateTrace(f);
         Trace!.State = "ended";
         Trace.Reason = reason;
@@ -214,9 +237,13 @@ public sealed class HoldAngle
     {
         var t = Trace!;
         if (TacticValue.Finite(f.Now) && TacticValue.Finite(f.ObservedAt))
+        {
             t.ContactAge = Math.Max(0, f.Now - f.ObservedAt);
+        }
         if (f.Source is "personal-vision" or "personal-hearing")
+        {
             t.Source = f.Source;
+        }
         if (CornerChase.Point(f.Known))
         {
             t.KnownX = f.Known.X;
@@ -224,9 +251,13 @@ public sealed class HoldAngle
             t.KnownZ = f.Known.Z;
         }
         if (TacticValue.Finite(f.Pose))
+        {
             t.ObservedPose = Math.Max(0, Math.Min(1, f.Pose));
+        }
         if (CornerChase.Point(f.Position))
+        {
             t.Distance = (f.Position - Origin).Length;
+        }
         t.EyesClear = f.EyesClear;
         t.MuzzleClear = f.MuzzleClear;
         t.Remaining = 0;

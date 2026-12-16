@@ -1,9 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot '../../../SAIN'
-function Read-Method([string]$file, [string]$signature, [bool]$expression = $false) {
+function Read-Method([string]$file, [string]$signature) {
     $source = Get-Content -Raw -LiteralPath (Join-Path $root $file)
-    $end = if ($expression) { '.*?;' } else { '.*?^    }' }
-    $match = [regex]::Match($source, '(?ms)^    ' + [regex]::Escape($signature) + '\(' + $end)
+    $match = [regex]::Match($source, '(?ms)^    ' + [regex]::Escape($signature) + '\(.*?^    }')
     if (!$match.Success) { throw "Missing native code: $signature in $file" }
     return $match.Value
 }
@@ -24,7 +23,7 @@ $methods = @(
     (Read-Method "$bot/Sense/Hearing/HearingInput.cs" 'private void ProcessImpacts')
     (Read-Method "$bot/Sense/Hearing/HearingDispersion.cs" 'public Vector3 CalcRandomizedPosition')
     'internal sealed partial class AISoundData {'
-    (Read-Method 'Classes/Player/AISoundData.cs' 'internal readonly bool HasArrived' $true).Replace('readonly bool', 'bool')
+    (Read-Method 'Classes/Player/AISoundData.cs' 'internal readonly bool HasArrived').Replace('readonly bool', 'bool')
     '}'
     '}'
 )

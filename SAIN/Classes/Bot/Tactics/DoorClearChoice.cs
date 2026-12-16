@@ -5,10 +5,24 @@ namespace SAIN.SAINComponent.Classes.Tactics;
 
 internal static class DoorClearChoice
 {
-    internal static bool MayRelease(bool planned, float currentChance) => planned && currentChance > 0f;
+    internal static bool MayRelease(bool planned, float currentChance)
+    {
+        return planned && currentChance > 0f;
+    }
 
-    internal static (bool Real, int Fakes) Choose(bool haveNade, float chance, float depth, bool camping,
-        bool moving, float weakness, bool healthy, bool pusher, bool allowFakes, Func<float> roll, StringBuilder why)
+    internal static (bool Real, int Fakes) Choose(
+        bool haveNade,
+        float chance,
+        float depth,
+        bool camping,
+        bool moving,
+        float weakness,
+        bool healthy,
+        bool pusher,
+        bool allowFakes,
+        Func<float> roll,
+        StringBuilder why
+    )
     {
         float wNade = haveNade ? chance / 55f : 0f;
         float wDash = 1f;
@@ -50,7 +64,13 @@ internal static class DoorClearChoice
         if (haveNade && allowFakes && !moving)
         {
             float r = roll();
-            fakes = camping ? (r < 0.2f ? 0 : r < 0.65f ? 1 : 2) : (r < 0.5f ? 0 : 1);
+            fakes = camping
+                ? (
+                    r < 0.2f ? 0
+                    : r < 0.65f ? 1
+                    : 2
+                )
+                : (r < 0.5f ? 0 : 1);
         }
         why?.Append($"weights grenade {wNade:0.0} / dash {wDash:0.0}");
         return (real, fakes);

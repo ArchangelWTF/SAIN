@@ -18,7 +18,9 @@ public class PersonalityCoverSettings : SAINSettingsBase<PersonalityCoverSetting
     [DataMember]
     [Advanced]
     [Name("Wait before changing cover")]
-    [Description("Scales the time spent waiting for a change of position. At 0.5 the bot considers moving twice as soon. At 2 it waits twice as long.")]
+    [Description(
+        "Scales the time spent waiting for a change of position. At 0.5 the bot considers moving twice as soon. At 2 it waits twice as long."
+    )]
     [MinMax(0f, 5f, 100f)]
     public float ShiftCoverTimeMultiplier = 1f;
 

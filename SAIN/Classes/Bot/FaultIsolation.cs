@@ -8,8 +8,6 @@ internal sealed class FaultIsolationConfig
     public double RetrySeconds { get; set; } = 5;
     public int ErrorLimit { get; set; } = 3;
     public double WindowSeconds { get; set; } = 60;
-
-
 }
 
 internal sealed class FaultTrace
@@ -36,12 +34,12 @@ internal sealed class FaultIsolation
     {
         internal readonly Queue<double> Errors = new();
         internal int Total;
-        internal double RetryAt,
-            Last;
-        internal bool Disabled,
-            Waiting;
-        internal string Entry = "",
-            Error = "";
+        internal double RetryAt;
+        internal double Last;
+        internal bool Disabled;
+        internal bool Waiting;
+        internal string Entry = "";
+        internal string Error = "";
     }
 
     private sealed class Bot
@@ -51,21 +49,36 @@ internal sealed class FaultIsolation
     }
 
     private readonly Dictionary<object, Bot> bots = new();
-    public bool HasFaults => bots.Count != 0;
 
-    public bool BotDisabled(object bot) => bots.TryGetValue(bot, out var b) && b.Disabled;
+    public bool HasFaults
+    {
+        get { return bots.Count != 0; }
+    }
+
+    public bool BotDisabled(object bot)
+    {
+        return bots.TryGetValue(bot, out var b) && b.Disabled;
+    }
 
     public bool Ready(object bot, string module, double now, out FaultTrace? retry)
     {
         retry = null;
         if (!bots.TryGetValue(bot, out var b))
+        {
             return true;
+        }
         if (b.Disabled)
+        {
             return false;
+        }
         if (!b.Modules.TryGetValue(module, out var m))
+        {
             return true;
+        }
         if (m.Disabled)
+        {
             return false;
+        }
         if (now < m.Last)
         {
             m.RetryAt = now + Math.Max(0, m.RetryAt - m.Last);
@@ -73,7 +86,9 @@ internal sealed class FaultIsolation
         }
         m.Last = now;
         if (now < m.RetryAt)
+        {
             return false;
+        }
         if (m.Waiting)
         {
             m.Waiting = false;
@@ -93,20 +108,30 @@ internal sealed class FaultIsolation
     )
     {
         if (!bots.TryGetValue(bot, out var b))
+        {
             bots.Add(bot, b = new());
+        }
         if (!b.Modules.TryGetValue(module, out var m))
+        {
             b.Modules.Add(module, m = new());
+        }
         if (now < m.Last)
+        {
             m.Errors.Clear();
+        }
         while (m.Errors.Count > 0 && now - m.Errors.Peek() >= c.WindowSeconds)
+        {
             m.Errors.Dequeue();
+        }
         m.Errors.Enqueue(now);
         m.Total++;
         m.Last = now;
         m.Entry = entry;
         m.Error = error.GetType().Name + ": " + error.Message;
         if (m.Error.Length > 512)
+        {
             m.Error = m.Error.Substring(0, 512);
+        }
         m.RetryAt = now + c.RetrySeconds;
         m.Waiting = true;
         m.Disabled |= m.Errors.Count >= c.ErrorLimit;
@@ -125,15 +150,9 @@ internal sealed class FaultIsolation
         );
     }
 
-    private static FaultTrace Trace(
-        string module,
-        Module m,
-        string state,
-        string reason,
-        double now,
-        bool cleanup = false
-    ) =>
-        new()
+    private static FaultTrace Trace(string module, Module m, string state, string reason, double now, bool cleanup = false)
+    {
+        return new()
         {
             Module = module,
             Entry = m.Entry,
@@ -146,13 +165,19 @@ internal sealed class FaultIsolation
             CleanupFailed = cleanup,
             First = m.Total == 1,
         };
+    }
 
     public void DisableBot(object bot)
     {
         if (!bots.TryGetValue(bot, out var b))
+        {
             bots.Add(bot, b = new());
+        }
         b.Disabled = true;
     }
 
-    public void Clear() => bots.Clear();
+    public void Clear()
+    {
+        bots.Clear();
+    }
 }

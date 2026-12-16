@@ -32,7 +32,10 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
         }
         else
         {
-            if (Bot.ActiveContactMotion()?.Pursue(_enemy) == true) return;
+            if (Bot.ActiveContactMotion()?.Pursue(_enemy) == true)
+            {
+                return;
+            }
             checkUpdateMove();
             checkJump();
         }
@@ -53,7 +56,10 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
     {
         if (!Shoot.ShootAnyVisibleEnemies(_enemy))
         {
-            if (Bot.ContactMotion?.SteerChase() == true) return;
+            if (Bot.ContactMotion?.SteerChase() == true)
+            {
+                return;
+            }
             Bot.Suppression.TrySuppressAnyEnemy(_enemy, Bot.EnemyController.KnownEnemies);
         }
         if (!Bot.Steering.SteerByPriority(_enemy, false))
@@ -66,10 +72,15 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
 
     private void TryRushJump()
     {
-        if (_jumpedThisRush && !Bot.Info.PersonalitySettings.Rush.CanBunnyHop) return;
+        if (_jumpedThisRush && !Bot.Info.PersonalitySettings.Rush.CanBunnyHop)
+        {
+            return;
+        }
         // A blocked attempt should not consume the first jump.
         if (Bot.ActiveContactMotion() is { } motion ? motion.NativeRushJump() : Bot.Mover.TryJump())
+        {
             _jumpedThisRush = true;
+        }
     }
 
     private void checkJump()
@@ -100,7 +111,10 @@ internal class RushEnemyAction(BotOwner bot) : BotAction(bot, nameof(RushEnemyAc
         if (_shallTryJump)
         {
             var rush = Bot.Info.PersonalitySettings.Rush;
-            if (!rush.CanBunnyHop) _shallBunnyHop = false;
+            if (!rush.CanBunnyHop)
+            {
+                _shallBunnyHop = false;
+            }
             if (_shallBunnyHop)
             {
                 TryRushJump();

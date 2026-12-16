@@ -8,7 +8,7 @@ $methods = foreach ($name in 'WitnessLoss','TryReactToLoss') {
   $m.Value
 }
 $dispatcher = Get-Content -Raw (Join-Path $root 'Classes/BotManager/Squad.cs')
-$notify = [regex]::Match($dispatcher,'(?ms)^        int survivors = 0;.*?WitnessLoss\(player, lastAggressor, survivors\);').Value
+$notify = [regex]::Match($dispatcher,'(?ms)^        int survivors = 0;.*?WitnessLoss\(player, lastAggressor, survivors\);.*?^        }').Value
 if (!$fields -or !$notify){throw 'Missing squad dispatch or reaction state'}
 $out=Join-Path $PSScriptRoot 'obj/Production.cs'
 [void](New-Item -ItemType Directory -Force (Split-Path $out))

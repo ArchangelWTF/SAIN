@@ -324,10 +324,7 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
         // These extracts typically require a switch to be activated, which can get complicated. An example is the Medical Elevator extract on Labs. You first need
         // to turn on the power, then call the elevator, then press the elevator button. However, the ExfiltrationPoint only monitors the final button press inside
         // the elevator, so there isn't an easy way to check the status of the other switches (without hard-coding the sequence). Therefore, let's just disable these.
-        if (
-            (exfil.Status == EExfiltrationStatus.UncompleteRequirements)
-            && (HasRequirement(exfil, ERequirementState.WorldEvent))
-        )
+        if ((exfil.Status == EExfiltrationStatus.UncompleteRequirements) && (HasRequirement(exfil, ERequirementState.WorldEvent)))
         {
             return false;
         }

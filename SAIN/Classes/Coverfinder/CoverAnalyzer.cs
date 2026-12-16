@@ -1,8 +1,8 @@
 using Comfort.Common;
 using EFT;
 using SAIN.Components;
-using SAIN.SAINComponent.Classes;
 using SAIN.Components.CoverFinder;
+using SAIN.SAINComponent.Classes;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -21,8 +21,18 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         Vector3 targetDirectionNormal,
         out CoverPoint coverPoint,
         out string reason
-    ) => TryCandidate(new SainBotColliderData(collider), targetPosition, botPosition,
-        targetDirectionNormal, false, out coverPoint, out reason);
+    )
+    {
+        return TryCandidate(
+            new SainBotColliderData(collider),
+            targetPosition,
+            botPosition,
+            targetDirectionNormal,
+            false,
+            out coverPoint,
+            out reason
+        );
+    }
 
     public bool RecheckCoverPoint(
         CoverPoint coverPoint,
@@ -30,11 +40,28 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         Vector3 targetDirectionNormal,
         Vector3 botPosition,
         out string reason
-    ) => TryCandidate(new SainBotColliderData(coverPoint.Collider) { CoverPoint = coverPoint },
-        targetPosition, botPosition, targetDirectionNormal, false, out _, out reason);
+    )
+    {
+        return TryCandidate(
+            new SainBotColliderData(coverPoint.Collider) { CoverPoint = coverPoint },
+            targetPosition,
+            botPosition,
+            targetDirectionNormal,
+            false,
+            out _,
+            out reason
+        );
+    }
 
-    internal bool TryCandidate(in SainBotColliderData data, Vector3 targetPosition, Vector3 botPosition,
-        Vector3 targetDirectionNormal, bool buffered, out CoverPoint point, out string reason)
+    internal bool TryCandidate(
+        in SainBotColliderData data,
+        Vector3 targetPosition,
+        Vector3 botPosition,
+        Vector3 targetDirectionNormal,
+        bool buffered,
+        out CoverPoint point,
+        out string reason
+    )
     {
         point = null;
         if (!CheckColliderForCover(targetPosition, targetDirectionNormal, out reason, in data, buffered, out NavMeshHit navMeshHit))
@@ -48,7 +75,10 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             return false;
         }
         point = data.CoverPoint;
-        if (point != null) point.Position = navMeshHit.position;
+        if (point != null)
+        {
+            point.Position = navMeshHit.position;
+        }
         else
         {
             point = new CoverPoint(Bot, data.Collider, path, navMeshHit.position);
@@ -131,7 +161,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         {
             return false;
         }
-        if (seasonal && SeasonalCover.BareFoliageAt(navMeshHit.position,targetPosition))
+        if (seasonal && SeasonalCover.BareFoliageAt(navMeshHit.position, targetPosition))
         {
             reason = "unprotected-foliage";
             return false;
@@ -313,7 +343,13 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
     }
 
     /// <returns> false if the collider does not block LoS to the target Position</returns>
-    private static bool CheckLineOfSightToTarget(Vector3 position, Vector3 targetPosition, Collider collider, float colliderHeight, int maxIterations = 5)
+    private static bool CheckLineOfSightToTarget(
+        Vector3 position,
+        Vector3 targetPosition,
+        Collider collider,
+        float colliderHeight,
+        int maxIterations = 5
+    )
     {
         const float RANDOM_SPHERE_RADIUS = 0.25f;
         const float RAY_MAX_DISTANCE = 3f;

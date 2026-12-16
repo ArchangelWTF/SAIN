@@ -1,6 +1,6 @@
-﻿using EFT.Ballistics;
+﻿using System;
+using EFT.Ballistics;
 using SAIN.Components;
-using System;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 
 namespace SAIN.SAINComponent.Classes;
@@ -24,9 +24,24 @@ public partial class BotHitByEnemyClass : BotBase
         var player = DamageInfo.Player?.iPlayer;
         var journal = GameWorldComponent.Instance?.TacticalJournal;
         if (journal?.Recording == true)
-            journal.Record(Bot,"combat","hit",bodyPart.ToString(),floatVal,player?.ProfileId ?? "",
-                data: journal.WritesDebug ? new { damageType = DamageInfo.DamageType.ToString(),
-                    weapon = DamageInfo.Weapon?.Id.ToString(), damage = DamageInfo.Damage } : null);
+        {
+            journal.Record(
+                Bot,
+                "combat",
+                "hit",
+                bodyPart.ToString(),
+                floatVal,
+                player?.ProfileId ?? "",
+                data: journal.WritesDebug
+                    ? new
+                    {
+                        damageType = DamageInfo.DamageType.ToString(),
+                        weapon = DamageInfo.Weapon?.Id.ToString(),
+                        damage = DamageInfo.Damage,
+                    }
+                    : null
+            );
+        }
         if (player == null)
         {
             return;

@@ -7,11 +7,16 @@ internal sealed class SelfActionVariation
 {
     private struct Opportunity
     {
-        private bool sampled, wait;
+        private bool sampled;
+        private bool wait;
         private double start;
+
         public bool Hold(double now, double chance, Func<double> draw)
         {
-            if (!(chance > 0) || !double.IsFinite(now)) return false;
+            if (!(chance > 0) || !double.IsFinite(now))
+            {
+                return false;
+            }
             if (!sampled || now < start || now >= start + 5)
             {
                 start = now;
@@ -22,11 +27,16 @@ internal sealed class SelfActionVariation
         }
     }
 
-    private Opportunity medical, reload;
+    private Opportunity medical;
+    private Opportunity reload;
 
-    internal bool HoldReload(double now, double chance, double ammo, bool contact, Func<double> draw) =>
-        contact && ammo >= .2 && ammo < .8 && reload.Hold(now, chance, draw);
+    internal bool HoldReload(double now, double chance, double ammo, bool contact, Func<double> draw)
+    {
+        return contact && ammo >= .2 && ammo < .8 && reload.Hold(now, chance, draw);
+    }
 
-    internal bool HoldTreatment(double now, double chance, bool urgent, Func<double> draw) =>
-        !urgent && medical.Hold(now, chance, draw);
+    internal bool HoldTreatment(double now, double chance, bool urgent, Func<double> draw)
+    {
+        return !urgent && medical.Hold(now, chance, draw);
+    }
 }

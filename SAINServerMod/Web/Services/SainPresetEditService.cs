@@ -26,13 +26,21 @@ public sealed class SainPresetEditService(
 ) : IOnLoad
 {
     private readonly SemaphoreSlim selectionGate = new(1, 1);
-    public string? ActiveName => serverConfig.Config.ForcedPresetName;
+
+    public string? ActiveName
+    {
+        get { return serverConfig.Config.ForcedPresetName; }
+    }
+
     public event Action? ActiveChanged;
 
     public async Task OnLoadAsync(CancellationToken cancellationToken = default)
     {
         var items = ListAll();
-        if (ActiveName != null && items.Any(p => p.Name == ActiveName)) return;
+        if (ActiveName != null && items.Any(p => p.Name == ActiveName))
+        {
+            return;
+        }
         var available = items.Where(p => !p.Disabled).ToList();
         var legacyPath = Path.Combine(config.ModPath, "config", "PlayerPresets.json");
         string? common = null;
@@ -40,10 +48,14 @@ public sealed class SainPresetEditService(
         {
             common = ReadLegacySelection(await File.ReadAllTextAsync(legacyPath, cancellationToken));
         }
-        var selected = available.FirstOrDefault(p => p.Name == common)
+        var selected =
+            available.FirstOrDefault(p => p.Name == common)
             ?? available.FirstOrDefault(p => !p.IsCustom && p.BaseDifficulty == "hard")
             ?? available.FirstOrDefault();
-        if (selected != null) await serverConfig.SaveAsync(selected.Name);
+        if (selected != null)
+        {
+            await serverConfig.SaveAsync(selected.Name);
+        }
     }
 
     private static string? ReadLegacySelection(string json)
@@ -51,15 +63,30 @@ public sealed class SainPresetEditService(
         try
         {
             using var document = JsonDocument.Parse(json);
-            if (document.RootElement.ValueKind != JsonValueKind.Object) return null;
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
             string? selection = null;
             foreach (var player in document.RootElement.EnumerateObject())
             {
-                if (player.Value.ValueKind != JsonValueKind.Object ||
-                    !player.Value.TryGetProperty("Preset", out var preset) || preset.ValueKind != JsonValueKind.String) continue;
+                if (
+                    player.Value.ValueKind != JsonValueKind.Object
+                    || !player.Value.TryGetProperty("Preset", out var preset)
+                    || preset.ValueKind != JsonValueKind.String
+                )
+                {
+                    continue;
+                }
                 var name = preset.GetString();
-                if (string.IsNullOrWhiteSpace(name)) continue;
-                if (selection != null && selection != name) return null;
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+                if (selection != null && selection != name)
+                {
+                    return null;
+                }
                 selection = name;
             }
             return selection;
@@ -75,12 +102,20 @@ public sealed class SainPresetEditService(
         await selectionGate.WaitAsync();
         try
         {
-            if (name == ActiveName) return;
+            if (name == ActiveName)
+            {
+                return;
+            }
             if (!ListAll().Any(p => p.Name == name && !p.Disabled))
+            {
                 throw new InvalidOperationException("This preset is no longer available.");
+            }
             await serverConfig.SaveAsync(name);
         }
-        finally { selectionGate.Release(); }
+        finally
+        {
+            selectionGate.Release();
+        }
         ActiveChanged?.Invoke();
         await webSocket.BroadcastPresetChanged(string.Empty, EPresetSyncChange.ConfigChanged);
     }
@@ -178,13 +213,19 @@ public sealed class SainPresetEditService(
         await selectionGate.WaitAsync();
         try
         {
-            if (string.Equals(name, ActiveName, StringComparison.OrdinalIgnoreCase) || !presetService.DeleteCustom(name)) return false;
+            if (string.Equals(name, ActiveName, StringComparison.OrdinalIgnoreCase) || !presetService.DeleteCustom(name))
+            {
+                return false;
+            }
             if (presetService.ListCustom().Count == 0 && serverConfig.ClearDisabledDefaults())
             {
                 await serverConfig.SaveAsync();
             }
         }
-        finally { selectionGate.Release(); }
+        finally
+        {
+            selectionGate.Release();
+        }
         await webSocket.BroadcastPresetChanged(name, EPresetSyncChange.Deleted, exceptSessionId);
         return true;
     }

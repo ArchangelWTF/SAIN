@@ -15,24 +15,22 @@ internal sealed class MovementRecoveryConfig
     public double StopAfter { get; set; } = 14;
     public double TeleportDistance { get; set; } = 2;
     public double HumanDistance { get; set; } = 50;
-
-
 }
 
 internal sealed class MovementRecoveryFrame
 {
-    public double Now,
-        X,
-        Y,
-        Z;
-    public bool Scoped = true,
-        Intent,
-        MissingCoverRoute;
-    public string Pause = "",
-        Owner = "",
-        Action = "",
-        Route = "",
-        Contact = "";
+    public double Now;
+    public double X;
+    public double Y;
+    public double Z;
+    public bool Scoped = true;
+    public bool Intent;
+    public bool MissingCoverRoute;
+    public string Pause = "";
+    public string Owner = "";
+    public string Action = "";
+    public string Route = "";
+    public string Contact = "";
 }
 
 internal sealed class MovementRecoveryTrace
@@ -64,38 +62,36 @@ internal sealed class MovementRecoveryTrace
 // No Unity references and no path identity based reset. Only physical progress clears an incident.
 internal sealed class MovementRecoveryPolicy
 {
-    private double last = double.NaN,
-        x,
-        y,
-        z,
-        stall;
-    private bool anchored,
-        eligible,
-        exhausted,
-        teleported;
-    private int steps,
-        incident;
+    private double last = double.NaN;
+    private double x;
+    private double y;
+    private double z;
+    private double stall;
+    private bool anchored;
+    private bool eligible;
+    private bool exhausted;
+    private bool teleported;
+    private int steps;
+    private int incident;
     public MovementRecoveryTrace Trace { get; private set; } = new();
-    public bool Handling => anchored && !exhausted && eligible && stall >= 1;
+
+    public bool Handling
+    {
+        get { return anchored && !exhausted && eligible && stall >= 1; }
+    }
 
     public string Observe(MovementRecoveryFrame f, MovementRecoveryConfig c)
     {
-        if (
-            !c.Enabled
-            || !f.Scoped
-            || !Finite(f.Now)
-            || !Finite(f.X)
-            || !Finite(f.Y)
-            || !Finite(f.Z)
-        )
+        if (!c.Enabled || !f.Scoped || !Finite(f.Now) || !Finite(f.X) || !Finite(f.Y) || !Finite(f.Z))
         {
             End("recovery-out-of-scope");
             return "";
         }
         if (Finite(last) && f.Now < last)
+        {
             End("recovery-clock-reset");
-        double dt =
-            Finite(last) && f.Now - last <= Math.Max(1.5, c.SampleInterval * 3) ? f.Now - last : 0;
+        }
+        double dt = Finite(last) && f.Now - last <= Math.Max(1.5, c.SampleInterval * 3) ? f.Now - last : 0;
         last = f.Now;
         double moved = anchored ? Math.Sqrt((f.X - x) * (f.X - x) + (f.Z - z) * (f.Z - z)) : 0;
         Trace.Owner = f.Owner;
@@ -132,9 +128,13 @@ internal sealed class MovementRecoveryPolicy
             return "";
         }
         if (!anchored)
+        {
             Anchor(f);
+        }
         if (eligible)
+        {
             stall += dt;
+        }
         eligible = true;
         Trace.StalledSeconds = stall;
         Trace.Incident = incident;
@@ -148,6 +148,7 @@ internal sealed class MovementRecoveryPolicy
         Trace.State = "tracking";
         Trace.Reason = "recovery-observing-movement";
         for (int i = 0; i < 5; i++)
+        {
             if (stall >= Threshold(c, i) && (steps & (1 << i)) == 0)
             {
                 steps |= 1 << i;
@@ -174,24 +175,20 @@ internal sealed class MovementRecoveryPolicy
                 }
                 return Commands[i];
             }
+        }
         return "";
     }
 
-    private static readonly string[] Commands =
-    {
-        "early-vault",
-        "repath",
-        "vault-or-jump",
-        "teleport",
-        "stop",
-    };
+    private static readonly string[] Commands = { "early-vault", "repath", "vault-or-jump", "teleport", "stop" };
 
-    private static double Threshold(MovementRecoveryConfig c, int i) =>
-        i == 0 ? c.EarlyJumpAfter
-        : i == 1 ? c.RepathAfter
-        : i == 2 ? c.JumpAfter
-        : i == 3 ? c.TeleportAfter
-        : c.StopAfter;
+    private static double Threshold(MovementRecoveryConfig c, int i)
+    {
+        return i == 0 ? c.EarlyJumpAfter
+            : i == 1 ? c.RepathAfter
+            : i == 2 ? c.JumpAfter
+            : i == 3 ? c.TeleportAfter
+            : c.StopAfter;
+    }
 
     private void Anchor(MovementRecoveryFrame f)
     {
@@ -241,5 +238,8 @@ internal sealed class MovementRecoveryPolicy
         };
     }
 
-    private static bool Finite(double n) => !double.IsNaN(n) && !double.IsInfinity(n);
+    private static bool Finite(double n)
+    {
+        return !double.IsNaN(n) && !double.IsInfinity(n);
+    }
 }

@@ -4,9 +4,9 @@ namespace SAIN.SAINComponent.Classes.Tactics.Contact;
 
 public readonly struct ContactPoint
 {
-    public readonly double X,
-        Y,
-        Z;
+    public readonly double X;
+    public readonly double Y;
+    public readonly double Z;
 
     public ContactPoint(double x, double y, double z)
     {
@@ -15,24 +15,43 @@ public readonly struct ContactPoint
         Z = z;
     }
 
-    public bool Finite => TacticValue.Finite(X) && TacticValue.Finite(Y) && TacticValue.Finite(Z);
+    public bool Finite
+    {
+        get { return TacticValue.Finite(X) && TacticValue.Finite(Y) && TacticValue.Finite(Z); }
+    }
 
-    public static ContactPoint operator +(ContactPoint a, ContactPoint b) =>
-        new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+    public static ContactPoint operator +(ContactPoint a, ContactPoint b)
+    {
+        return new(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+    }
 
-    public static ContactPoint operator -(ContactPoint a, ContactPoint b) =>
-        new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+    public static ContactPoint operator -(ContactPoint a, ContactPoint b)
+    {
+        return new(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+    }
 
-    public static ContactPoint operator *(ContactPoint a, double b) => new(a.X * b, a.Y * b, a.Z * b);
+    public static ContactPoint operator *(ContactPoint a, double b)
+    {
+        return new(a.X * b, a.Y * b, a.Z * b);
+    }
 
-    public double Length => Math.Sqrt(X * X + Y * Y + Z * Z);
+    public double Length
+    {
+        get { return Math.Sqrt(X * X + Y * Y + Z * Z); }
+    }
 
-    public double Dot(ContactPoint b) => X * b.X + Y * b.Y + Z * b.Z;
+    public double Dot(ContactPoint b)
+    {
+        return X * b.X + Y * b.Y + Z * b.Z;
+    }
 }
 
 internal static class TacticValue
 {
-    internal static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
+    internal static bool Finite(double value)
+    {
+        return !double.IsNaN(value) && !double.IsInfinity(value);
+    }
 
     internal static string[] KeepLast(string[] items, string added, int limit)
     {
@@ -46,6 +65,8 @@ internal static class TacticValue
     internal static void Range(double value, double minimum, double maximum, string name)
     {
         if (!Finite(value) || value < minimum || value > maximum)
+        {
             throw new ArgumentOutOfRangeException(name, value, $"Expected a value between {minimum} and {maximum}.");
+        }
     }
 }

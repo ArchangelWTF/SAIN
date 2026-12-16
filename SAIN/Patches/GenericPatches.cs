@@ -383,10 +383,16 @@ namespace SAIN.Patches.Generic
         [PatchPostfix]
         public static void RecordDraw(BotWeaponSelector __instance, EquipmentSlot __0, bool __result)
         {
-            if (__result && __0 is (EquipmentSlot.FirstPrimaryWeapon or EquipmentSlot.SecondPrimaryWeapon or EquipmentSlot.Holster) &&
-                SAIN.Components.GameWorldComponent.Instance?.TacticalJournal.Recording == true &&
-                __instance._owner != null && SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out var bot))
+            if (
+                __result
+                && __0 is (EquipmentSlot.FirstPrimaryWeapon or EquipmentSlot.SecondPrimaryWeapon or EquipmentSlot.Holster)
+                && SAIN.Components.GameWorldComponent.Instance?.TacticalJournal.Recording == true
+                && __instance._owner != null
+                && SAINEnableClass.GetSAIN(__instance._owner.ProfileId, out var bot)
+            )
+            {
                 bot.Info?.WeaponInfo?.RecordAcceptedRifleDraw(__0);
+            }
         }
     }
 

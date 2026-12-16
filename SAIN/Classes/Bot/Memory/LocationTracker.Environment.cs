@@ -12,7 +12,9 @@ public partial class LocationTracker
     private static readonly RaycastHit[] environmentHits = new RaycastHit[16];
     private static readonly Stopwatch environmentClock = new();
     private readonly EnvironmentContext environment = new();
-    private bool environmentSampled, environmentFault, observerWarned;
+    private bool environmentSampled;
+    private bool environmentFault;
+    private bool observerWarned;
 
     public static event Action<BotComponent, EnvironmentTrace> TacticalEnvironmentObserved;
 
@@ -28,7 +30,10 @@ public partial class LocationTracker
         var c = GlobalSettings.General.TacticalEnvironment;
         if (environmentFault || !c.Enabled || Bot.GoalEnemy == null || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
         {
-            if (environmentSampled) environment.Clear();
+            if (environmentSampled)
+            {
+                environment.Clear();
+            }
             environmentSampled = false;
             return;
         }
@@ -42,7 +47,10 @@ public partial class LocationTracker
             {
                 var data = Player.AIData;
                 bool? zone = data == null ? null : data.EnvironmentId != 0;
-                bool? eft = Player.Environment == EnvironmentType.Indoor ? true : Player.Environment == EnvironmentType.Outdoor ? false : null;
+                bool? eft =
+                    Player.Environment == EnvironmentType.Indoor ? true
+                    : Player.Environment == EnvironmentType.Outdoor ? false
+                    : null;
                 environment.Observe(now, p.x, p.y, p.z, zone, eft);
                 environmentSampled = true;
             }
@@ -57,13 +65,22 @@ public partial class LocationTracker
             {
                 var trace = environment.Read(now, p.x, p.y, p.z, c, ceiling ? "grenade-preparation" : "combat-context");
                 journal?.Detail(Bot, "P10", "evaluated", trace);
-                if (observers == null) return;
+                if (observers == null)
+                {
+                    return;
+                }
                 foreach (Action<BotComponent, EnvironmentTrace> observer in observers.GetInvocationList())
                 {
-                    try { observer(Bot, trace); }
+                    try
+                    {
+                        observer(Bot, trace);
+                    }
                     catch (Exception ex)
                     {
-                        if (!observerWarned) Logger.LogWarning($"Tactical environment observer failed for {Bot.ProfileId}: {ex.Message}");
+                        if (!observerWarned)
+                        {
+                            Logger.LogWarning($"Tactical environment observer failed for {Bot.ProfileId}: {ex.Message}");
+                        }
                         observerWarned = true;
                     }
                 }
@@ -81,14 +98,14 @@ public partial class LocationTracker
     {
         var eye = Bot.Transform.EyePosition;
         CeilingResult result;
-        if (
-            !double.IsFinite(eye.x)
-            || !double.IsFinite(eye.y)
-            || !double.IsFinite(eye.z)
-        )
+        if (!double.IsFinite(eye.x) || !double.IsFinite(eye.y) || !double.IsFinite(eye.z))
+        {
             result = new("uncertain", "invalid-probe-origin");
+        }
         else if (!environmentBudget.TryBegin(Time.frameCount))
+        {
             result = new("deferred", "probe-budget-deferred");
+        }
         else
         {
             environmentClock.Restart();
@@ -105,17 +122,16 @@ public partial class LocationTracker
                 int nearest = -1;
                 float distance = float.PositiveInfinity;
                 for (int i = 0; i < n; i++)
+                {
                     if (environmentHits[i].distance < distance)
                     {
                         nearest = i;
                         distance = environmentHits[i].distance;
                     }
+                }
                 var h = nearest < 0 ? default : environmentHits[nearest];
                 var col = h.collider;
-                bool structural =
-                    col != null
-                    && col.attachedRigidbody == null
-                    && (col is MeshCollider || col is BoxCollider);
+                bool structural = col != null && col.attachedRigidbody == null && (col is MeshCollider || col is BoxCollider);
                 result = CeilingClassifier.Classify(
                     n >= environmentHits.Length,
                     nearest >= 0,

@@ -18,6 +18,7 @@ public class EnemyVisionClass(EnemyData enemyData) : EnemyBase(enemyData, enemyD
     public bool ShallReportRepeatContact { get; set; }
     public bool ShallReportLostVisual { get; set; }
     public bool IsVisible { get; private set; }
+
     public bool InLineOfSight
     {
         get { return EnemyParts.LineOfSight; }
@@ -29,6 +30,7 @@ public class EnemyVisionClass(EnemyData enemyData) : EnemyBase(enemyData, enemyD
     }
 
     public float VisibleStartTime { get; private set; }
+
     public float TimeSinceSeen
     {
         get { return Seen ? Time.time - TimeLastSeen : -1; }

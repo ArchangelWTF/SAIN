@@ -7,7 +7,12 @@ public partial class DoorOpener
 {
     // COMET D15 waits for EFT's own kick and weapon recovery. EFT can start this
     // interaction itself, before the bot returns to SAIN's manual path follower.
-    private enum BreachWait { Idle, Waiting, Released }
+    private enum BreachWait
+    {
+        Idle,
+        Waiting,
+        Released,
+    }
 
     private BreachWait _breachWait;
     private float _breachStarted;
@@ -31,11 +36,18 @@ public partial class DoorOpener
             return false;
         }
         if (_breachWait == BreachWait.Released)
+        {
             return false;
+        }
 
-        if (!state.HasValue || !SAINPlugin.LoadedPreset.GlobalSettings.General.Doors.NativeDoorEntry
-            || !Bot.SAINLayersActive || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)
-            || !HasBreachContact())
+        if (
+            !state.HasValue
+            || !SAINPlugin.LoadedPreset.GlobalSettings.General.Doors.NativeDoorEntry
+            || !Bot.SAINLayersActive
+            || !TacticalRoleScope.Supports(Bot)
+            || !TacticalIntegration.Allows(Bot)
+            || !HasBreachContact()
+        )
         {
             _breachWait = breaching ? BreachWait.Released : BreachWait.Idle;
             return false;
@@ -51,10 +63,17 @@ public partial class DoorOpener
             _breachWait = breaching ? BreachWait.Released : BreachWait.Idle;
             return false;
         }
-        if (breaching || state is EPlayerState.Approach or EPlayerState.DoorInteraction or EPlayerState.Open
-            || BotOwner.DoorOpener.Interacting || Player.HandsController?.Item is not Weapon
-            || Player.HandsController is IGrenadeController || BotOwner.WeaponManager?.HaveBullets != true)
+        if (
+            breaching
+            || state is EPlayerState.Approach or EPlayerState.DoorInteraction or EPlayerState.Open
+            || BotOwner.DoorOpener.Interacting
+            || Player.HandsController?.Item is not Weapon
+            || Player.HandsController is IGrenadeController
+            || BotOwner.WeaponManager?.HaveBullets != true
+        )
+        {
             return true;
+        }
 
         _breachWait = BreachWait.Idle;
         return false;
@@ -63,9 +82,15 @@ public partial class DoorOpener
     private bool HasBreachContact()
     {
         var enemy = Bot.GoalEnemy;
-        if (enemy == null || string.IsNullOrEmpty(enemy.EnemyProfileId) || enemy.EnemyProfileId == Bot.ProfileId
-            || Bot.Squad?.Members?.ContainsKey(enemy.EnemyProfileId) == true)
+        if (
+            enemy == null
+            || string.IsNullOrEmpty(enemy.EnemyProfileId)
+            || enemy.EnemyProfileId == Bot.ProfileId
+            || Bot.Squad?.Members?.ContainsKey(enemy.EnemyProfileId) == true
+        )
+        {
             return false;
+        }
 
         var group = BotOwner.BotsGroup;
         var other = enemy.EnemyPlayer?.AIData?.BotOwner;

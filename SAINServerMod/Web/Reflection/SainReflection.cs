@@ -9,7 +9,10 @@ public static class SainReflection
 {
     private const BindingFlags Flags = BindingFlags.Public | BindingFlags.Instance;
 
-    public static List<SainMember> Members(object owner) => Members(owner, null);
+    public static List<SainMember> Members(object owner)
+    {
+        return Members(owner, null);
+    }
 
     public static List<SainMember> Members(object owner, Action<object?>? writeBack)
     {
@@ -52,7 +55,10 @@ public static class SainReflection
         return member.Kind is not (SainFieldKind.String or SainFieldKind.Unsupported);
     }
 
-    public static List<SainCategory> Categories(object owner) => Categories(owner, null);
+    public static List<SainCategory> Categories(object owner)
+    {
+        return Categories(owner, null);
+    }
 
     public static List<SainCategory> Categories(object owner, Action<object?>? writeBack)
     {

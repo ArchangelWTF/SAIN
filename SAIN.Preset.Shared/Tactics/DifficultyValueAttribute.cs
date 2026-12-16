@@ -2,7 +2,11 @@ using System;
 
 namespace SAIN.Preset.Shared.Tactics;
 
-public enum DifficultyScale { Chance, Delay }
+public enum DifficultyScale
+{
+    Chance,
+    Delay,
+}
 
 [AttributeUsage(AttributeTargets.Field)]
 internal sealed class DifficultyValueAttribute(string legacyPath, DifficultyScale scale) : Attribute

@@ -18,8 +18,10 @@ public struct SainBotColliderData(Collider collider)
 
     // Components keep their Transform even when a door moves or gets reparented.
     // The public Collider field can still be replaced by an external caller.
-    internal readonly Vector3 CurrentPosition =>
-        ReferenceEquals(Collider, originalCollider) ? originalTransform.position : Collider.transform.position;
+    internal readonly Vector3 CurrentPosition
+    {
+        get { return ReferenceEquals(Collider, originalCollider) ? originalTransform.position : Collider.transform.position; }
+    }
 
     public void SetRetry(float time, Vector3 botPosition, Vector3 targetPosition)
     {

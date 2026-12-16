@@ -10,7 +10,10 @@ internal class DogFightAction(BotOwner bot) : BotAction(bot, "Dog Fight"), IBotA
     public override void Update(CustomLayer.ActionData data)
     {
         Enemy Enemy = Bot.GoalEnemy;
-        if (Bot.ActiveContactMotion()?.CloseFight(Bot.GoalEnemy,"DogFight") == true) return;
+        if (Bot.ActiveContactMotion()?.CloseFight(Bot.GoalEnemy, "DogFight") == true)
+        {
+            return;
+        }
         Bot.Mover.SetTargetPose(1f);
         Bot.Mover.DogFight.DogFightMove(true, Enemy);
     }

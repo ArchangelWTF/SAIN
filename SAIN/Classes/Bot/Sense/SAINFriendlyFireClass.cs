@@ -14,7 +14,11 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
 
     public FriendlyFireStatus FriendlyFireStatus { get; private set; }
     private float crossingUntil = float.NegativeInfinity;
-    internal bool HoldingForSquadmate => FriendlyFireStatus == FriendlyFireStatus.FriendlyBlock && Time.time < crossingUntil;
+
+    internal bool HoldingForSquadmate
+    {
+        get { return FriendlyFireStatus == FriendlyFireStatus.FriendlyBlock && Time.time < crossingUntil; }
+    }
 
     public SAINFriendlyFireClass(BotComponent sain)
         : base(sain)
@@ -47,7 +51,10 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
     {
         if (PredictFriendlyCrossing(bot) && TeammateWillCross(bot, weaponFirePort, distance, weaponPointDirection))
         {
-            if (!HoldingForSquadmate) bot.OnTacticalManeuver("S08", "withheld for squadmate");
+            if (!HoldingForSquadmate)
+            {
+                bot.OnTacticalManeuver("S08", "withheld for squadmate");
+            }
             crossingUntil = Time.time + .25f;
             FriendlyFireStatus = FriendlyFireStatus.FriendlyBlock;
             return false;
@@ -130,28 +137,40 @@ public partial class SAINFriendlyFireClass : BotComponentClassBase
 
     private static readonly RaycastHit[] _sphereCastHits = new RaycastHit[32];
 
-    private static bool PredictFriendlyCrossing(BotComponent bot) =>
-        GlobalSettings.General.PredictSquadCrossings && bot.Squad?.Members?.Count > 1 &&
-        TacticalRoleScope.Supports(bot) && TacticalIntegration.Allows(bot);
+    private static bool PredictFriendlyCrossing(BotComponent bot)
+    {
+        return GlobalSettings.General.PredictSquadCrossings
+            && bot.Squad?.Members?.Count > 1
+            && TacticalRoleScope.Supports(bot)
+            && TacticalIntegration.Allows(bot);
+    }
 
     // The zzap prediction used by COMET S08 samples three heights on the future body.
     // The native collider check still protects allies outside this squad.
     private static bool TeammateWillCross(BotComponent bot, Vector3 origin, float distance, Vector3 direction)
     {
-        if (distance < .3f || direction.sqrMagnitude < .0001f) return false;
+        if (distance < .3f || direction.sqrMagnitude < .0001f)
+        {
+            return false;
+        }
         direction.Normalize();
         var settings = GlobalSettings.General;
         float radiusSquared = settings.SquadCrossingRadius * settings.SquadCrossingRadius;
         foreach (var mate in bot.Squad.Members.Values)
         {
-            if (mate == null || mate == bot || mate.IsDead || mate.Player == null) continue;
+            if (mate == null || mate == bot || mate.IsDead || mate.Player == null)
+            {
+                continue;
+            }
             Vector3 offset = mate.Position + mate.Player.Velocity * settings.SquadCrossingPrediction - origin;
             for (int height = 1; height <= 3; height++)
             {
                 var point = offset + Vector3.up * (.5f * height);
                 float along = Vector3.Dot(point, direction);
                 if (along >= .3f && along <= distance && (point - along * direction).sqrMagnitude < radiusSquared)
+                {
                     return true;
+                }
             }
         }
         return false;

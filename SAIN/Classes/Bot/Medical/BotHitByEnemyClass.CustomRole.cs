@@ -15,10 +15,12 @@ public partial class BotHitByEnemyClass
     // R_F's SAIN zzap injury response, as scoped to registered custom roles by COMET.
     private void ObserveCustomRoleInjury(DamageInfo damage)
     {
-        if (!SAINPlugin.LoadedPreset.GlobalSettings.Mind.CustomRoleInjuryReports
+        if (
+            !SAINPlugin.LoadedPreset.GlobalSettings.Mind.CustomRoleInjuryReports
             || !TacticalRoleScope.AllowsCustomRole(Bot, damage.Player?.iPlayer)
             || !BotTypeDefinitions.BotTypes.TryGetValue(Bot.Info.Profile.WildSpawnType, out var type)
-            || !(type.BrainsToApply is { Count: > 0 } || !string.IsNullOrEmpty(type.BaseBrain)))
+            || !(type.BrainsToApply is { Count: > 0 } || !string.IsNullOrEmpty(type.BaseBrain))
+        )
         {
             return;
         }
@@ -59,7 +61,21 @@ public partial class BotHitByEnemyClass
         CustomRoleInjuryCount++;
         var journal = SAIN.Components.GameWorldComponent.Instance?.TacticalJournal;
         if (journal?.WritesDebug == true)
-            journal.Detail(Bot, "P07", "injury-contact", new { reportedUnderFire = true, reports = CustomRoleInjuryCount,
-                position.x, position.y, position.z }, shooter.ProfileId);
+        {
+            journal.Detail(
+                Bot,
+                "P07",
+                "injury-contact",
+                new
+                {
+                    reportedUnderFire = true,
+                    reports = CustomRoleInjuryCount,
+                    position.x,
+                    position.y,
+                    position.z,
+                },
+                shooter.ProfileId
+            );
+        }
     }
 }

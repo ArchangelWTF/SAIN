@@ -4,10 +4,18 @@ using SAIN.Preset.Shared.Tactics;
 namespace SAINServerMod.Services;
 
 public sealed record TacticalEntry(TacticalEditorItem Item, string? Row, string? Personality);
+
 public sealed record TacticalBlock(string Group, TacticalSetting Owner, TacticalEntry[] Entries)
 {
-    public string Key => Owner.Path;
-    public string Title => Owner.Title;
+    public string Key
+    {
+        get { return Owner.Path; }
+    }
+
+    public string Title
+    {
+        get { return Owner.Title; }
+    }
 }
 
 public static class TacticalEditorLayout
@@ -16,23 +24,56 @@ public static class TacticalEditorLayout
     private static Dictionary<string, string> ParameterOwners()
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
+
         void Bind(string section, string owner, string members)
         {
-            string Path(string member) => member.StartsWith("General.") || member.StartsWith("Hearing.") ? member : section + "." + member;
+            string Path(string member)
+            {
+                return member.StartsWith("General.") || member.StartsWith("Hearing.") ? member : section + "." + member;
+            }
+
             foreach (var member in members.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
                 result.Add(Path(member), Path(owner));
+            }
         }
-        void General(string owner, string members) => Bind("General", owner, members);
-        void Door(string owner, string members) => Bind("General.DoorTactics", owner, members);
-        void PhysicalDoor(string owner, string members) => Bind("General.Doors", owner, members);
-        void Squad(string owner, string members) => Bind("General.SquadCombat", owner, members);
-        void Difficulty(string owner, string members) => Bind("General.TacticalDifficulty", owner, members);
+
+        void General(string owner, string members)
+        {
+            Bind("General", owner, members);
+        }
+
+        void Door(string owner, string members)
+        {
+            Bind("General.DoorTactics", owner, members);
+        }
+
+        void PhysicalDoor(string owner, string members)
+        {
+            Bind("General.Doors", owner, members);
+        }
+
+        void Squad(string owner, string members)
+        {
+            Bind("General.SquadCombat", owner, members);
+        }
+
+        void Difficulty(string owner, string members)
+        {
+            Bind("General.TacticalDifficulty", owner, members);
+        }
 
         General("ReactToGas", "GasCoughInterval GasExposureRamp GasExposureRecovery GasSampleInterval");
         General("AllowTacticalMistakes", "TacticalMistakeChances TacticalMistakeMultiplier");
         General("UseDecisionVariety", "HiddenChoiceIntensity");
-        General("UseHiddenContactTactics", "HiddenFallBackWeight HiddenFlankWeight HiddenGrenadeWeight HiddenHoldWeight HiddenPushWeight HiddenSearchWeight");
-        General("UseVisibleContactTactics", "VisibleCoverMemory VisibleCoverWeight VisiblePushDistance VisiblePushWeight VisibleShootWeight");
+        General(
+            "UseHiddenContactTactics",
+            "HiddenFallBackWeight HiddenFlankWeight HiddenGrenadeWeight HiddenHoldWeight HiddenPushWeight HiddenSearchWeight"
+        );
+        General(
+            "UseVisibleContactTactics",
+            "VisibleCoverMemory VisibleCoverWeight VisiblePushDistance VisiblePushWeight VisibleShootWeight"
+        );
         General("KeepLastSeenAngle", "SightCloseDistance SightCloseDuration SightMaxDistance SightMediumDuration");
         General("HoldPostCombatReady", "PostCombatReadySeconds");
         General("PredictSquadCrossings", "SquadCrossingPrediction SquadCrossingRadius");
@@ -48,7 +89,11 @@ public static class TacticalEditorLayout
         Bind("General.Cover", "TakeCoverOnDistantHit", "DistantHitMinimumDistance");
         Bind("General.TacticalDevices", "StayDark", "ContactLifetime ContactRange HoldSpeed");
         Bind("General.TacticalDevices", "RestLights", "RestDelay RestSpeed RestInterval");
-        Bind("General.TacticalSearch", "QuietApproach", "SinceSeen SinceFire QuietBudget WalkDistance CrouchDistance WalkSpeed CrouchSpeed CrouchPose");
+        Bind(
+            "General.TacticalSearch",
+            "QuietApproach",
+            "SinceSeen SinceFire QuietBudget WalkDistance CrouchDistance WalkSpeed CrouchSpeed CrouchPose"
+        );
         Bind("General.TacticalSearch", "ForgetEmptySearch", "ForgetAfterSilence");
         Bind("General.TacticalLoadout", "RecoverStaleReload", "StaleReloadSeconds");
         Bind("General.TacticalLoadout", "RecoverMagazine", "MagazineRecoveryDistance");
@@ -71,9 +116,15 @@ public static class TacticalEditorLayout
         Squad("CrossfireBackDoorPush", "EntryChance");
         Squad("Maneuver", "ManeuverChance ManeuverRetry");
 
-        Door("General.Doors.NativeDoorEntry", "EntryPreparedChance EntryRushChance EntryRetreatChance EntrySearchChance EntryMoveChance EntryMinimumStamina EntryCrossingLimit EntryRetry");
+        Door(
+            "General.Doors.NativeDoorEntry",
+            "EntryPreparedChance EntryRushChance EntryRetreatChance EntrySearchChance EntryMoveChance EntryMinimumStamina EntryCrossingLimit EntryRetry"
+        );
         Door("ReservationsEnabled", "ReservationRenewInterval ReservationBusyRetry ReservationDuration");
-        Door("EmergencyInterruptions", "EmergencyRetreatDistance EmergencySoundAge EmergencySoundDoorDistance EmergencyMaxPath EmergencyDuration EmergencyStabilization");
+        Door(
+            "EmergencyInterruptions",
+            "EmergencyRetreatDistance EmergencySoundAge EmergencySoundDoorDistance EmergencyMaxPath EmergencyDuration EmergencyStabilization"
+        );
         Door("SquadChecks", "ThirdPartySoundDistance ThirdPartySoundAge CloseGunfireAge CloseGunfireDistance");
         Door("ResumeAfterThirdParty", "ResumeWindow");
         Door("SquadRoles", "SquadRoleMaxDistance SquadRoleLimit SquadRoleOfferLifetime SquadRoleDuration");
@@ -85,7 +136,10 @@ public static class TacticalEditorLayout
         Door("FakeHeal", "FakeStimulators FakeMedicalPreference");
         PhysicalDoor("DoorTransitEnabled", "DoorTransitAnticipation DoorTransitBlockedLimit DoorTransitSlowDistance DoorTransitSpeedCap");
         PhysicalDoor("CloseBlockingDoors", "DoorCloseRetry DoorOpenGrace DoorOccupiedRadius");
-        PhysicalDoor("RecoverFrozenDoors", "DoorAnimationGrace DoorSampleInterval DoorStableDuration DoorSuspicionDelay DoorUncertaintyLimit");
+        PhysicalDoor(
+            "RecoverFrozenDoors",
+            "DoorAnimationGrace DoorSampleInterval DoorStableDuration DoorSuspicionDelay DoorUncertaintyLimit"
+        );
         PhysicalDoor("CorrectDoorMotion", "DoorJamDelay DoorLeafDistance DoorHumanClearance DoorSwingDuration");
         PhysicalDoor("CheckLiveDoorPanels", "DoorPanelClearance");
         return result;
@@ -102,7 +156,7 @@ public static class TacticalEditorLayout
         ["NormalFakeTrickChance"] = ("Door feint chance (%)", "Normal"),
         ["RoomClearChance"] = ("Room clear chance (%)", "GigaChad / Chad"),
         ["RoomClearWrecklessChance"] = ("Room clear chance (%)", "Wreckless"),
-        ["RoomClearNormalChance"] = ("Room clear chance (%)", "Normal")
+        ["RoomClearNormalChance"] = ("Room clear chance (%)", "Normal"),
     };
 
     private static readonly TacticalBlock[] Blocks = Build();
@@ -117,7 +171,8 @@ public static class TacticalEditorLayout
         {
             string schema = path;
             string leaf = path[(path.LastIndexOf('.') + 1)..];
-            string? row = null, column = null;
+            string? row = null;
+            string? column = null;
             if (Enum.TryParse<EPersonality>(leaf, out _) && item.Field.Title.EndsWith($" ({leaf})"))
             {
                 schema = path[..path.LastIndexOf('.')];
@@ -125,25 +180,41 @@ public static class TacticalEditorLayout
                 column = leaf;
             }
             else if (path.StartsWith("General.DoorTactics.") && DoorPersonalities.TryGetValue(leaf, out var door))
+            {
                 (row, column) = door;
+            }
 
             string owner = path;
-            if (owners.TryGetValue(schema, out var mapped)) owner = mapped;
+            if (owners.TryGetValue(schema, out var mapped))
+            {
+                owner = mapped;
+            }
             else if (!item.Field.IsBoolean)
             {
                 var sectionToggle = schema[..schema.LastIndexOf('.')] + ".Enabled";
-                if (items.ContainsKey(sectionToggle)) owner = sectionToggle;
+                if (items.ContainsKey(sectionToggle))
+                {
+                    owner = sectionToggle;
+                }
             }
             rows.Add((owner, new(item, row, column)));
         }
 
-        return rows.GroupBy(r => r.Owner).Select(g =>
-        {
-            var owner = items[g.Key];
-            var entries = g.Select(r => r.Entry).OrderByDescending(e => e.Item.Field.Path == g.Key)
-                .ThenByDescending(e => e.Item.Field.IsBoolean).ThenBy(e => e.Item.Field.Title, StringComparer.OrdinalIgnoreCase).ToArray();
-            return new TacticalBlock(owner.Group, owner.Field, entries);
-        }).OrderBy(b => b.Group).ThenByDescending(b => b.Key.EndsWith(".Enabled")).ThenBy(b => b.Title).ToArray();
+        return rows.GroupBy(r => r.Owner)
+            .Select(g =>
+            {
+                var owner = items[g.Key];
+                var entries = g.Select(r => r.Entry)
+                    .OrderByDescending(e => e.Item.Field.Path == g.Key)
+                    .ThenByDescending(e => e.Item.Field.IsBoolean)
+                    .ThenBy(e => e.Item.Field.Title, StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                return new TacticalBlock(owner.Group, owner.Field, entries);
+            })
+            .OrderBy(b => b.Group)
+            .ThenByDescending(b => b.Key.EndsWith(".Enabled"))
+            .ThenBy(b => b.Title)
+            .ToArray();
     }
 
     public static IEnumerable<TacticalBlock> Find(string group, string query, string view, TacticalProfile draft)
@@ -151,17 +222,36 @@ public static class TacticalEditorLayout
         query = query.Trim();
         foreach (var block in Blocks)
         {
-            if (group.Length > 0 && group != block.Group) continue;
+            if (group.Length > 0 && group != block.Group)
+            {
+                continue;
+            }
             bool matchedBlock = block.Title.Contains(query, StringComparison.OrdinalIgnoreCase);
-            var visible = block.Entries.Where(e => (view switch
+            var visible = block
+                .Entries.Where(e =>
+                    (
+                        view switch
+                        {
+                            "switches" => e.Item.Field.IsBoolean,
+                            "numbers" => !e.Item.Field.IsBoolean,
+                            "overrides" => draft.Values.ContainsKey(e.Item.Field.Path),
+                            _ => true,
+                        }
+                    )
+                    && (
+                        matchedBlock
+                        || e.Item.SearchText.Contains(query, StringComparison.OrdinalIgnoreCase)
+                        || e.Row?.Contains(query, StringComparison.OrdinalIgnoreCase) == true
+                    )
+                )
+                .ToArray();
+            if (visible.Length > 0)
+            {
+                yield return block with
                 {
-                    "switches" => e.Item.Field.IsBoolean,
-                    "numbers" => !e.Item.Field.IsBoolean,
-                    "overrides" => draft.Values.ContainsKey(e.Item.Field.Path),
-                    _ => true
-                }) && (matchedBlock || e.Item.SearchText.Contains(query, StringComparison.OrdinalIgnoreCase)
-                                    || e.Row?.Contains(query, StringComparison.OrdinalIgnoreCase) == true)).ToArray();
-            if (visible.Length > 0) yield return block with { Entries = visible };
+                    Entries = visible,
+                };
+            }
         }
     }
 }

@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
-using EFT.Interactive;
 using EFT.Ballistics;
+using EFT.Interactive;
 using EFT.InventoryLogic;
 using SAIN.Components;
 using SAIN.Models.Enums;
+using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
-using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.Classes.Mover;
@@ -27,14 +27,17 @@ public partial class DoorTacticClass : BotComponentClassBase
     private const float PEEK_DEPTH = 1.25f;
     private const float PEEK_LOOK_TIME = 0.4f;
     private const float EMERGENCY_WINDOW_AFTER_FAKE = 2.5f;
+
     // Longest the fake grenade may stay out waiting for the draw to land; the heal/stim hard caps.
     private const float FAKE_NADE_SHOW_TIME = 1.2f;
     private const float FAKE_HEAL_SHOW_TIME = 0.4f;
     private const float FAKE_STIM_SHOW_TIME = 0.3f;
+
     // 3.2 (was 2.5): the run-by now ends on an angle ~2.5m off the frame (gun on the doorway, not 0.9m beside it).
     private const float FAKE_MAX_DOOR_DIST = 3.2f;
     private const float FAKE_MAX_INFO_AGE = 60f;
     private const float FAKE_MAX_ENEMY_DOOR_DIST = 14f;
+
     // A momentary occlusion mid-fight is not "he's in the room behind that door": 45 of 102 sessions that never reached
     // the door ended within 1s, 73% of them started with the enemy seen 0.1s earlier (8 sims) - and each one put that
     // door on a 60s cooldown.
@@ -54,7 +57,6 @@ public partial class DoorTacticClass : BotComponentClassBase
         CanEverTick = false;
     }
 
-
     private bool MovingToward(Vector3 direction, float minSpeed)
     {
         direction.y = 0f;
@@ -72,10 +74,25 @@ public partial class DoorTacticClass : BotComponentClassBase
         get { return _session != null; }
     }
 
-    internal object LiveSession => _session != null && Time.time < _session.StartTime + SESSION_MAX_TIME ? _session : null;
-    internal int PeekStyle => _session?.PeekStyle ?? 0;
-    internal bool JumpedOut => _session?.Jumped == true;
-    internal bool JumpedBack => _session?.JumpedBack == true;
+    internal object LiveSession
+    {
+        get { return _session != null && Time.time < _session.StartTime + SESSION_MAX_TIME ? _session : null; }
+    }
+
+    internal int PeekStyle
+    {
+        get { return _session?.PeekStyle ?? 0; }
+    }
+
+    internal bool JumpedOut
+    {
+        get { return _session?.Jumped == true; }
+    }
+
+    internal bool JumpedBack
+    {
+        get { return _session?.JumpedBack == true; }
+    }
 
     public EPlan Plan
     {
@@ -227,7 +244,14 @@ public partial class DoorTacticClass : BotComponentClassBase
         return TryStartSupportRole(enemy, out reason);
     }
 
-    private static readonly HashSet<string> _uncountedRejects = new() { "disabled", "personalityNoTactics", "enemyVisibleOrNull", "holdDoorDisabled", "doorClaimedBy" };
+    private static readonly HashSet<string> _uncountedRejects = new()
+    {
+        "disabled",
+        "personalityNoTactics",
+        "enemyVisibleOrNull",
+        "holdDoorDisabled",
+        "doorClaimedBy",
+    };
     private Dictionary<(string Gate, string Reason), float> _nextRejectReports;
 
     private void CountReject(string prefix, string reason)
@@ -238,11 +262,17 @@ public partial class DoorTacticClass : BotComponentClassBase
         }
         int cut = reason.IndexOf('(');
         string key = cut > 0 ? reason.Substring(0, cut) : reason;
-        if (_uncountedRejects.Contains(key)) return;
+        if (_uncountedRejects.Contains(key))
+        {
+            return;
+        }
         var gate = (prefix, key);
         float now = Time.time;
         _nextRejectReports ??= new();
-        if (_nextRejectReports.TryGetValue(gate, out float next) && now < next) return;
+        if (_nextRejectReports.TryGetValue(gate, out float next) && now < next)
+        {
+            return;
+        }
         _nextRejectReports[gate] = now + 2f;
         Record($"{prefix}.{key}");
     }
@@ -255,10 +285,15 @@ public partial class DoorTacticClass : BotComponentClassBase
         get { return _session != null && !_session.IsSupport ? _session.Door.Id : -1; }
     }
 
-    private bool TacticsOn => Settings.Enabled && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+    private bool TacticsOn
+    {
+        get { return Settings.Enabled && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot); }
+    }
 
-    private bool HasResumeFor(Enemy enemy) => DoorContactWindow.CanResume(
-        Settings.ResumeAfterThirdParty, _resumeEnemyId, enemy?.EnemyProfileId, _resumeUntil, Time.time);
+    private bool HasResumeFor(Enemy enemy)
+    {
+        return DoorContactWindow.CanResume(Settings.ResumeAfterThirdParty, _resumeEnemyId, enemy?.EnemyProfileId, _resumeUntil, Time.time);
+    }
 
     internal bool TryResumeInterruptedDoor(Enemy enemy)
     {
@@ -290,7 +325,10 @@ public partial class DoorTacticClass : BotComponentClassBase
             reason = "holdDoorDisabled";
             return false;
         }
-        float baseChance = holdStance ? 1f : searchClear ? Settings.SearchRoomClearChance / 100f : GetBaseChance(personality);
+        float baseChance =
+            holdStance ? 1f
+            : searchClear ? Settings.SearchRoomClearChance / 100f
+            : GetBaseChance(personality);
         bool resuming = HasResumeFor(enemy);
         if (!resuming && baseChance <= 0f)
         {
@@ -308,9 +346,18 @@ public partial class DoorTacticClass : BotComponentClassBase
             reason = "noLastKnown";
             return false;
         }
-        if (resuming && (!ReferenceEquals(Bot.GoalEnemy, enemy) || !enemy.EnemyKnown || !Bot.SAINLayersActive
-            || Bot.GameEnding || BotOwner.Memory.IsUnderFire || Bot.Grenade.GrenadeDangerPoint != null
-            || Bot.Decision.CurrentSelfDecision != ESelfActionType.None))
+        if (
+            resuming
+            && (
+                !ReferenceEquals(Bot.GoalEnemy, enemy)
+                || !enemy.EnemyKnown
+                || !Bot.SAINLayersActive
+                || Bot.GameEnding
+                || BotOwner.Memory.IsUnderFire
+                || Bot.Grenade.GrenadeDangerPoint != null
+                || Bot.Decision.CurrentSelfDecision != ESelfActionType.None
+            )
+        )
         {
             reason = "resumeNativePriority";
             return false;
@@ -320,8 +367,16 @@ public partial class DoorTacticClass : BotComponentClassBase
             reason = "justLostSight";
             return false;
         }
-        if (!DoorContactWindow.IsCurrent(enemy.TimeSinceLastKnownUpdated, searchClear, resuming,
-            Settings.ApproachContactLifetime, Settings.SearchRoomClearMaxInfoAge, Settings.ResumeWindow))
+        if (
+            !DoorContactWindow.IsCurrent(
+                enemy.TimeSinceLastKnownUpdated,
+                searchClear,
+                resuming,
+                Settings.ApproachContactLifetime,
+                Settings.SearchRoomClearMaxInfoAge,
+                Settings.ResumeWindow
+            )
+        )
         {
             reason = "lastKnownTooOld";
             return false;
@@ -338,10 +393,17 @@ public partial class DoorTacticClass : BotComponentClassBase
             reason = $"otherEnemyActive({otherEnemy})";
             return false;
         }
-        if (resuming && CloseThirdPartyGunfire(enemy, out reason)) return false;
+        if (resuming && CloseThirdPartyGunfire(enemy, out reason))
+        {
+            return false;
+        }
 
         float time = Time.time;
-        if (_doorCooldowns.TryGetValue(geo.Data.Id, out float until) && until > time && !(rollCooldownOnly && geo.Data.Id == _rollFailedDoor))
+        if (
+            _doorCooldowns.TryGetValue(geo.Data.Id, out float until)
+            && until > time
+            && !(rollCooldownOnly && geo.Data.Id == _rollFailedDoor)
+        )
         {
             reason = "doorCooldown";
             return false;
@@ -360,7 +422,10 @@ public partial class DoorTacticClass : BotComponentClassBase
 
         float quiet = enemy.TimeSinceLastKnownUpdated;
         bool stalemate = quiet >= 10f && quiet <= 60f;
-        float chance = testMode ? 1f : searchClear ? baseChance : Mathf.Clamp01(baseChance * Settings.ChanceMultiplier * (stalemate ? 1.8f : 1f));
+        float chance =
+            testMode ? 1f
+            : searchClear ? baseChance
+            : Mathf.Clamp01(baseChance * Settings.ChanceMultiplier * (stalemate ? 1.8f : 1f));
         if (stalemate && !holdStance && !searchClear)
         {
             Record("door.stalemateBoost");
@@ -372,8 +437,16 @@ public partial class DoorTacticClass : BotComponentClassBase
             _cooldownFromRoll = true;
             _rollFailedDoor = geo.Data.Id;
             reason = $"rollFailed({chance:0.00})";
-            if (ActionObserved != null) Record($"door.rollFailed.{personality}");
-            if (LogOn) Log($"{Who()} skipped door {geo.Data.Id}: chance roll failed ({chance:0.00}), door cooldown {DOOR_COOLDOWN_AFTER_ROLL_FAIL}s");
+            if (ActionObserved != null)
+            {
+                Record($"door.rollFailed.{personality}");
+            }
+            if (LogOn)
+            {
+                Log(
+                    $"{Who()} skipped door {geo.Data.Id}: chance roll failed ({chance:0.00}), door cooldown {DOOR_COOLDOWN_AFTER_ROLL_FAIL}s"
+                );
+            }
             return false;
         }
 
@@ -384,7 +457,10 @@ public partial class DoorTacticClass : BotComponentClassBase
             holdStance = shortHold = searchClear = false;
         }
         Session session = BuildSession(personality, enemy, geo, holdStance, out reason, searchClear);
-        if (resuming && session != null) session.FirstStep = EStep.MoveToStack;
+        if (resuming && session != null)
+        {
+            session.FirstStep = EStep.MoveToStack;
+        }
         if (session != null && shortHold)
         {
             session.HoldTime = Mathf.Min(session.HoldTime, Random.Range(8f, 15f));
@@ -420,8 +496,14 @@ public partial class DoorTacticClass : BotComponentClassBase
             _doorCooldowns[geo.Data.Id] = time + DOOR_COOLDOWN_AFTER_ROLL_FAIL;
             _nextAllowedTime = time + GLOBAL_COOLDOWN;
             _cooldownFromRoll = false;
-            if (LogOn) Log($"{Who()} could not plan at door {geo.Data.Id}: {reason}");
-            if (ActionObserved != null) Record($"door.planFailed.{reason}", doorId: geo.Data.Id);
+            if (LogOn)
+            {
+                Log($"{Who()} could not plan at door {geo.Data.Id}: {reason}");
+            }
+            if (ActionObserved != null)
+            {
+                Record($"door.planFailed.{reason}", doorId: geo.Data.Id);
+            }
             return false;
         }
 
@@ -438,15 +520,31 @@ public partial class DoorTacticClass : BotComponentClassBase
             _resumeUntil = 0f;
             session.ResumeMovePending = true;
             Record("door.resumeRequested", session);
-            if (LogOn) Log($"{Who()} restarting at door {geo.Data.Id} after {_resumeReason}");
+            if (LogOn)
+            {
+                Log($"{Who()} restarting at door {geo.Data.Id} after {_resumeReason}");
+            }
         }
-        if (holdStance) Record(session.FirstStep == EStep.Hold ? "door.hold.stay" : "door.hold.reposition");
-        if (ActionObserved != null) Record(holdStance ? $"door.start.hold.{session.Plan}" : searchClear ? $"door.start.search.{session.Plan}" : $"door.start.{personality}.{session.Plan}");
-        if (LogOn) Log(
-            $"{Who()} START plan={session.Plan}{(holdStance ? " (hold stance)" : searchClear ? " (search: clear before entering)" : "")} door={geo.Data.Id} doorState={geo.Data.Door.DoorState} "
-                + $"botDist={geo.BotDistance:0.0}m enemyDepth={geo.EnemyDepth:0.0}m sinceKnown={enemy.TimeSinceLastKnownUpdated:0.0}s "
-                + $"fakeNade={session.WantFakeNade} fakeHeal={session.WantFakeHeal} hold={session.HoldTime:0}s"
-        );
+        if (holdStance)
+        {
+            Record(session.FirstStep == EStep.Hold ? "door.hold.stay" : "door.hold.reposition");
+        }
+        if (ActionObserved != null)
+        {
+            Record(
+                holdStance ? $"door.start.hold.{session.Plan}"
+                : searchClear ? $"door.start.search.{session.Plan}"
+                : $"door.start.{personality}.{session.Plan}"
+            );
+        }
+        if (LogOn)
+        {
+            Log(
+                $"{Who()} START plan={session.Plan}{(holdStance ? " (hold stance)" : searchClear ? " (search: clear before entering)" : "")} door={geo.Data.Id} doorState={geo.Data.Door.DoorState} "
+                    + $"botDist={geo.BotDistance:0.0}m enemyDepth={geo.EnemyDepth:0.0}m sinceKnown={enemy.TimeSinceLastKnownUpdated:0.0}s "
+                    + $"fakeNade={session.WantFakeNade} fakeHeal={session.WantFakeHeal} hold={session.HoldTime:0}s"
+            );
+        }
         SetStep(session.FirstStep, "start");
         if (Settings.SquadRoles)
         {
@@ -474,7 +572,12 @@ public partial class DoorTacticClass : BotComponentClassBase
         if (length > limit)
         {
             why = "stackPathDetour";
-            if (LogOn) Log($"{Who()} stack path {length:0}m vs straight {straight:0}m (limit {limit:0}m, plan {s.Plan}, height diff {s.Stack.y - Bot.Position.y:0.0}m)");
+            if (LogOn)
+            {
+                Log(
+                    $"{Who()} stack path {length:0}m vs straight {straight:0}m (limit {limit:0}m, plan {s.Plan}, height diff {s.Stack.y - Bot.Position.y:0.0}m)"
+                );
+            }
             return false;
         }
         return true;
@@ -517,7 +620,7 @@ public partial class DoorTacticClass : BotComponentClassBase
     private bool FindDoor(Vector3 enemyPos, out DoorGeometry best, out string reason, int? requiredDoor = null)
     {
         best = default;
-        var doors = Bot.DoorOpener.NearbyDoors(Bot.Position,Settings.ApproachDoorDistance);
+        var doors = Bot.DoorOpener.NearbyDoors(Bot.Position, Settings.ApproachDoorDistance);
         if (doors == null || doors.Count == 0)
         {
             reason = "noDoorsInVoxel";
@@ -543,7 +646,9 @@ public partial class DoorTacticClass : BotComponentClassBase
             }
 
             if (!DoorOpener.TryDoorway(data.Link, out var frame))
+            {
                 continue;
+            }
             Vector3 center = new(frame.Center.X, frame.Center.Y, frame.Center.Z);
             Vector3 axis = new(frame.Axis.X, 0f, frame.Axis.Z);
             float width = frame.HalfWidth * 2f;
@@ -690,10 +795,19 @@ public partial class DoorTacticClass : BotComponentClassBase
         {
             return;
         }
-        if (LogOn) Log($"{Who()} step {s.Step} -> {step} ({why}) t={Time.time - s.StartTime:0.0}s");
-        if (why == "atStack") Record("door.stack.arrived");
+        if (LogOn)
+        {
+            Log($"{Who()} step {s.Step} -> {step} ({why}) t={Time.time - s.StartTime:0.0}s");
+        }
+        if (why == "atStack")
+        {
+            Record("door.stack.arrived");
+        }
         s.Step = step;
-        if (ActionObserved != null) Record($"step.{step}");
+        if (ActionObserved != null)
+        {
+            Record($"step.{step}");
+        }
         s.StepStartTime = Time.time;
         s.ProgressCheckTime = 0f;
         s.NextMoveOrderTime = 0f;
@@ -721,9 +835,10 @@ public partial class DoorTacticClass : BotComponentClassBase
             return;
         }
         ECombatDecision next = Bot.Decision.CurrentCombatDecision;
-        string why = next == ECombatDecision.StandAndShoot
-            ? "enemySpotted(StandAndShoot)"
-            : BotOwner.Memory.IsUnderFire ? $"underFire(interrupted:{next})" : $"interrupted({next})";
+        string why =
+            next == ECombatDecision.StandAndShoot ? "enemySpotted(StandAndShoot)"
+            : BotOwner.Memory.IsUnderFire ? $"underFire(interrupted:{next})"
+            : $"interrupted({next})";
         End(why);
     }
 
@@ -735,9 +850,13 @@ public partial class DoorTacticClass : BotComponentClassBase
             return;
         }
         if (s.FakeNadeDrawn || _fakeDrawPending)
+        {
             ForceRestoreWeapon();
+        }
         if (s.IsSupport)
+        {
             ReleaseSupport(ref _activeSupport);
+        }
         ReleaseClearProjectile();
         _session = null;
         // The tactic walks at 0.45-0.7 and crouches; SAIN's StandAndShoot never resets either, so without this
@@ -752,13 +871,18 @@ public partial class DoorTacticClass : BotComponentClassBase
             Record("reservation.released", s);
         }
         string resultKey = result.Contains("(") ? result.Substring(0, result.IndexOf('(')) : result.Split(':')[0];
-        if (ActionObserved != null) Record($"door.end.{s.Plan}.{resultKey}", s);
+        if (ActionObserved != null)
+        {
+            Record($"door.end.{s.Plan}.{resultKey}", s);
+        }
         float time = Time.time;
         _doorCooldowns[s.Door.Id] = time + DOOR_COOLDOWN_AFTER_SESSION;
         _nextAllowedTime = time + GLOBAL_COOLDOWN;
         _cooldownFromRoll = false;
-        if (time - s.StartTime < FIZZLE_TIME
-            && (resultKey == "enemySpotted" || resultKey == "rushInstead" || resultKey == "interrupted" || resultKey == "goalEnemyChanged"))
+        if (
+            time - s.StartTime < FIZZLE_TIME
+            && (resultKey == "enemySpotted" || resultKey == "rushInstead" || resultKey == "interrupted" || resultKey == "goalEnemyChanged")
+        )
         {
             // Never got going (he came back in sight / SAIN switched straight away): not a used-up door. 60s here blocked
             // the real chance a few seconds later.
@@ -766,12 +890,24 @@ public partial class DoorTacticClass : BotComponentClassBase
             _nextAllowedTime = time + 3f;
             Record("door.fizzled");
         }
-        if (resultKey == "moveTimeout" || resultKey == "stuck" || resultKey == "noPath" || resultKey == "doorDidNotOpen" || resultKey == "doorOpenFailed")
+        if (
+            resultKey == "moveTimeout"
+            || resultKey == "stuck"
+            || resultKey == "noPath"
+            || resultKey == "doorDidNotOpen"
+            || resultKey == "doorOpenFailed"
+        )
         {
             // Failed to even get going: don't chain straight into the next door (one bot started 8 sessions in a row).
             _nextAllowedTime = time + FAIL_COOLDOWN;
         }
-        if (!s.IsSupport && !Bot.DoorOpener.HasTacticalEntry && Settings.ResumeAfterThirdParty && IsThirdPartyResult(result) && s.Enemy != null)
+        if (
+            !s.IsSupport
+            && !Bot.DoorOpener.HasTacticalEntry
+            && Settings.ResumeAfterThirdParty
+            && IsThirdPartyResult(result)
+            && s.Enemy != null
+        )
         {
             // Come back to this door once the third party is dealt with: short cooldown, no re-roll.
             _doorCooldowns[s.Door.Id] = time + 5f;
@@ -781,12 +917,20 @@ public partial class DoorTacticClass : BotComponentClassBase
             _resumeUntil = time + Settings.ResumeWindow;
             _resumeReason = result;
             Record("door.resumeArmed", s);
-            if (LogOn) Log($"{Who()} door {s.Door.Id} dropped for a third party ({result}) - will resume within {Settings.ResumeWindow:0}s if the room enemy is still there");
+            if (LogOn)
+            {
+                Log(
+                    $"{Who()} door {s.Door.Id} dropped for a third party ({result}) - will resume within {Settings.ResumeWindow:0}s if the room enemy is still there"
+                );
+            }
         }
-        if (LogOn) Log(
-            $"{Who()} END plan={s.Plan} lastStep={s.Step} result={result} duration={time - s.StartTime:0.0}s "
-                + $"jumped={s.Jumped} fakeNade={s.FakeNadeDrawn} fakeHeal={s.FakeHealStarted} enemyVisibleNow={s.Enemy?.IsVisible}"
-        );
+        if (LogOn)
+        {
+            Log(
+                $"{Who()} END plan={s.Plan} lastStep={s.Step} result={result} duration={time - s.StartTime:0.0}s "
+                    + $"jumped={s.Jumped} fakeNade={s.FakeNadeDrawn} fakeHeal={s.FakeHealStarted} enemyVisibleNow={s.Enemy?.IsVisible}"
+            );
+        }
     }
 
     internal void ReleaseOwnership()
@@ -826,27 +970,57 @@ public partial class DoorTacticClass : BotComponentClassBase
 
     public event System.Action<string, string, string, string> ActionObserved;
     public int ActionDoorId { get; private set; } = -1;
-    internal object JournalContext => new { leaseOwner = _lease?.Owner, leaseUntil = _lease?.Until,
-        leaseDeadline = _lease?.Deadline, start = _session?.StartTime, stepStart = _session?.StepStartTime,
-        holdSeconds = _session?.HoldTime, peekStyle = _session?.PeekStyle, sideX = _session?.BotSide.x,
-        sideZ = _session?.BotSide.z, x = _session?.Center.x, y = _session?.Center.y, z = _session?.Center.z };
+
+    internal object JournalContext
+    {
+        get
+        {
+            return new
+            {
+                leaseOwner = _lease?.Owner,
+                leaseUntil = _lease?.Until,
+                leaseDeadline = _lease?.Deadline,
+                start = _session?.StartTime,
+                stepStart = _session?.StepStartTime,
+                holdSeconds = _session?.HoldTime,
+                peekStyle = _session?.PeekStyle,
+                sideX = _session?.BotSide.x,
+                sideZ = _session?.BotSide.z,
+                x = _session?.Center.x,
+                y = _session?.Center.y,
+                z = _session?.Center.z,
+            };
+        }
+    }
+
     private bool _observerWarning;
 
     private void Record(string action, Session session = null, int? doorId = null)
     {
         var observers = ActionObserved;
-        if (observers == null) return;
+        if (observers == null)
+        {
+            return;
+        }
         session ??= _session;
         ActionDoorId = doorId ?? session?.Door.Id ?? _lease?.Door ?? -1;
         var plan = (session?.Plan ?? EPlan.None).ToString();
         var step = (session?.Step ?? EStep.None).ToString();
         foreach (System.Action<string, string, string, string> observe in observers.GetInvocationList())
-            try { observe(Bot.ProfileId, action, plan, step); }
+        {
+            try
+            {
+                observe(Bot.ProfileId, action, plan, step);
+            }
             catch (System.Exception ex)
             {
-                if (!_observerWarning) Logger.LogWarning("Door tactic observer failed: " + ex.Message);
+                if (!_observerWarning)
+                {
+                    Logger.LogWarning("Door tactic observer failed: " + ex.Message);
+                }
                 _observerWarning = true;
             }
+        }
     }
 
     private string Who()
@@ -901,6 +1075,7 @@ public partial class DoorTacticClass : BotComponentClassBase
         }
         return _peek.Tick(s.LookTarget.Value, s.Center, cc.HoldStepToOpenAngleMax, 0.8f);
     }
+
     private float _nextAllowedTime;
     private bool _cooldownFromRoll;
     private int _rollFailedDoor = -1;

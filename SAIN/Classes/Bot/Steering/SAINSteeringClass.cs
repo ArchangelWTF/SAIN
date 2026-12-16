@@ -138,8 +138,7 @@ public class SAINSteeringClass : BotComponentClassBase
     {
         if (enemy != null)
         {
-            LookToPoint(Bot.Decision.EnemyDecisions.TryLookAtLastSeen(enemy, out var aim)
-                ? aim : enemy.EnemyPosition + WeaponRootOffset);
+            LookToPoint(Bot.Decision.EnemyDecisions.TryLookAtLastSeen(enemy, out var aim) ? aim : enemy.EnemyPosition + WeaponRootOffset);
         }
     }
 

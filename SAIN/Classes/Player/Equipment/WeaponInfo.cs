@@ -23,6 +23,7 @@ public class WeaponInfo
     public EWeaponClass WeaponClass { get; private set; }
     public string AmmoCaliber { get; private set; }
     public float CalculatedAudibleRange { get; private set; }
+
     public AISoundType AISoundType
     {
         get { return HasSuppressor ? AISoundType.silencedGun : AISoundType.gun; }
@@ -46,6 +47,7 @@ public class WeaponInfo
     public bool HasSuppressor { get; private set; }
     public float BaseAudibleRange { get; private set; } = 150f;
     public float MuzzleLoudness { get; private set; } = 0f;
+
     public bool Subsonic
     {
         get { return Weapon != null && BulletSpeed < SuperSonicSpeed; }
@@ -58,6 +60,7 @@ public class WeaponInfo
     public float BulletSpeed { get; private set; } = 600f;
     public float EngagementDistance { get; private set; } = 150f;
     public Weapon Weapon { get; private set; }
+
     public float Durability
     {
         get { return Weapon.Repairable.Durability / (float)Weapon.Repairable.TemplateDurability; }
@@ -95,9 +98,15 @@ public class WeaponInfo
             foreach (var mod in Weapon.Mods)
             {
                 if (index >= observedMods.Count || !ReferenceEquals(observedMods[index++], mod))
-                { same = false; break; }
+                {
+                    same = false;
+                    break;
+                }
             }
-            if (same && index == observedMods.Count) return;
+            if (same && index == observedMods.Count)
+            {
+                return;
+            }
         }
         Update(player);
     }
@@ -105,7 +114,10 @@ public class WeaponInfo
     private void UpdateWeaponData(Player Player, IEnumerable<Mod> mods)
     {
         observedMods.Clear();
-        if (mods != null) observedMods.AddRange(mods);
+        if (mods != null)
+        {
+            observedMods.AddRange(mods);
+        }
         var ammo = Weapon.CurrentAmmoTemplate;
         observedAmmo = ammo;
         FindModType(observedMods);

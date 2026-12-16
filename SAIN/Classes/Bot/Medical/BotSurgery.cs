@@ -37,7 +37,10 @@ public class BotSurgery : BotBase
         return AreaClearForSurgery;
     }
 
-    internal bool Tactical => GlobalSettings.General.TacticalSurgery && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+    internal bool Tactical
+    {
+        get { return GlobalSettings.General.TacticalSurgery && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot); }
+    }
 
     private bool interrupted;
     private EBodyPart? operationPart;
@@ -49,26 +52,39 @@ public class BotSurgery : BotBase
     public override void ManualUpdate()
     {
         base.ManualUpdate();
-        if (UnityEngine.Time.time < nextSafetyCheck) return;
+        if (UnityEngine.Time.time < nextSafetyCheck)
+        {
+            return;
+        }
         nextSafetyCheck = UnityEngine.Time.time + .2f;
         var kit = BotOwner.Medecine?.SurgicalKit;
         // CancelCurrent clears the public Using flag immediately. The native operation
         // can still be applying the kit, or can finish without returning the hands.
-        if (kit?._lastIsCanceled == true && Bot.Player.HandsController is EFT.Player.MedsController meds
-            && meds.CurrentOperation is { } operation && Tactical)
+        if (
+            kit?._lastIsCanceled == true
+            && Bot.Player.HandsController is EFT.Player.MedsController meds
+            && meds.CurrentOperation is { } operation
+            && Tactical
+        )
         {
-            bool finished = operation._finished || (kit._bodyPartToHeal.HasValue
-                && !Bot.Player.HealthController.IsBodyPartDestroyed(kit._bodyPartToHeal.Value));
-            bool idle = finished && !BotOwner.Medecine.Using
-                && Bot.Player.HealthController.FindActiveEffect<EFT.HealthSystem.IMedEffect>() == null;
-            if (cancelledReturn.ShouldRetry(UnityEngine.Time.time, operation, meds.Item,
-                kit.CurUsingMeds ?? operationItem, idle))
+            bool finished =
+                operation._finished
+                || (kit._bodyPartToHeal.HasValue && !Bot.Player.HealthController.IsBodyPartDestroyed(kit._bodyPartToHeal.Value));
+            bool idle =
+                finished && !BotOwner.Medecine.Using && Bot.Player.HealthController.FindActiveEffect<EFT.HealthSystem.IMedEffect>() == null;
+            if (cancelledReturn.ShouldRetry(UnityEngine.Time.time, operation, meds.Item, kit.CurUsingMeds ?? operationItem, idle))
             {
                 bool accepted = BotOwner.WeaponManager?.Selector?.TakePrevWeapon() == true;
-                Bot.OnTacticalManeuver("H02", accepted ? "retried return after cancelled surgery" : "return after cancelled surgery refused");
+                Bot.OnTacticalManeuver(
+                    "H02",
+                    accepted ? "retried return after cancelled surgery" : "return after cancelled surgery refused"
+                );
             }
         }
-        else cancelledReturn = default;
+        else
+        {
+            cancelledReturn = default;
+        }
         if (kit?.Using != true || !Tactical)
         {
             interrupted = false;
@@ -77,33 +93,47 @@ public class BotSurgery : BotBase
             operationPart = null;
             return;
         }
-        if (operationPart != kit._bodyPartToHeal || !ReferenceEquals(operationItem,kit.CurUsingMeds))
+        if (operationPart != kit._bodyPartToHeal || !ReferenceEquals(operationItem, kit.CurUsingMeds))
         {
             interrupted = false;
             handsWatch = default;
             operationItem = kit.CurUsingMeds;
             operationPart = kit._bodyPartToHeal;
         }
-        if (interrupted || kit._lastIsCanceled || !operationPart.HasValue ||
-            !Bot.Player.HealthController.IsBodyPartDestroyed(operationPart.Value)) return;
+        if (
+            interrupted
+            || kit._lastIsCanceled
+            || !operationPart.HasValue
+            || !Bot.Player.HealthController.IsBodyPartDestroyed(operationPart.Value)
+        )
+        {
+            return;
+        }
         // The hands can finish a forced transition without firing the kit callback.
         // Release only an observed, abandoned operation. Never award HP or consume a kit.
         var hands = Bot.Player.HandsController;
-        if (handsWatch.Lost(UnityEngine.Time.time, hands is EFT.IMedsController,
-            hands is EFT.Player.FirearmController && BotOwner.WeaponManager.Selector.IsWeaponReady &&
-            !BotOwner.Medecine.FirstAid.Using && !BotOwner.Medecine.Stimulators.Using))
+        if (
+            handsWatch.Lost(
+                UnityEngine.Time.time,
+                hands is EFT.IMedsController,
+                hands is EFT.Player.FirearmController
+                    && BotOwner.WeaponManager.Selector.IsWeaponReady
+                    && !BotOwner.Medecine.FirstAid.Using
+                    && !BotOwner.Medecine.Stimulators.Using
+            )
+        )
         {
             kit.Using = false;
             SurgeryStarted = false;
             handsWatch = default;
-            Bot.OnTacticalManeuver("H02","released interrupted surgery after hands changed");
+            Bot.OnTacticalManeuver("H02", "released interrupted surgery after hands changed");
             return;
         }
-        if (BotOwner.Memory.IsUnderFire || Bot.Medical.TimeSinceShot < 1f || NearestPath(0f,out _) < 12f)
+        if (BotOwner.Memory.IsUnderFire || Bot.Medical.TimeSinceShot < 1f || NearestPath(0f, out _) < 12f)
         {
             interrupted = true;
             kit.CancelCurrent();
-            Bot.OnTacticalManeuver("H02","interrupted unsafe surgery");
+            Bot.OnTacticalManeuver("H02", "interrupted unsafe surgery");
         }
     }
 
@@ -111,22 +141,31 @@ public class BotSurgery : BotBase
     {
         var med = BotOwner?.Medecine;
         var kit = med?.SurgicalKit;
-        if (kit == null || med?.FirstAid == null) return false;
-        if (med.FirstAid.IsBleeding && (!Tactical || TacticalFirstAid.BleedingOnLivePart(Bot))) return false;
+        if (kit == null || med?.FirstAid == null)
+        {
+            return false;
+        }
+        if (med.FirstAid.IsBleeding && (!Tactical || TacticalFirstAid.BleedingOnLivePart(Bot)))
+        {
+            return false;
+        }
         return Tactical && kit.Using || kit.ShallStartUse();
     }
 
-    private static (float chance, float quiet, float dist) Relaxed(EPersonality p) => p switch
+    private static (float chance, float quiet, float dist) Relaxed(EPersonality p)
     {
-        EPersonality.Rat => (80f, 20f, 30f),
-        EPersonality.Coward => (80f, 20f, 35f),
-        EPersonality.SnappingTurtle => (70f, 20f, 30f),
-        EPersonality.Timmy => (60f, 25f, 40f),
-        EPersonality.Chad => (35f, 30f, 45f),
-        EPersonality.GigaChad => (25f, 30f, 50f),
-        EPersonality.Wreckless => (15f, 35f, 50f),
-        _ => (50f, 25f, 40f),
-    };
+        return p switch
+        {
+            EPersonality.Rat => (80f, 20f, 30f),
+            EPersonality.Coward => (80f, 20f, 35f),
+            EPersonality.SnappingTurtle => (70f, 20f, 30f),
+            EPersonality.Timmy => (60f, 25f, 40f),
+            EPersonality.Chad => (35f, 30f, 45f),
+            EPersonality.GigaChad => (25f, 30f, 50f),
+            EPersonality.Wreckless => (15f, 35f, 50f),
+            _ => (50f, 25f, 40f),
+        };
+    }
 
     private bool CheckRelaxed()
     {
@@ -183,7 +222,6 @@ public class BotSurgery : BotBase
     private bool _relaxedActive;
     private bool _relaxedRollHit;
     private float _relaxedRollUntil;
-
 
     private bool CheckEnemies()
     {

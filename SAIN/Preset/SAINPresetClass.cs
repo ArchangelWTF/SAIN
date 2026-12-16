@@ -1,6 +1,5 @@
 using System;
 using Newtonsoft.Json;
-using SAIN.Preset.Shared.Tactics;
 using SAIN.Extensions;
 using SAIN.Plugin;
 using SAIN.Preset.BotSettings;
@@ -11,6 +10,7 @@ using SAIN.Preset.Shared.BotSettings.SAINSettings;
 using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.Preset;
+using SAIN.Preset.Shared.Tactics;
 
 namespace SAIN.Preset;
 
@@ -59,31 +59,42 @@ public class SAINPresetClass
 
     private static GlobalSettingsClass CopyGlobals(GlobalSettingsClass source)
     {
-        var copy=GlobalSettingsClass.CreateDetached();
-        JsonConvert.PopulateObject(JsonConvert.SerializeObject(source),copy,
-            new JsonSerializerSettings {ObjectCreationHandling=ObjectCreationHandling.Replace});
+        var copy = GlobalSettingsClass.CreateDetached();
+        JsonConvert.PopulateObject(
+            JsonConvert.SerializeObject(source),
+            copy,
+            new JsonSerializerSettings { ObjectCreationHandling = ObjectCreationHandling.Replace }
+        );
         return copy;
     }
 
     internal void ApplyTactics()
     {
-        var tactics=ServerConfigClient.Tactics;
+        var tactics = ServerConfigClient.Tactics;
         if (tactics != null)
         {
-            if (ReferenceEquals(GlobalSettings,nativeGlobals)) GlobalSettings=CopyGlobals(nativeGlobals);
-            TacticalCatalog.Apply(tactics,GlobalSettings);
+            if (ReferenceEquals(GlobalSettings, nativeGlobals))
+            {
+                GlobalSettings = CopyGlobals(nativeGlobals);
+            }
+            TacticalCatalog.Apply(tactics, GlobalSettings);
         }
-        else if (!ReferenceEquals(GlobalSettings,nativeGlobals))
-            TacticalCatalog.RestoreOwned(nativeGlobals,GlobalSettings);
+        else if (!ReferenceEquals(GlobalSettings, nativeGlobals))
+        {
+            TacticalCatalog.RestoreOwned(nativeGlobals, GlobalSettings);
+        }
         SAINComponent.Classes.Tactics.ContactManeuvers.ApplyDifficulty(GlobalSettings.General.TacticalDifficulty);
-        GlobalSettingsClass.Instance=GlobalSettings;
+        GlobalSettingsClass.Instance = GlobalSettings;
     }
 
     internal GlobalSettingsClass GlobalsForExport()
     {
-        if (ReferenceEquals(GlobalSettings,nativeGlobals)) return nativeGlobals;
-        var copy=CopyGlobals(GlobalSettings);
-        TacticalCatalog.RestoreOwned(nativeGlobals,copy);
+        if (ReferenceEquals(GlobalSettings, nativeGlobals))
+        {
+            return nativeGlobals;
+        }
+        var copy = CopyGlobals(GlobalSettings);
+        TacticalCatalog.RestoreOwned(nativeGlobals, copy);
         return copy;
     }
 

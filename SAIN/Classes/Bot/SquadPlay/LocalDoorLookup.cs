@@ -15,19 +15,28 @@ internal sealed class LocalDoorLookup
     internal void Add(Door door)
     {
         if (string.IsNullOrEmpty(door.Id))
+        {
             return;
+        }
         if (doors.TryGetValue(door.Id, out var prior))
         {
             if (prior is null || prior == door)
+            {
                 return;
+            }
             doors[door.Id] = null;
         }
         else
+        {
             doors.Add(door.Id, door);
+        }
         Revision++;
     }
 
-    internal Door? Find(string id) => doors.TryGetValue(id, out var door) ? door : null;
+    internal Door? Find(string id)
+    {
+        return doors.TryGetValue(id, out var door) ? door : null;
+    }
 
     internal void Clear()
     {

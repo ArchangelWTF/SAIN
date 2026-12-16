@@ -8,21 +8,40 @@ namespace SAIN.SAINComponent.Classes;
 public partial class SAINCoverClass
 {
     private CoverPoint shiftOrigin;
-    private object shiftAction, shiftEnemy;
+    private object shiftAction;
+    private object shiftEnemy;
     private int shiftFrame;
 
-    private bool CanHandOffShift => Bot.BotActive && !Bot.IsDead && !Bot.GameEnding &&
-        TacticalRoleScope.AllowsCustomRole(Bot) && TacticalIntegration.Allows(Bot);
+    private bool CanHandOffShift
+    {
+        get
+        {
+            return Bot.BotActive
+                && !Bot.IsDead
+                && !Bot.GameEnding
+                && TacticalRoleScope.AllowsCustomRole(Bot)
+                && TacticalIntegration.Allows(Bot);
+        }
+    }
 
     internal bool WaitForShiftCandidate()
     {
-        if (Bot.CurrentAction is not SeekCoverAction || !CanHandOffShift ||
-            Bot.Decision.CurrentCombatDecision == ECombatDecision.ShiftCover || CoverInUse == null)
+        if (
+            Bot.CurrentAction is not SeekCoverAction
+            || !CanHandOffShift
+            || Bot.Decision.CurrentCombatDecision == ECombatDecision.ShiftCover
+            || CoverInUse == null
+        )
+        {
             return false;
+        }
         foreach (var point in CoverPoints)
-            if (point != null && point.CoverHeight > CoverInUse.CoverHeight &&
-                (point.Position - CoverInUse.Position).sqrMagnitude > 5f)
+        {
+            if (point != null && point.CoverHeight > CoverInUse.CoverHeight && (point.Position - CoverInUse.Position).sqrMagnitude > 5f)
+            {
                 return false;
+            }
+        }
         return true;
     }
 
@@ -30,7 +49,9 @@ public partial class SAINCoverClass
     {
         ClearShift();
         if (CoverInUse == null || Bot.Decision.CurrentCombatDecision != ECombatDecision.ShiftCover || !CanHandOffShift)
+        {
             return;
+        }
         shiftOrigin = CoverInUse;
         shiftAction = seek;
         shiftEnemy = Bot.GoalEnemy;
@@ -39,24 +60,49 @@ public partial class SAINCoverClass
 
     internal void BindShift(object action)
     {
-        if (Time.frameCount - shiftFrame is < 0 or > 1 || !ReferenceEquals(Bot.CurrentAction, shiftAction) ||
-            !ReferenceEquals(shiftEnemy,Bot.GoalEnemy))
+        if (
+            Time.frameCount - shiftFrame is < 0 or > 1
+            || !ReferenceEquals(Bot.CurrentAction, shiftAction)
+            || !ReferenceEquals(shiftEnemy, Bot.GoalEnemy)
+        )
+        {
             ClearShift();
+        }
         else if (shiftOrigin != null)
+        {
             shiftAction = action;
+        }
     }
 
     internal CoverPoint TakeShiftOrigin(object action)
     {
         var result = CoverInUse;
-        if (result == null && shiftOrigin != null && ReferenceEquals(action,shiftAction) &&
-            ReferenceEquals(action,Bot.CurrentAction) && ReferenceEquals(shiftEnemy,Bot.GoalEnemy) &&
-            Bot.Decision.CurrentCombatDecision == ECombatDecision.ShiftCover && CanHandOffShift)
+        if (
+            result == null
+            && shiftOrigin != null
+            && ReferenceEquals(action, shiftAction)
+            && ReferenceEquals(action, Bot.CurrentAction)
+            && ReferenceEquals(shiftEnemy, Bot.GoalEnemy)
+            && Bot.Decision.CurrentCombatDecision == ECombatDecision.ShiftCover
+            && CanHandOffShift
+        )
         {
             result = shiftOrigin;
-            if (Logger.DebugEnabled) Logger.LogDebug($"{Bot.ProfileId} ShiftCover used previous SeekCover origin {result.Position}");
-            Bot.DiagnosticJournal?.Detail(Bot, "cover-shift", "previous-seek-origin",
-                new { result.Position.x, result.Position.y, result.Position.z });
+            if (Logger.DebugEnabled)
+            {
+                Logger.LogDebug($"{Bot.ProfileId} ShiftCover used previous SeekCover origin {result.Position}");
+            }
+            Bot.DiagnosticJournal?.Detail(
+                Bot,
+                "cover-shift",
+                "previous-seek-origin",
+                new
+                {
+                    result.Position.x,
+                    result.Position.y,
+                    result.Position.z,
+                }
+            );
         }
         ClearShift();
         return result;

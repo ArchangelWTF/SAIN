@@ -31,7 +31,10 @@ public class BotSpawnController : BotManagerBase
         }
     }
 
-    public static BotSpawnController Instance => ActiveRaidOwner<BotSpawnController>.Current;
+    public static BotSpawnController Instance
+    {
+        get { return ActiveRaidOwner<BotSpawnController>.Current; }
+    }
 
     public Dictionary<string, BotComponent> BotDictionary { get; } = [];
     private static IReadOnlyList<WildSpawnType> StrictExclusionList { get; set; } = [];
@@ -180,22 +183,32 @@ public class BotSpawnController : BotManagerBase
     public void Subscribe(BotSpawner botSpawner)
     {
         if (ReferenceEquals(_subscribedSpawner, botSpawner))
+        {
             return;
+        }
         UnSubscribe();
         _subscribedSpawner = botSpawner;
         if (botSpawner != null)
+        {
             botSpawner.OnBotRemoved += RemoveBot;
+        }
     }
 
     public void UnSubscribe()
     {
         if (_subscribedSpawner != null)
+        {
             _subscribedSpawner.OnBotRemoved -= RemoveBot;
+        }
         _subscribedSpawner = null;
     }
 
     private BotSpawner _subscribedSpawner;
-    private bool Subscribed => _subscribedSpawner != null;
+
+    private bool Subscribed
+    {
+        get { return _subscribedSpawner != null; }
+    }
 
     internal void Dispose()
     {
@@ -204,8 +217,14 @@ public class BotSpawnController : BotManagerBase
         SAINGameWorld.PlayerTracker.OnPlayerRemoved -= PlayerRemoved;
         foreach (var bot in new List<BotComponent>(SAINBots))
         {
-            try { RemoveRegistered(bot); }
-            catch (Exception ex) { Logger.LogError($"Could not release a SAIN bot during raid teardown: {ex}"); }
+            try
+            {
+                RemoveRegistered(bot);
+            }
+            catch (Exception ex)
+            {
+                Logger.LogError($"Could not release a SAIN bot during raid teardown: {ex}");
+            }
         }
         BotDictionary.Clear();
         SAINBots.Clear();
@@ -258,7 +277,9 @@ public class BotSpawnController : BotManagerBase
             if (botOwner != null)
             {
                 if (BotDictionary.TryGetValue(botOwner.ProfileId, out var bot) && ReferenceEquals(bot.BotOwner, botOwner))
+                {
                     RemoveRegistered(bot);
+                }
             }
             else
             {
@@ -276,21 +297,40 @@ public class BotSpawnController : BotManagerBase
     private void RemoveRegistered(BotComponent bot)
     {
         if (bot == null || !SAINBots.Remove(bot))
+        {
             return;
+        }
         if (BotDictionary.TryGetValue(bot.ProfileId, out var current) && ReferenceEquals(current, bot))
+        {
             BotDictionary.Remove(bot.ProfileId);
+        }
         BotGroup1.Remove(bot);
         BotGroup2.Remove(bot);
         if (bot.BotOwner?.LeaveData != null)
+        {
             bot.BotOwner.LeaveData.OnLeave -= RemoveBot;
+        }
         try
         {
             var removed = OnBotRemoved;
             if (removed != null)
+            {
                 foreach (Action<BotComponent> notify in removed.GetInvocationList())
-                    try { notify(bot); }
-                    catch (Exception ex) { Logger.LogError($"SAIN bot removal observer failed: {ex}"); }
+                {
+                    try
+                    {
+                        notify(bot);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.LogError($"SAIN bot removal observer failed: {ex}");
+                    }
+                }
+            }
         }
-        finally { bot.Dispose(); }
+        finally
+        {
+            bot.Dispose();
+        }
     }
 }

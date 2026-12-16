@@ -245,13 +245,17 @@ public class SAINBotTalkClass : BotComponentClassBase
         return true;
     }
 
-    internal bool AllowSquadCallouts => GlobalSettings.General.TacticalSquadCallouts ||
-        !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot);
+    internal bool AllowSquadCallouts
+    {
+        get { return GlobalSettings.General.TacticalSquadCallouts || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot); }
+    }
 
     public bool GroupSay(EPhraseTrigger phrase, ETagStatus? additionalMask = null, bool withGroupDelay = false, float chance = 60)
     {
         if (!AllowSquadCallouts && phrase is not (EPhraseTrigger.OnBeingHurt or EPhraseTrigger.OnAgony or EPhraseTrigger.OnDeath))
+        {
             return false;
+        }
         var squadSettings = Bot.Squad.SquadInfo?.SquadPersonalitySettings;
         if (squadSettings != null)
         {

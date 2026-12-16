@@ -14,10 +14,24 @@ public class RaycastResult
     public void Update(Vector3 castPoint, BodyPartCollider bodyPartCollider, RaycastHit raycastHit, float time)
     {
         Vector3? localPoint = null;
-        Update(castPoint, bodyPartCollider, raycastHit, time, ref localPoint, raycastHit.colliderInstanceID == 0 || raycastHit.collider == null);
+        Update(
+            castPoint,
+            bodyPartCollider,
+            raycastHit,
+            time,
+            ref localPoint,
+            raycastHit.colliderInstanceID == 0 || raycastHit.collider == null
+        );
     }
 
-    internal void Update(Vector3 castPoint, BodyPartCollider bodyPartCollider, RaycastHit raycastHit, float time, ref Vector3? localPoint, bool clear)
+    internal void Update(
+        Vector3 castPoint,
+        BodyPartCollider bodyPartCollider,
+        RaycastHit raycastHit,
+        float time,
+        ref Vector3? localPoint,
+        bool clear
+    )
     {
         TimeLastChecked = time;
         LastRaycastHit = raycastHit;

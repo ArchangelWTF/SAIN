@@ -12,7 +12,9 @@ public class LightDetectionClass(PlayerComponent component) : PlayerComponentBas
     internal List<Vector3> BeamPoints { get; } = [];
 
     internal static bool VisibleToObserver(bool whiteLight, bool laser, bool nightVision, int pointCount)
-        => pointCount > 0 && (whiteLight || laser || nightVision);
+    {
+        return pointCount > 0 && (whiteLight || laser || nightVision);
+    }
 
     public bool CheckIsBeamVisible(FlashLightClass EnemyFlashlight)
     {

@@ -9,7 +9,10 @@ namespace SAIN.Patches;
 
 internal sealed class WeaponDeviceInventoryPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(Player), nameof(Player.OnItemAddedOrRemoved));
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(Player), nameof(Player.OnItemAddedOrRemoved));
+    }
 
     [PatchPostfix]
     private static void InventoryChanged(Player __instance, Item item)
@@ -24,15 +27,24 @@ internal sealed class WeaponDeviceInventoryPatch : ModulePatch
 
 internal sealed class WeaponDeviceHolsterPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() => AccessTools.Method(typeof(Player.FirearmController), nameof(Player.FirearmController.Drop));
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.Method(typeof(Player.FirearmController), nameof(Player.FirearmController.Drop));
+    }
 
     [PatchPrefix, HarmonyPriority(Priority.Last)]
     private static void BeforeDrop(Player.FirearmController __instance, bool __runOriginal)
     {
-        if (!__runOriginal || __instance.Destroyed || __instance._player is not { IsAI: true } player) return;
+        if (!__runOriginal || __instance.Destroyed || __instance._player is not { IsAI: true } player)
+        {
+            return;
+        }
         try
         {
-            if (SAINEnableClass.GetSAIN(player.ProfileId, out var bot)) bot?.BotLight?.BeforeHolster(__instance);
+            if (SAINEnableClass.GetSAIN(player.ProfileId, out var bot))
+            {
+                bot?.BotLight?.BeforeHolster(__instance);
+            }
         }
         catch (Exception ex)
         {

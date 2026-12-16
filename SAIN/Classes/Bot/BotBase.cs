@@ -14,6 +14,7 @@ namespace SAIN.SAINComponent;
 public abstract class BotBase(BotComponent bot) : IBotClass
 {
     public BotComponent Bot { get; } = bot;
+
     public PlayerComponent PlayerComponent
     {
         get { return Bot.PlayerComponent; }
@@ -57,7 +58,10 @@ public abstract class BotBase(BotComponent bot) : IBotClass
     /// </summary>
     public virtual void ManualUpdate() { }
 
-    internal void ApplyCurrentPreset(SAINPresetClass preset) => UpdatePresetSettings(preset);
+    internal void ApplyCurrentPreset(SAINPresetClass preset)
+    {
+        UpdatePresetSettings(preset);
+    }
 
     protected virtual void UpdatePresetSettings(SAINPresetClass preset) { }
 

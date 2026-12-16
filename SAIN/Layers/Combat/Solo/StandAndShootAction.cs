@@ -3,8 +3,8 @@ using EFT;
 using SAIN.Helpers;
 using SAIN.Models.PlayerData;
 using SAIN.SAINComponent.Classes;
-using SAIN.SAINComponent.Classes.Mover;
 using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.Mover;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -15,7 +15,10 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
     public override void Update(CustomLayer.ActionData data)
     {
         Enemy enemy = Bot.GoalEnemy;
-        if (Bot.ActiveContactMotion()?.CloseFight(Bot.GoalEnemy,"StandAndShoot") == true) return;
+        if (Bot.ActiveContactMotion()?.CloseFight(Bot.GoalEnemy, "StandAndShoot") == true)
+        {
+            return;
+        }
         //if (!shallMoveShoot)
         //{
         Bot.Mover.Pose.SetPoseToCover(enemy);
@@ -45,7 +48,9 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
         if (FindSwingMovePosition(Bot.Transform.NavData, enemy, out Vector3 movePosition))
         {
             if (TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot) && !DoorPanelClearance.IsClear(movePosition))
+            {
                 return false;
+            }
             return Bot.Mover.WalkToPoint(movePosition, false);
         }
         return false;

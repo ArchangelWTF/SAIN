@@ -16,7 +16,10 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
         }
         Bot.DoorTactic?.TickRecovery(ECombatDecision.Freeze);
         Enemy Enemy = Bot.GoalEnemy;
-        if (Bot.ContactMotion?.TickCover(Enemy) == true) return;
+        if (Bot.ContactMotion?.TickCover(Enemy) == true)
+        {
+            return;
+        }
         Bot.Mover.Pose.SetPoseToCover(Enemy);
     }
 
@@ -28,7 +31,10 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
             base.OnSteeringTicked();
             return;
         }
-        if (TryShootAnyTarget(enemy)) return;
+        if (TryShootAnyTarget(enemy))
+        {
+            return;
+        }
         if (Bot.Decision.CurrentSquadDecision == ESquadDecision.CoverSquadThrow)
         {
             Bot.Steering.SteerByPriority(enemy);
@@ -40,9 +46,13 @@ internal class FreezeAction(BotOwner bot) : BotAction(bot, nameof(FreezeAction))
             return;
         }
         if (Bot.ContactMotion?.CoverLookPoint is { } look)
+        {
             Bot.Steering.LookToPoint(look);
+        }
         else if (Bot.ContactMotion?.OwnsCoverAction == true || Bot.ActiveContactMotion()?.WatchApproach(enemy) != true)
+        {
             Bot.Steering.SteerByPriority(enemy);
+        }
     }
 
     public override void Stop()

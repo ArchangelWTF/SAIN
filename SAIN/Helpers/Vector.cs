@@ -39,7 +39,9 @@ public static class Vector
         Vector3 end = CalculateForce(position, force / mass);
         Vector3 middle = (position + end) / 2f;
         if (TrySegment(position, middle - position, out var first))
+        {
             return forwardPoint = first;
+        }
         Vector3 remaining = end - middle;
         forwardPoint = TrySegment(middle, remaining, out var forward) ? forward : end;
         return TrySegment(middle, -remaining, out var legacy) ? legacy : end;
@@ -55,7 +57,9 @@ public static class Vector
     private static bool CheckThreePoints(Vector3 from, Vector3 midPoint, Vector3 target, out Vector3 hitPos)
     {
         if (TrySegment(from, midPoint - from, out hitPos) || TrySegment(midPoint, midPoint - target, out hitPos))
+        {
             return false;
+        }
 
         hitPos = target;
         return true;

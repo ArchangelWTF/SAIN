@@ -1,5 +1,5 @@
-using SAIN.Preset.Shared.Enums;
 using System.Numerics;
+using SAIN.Preset.Shared.Enums;
 
 namespace SAIN.SAINComponent.Classes.Decision;
 
@@ -25,17 +25,26 @@ internal sealed class HiddenCombatMovement
             since = -1f;
             return false;
         }
-        if (since < 0f || now < since || Vector3.DistanceSquared(origin,position) > .25f)
+        if (since < 0f || now < since || Vector3.DistanceSquared(origin, position) > .25f)
         {
             since = now;
             origin = position;
             return false;
         }
-        float limit = fallingBack ? 5f : action == ECombatDecision.Search && distanceToContact < 2f ? 2f : 6f;
-        if (now-since < limit) return false;
+        float limit =
+            fallingBack ? 5f
+            : action == ECombatDecision.Search && distanceToContact < 2f ? 2f
+            : 6f;
+        if (now - since < limit)
+        {
+            return false;
+        }
         since = -1f;
         FallBackBanUntil = now + 15f;
-        if (fallingBack) return false;
+        if (fallingBack)
+        {
+            return false;
+        }
         MoveBanUntil = now + 12f;
         return true;
     }

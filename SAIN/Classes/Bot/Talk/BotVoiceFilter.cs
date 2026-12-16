@@ -27,8 +27,12 @@ internal static class BotVoiceFilter
 
     internal static bool IsMuted(Player player, EPhraseTrigger phrase)
     {
-        if (phrase == EPhraseTrigger.OnDeath || player == null || player.IsYourPlayer
-            || SAINPlugin.LoadedPreset?.GlobalSettings?.Talk?.MuteBotPainVoices != true)
+        if (
+            phrase == EPhraseTrigger.OnDeath
+            || player == null
+            || player.IsYourPlayer
+            || SAINPlugin.LoadedPreset?.GlobalSettings?.Talk?.MuteBotPainVoices != true
+        )
         {
             return false;
         }
@@ -50,7 +54,7 @@ internal static class BotVoiceFilter
         {
             WildSpawnType.pmcUSEC or WildSpawnType.pmcBEAR => true,
             WildSpawnType.assault => SAINEnableClass.IsPlayerScav(profile),
-            _ => false
+            _ => false,
         };
     }
 }

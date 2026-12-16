@@ -39,12 +39,18 @@ public class SAINAILimit : BotComponentClassBase
             var tier = CheckDistances(distance);
 
             // A known human can be a secondary contact while the bot is fighting another AI.
-            bool leavingFight = IsNearHuman && tier != AILimitSetting.None && settings.LimitAIvsAIGlobal
+            bool leavingFight =
+                IsNearHuman
+                && tier != AILimitSetting.None
+                && settings.LimitAIvsAIGlobal
                 && Bot.EnemyController.GoalEnemy?.EnemyPlayer?.IsAI == true
-                && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+                && TacticalRoleScope.Supports(Bot)
+                && TacticalIntegration.Allows(Bot);
             IsNearHuman = tier == AILimitSetting.None;
             if (leavingFight)
+            {
                 Bot.LeaveTacticalContact();
+            }
             if (!knowsHuman && foundHuman)
             {
                 CurrentAILimit = tier;

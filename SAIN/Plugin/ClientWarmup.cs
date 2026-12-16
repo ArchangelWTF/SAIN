@@ -9,8 +9,8 @@ namespace SAIN.Plugin;
 // building dummy bots, consuming random draws or touching a live raid.
 internal static class ClientWarmup
 {
-    private const BindingFlags Declared = BindingFlags.Public | BindingFlags.NonPublic |
-        BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+    private const BindingFlags Declared =
+        BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
 
     internal static IEnumerator Prepare(Type[] types, Action<Exception> onFailure)
     {
@@ -21,8 +21,15 @@ internal static class ClientWarmup
         foreach (Type type in types)
         {
             MemberInfo[] members;
-            try { members = type.GetMembers(Declared); }
-            catch (Exception ex) { onFailure(ex); yield break; }
+            try
+            {
+                members = type.GetMembers(Declared);
+            }
+            catch (Exception ex)
+            {
+                onFailure(ex);
+                yield break;
+            }
 
             foreach (var member in members)
             {
@@ -30,25 +37,41 @@ internal static class ClientWarmup
                 {
                     // The work of an iterator lives in the generated MoveNext method.
                     var iterator = Prepare([nested], onFailure);
-                    while (iterator.MoveNext()) yield return iterator.Current;
+                    while (iterator.MoveNext())
+                    {
+                        yield return iterator.Current;
+                    }
                     continue;
                 }
                 try
                 {
-                    if (member is not MethodBase method || !IsCandidate(method)) continue;
+                    if (member is not MethodBase method || !IsCandidate(method))
+                    {
+                        continue;
+                    }
                     _ = method.MethodHandle.GetFunctionPointer();
                 }
-                catch (Exception ex) { onFailure(ex); yield break; }
+                catch (Exception ex)
+                {
+                    onFailure(ex);
+                    yield break;
+                }
 
-                if (Stopwatch.GetTimestamp() - start < budget) continue;
+                if (Stopwatch.GetTimestamp() - start < budget)
+                {
+                    continue;
+                }
                 yield return null;
                 start = Stopwatch.GetTimestamp();
             }
         }
     }
 
-    internal static bool IsCandidate(MethodBase method) =>
-        !method.IsAbstract && !method.ContainsGenericParameters &&
-        (!method.IsSpecialName || (method.IsConstructor && !method.IsStatic)) &&
-        method.GetMethodImplementationFlags() == MethodImplAttributes.IL;
+    internal static bool IsCandidate(MethodBase method)
+    {
+        return !method.IsAbstract
+            && !method.ContainsGenericParameters
+            && (!method.IsSpecialName || (method.IsConstructor && !method.IsStatic))
+            && method.GetMethodImplementationFlags() == MethodImplAttributes.IL;
+    }
 }

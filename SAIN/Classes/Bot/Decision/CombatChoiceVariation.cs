@@ -9,9 +9,13 @@ internal sealed class CombatChoiceVariation
 {
     internal readonly struct Draw(double roll, double first, double second, double third, int pick)
     {
-        internal readonly double Roll = roll, First = first, Second = second, Third = third;
+        internal readonly double Roll = roll;
+        internal readonly double First = first;
+        internal readonly double Second = second;
+        internal readonly double Third = third;
         internal readonly int Pick = pick;
     }
+
     internal Draw? VarietyDraw { get; private set; }
     internal Draw? MistakeDraw { get; private set; }
 
@@ -22,7 +26,8 @@ internal sealed class CombatChoiceVariation
         internal double Until;
     }
 
-    private Verdict hiddenVerdict, visibleVerdict;
+    private Verdict hiddenVerdict;
+    private Verdict visibleVerdict;
     private Random mistakeDice;
     private string contact;
     private int encounter;
@@ -37,11 +42,21 @@ internal sealed class CombatChoiceVariation
         VarietyDraw = MistakeDraw = null;
     }
 
-    internal void Apply(CombatRanking ranking, string actor, string target, EPersonality personality,
-        GeneralSettings settings, bool visible, double now)
+    internal void Apply(
+        CombatRanking ranking,
+        string actor,
+        string target,
+        EPersonality personality,
+        GeneralSettings settings,
+        bool visible,
+        double now
+    )
     {
         VarietyDraw = MistakeDraw = null;
-        if (ranking.Count < 2) return;
+        if (ranking.Count < 2)
+        {
+            return;
+        }
         double intensity = settings.HiddenChoiceIntensity;
         if (!visible && settings.UseDecisionVariety && intensity > 0 && intensity <= 3)
         {
@@ -49,7 +64,10 @@ internal sealed class CombatChoiceVariation
             {
                 contact = target;
                 varietySeed = Hash(actor + "|hidden|" + target + "|" + (++encounter));
-                if (varietySeed == 0) varietySeed = 0x9e3779b9;
+                if (varietySeed == 0)
+                {
+                    varietySeed = 0x9e3779b9;
+                }
             }
             int choice = Weighted(ranking, 6 * intensity * PersonalityScale(personality));
             if (choice > 0)
@@ -58,9 +76,15 @@ internal sealed class CombatChoiceVariation
                 return;
             }
         }
-        if (!settings.AllowTacticalMistakes || ranking.Score(ranking[1]) <= 0) return;
+        if (!settings.AllowTacticalMistakes || ranking.Score(ranking[1]) <= 0)
+        {
+            return;
+        }
         double probability = Probability(settings, personality);
-        if (!(probability > 0)) return;
+        if (!(probability > 0))
+        {
+            return;
+        }
         ref var verdict = ref (visible ? ref visibleVerdict : ref hiddenVerdict);
         if (now >= verdict.Until || verdict.Best != ranking[0])
         {
@@ -68,8 +92,14 @@ internal sealed class CombatChoiceVariation
             verdict = new Verdict { Best = ranking[0], Until = now + 5 };
             double roll = mistakeDice.NextDouble();
             bool third = ranking.Count > 2 && ranking.Score(ranking[2]) > 0;
-            int pick = roll >= probability ? 0 : third && mistakeDice.NextDouble() < .3 ? 2 : 1;
-            if (pick > 0) verdict.Alternative = ranking[pick];
+            int pick =
+                roll >= probability ? 0
+                : third && mistakeDice.NextDouble() < .3 ? 2
+                : 1;
+            if (pick > 0)
+            {
+                verdict.Alternative = ranking[pick];
+            }
             double p = Math.Min(1d, probability);
             MistakeDraw = new(roll, 1d - p, third ? .7 * p : p, third ? .3 * p : 0d, pick);
         }
@@ -86,7 +116,10 @@ internal sealed class CombatChoiceVariation
 
     internal static double Probability(GeneralSettings settings, EPersonality personality)
     {
-        if (!settings.AllowTacticalMistakes) return 0;
+        if (!settings.AllowTacticalMistakes)
+        {
+            return 0;
+        }
         float chance = settings.TacticalMistakeChances?.TryGetValue(personality, out var value) == true ? value : .05f;
         return Math.Clamp(chance, 0f, 1f) * Math.Clamp(settings.TacticalMistakeMultiplier, 0f, 3f);
     }
@@ -94,31 +127,46 @@ internal sealed class CombatChoiceVariation
     private int Weighted(CombatRanking ranking, double temperature)
     {
         double best = ranking.Score(ranking[0]);
-        if (ranking.Score(ranking[1]) <= 5) return 0;
+        if (ranking.Score(ranking[1]) <= 5)
+        {
+            return 0;
+        }
         double second = Math.Exp((ranking.Score(ranking[1]) - best) / temperature);
-        double third = ranking.Count > 2 && ranking.Score(ranking[2]) > 5
-            ? Math.Exp((ranking.Score(ranking[2]) - best) / temperature) : 0;
+        double third = ranking.Count > 2 && ranking.Score(ranking[2]) > 5 ? Math.Exp((ranking.Score(ranking[2]) - best) / temperature) : 0;
         varietySeed ^= varietySeed << 13;
         varietySeed ^= varietySeed >> 17;
         varietySeed ^= varietySeed << 5;
         double total = 1 + second + third;
         double unit = varietySeed / 4294967296d;
         double roll = unit * total;
-        int choice = roll < 1 ? 0 : roll < 1 + second ? 1 : 2;
+        int choice =
+            roll < 1 ? 0
+            : roll < 1 + second ? 1
+            : 2;
         VarietyDraw = new(unit, 1 / total, second / total, third / total, choice);
         return choice;
     }
 
-    private static double PersonalityScale(EPersonality p) => p switch
+    private static double PersonalityScale(EPersonality p)
     {
-        EPersonality.Wreckless => 2, EPersonality.GigaChad => 1.5, EPersonality.Chad => 1.2,
-        EPersonality.SnappingTurtle => .6, EPersonality.Rat or EPersonality.Coward => .5, _ => 1
-    };
+        return p switch
+        {
+            EPersonality.Wreckless => 2,
+            EPersonality.GigaChad => 1.5,
+            EPersonality.Chad => 1.2,
+            EPersonality.SnappingTurtle => .6,
+            EPersonality.Rat or EPersonality.Coward => .5,
+            _ => 1,
+        };
+    }
 
     private static uint Hash(string value)
     {
         uint hash = 2166136261;
-        foreach (char c in value) hash = unchecked((hash ^ c) * 16777619);
+        foreach (char c in value)
+        {
+            hash = unchecked((hash ^ c) * 16777619);
+        }
         return hash;
     }
 }

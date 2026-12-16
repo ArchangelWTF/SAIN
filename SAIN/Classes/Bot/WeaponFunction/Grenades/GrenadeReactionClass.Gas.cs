@@ -8,23 +8,39 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
 public partial class GrenadeReactionClass
 {
-    private float gasIntensity, lastGasSample = -1f, nextCough, nextGasFlash;
+    private float gasIntensity;
+    private float lastGasSample = -1f;
+    private float nextCough;
+    private float nextGasFlash;
     private int gasStep;
     private bool hearingAffected;
     private TemporaryStatModifiers gasModifiers;
     internal string GasVariant { get; private set; }
 
-    private bool AccountsForGas(Grenade grenade) =>
-        grenade is SmokeGrenade && GlobalSettings.General.ReactToGas && GasIntegration.Owns(grenade)
-        && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+    private bool AccountsForGas(Grenade grenade)
+    {
+        return grenade is SmokeGrenade
+            && GlobalSettings.General.ReactToGas
+            && GasIntegration.Owns(grenade)
+            && TacticalRoleScope.Supports(Bot)
+            && TacticalIntegration.Allows(Bot);
+    }
 
     private bool IgnoreSmoke(Grenade grenade, float age)
     {
         if (grenade is not SmokeGrenade && grenade.GrenadeSettings.CollisionSound != GrenadeSettings.CollisionSounds.smoke)
+        {
             return false;
-        if (AccountsForGas(grenade)) return age >= 5f;
-        return UsesPersonalContact || GlobalSettings.General.ReactToGas && GasIntegration.Provider.Ready &&
-            TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        }
+        if (AccountsForGas(grenade))
+        {
+            return age >= 5f;
+        }
+        return UsesPersonalContact
+            || GlobalSettings.General.ReactToGas
+                && GasIntegration.Provider.Ready
+                && TacticalRoleScope.Supports(Bot)
+                && TacticalIntegration.Allows(Bot);
     }
 
     private void UpdateGasExposure()
@@ -32,13 +48,22 @@ public partial class GrenadeReactionClass
         var source = GasIntegration.Provider;
         if (!source.Ready || !GlobalSettings.General.ReactToGas)
         {
-            if (lastGasSample >= 0) ClearGasExposure();
+            if (lastGasSample >= 0)
+            {
+                ClearGasExposure();
+            }
             return;
         }
-        if (!source.HasTrackedVolumes && lastGasSample < 0) return;
+        if (!source.HasTrackedVolumes && lastGasSample < 0)
+        {
+            return;
+        }
         float now = Time.time;
         var settings = GlobalSettings.General;
-        if (lastGasSample >= 0 && now - lastGasSample < Mathf.Clamp(settings.GasSampleInterval, .1f, .5f) && now >= lastGasSample) return;
+        if (lastGasSample >= 0 && now - lastGasSample < Mathf.Clamp(settings.GasSampleInterval, .1f, .5f) && now >= lastGasSample)
+        {
+            return;
+        }
         if (!TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot))
         {
             ClearGasExposure();
@@ -52,9 +77,14 @@ public partial class GrenadeReactionClass
             GasVariant = inside ? variant : null;
             string protection = inside || gasIntensity > 0 ? source.Protection(Player) : "None";
             bool exposed = inside && protection != "Full" && source.ExposureReady(cloud);
-            gasIntensity = Mathf.Clamp01(gasIntensity + (exposed
-                ? delta / Mathf.Clamp(settings.GasExposureRamp, 1f, 15f)
-                : -delta / Mathf.Clamp(settings.GasExposureRecovery, 1f, 30f)));
+            gasIntensity = Mathf.Clamp01(
+                gasIntensity
+                    + (
+                        exposed
+                            ? delta / Mathf.Clamp(settings.GasExposureRamp, 1f, 15f)
+                            : -delta / Mathf.Clamp(settings.GasExposureRecovery, 1f, 30f)
+                    )
+            );
             UpdateGasModifiers(protection);
             if (exposed && gasIntensity > 0 && protection == "None" && now >= nextCough)
             {
@@ -66,7 +96,10 @@ public partial class GrenadeReactionClass
                 nextGasFlash = now + 2f;
                 Bot.Flashed.ApplyGasFlash(3f, center);
             }
-            if (!inside && gasIntensity == 0 && !source.HasTrackedVolumes) ClearGasExposure();
+            if (!inside && gasIntensity == 0 && !source.HasTrackedVolumes)
+            {
+                ClearGasExposure();
+            }
         }
         catch (Exception error)
         {
@@ -79,22 +112,42 @@ public partial class GrenadeReactionClass
     {
         int step = Mathf.RoundToInt(gasIntensity * 10);
         bool affectHearing = protection == "None";
-        if (gasStep == step && (step == 0 || hearingAffected == affectHearing)) return;
+        if (gasStep == step && (step == 0 || hearingAffected == affectHearing))
+        {
+            return;
+        }
         RemoveGasModifiers();
         gasStep = step;
         hearingAffected = affectHearing;
-        if (step == 0) return;
+        if (step == 0)
+        {
+            return;
+        }
         var effect = BotOwner.Settings.FileSettings.Change;
-        float Lerp(float multiplier) => Mathf.Lerp(1f, multiplier, step / 10f);
-        gasModifiers = new TemporaryStatModifiers(Lerp(effect.FLASH_PRECICING), Lerp(effect.FLASH_ACCURATY),
-            Lerp(effect.FLASH_GAIN_SIGHT), Lerp(effect.FLASH_SCATTERING), Lerp(effect.FLASH_SCATTERING),
-            Lerp(effect.FLASH_VISION_DIST), affectHearing ? Lerp(effect.FLASH_HEARING) : 1f);
+
+        float Lerp(float multiplier)
+        {
+            return Mathf.Lerp(1f, multiplier, step / 10f);
+        }
+
+        gasModifiers = new TemporaryStatModifiers(
+            Lerp(effect.FLASH_PRECICING),
+            Lerp(effect.FLASH_ACCURATY),
+            Lerp(effect.FLASH_GAIN_SIGHT),
+            Lerp(effect.FLASH_SCATTERING),
+            Lerp(effect.FLASH_SCATTERING),
+            Lerp(effect.FLASH_VISION_DIST),
+            affectHearing ? Lerp(effect.FLASH_HEARING) : 1f
+        );
         BotOwner.Settings.Current.Apply(gasModifiers.Modifiers);
     }
 
     private void RemoveGasModifiers()
     {
-        if (gasModifiers == null) return;
+        if (gasModifiers == null)
+        {
+            return;
+        }
         BotOwner.Settings.Current.Dismiss(gasModifiers.Modifiers);
         gasModifiers = null;
     }

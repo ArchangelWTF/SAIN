@@ -6,7 +6,7 @@ def source(name):
     return (src / name).read_text(encoding="utf-8-sig")
 
 def method(text, name):
-    member = re.search(r"(?m)^    (?:private|internal|public) [^\n;=]*\b" + name + r"\([^\n]*\)\n    \{[\s\S]*?^    }", text)
+    member = re.search(r"(?m)^    (?:private|internal|public) [^\n;=]*\b" + name + r"\([^;{]*?\)\n    \{[\s\S]*?^    }", text)
     if not member:
         raise ValueError(name)
     return member[0]
@@ -47,7 +47,7 @@ chunks += ["partial class Explosions {",method(explosions,"RegisterGrenadeExplos
 chunks += ["partial class Woods {", portion(door,"    private bool TacticsOn","    private bool HasResumeFor"),
            method(door,"ShallClearOnSearch"),
            "private bool DoorAge(Enemy enemy,bool searchClear,bool resuming,out string reason){",
-           portion(door,"        if (!DoorContactWindow.IsCurrent","        if (!FindDoor(lastKnown.Value"),
+           portion(door,"        if (\n            !DoorContactWindow.IsCurrent","        if (!FindDoor(lastKnown.Value"),
            'reason="";return true;}',"}"]
 chunks += ["partial class SquadProbe {", "private bool Offer(Enemy enemy, Vector3? known, out string reason){",
            'reason="none";',portion(squad,"        if (!BotOwner.Memory.IsUnderFire && Settings.Crossfire","    private static readonly List<(Vector3 point"),"}"]

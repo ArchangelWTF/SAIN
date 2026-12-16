@@ -76,12 +76,14 @@ public struct RaycastJob : IRaycastJob, IBotRaycastJobSingleOwner, IBotRaycastJo
 
     public readonly IPlayer Owner { get; }
     public readonly IPlayer Target { get; }
+
     public readonly bool IsCreated
     {
         get { return Hits.IsCreated || Commands.IsCreated; }
     }
 
     public readonly int TotalRaycasts { get; }
+
     public readonly bool IsScheduled
     {
         get { return !IsCompleted && _IsScheduled; }

@@ -4,8 +4,8 @@ using SAIN.Helpers;
 using SAIN.Models.Enums;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
-using SAIN.SAINComponent.SubComponents.CoverFinder;
 using SAIN.SAINComponent.SubComponents;
+using SAIN.SAINComponent.SubComponents.CoverFinder;
 using UnityEngine;
 
 namespace SAIN.Layers.Combat.Solo;
@@ -82,24 +82,39 @@ internal class AvoidGrenadeAction(BotOwner bot) : BotAction(bot, "Avoid Grenade"
 
         bool sprint = blastIsImminent || reaction == EGrenadeReaction.Retreat || reaction == EGrenadeReaction.Scatter;
         bool separate = reactions.SpreadsWithSquad;
-        bool Farther(Vector3 point) => (point - dangerPoint.Value).sqrMagnitude > distanceToBlast * distanceToBlast;
+
+        bool Farther(Vector3 point)
+        {
+            return (point - dangerPoint.Value).sqrMagnitude > distanceToBlast * distanceToBlast;
+        }
 
         if (!blastIsImminent)
         {
             float minDistance = reaction == EGrenadeReaction.Relocate ? 4f : 8f;
             CoverPoint point = Bot.Cover.FindPointInDirection(-escapeDirection, COVER_DOT_THRESHOLD, minDistance);
-            if (point != null && (!separate || Farther(point.Position) && !reactions.SharesDestination(point.Position)) &&
-                Bot.Mover.GoToCoverPoint(point, sprint, sprint ? ESprintUrgency.High : ESprintUrgency.Low))
+            if (
+                point != null
+                && (!separate || Farther(point.Position) && !reactions.SharesDestination(point.Position))
+                && Bot.Mover.GoToCoverPoint(point, sprint, sprint ? ESprintUrgency.High : ESprintUrgency.Low)
+            )
             {
                 _destination = point.Position;
-                if (separate) reactions.RecordEscape(point.Position, _nextRepathTime);
+                if (separate)
+                {
+                    reactions.RecordEscape(point.Position, _nextRepathTime);
+                }
                 return;
             }
         }
 
         float baseDistance = reaction == EGrenadeReaction.Retreat ? RETREAT_DISTANCE : SCATTER_DISTANCE;
         Vector3? sharedExit = null;
-        bool Move(Vector3 point) => sprint ? Bot.Mover.RunToPoint(point, separate, -1, ESprintUrgency.High) : Bot.Mover.WalkToPoint(point, separate);
+
+        bool Move(Vector3 point)
+        {
+            return sprint ? Bot.Mover.RunToPoint(point, separate, -1, ESprintUrgency.High) : Bot.Mover.WalkToPoint(point, separate);
+        }
+
         for (int step = 0; step < ESCAPE_DISTANCE_STEPS; step++)
         {
             float distance = baseDistance * (1f - (step * 0.33f));
@@ -112,7 +127,10 @@ internal class AvoidGrenadeAction(BotOwner bot) : BotAction(bot, "Avoid Grenade"
                     continue;
                 }
 
-                if (separate && !Farther(sampled.Value)) continue;
+                if (separate && !Farther(sampled.Value))
+                {
+                    continue;
+                }
                 if (separate && reactions.SharesDestination(sampled.Value))
                 {
                     sharedExit ??= sampled.Value;
@@ -121,7 +139,10 @@ internal class AvoidGrenadeAction(BotOwner bot) : BotAction(bot, "Avoid Grenade"
                 if (Move(sampled.Value))
                 {
                     _destination = sampled.Value;
-                    if (separate) reactions.RecordEscape(sampled.Value, _nextRepathTime);
+                    if (separate)
+                    {
+                        reactions.RecordEscape(sampled.Value, _nextRepathTime);
+                    }
                     return;
                 }
             }

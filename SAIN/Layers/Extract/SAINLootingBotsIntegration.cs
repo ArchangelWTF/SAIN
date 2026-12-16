@@ -83,8 +83,20 @@ public class SAINLootingBotsIntegration
     private float UpdateInfoTimer;
 
     private float randomizationFactor;
-    private float MinLootValPMC => SAINPlugin.LoadedPreset.GlobalSettings.General.LootingBots.MinLootValPMC;
-    private float MinLootValSCAV => SAINPlugin.LoadedPreset.GlobalSettings.General.LootingBots.MinLootValSCAV;
-    private float MinLootValOther => SAINPlugin.LoadedPreset.GlobalSettings.General.LootingBots.MinLootValOther;
-    private float MinLootValException => SAINPlugin.LoadedPreset.GlobalSettings.General.LootingBots.MinLootValException;
+    private float MinLootValPMC
+    {
+        get { return SAINPlugin.LoadedPreset.GlobalSettings.General.LootingBots.MinLootValPMC; }
+    }
+    private float MinLootValSCAV
+    {
+        get { return SAINPlugin.LoadedPreset.GlobalSettings.General.LootingBots.MinLootValSCAV; }
+    }
+    private float MinLootValOther
+    {
+        get { return SAINPlugin.LoadedPreset.GlobalSettings.General.LootingBots.MinLootValOther; }
+    }
+    private float MinLootValException
+    {
+        get { return SAINPlugin.LoadedPreset.GlobalSettings.General.LootingBots.MinLootValException; }
+    }
 }

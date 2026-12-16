@@ -29,17 +29,35 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     internal void CancelTacticalRoute(NavMeshPath route)
     {
-        if (route == null) return;
-        if (ReferenceEquals(_preparedPath1.NavMeshPath, route)) _preparedPath1.Cancel();
-        if (ReferenceEquals(_preparedPath2.NavMeshPath, route)) _preparedPath2.Cancel();
+        if (route == null)
+        {
+            return;
+        }
+        if (ReferenceEquals(_preparedPath1.NavMeshPath, route))
+        {
+            _preparedPath1.Cancel();
+        }
+        if (ReferenceEquals(_preparedPath2.NavMeshPath, route))
+        {
+            _preparedPath2.Cancel();
+        }
     }
 
     internal bool TryStopForFiringPause(NavMeshPath ownedRoute)
     {
-        if (_activePath == null) return true;
-        if (ownedRoute == null || !ReferenceEquals(_activePath.NavMeshPath, ownedRoute)) return false;
+        if (_activePath == null)
+        {
+            return true;
+        }
+        if (ownedRoute == null || !ReferenceEquals(_activePath.NavMeshPath, ownedRoute))
+        {
+            return false;
+        }
         var queued = ReferenceEquals(_activePath, _preparedPath1) ? _preparedPath2 : _preparedPath1;
-        if (queued.Status == EBotMoveStatus.ReadyToMove) return false;
+        if (queued.Status == EBotMoveStatus.ReadyToMove)
+        {
+            return false;
+        }
         // Normal cancellation lets the path drive for at least 0.33 s, longer than a short firing pause.
         _activePath.Stop(false, "firing pause");
         return _activePath == null;
@@ -47,9 +65,15 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     internal IBotPathData FindTacticalRoute(NavMeshPath route)
     {
-        if (route == null || _activePath == null) return null;
+        if (route == null || _activePath == null)
+        {
+            return null;
+        }
         var queued = ReferenceEquals(_activePath, _preparedPath1) ? _preparedPath2 : _preparedPath1;
-        if (queued.Status == EBotMoveStatus.ReadyToMove && ReferenceEquals(queued.NavMeshPath, route)) return queued;
+        if (queued.Status == EBotMoveStatus.ReadyToMove && ReferenceEquals(queued.NavMeshPath, route))
+        {
+            return queued;
+        }
         return ReferenceEquals(_activePath.NavMeshPath, route) ? _activePath : null;
     }
 
@@ -85,7 +109,9 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
     public override void ManualUpdate()
     {
         if (Bot.ActiveLayer is ESAINLayer.Combat or ESAINLayer.AvoidThreat or ESAINLayer.Flashed)
+        {
             _lastCombatTime = Time.time;
+        }
         Pose.ManualUpdate();
         Lean.ManualUpdate();
         BlindFire.ManualUpdate();
@@ -115,9 +141,11 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         {
             return false;
         }
-        if (Bot.EnemyController?.GoalEnemy is { IsScavMarksman: true } post &&
-            Bot.ActiveLayer is ESAINLayer.Combat or ESAINLayer.Squad &&
-            Bot.Decision.EnemyDecisions.RefusePostApproach(post, stackalloc Vector3[] { _activePath.GetCurrentCorner().Position }))
+        if (
+            Bot.EnemyController?.GoalEnemy is { IsScavMarksman: true } post
+            && Bot.ActiveLayer is ESAINLayer.Combat or ESAINLayer.Squad
+            && Bot.Decision.EnemyDecisions.RefusePostApproach(post, stackalloc Vector3[] { _activePath.GetCurrentCorner().Position })
+        )
         {
             _activePath.Stop(false, "route below known post");
             return false;
@@ -143,7 +171,9 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
     public void PathComplete(OperationResult result, IBotPathData pathData)
     {
         if (!_disposing && result.Success && ReferenceEquals(_activePath, pathData))
+        {
             Bot.Decision?.EnemyDecisions.ObserveTacticalArrival(pathData);
+        }
         // We are swapping between two preallocated paths, so we need to check which one is active and check if the other one is prepared.
         if (pathData == _preparedPath1)
         {
@@ -191,7 +221,10 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         bool checkSameWay = true
     )
     {
-        if (Bot.DoorOpener?.ProtectEntryPath == true) return false;
+        if (Bot.DoorOpener?.ProtectEntryPath == true)
+        {
+            return false;
+        }
         if (reachDist <= 0)
         {
             reachDist = BASE_DESTINATION_REACH_DIST;
@@ -232,7 +265,10 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         bool checkSameWay = true
     )
     {
-        if (Bot.DoorOpener?.ProtectEntryPath == true) return false;
+        if (Bot.DoorOpener?.ProtectEntryPath == true)
+        {
+            return false;
+        }
         if (path == null)
         {
             return false;
@@ -287,7 +323,10 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool WalkToPoint(Vector3 point, bool mustHaveCompletePath = true, float reachDist = -1, bool checkSameWay = true)
     {
-        if (Bot.DoorOpener?.ProtectEntryPath == true) return false;
+        if (Bot.DoorOpener?.ProtectEntryPath == true)
+        {
+            return false;
+        }
         if (reachDist <= 0)
         {
             reachDist = BASE_DESTINATION_REACH_DIST;
@@ -321,7 +360,10 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool WalkToPointByWay(NavMeshPath path, bool mustHaveCompletePath = true, float reachDist = -1, bool checkSameWay = true)
     {
-        if (Bot.DoorOpener?.ProtectEntryPath == true) return false;
+        if (Bot.DoorOpener?.ProtectEntryPath == true)
+        {
+            return false;
+        }
         if (path == null)
         {
             return false;
@@ -376,12 +418,27 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         return _preparedPath1.TryUpdatePath(point) || _preparedPath2.TryUpdatePath(point);
     }
 
-    private bool TriggerNewMove(Vector3[] pathCorners, Vector3 point, bool shallSprint, ESprintUrgency urgency, NavMeshPath path, float reachDist)
+    private bool TriggerNewMove(
+        Vector3[] pathCorners,
+        Vector3 point,
+        bool shallSprint,
+        ESprintUrgency urgency,
+        NavMeshPath path,
+        float reachDist
+    )
     {
-        if (pathCorners.Length < 2) return false;
-        if (Bot.EnemyController?.GoalEnemy is { IsScavMarksman: true } post &&
-            Bot.ActiveLayer is ESAINLayer.Combat or ESAINLayer.Squad &&
-            Bot.Decision.EnemyDecisions.RefusePostApproach(post, pathCorners.AsSpan(1))) return false;
+        if (pathCorners.Length < 2)
+        {
+            return false;
+        }
+        if (
+            Bot.EnemyController?.GoalEnemy is { IsScavMarksman: true } post
+            && Bot.ActiveLayer is ESAINLayer.Combat or ESAINLayer.Squad
+            && Bot.Decision.EnemyDecisions.RefusePostApproach(post, pathCorners.AsSpan(1))
+        )
+        {
+            return false;
+        }
 
         var previous = _activePath;
         var next = ReferenceEquals(previous, _preparedPath1) ? _preparedPath2 : _preparedPath1;
@@ -389,7 +446,10 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         next.Initialize(Bot.NavMeshPosition, point, shallSprint, urgency, pathCorners, path);
         next.SetDestinationReachDistance(reachDist);
         next.PathStatus = path.status;
-        if (previous != null) return true;
+        if (previous != null)
+        {
+            return true;
+        }
         _activePath = next;
         next.Start();
         return true;
@@ -411,20 +471,27 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
     }
 
     private float _lastCombatTime = float.NegativeInfinity;
+
     internal bool HoldingPostCombatReady
     {
         get
         {
             float sinceCombat = Time.time - _lastCombatTime;
             var settings = GlobalSettings.General;
-            return settings.HoldPostCombatReady && sinceCombat >= 0f && sinceCombat <= settings.PostCombatReadySeconds &&
-                TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+            return settings.HoldPostCombatReady
+                && sinceCombat >= 0f
+                && sinceCombat <= settings.PostCombatReadySeconds
+                && TacticalRoleScope.Supports(Bot)
+                && TacticalIntegration.Allows(Bot);
         }
     }
 
     private bool WantsPatrolStance()
     {
-        if (HoldingPostCombatReady) return false;
+        if (HoldingPostCombatReady)
+        {
+            return false;
+        }
         return !Player.MovementContext.IsSprintEnabled
             && Bot.GoalEnemy == null
             && (BotOwner.Mover.CurrentState != EBotMoverState.NearDoor && !BotOwner.DoorOpener.Interacting) // Door interact animations won't play
@@ -481,8 +548,16 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool CanGoToPoint(Vector3 point, out NavMeshPath path, bool mustHaveCompletePath = true, float navSampleRange = 0.5f)
     {
-        if (!float.IsFinite(point.x) || !float.IsFinite(point.y) || !float.IsFinite(point.z) ||
-            !float.IsFinite(navSampleRange) || navSampleRange < 0f || Bot == null || Bot.IsDead || Bot.GameEnding)
+        if (
+            !float.IsFinite(point.x)
+            || !float.IsFinite(point.y)
+            || !float.IsFinite(point.z)
+            || !float.IsFinite(navSampleRange)
+            || navSampleRange < 0f
+            || Bot == null
+            || Bot.IsDead
+            || Bot.GameEnding
+        )
         {
             path = null;
             return false;
@@ -511,10 +586,17 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool GoToCoverPoint(CoverPoint point, bool sprint, ESprintUrgency urgency = ESprintUrgency.Low)
     {
-        if (!Bot.Cover.CanKeepCover(point)) return false;
-        if (Bot.Cover.CoverFinder.UsesCompletedResults &&
-            (point == null || point.Collider == null || point.CoverData.IsBad || point.Spotted))
+        if (!Bot.Cover.CanKeepCover(point))
+        {
             return false;
+        }
+        if (
+            Bot.Cover.CoverFinder.UsesCompletedResults
+            && (point == null || point.Collider == null || point.CoverData.IsBad || point.Spotted)
+        )
+        {
+            return false;
+        }
         if (CanGoToCoverPoint(point, Bot.Transform.NavData))
         {
             if (sprint)
@@ -597,7 +679,10 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
     public bool TryJump()
     {
-        if (Bot.Medical?.ProtectPosture == true) return false;
+        if (Bot.Medical?.ProtectPosture == true)
+        {
+            return false;
+        }
         if (_nextJumpTime < Time.time && Player.MovementContext?.CanJump == true)
         {
             _nextJumpTime = Time.time + 0.5f;
@@ -643,8 +728,20 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
                     movementContext.SetPatrol(wantToPatrolStance && CanSetPatrol());
                     var journal = Bot.DiagnosticJournal;
                     if (journal != null && (before != movementContext._isInPatrol || journal.Sample(Bot.ProfileId, "H05")))
-                        journal.Detail(Bot, "H05", "patrol-stance", new { requested = wantToPatrolStance, before,
-                            observed = movementContext._isInPatrol, postCombatHold = HoldingPostCombatReady });
+                    {
+                        journal.Detail(
+                            Bot,
+                            "H05",
+                            "patrol-stance",
+                            new
+                            {
+                                requested = wantToPatrolStance,
+                                before,
+                                observed = movementContext._isInPatrol,
+                                postCombatHold = HoldingPostCombatReady,
+                            }
+                        );
+                    }
                     return;
                 }
 
@@ -712,6 +809,7 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
     private float _movingTime;
 
     private readonly float _timeAfterJumpVaultReset = 1.25f;
+
     private bool _wantLeftStance
     {
         get { return Lean.LeanAngleValue.TargetValue < 0; }

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using EFT;
 using EFT.Ballistics;
+using SAIN.BotController.Classes;
 using SAIN.Components;
 using SAIN.Components.BotControllerSpace.Classes;
-using SAIN.BotController.Classes;
 using SAIN.Extensions;
 using SAIN.Helpers;
 using SAIN.Preset;
@@ -56,7 +56,8 @@ public class GroupTalk : BotBase
         }
         if (
             !BotSquad.BotInGroup
-            || !Bot.Info.FileSettings.Mind.SquadTalk || !Bot.Talk.AllowSquadCallouts
+            || !Bot.Info.FileSettings.Mind.SquadTalk
+            || !Bot.Talk.AllowSquadCallouts
             || SAINPlugin.LoadedPreset.GlobalSettings.Talk.DisableBotTalkPatching
         )
         {
@@ -438,7 +439,10 @@ public class GroupTalk : BotBase
                 squad.OnMemberDecisionMade -= OnMemberMadeDecision;
             }
 
-            if (_talkSource != null) _talkSource.PlayerTalk -= EnemyConversation;
+            if (_talkSource != null)
+            {
+                _talkSource.PlayerTalk -= EnemyConversation;
+            }
             _talkSource = null;
 
             if (Bot.EnemyController != null)
@@ -465,7 +469,10 @@ public class GroupTalk : BotBase
             squad.OnMemberDecisionMade += OnMemberMadeDecision;
 
             _talkSource = BotManagerComponent.Instance?.BotHearing;
-            if (_talkSource != null) _talkSource.PlayerTalk += EnemyConversation;
+            if (_talkSource != null)
+            {
+                _talkSource.PlayerTalk += EnemyConversation;
+            }
 
             BotOwner.DeadBodyWork.OnStartLookToBody += OnLootBody;
             Bot.EnemyController.Events.OnEnemyKilled += OnEnemyDown;

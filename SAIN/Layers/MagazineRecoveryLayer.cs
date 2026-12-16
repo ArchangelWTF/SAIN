@@ -1,6 +1,5 @@
 using DrakiaXYZ.BigBrain.Brains;
 using EFT;
-
 using SAIN.Models.Enums;
 
 namespace SAIN.Layers;
@@ -20,10 +19,15 @@ public sealed class MagazineRecoveryLayer : SAINLayer
         return active;
     }
 
-    public override Action GetNextAction() =>
-        new(typeof(MagazineRecoveryAction), "Recover discarded magazine");
+    public override Action GetNextAction()
+    {
+        return new(typeof(MagazineRecoveryAction), "Recover discarded magazine");
+    }
 
-    public override bool IsCurrentActionEnding() => false;
+    public override bool IsCurrentActionEnding()
+    {
+        return false;
+    }
 }
 
 public sealed class MagazineRecoveryAction : BotAction
@@ -37,8 +41,10 @@ public sealed class MagazineRecoveryAction : BotAction
         Bot?.Info?.WeaponInfo?.DiscardedMagazine?.Execute();
     }
 
-    public override void Update(CustomLayer.ActionData data) =>
+    public override void Update(CustomLayer.ActionData data)
+    {
         Bot?.Info?.WeaponInfo?.DiscardedMagazine?.Execute();
+    }
 
     public override void Stop()
     {
@@ -49,6 +55,8 @@ public sealed class MagazineRecoveryAction : BotAction
     public override void OnSteeringTicked()
     {
         if (Bot?.Info?.WeaponInfo?.DiscardedMagazine?.Steer() != true)
+        {
             Bot?.Steering.SteerByPriority(Bot.GoalEnemy);
+        }
     }
 }

@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
-using EFT.Interactive;
 using EFT.Ballistics;
+using EFT.Interactive;
 using EFT.InventoryLogic;
 using SAIN.Components;
 using SAIN.Models.Enums;
+using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
-using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.Classes.Mover;
@@ -34,10 +34,25 @@ public partial class DoorTacticClass
             return;
         }
         // The native entry controller owns an accepted kick through its crossing.
-        if (Bot.DoorOpener.HasTacticalEntry) return;
-        if ((s.Step is EStep.StepPeekOut or EStep.StepPeekBack or EStep.RunByAcross or EStep.RunByTurn or
-            EStep.RunByBack or EStep.RunBySettle or EStep.PeekOut or EStep.PeekBack) &&
-            Bot.Player.MovementContext.IsGrounded && Bot.Medical?.ProtectPosture == true)
+        if (Bot.DoorOpener.HasTacticalEntry)
+        {
+            return;
+        }
+        if (
+            (
+                s.Step
+                is EStep.StepPeekOut
+                    or EStep.StepPeekBack
+                    or EStep.RunByAcross
+                    or EStep.RunByTurn
+                    or EStep.RunByBack
+                    or EStep.RunBySettle
+                    or EStep.PeekOut
+                    or EStep.PeekBack
+            )
+            && Bot.Player.MovementContext.IsGrounded
+            && Bot.Medical?.ProtectPosture == true
+        )
         {
             End("medical-posture");
             return;
@@ -65,7 +80,10 @@ public partial class DoorTacticClass
 
         if (OtherEnemyActive(s.Enemy, s.Center, s.BotSide, out string other))
         {
-            if (LogOn) Log($"{Who()} abort at step {s.Step}: {other}");
+            if (LogOn)
+            {
+                Log($"{Who()} abort at step {s.Step}: {other}");
+            }
             Record("door.abort.otherEnemyActive");
             End($"otherEnemyActive({other})");
             return;
@@ -73,7 +91,10 @@ public partial class DoorTacticClass
 
         if (CloseThirdPartyGunfire(s.Enemy, out string gunfire))
         {
-            if (LogOn) Log($"{Who()} abort at step {s.Step}: {gunfire}");
+            if (LogOn)
+            {
+                Log($"{Who()} abort at step {s.Step}: {gunfire}");
+            }
             Record("door.abort.closeGunfire");
             End($"closeGunfire({gunfire})");
             return;
@@ -83,7 +104,10 @@ public partial class DoorTacticClass
         // means the door is no longer the priority - hand the bot back to SAIN's normal combat decisions.
         if (BotOwner.Memory.IsUnderFire)
         {
-            if (LogOn) Log($"{Who()} abort at step {s.Step}: under fire (third party or unseen shooter)");
+            if (LogOn)
+            {
+                Log($"{Who()} abort at step {s.Step}: under fire (third party or unseen shooter)");
+            }
             Record("door.abort.underFire");
             End("underFire");
             return;
@@ -94,8 +118,14 @@ public partial class DoorTacticClass
             _nextSquadCheckTime = time + 0.5f;
             if (SquadOrFlankProblem(s.Center, s.BotSide, s.Enemy, out string squadReason, s.IsSupport, s.SupportIds))
             {
-                if (LogOn) Log($"{Who()} abort at step {s.Step}: {squadReason}");
-                if (ActionObserved != null) Record($"door.abort.{squadReason.Split('(')[0]}");
+                if (LogOn)
+                {
+                    Log($"{Who()} abort at step {s.Step}: {squadReason}");
+                }
+                if (ActionObserved != null)
+                {
+                    Record($"door.abort.{squadReason.Split('(')[0]}");
+                }
                 End(squadReason);
                 return;
             }
@@ -125,15 +155,28 @@ public partial class DoorTacticClass
             case EStep.OpenDoorFromSide:
                 // Opened from beside the frame so whoever is inside can't see the bot through the gap.
                 s.LookTarget = s.InsidePoint;
-                if (Bot.DoorOpener.HasTacticalEntry) break;
+                if (Bot.DoorOpener.HasTacticalEntry)
+                {
+                    break;
+                }
                 if (!s.OpenAttempted)
                 {
                     s.OpenAttempted = true;
-                    if (s.Plan == EPlan.Clear && !s.ClearReal && s.ClearFakesLeft == 0 &&
-                        (Bot.DoorOpener.TryPreparedEntry(s.Door) || !ReferenceEquals(_session, s))) break;
+                    if (
+                        s.Plan == EPlan.Clear
+                        && !s.ClearReal
+                        && s.ClearFakesLeft == 0
+                        && (Bot.DoorOpener.TryPreparedEntry(s.Door) || !ReferenceEquals(_session, s))
+                    )
+                    {
+                        break;
+                    }
                     Bot.Mover.Stop();
                     bool ok = Bot.DoorOpener.TryOpenDoorForTactic(s.Door);
-                    if (LogOn) Log($"{Who()} open door {s.Door.Id} from the side: interact={(ok ? "ok" : "FAILED")}");
+                    if (LogOn)
+                    {
+                        Log($"{Who()} open door {s.Door.Id} from the side: interact={(ok ? "ok" : "FAILED")}");
+                    }
                     if (!ok)
                     {
                         End("doorOpenFailed");
@@ -148,7 +191,10 @@ public partial class DoorTacticClass
                     EDoorState state = opening;
                     if (state != EDoorState.Open)
                     {
-                        if (LogOn) Log($"{Who()} door {s.Door.Id} still {state} after opening, giving up");
+                        if (LogOn)
+                        {
+                            Log($"{Who()} door {s.Door.Id} still {state} after opening, giving up");
+                        }
                         End("doorDidNotOpen");
                         break;
                     }
@@ -167,7 +213,10 @@ public partial class DoorTacticClass
                 s.RunBySprintObserved |= Bot.Player.IsSprintEnabled && Bot.Player.Velocity.sqrMagnitude > 1f;
                 if (MoveStep(s, s.RunByFar, true, stepTime))
                 {
-                    if (s.RunBySprintObserved) Record("door.sprintedPast");
+                    if (s.RunBySprintObserved)
+                    {
+                        Record("door.sprintedPast");
+                    }
                     SetStep(EStep.RunByTurn, "pastDoorway");
                 }
                 break;
@@ -204,8 +253,15 @@ public partial class DoorTacticClass
                 }
                 if (s.RunByArrivedAt >= 0f || MoveStep(s, s.RunByBackTarget, false, stepTime, 1f))
                 {
-                    if (s.RunByArrivedAt < 0f) { s.RunByArrivedAt = Time.time; Bot.Mover.Stop(); }
-                    if (Time.time - s.RunByArrivedAt < 2f) break;
+                    if (s.RunByArrivedAt < 0f)
+                    {
+                        s.RunByArrivedAt = Time.time;
+                        Bot.Mover.Stop();
+                    }
+                    if (Time.time - s.RunByArrivedAt < 2f)
+                    {
+                        break;
+                    }
                     s.RunByArrivedAt = -1f;
                     Record(s.RunByBackToAngle ? "door.runBy.doneAngle" : "door.runBy.done");
                     s.HoldLook = DoorMouth(s);
@@ -236,11 +292,18 @@ public partial class DoorTacticClass
                 s.LookTarget = s.InsidePoint;
                 if (!s.Jumped)
                 {
-                    s.Jumped = s.PeekStyle != 3 && MovingToward(s.PeekPoint - Bot.Position, 1.2f) && JumpSafe(s.PeekPoint) && (Bot.ActiveContactMotion()?.TryJump("D02","door-out",s.PeekPoint,1.2f) ?? Bot.Mover.TryJump());
+                    s.Jumped =
+                        s.PeekStyle != 3
+                        && MovingToward(s.PeekPoint - Bot.Position, 1.2f)
+                        && JumpSafe(s.PeekPoint)
+                        && (Bot.ActiveContactMotion()?.TryJump("D02", "door-out", s.PeekPoint, 1.2f) ?? Bot.Mover.TryJump());
                     if (s.Jumped)
                     {
                         Record("door.jumpOut");
-                        if (LogOn) Log($"{Who()} jump peek OUT at door {s.Door.Id}");
+                        if (LogOn)
+                        {
+                            Log($"{Who()} jump peek OUT at door {s.Door.Id}");
+                        }
                     }
                 }
                 if (MoveStep(s, s.PeekPoint, true, stepTime))
@@ -258,11 +321,18 @@ public partial class DoorTacticClass
                 }
                 if (!s.JumpedBack)
                 {
-                    s.JumpedBack = s.PeekStyle != 3 && MovingToward(s.Stack - Bot.Position, 1.2f) && JumpSafe(s.Stack) && (Bot.ActiveContactMotion()?.TryJump("D02","door-back",s.Stack,1.2f) ?? Bot.Mover.TryJump());
+                    s.JumpedBack =
+                        s.PeekStyle != 3
+                        && MovingToward(s.Stack - Bot.Position, 1.2f)
+                        && JumpSafe(s.Stack)
+                        && (Bot.ActiveContactMotion()?.TryJump("D02", "door-back", s.Stack, 1.2f) ?? Bot.Mover.TryJump());
                     if (s.JumpedBack)
                     {
                         Record("door.jumpBack");
-                        if (LogOn) Log($"{Who()} jump peek BACK at door {s.Door.Id}");
+                        if (LogOn)
+                        {
+                            Log($"{Who()} jump peek BACK at door {s.Door.Id}");
+                        }
                     }
                 }
                 if (MoveStep(s, s.Stack, true, stepTime))
@@ -289,7 +359,12 @@ public partial class DoorTacticClass
                 if (EnemyComingOut(s, out string heardNade))
                 {
                     s.FeintInterrupted = true;
-                    if (LogOn) Log($"{Who()} heard {heardNade} {(s.FakeNadeDrawn ? "during" : "before")} fake grenade -> cancel, gun up on the door");
+                    if (LogOn)
+                    {
+                        Log(
+                            $"{Who()} heard {heardNade} {(s.FakeNadeDrawn ? "during" : "before")} fake grenade -> cancel, gun up on the door"
+                        );
+                    }
                     Record("trick.cancelledOnSound");
                     SetStep(s.FakeNadeDrawn ? EStep.FakeNadeHolster : EStep.Hold, "heardComingOut");
                     break;
@@ -325,7 +400,12 @@ public partial class DoorTacticClass
                 s.LookTarget = s.InsidePoint;
                 if (EnemyComingOut(s, out string heardHeal))
                 {
-                    if (LogOn) Log($"{Who()} heard {heardHeal} {(s.FakeHealStarted ? "during" : "before")} fake heal/stim -> cancel, gun up on the door");
+                    if (LogOn)
+                    {
+                        Log(
+                            $"{Who()} heard {heardHeal} {(s.FakeHealStarted ? "during" : "before")} fake heal/stim -> cancel, gun up on the door"
+                        );
+                    }
                     Record("trick.cancelledOnSound");
                     CancelFakeHeal("heardComingOut");
                     SetStep(EStep.Hold, "heardComingOut");
@@ -343,7 +423,10 @@ public partial class DoorTacticClass
                 }
                 // Field test: the heal sometimes went through ("just healed"). Cancel the moment the item is in
                 // hands (the sound has played by then), hard cap as a fallback.
-                bool medsOut = Player.HandsController is IMedsController && ReferenceEquals(Player.HandsController.Item, _medicalUse?.Item) && stepTime > 0.1f;
+                bool medsOut =
+                    Player.HandsController is IMedsController
+                    && ReferenceEquals(Player.HandsController.Item, _medicalUse?.Item)
+                    && stepTime > 0.1f;
                 if (medsOut || stepTime > (_medicalUse?.Stim == true ? FAKE_STIM_SHOW_TIME : FAKE_HEAL_SHOW_TIME))
                 {
                     SetStep(EStep.FakeHealCancel, medsOut ? "medsInHands" : "medicalDrawDeadline");
@@ -353,11 +436,24 @@ public partial class DoorTacticClass
             case EStep.FakeHealCancel:
                 s.LookTarget = s.InsidePoint;
                 CancelFakeHeal("done");
-                if (_medicalUse?.Receipt.HandedOff == true) { End("medicalHandoff"); break; }
-                if (_medicalUse?.DrawFailed == true) { End("medicalDrawRefused"); break; }
+                if (_medicalUse?.Receipt.HandedOff == true)
+                {
+                    End("medicalHandoff");
+                    break;
+                }
+                if (_medicalUse?.DrawFailed == true)
+                {
+                    End("medicalDrawRefused");
+                    break;
+                }
                 if (FinishMedicalRecovery())
+                {
                     SetStep(EStep.Hold, "fakeHealCancelled");
-                else if (stepTime > 3f) End("medicalHandsTimeout");
+                }
+                else if (stepTime > 3f)
+                {
+                    End("medicalHandsTimeout");
+                }
                 break;
 
             case EStep.ClearFakeDraw:
@@ -366,7 +462,10 @@ public partial class DoorTacticClass
                 Bot.Mover.Stop();
                 if (EnemyComingOut(s, out string heardClear))
                 {
-                    if (LogOn) Log($"{Who()} room clear: heard {heardClear} during the fake -> cancel, gun on the door");
+                    if (LogOn)
+                    {
+                        Log($"{Who()} room clear: heard {heardClear} during the fake -> cancel, gun on the door");
+                    }
                     Record("door.clear.fakeCancelledOnSound");
                     s.FeintInterrupted = true;
                     s.ClearFakesLeft = 0;
@@ -409,7 +508,10 @@ public partial class DoorTacticClass
                         SetStep(ClearEntry(s), "fakeDone");
                     }
                 }
-                else if (DoorItemAnimation.FeintRestoreExpired(stepTime, s.FeintInterrupted)) End("clearFeintWeaponRecoveryTimeout");
+                else if (DoorItemAnimation.FeintRestoreExpired(stepTime, s.FeintInterrupted))
+                {
+                    End("clearFeintWeaponRecoveryTimeout");
+                }
                 break;
 
             case EStep.ClearThrow:
@@ -437,7 +539,10 @@ public partial class DoorTacticClass
                 s.ClearReal = false;
                 if (!SafeToThrowFromHere(nadeTarget, out string safeWhy))
                 {
-                    if (LogOn) Log($"{Who()} room clear: grenade NOT thrown, own blast could reach me ({safeWhy}) -> dash");
+                    if (LogOn)
+                    {
+                        Log($"{Who()} room clear: grenade NOT thrown, own blast could reach me ({safeWhy}) -> dash");
+                    }
                     Record("door.clear.nadeUnsafe");
                     SetStep(EStep.ClearDash, "nadeUnsafe");
                     break;
@@ -468,7 +573,12 @@ public partial class DoorTacticClass
                     if (!s.FledOwnNade)
                     {
                         s.FledOwnNade = true;
-                        if (LogOn) Log($"{Who()} room clear: own grenade {(nadePos - Bot.Position).magnitude:0.0}m away with no cover -> moving off");
+                        if (LogOn)
+                        {
+                            Log(
+                                $"{Who()} room clear: own grenade {(nadePos - Bot.Position).magnitude:0.0}m away with no cover -> moving off"
+                            );
+                        }
                         Record("door.clear.fledOwnNade");
                     }
                     break;
@@ -498,7 +608,10 @@ public partial class DoorTacticClass
                     if (!EnsureRushPoint(s))
                     {
                         Record("door.clear.noRushPath");
-                        if (LogOn) Log($"{Who()} room clear: no path into the room from the stack -> hold the door instead");
+                        if (LogOn)
+                        {
+                            Log($"{Who()} room clear: no path into the room from the stack -> hold the door instead");
+                        }
                         s.HoldTime = Random.Range(4f, 8f);
                         SetStep(EStep.Hold, "noRushPath");
                         break;
@@ -507,9 +620,11 @@ public partial class DoorTacticClass
                 Bot.Mover.SetTargetPose(1f);
                 Bot.Mover.SetTargetMoveSpeed(1f);
                 s.LookTarget = s.RushLook;
-                if (MoveStep(s, s.RushPoint, true, stepTime)
+                if (
+                    MoveStep(s, s.RushPoint, true, stepTime)
                     && Vector3.Dot(Bot.Position - s.Center, s.BotSide) < -0.25f
-                    && Mathf.Abs(Bot.Position.y - s.RushPoint.y) < 0.8f)
+                    && Mathf.Abs(Bot.Position.y - s.RushPoint.y) < 0.8f
+                )
                 {
                     Record("door.clear.entered");
                     End("roomEntered");
@@ -522,7 +637,10 @@ public partial class DoorTacticClass
 
             case EStep.MoveToOverwatch:
                 s.LookTarget = s.Center + Vector3.up * 1.2f;
-                if (MoveStep(s, s.OverwatchPoint, false, stepTime)) SetStep(EStep.Hold, "atOverwatch");
+                if (MoveStep(s, s.OverwatchPoint, false, stepTime))
+                {
+                    SetStep(EStep.Hold, "atOverwatch");
+                }
                 break;
 
             case EStep.Hold:
@@ -535,8 +653,14 @@ public partial class DoorTacticClass
                 EDoorState now = s.Door.Door != null ? s.Door.Door.DoorState : EDoorState.None;
                 if (now != s.DoorStateAtHoldStart)
                 {
-                    if (LogOn) Log($"{Who()} door {s.Door.Id} changed {s.DoorStateAtHoldStart} -> {now} while holding");
-                    if (ActionObserved != null) Record($"door.changedWhileHolding.{now}");
+                    if (LogOn)
+                    {
+                        Log($"{Who()} door {s.Door.Id} changed {s.DoorStateAtHoldStart} -> {now} while holding");
+                    }
+                    if (ActionObserved != null)
+                    {
+                        Record($"door.changedWhileHolding.{now}");
+                    }
                     s.DoorStateAtHoldStart = now;
                 }
                 if (stepTime > s.HoldTime)
@@ -554,13 +678,19 @@ public partial class DoorTacticClass
     private bool SafeToThrowFromHere(Vector3 target, out string why)
     {
         float dist = (target - Bot.Position).magnitude;
-        bool wall = Physics.Linecast(target + Vector3.up * 0.3f, Bot.Position + Vector3.up * 1.2f, LayersMaskController.HighPolyWithTerrainMask);
+        bool wall = Physics.Linecast(
+            target + Vector3.up * 0.3f,
+            Bot.Position + Vector3.up * 1.2f,
+            LayersMaskController.HighPolyWithTerrainMask
+        );
         why = $"target {dist:0.0}m, wall between {wall}";
         return dist >= GrenadeReactionClass.OwnDangerRadius || wall;
     }
 
-    private bool RoomItemHandsBusy => Player.HandsController is IGrenadeController ||
-        BotOwner.WeaponManager?.Selector?.IsChanging == true;
+    private bool RoomItemHandsBusy
+    {
+        get { return Player.HandsController is IGrenadeController || BotOwner.WeaponManager?.Selector?.IsChanging == true; }
+    }
 
     /// <summary>
     /// Throws whatever grenade the bot would normally use (frag first, then flash) into the room.
@@ -572,7 +702,10 @@ public partial class DoorTacticClass
         var grenades = BotOwner.WeaponManager?.Grenades;
         if (!DoorClearNativePlan.CanPrepare(grenades, RoomItemHandsBusy))
         {
-            if (ActionObserved != null) Record($"door.breach.{label}.noGrenade");
+            if (ActionObserved != null)
+            {
+                Record($"door.breach.{label}.noGrenade");
+            }
             return 0f;
         }
         var members = Bot.Squad.Members;
@@ -587,8 +720,14 @@ public partial class DoorTacticClass
                 bool roomSide = Vector3.Dot(member.Position - s.Center, s.BotSide) < 0f;
                 if (roomSide && HorizontalDistance(member.Position, target) < 6f)
                 {
-                    if (LogOn) Log($"{Who()} {label} grenade cancelled: teammate {member.name} is inside the room near the target");
-                    if (ActionObserved != null) Record($"door.breach.{label}.teammateInRoom");
+                    if (LogOn)
+                    {
+                        Log($"{Who()} {label} grenade cancelled: teammate {member.name} is inside the room near the target");
+                    }
+                    if (ActionObserved != null)
+                    {
+                        Record($"door.breach.{label}.teammateInRoom");
+                    }
                     return 0f;
                 }
             }
@@ -597,7 +736,10 @@ public partial class DoorTacticClass
         ThrowWeap nade = grenades.grenade;
         if (nade == null)
         {
-            if (ActionObserved != null) Record($"door.breach.{label}.noGrenade");
+            if (ActionObserved != null)
+            {
+                Record($"door.breach.{label}.noGrenade");
+            }
             return 0f;
         }
         Vector3 from = Bot.Transform.WeaponData.WeaponRoot;
@@ -612,20 +754,43 @@ public partial class DoorTacticClass
             }
             data.GrenadeType = null;
             grenades.SetThrowParams(nade);
-            if (!DoorClearNativePlan.Install(grenades, data)) continue;
+            if (!DoorClearNativePlan.Install(grenades, data))
+            {
+                continue;
+            }
             float fuse = Mathf.Max(nade.GetExplDelay, 1f);
             ObserveClearProjectile(nade, fuse);
             bool accepted = false;
-            try { accepted = grenades.DoThrow(); }
-            finally { if (!accepted) ReleaseClearProjectile(); }
+            try
+            {
+                accepted = grenades.DoThrow();
+            }
+            finally
+            {
+                if (!accepted)
+                {
+                    ReleaseClearProjectile();
+                }
+            }
             if (accepted)
             {
-                if (ActionObserved != null) Record($"door.breach.{label}.thrown");
-                if (LogOn) Log($"{Who()} {label} grenade {nade.ShortName.Localized()} ({nade.ThrowType}, fuse {nade.GetExplDelay:0.0}s) into the room");
+                if (ActionObserved != null)
+                {
+                    Record($"door.breach.{label}.thrown");
+                }
+                if (LogOn)
+                {
+                    Log(
+                        $"{Who()} {label} grenade {nade.ShortName.Localized()} ({nade.ThrowType}, fuse {nade.GetExplDelay:0.0}s) into the room"
+                    );
+                }
                 return fuse;
             }
         }
-        if (ActionObserved != null) Record($"door.breach.{label}.noArc");
+        if (ActionObserved != null)
+        {
+            Record($"door.breach.{label}.noArc");
+        }
         return 0f;
     }
 
@@ -699,13 +864,24 @@ public partial class DoorTacticClass
             bool runByOk = FindRunByPoint(s);
             bool rollRunBy = Random.value * 100f < Settings.RunByChance;
             // 1 = jump peek, 2 = run-by, 3 = plain step out (neither is safe here).
-            s.PeekStyle = runByOk && (!jumpOk || rollRunBy) ? 2 : jumpOk ? 1 : 3;
+            s.PeekStyle =
+                runByOk && (!jumpOk || rollRunBy) ? 2
+                : jumpOk ? 1
+                : 3;
             if (!jumpOk && pmc)
             {
                 Record("door.jumpUnsafe");
             }
-            if (LogOn) Log($"{Who()} peek style at door {s.Door.Id}: {(s.PeekStyle == 2 ? "RUN-BY" : s.PeekStyle == 1 ? "jump peek" : "plain step peek")} (jumpSafe={jumpOk}, runByPoint={runByOk})");
-            if (s.PeekStyle == 3) Record("door.peek.plain");
+            if (LogOn)
+            {
+                Log(
+                    $"{Who()} peek style at door {s.Door.Id}: {(s.PeekStyle == 2 ? "RUN-BY" : s.PeekStyle == 1 ? "jump peek" : "plain step peek")} (jumpSafe={jumpOk}, runByPoint={runByOk})"
+                );
+            }
+            if (s.PeekStyle == 3)
+            {
+                Record("door.peek.plain");
+            }
             if (s.PeekStyle == 2)
             {
                 Record("door.runBy.start");
@@ -791,7 +967,10 @@ public partial class DoorTacticClass
                 lastWhy = "noPath";
             }
         }
-        if (ActionObserved != null) Record($"door.runBy.noPoint.{lastWhy}");
+        if (ActionObserved != null)
+        {
+            Record($"door.runBy.noPoint.{lastWhy}");
+        }
         return false;
     }
 
@@ -832,14 +1011,16 @@ public partial class DoorTacticClass
         {
             return false;
         }
-        Vector3 axis = Vector3.Cross(s.BotSide,Vector3.up).normalized;
-        Vector3 toward = -System.Math.Sign(Vector3.Dot(s.Stack-s.Center,axis))*axis;
-        for (int attempt=0; attempt<3; attempt++)
+        Vector3 axis = Vector3.Cross(s.BotSide, Vector3.up).normalized;
+        Vector3 toward = -System.Math.Sign(Vector3.Dot(s.Stack - s.Center, axis)) * axis;
+        for (int attempt = 0; attempt < 3; attempt++)
         {
             float distance = .8f * (1f - .2f * attempt);
-            if (NavMesh.SamplePosition(s.Stack + toward * distance, out NavMeshHit hit, 0.4f, -1)
+            if (
+                NavMesh.SamplePosition(s.Stack + toward * distance, out NavMeshHit hit, 0.4f, -1)
                 && HorizontalDistance(s.Stack, hit.position) >= 0.4f
-                && DoorPanelClearance.CanStandAt(s.Door.Door, hit.position))
+                && DoorPanelClearance.CanStandAt(s.Door.Door, hit.position)
+            )
             {
                 s.StepPoint = hit.position;
                 s.StepObservedAt = -1f;
@@ -861,11 +1042,22 @@ public partial class DoorTacticClass
         return side * (s.StepPeeksLeft % 2 == 0 ? 1.5f : -1.5f);
     }
 
-    private bool MoveStep(Session s, Vector3 target, bool sprint, float stepTime, float walkSpeed = 0.75f,
-        float arrivalDistance = ARRIVE_DIST)
+    private bool MoveStep(
+        Session s,
+        Vector3 target,
+        bool sprint,
+        float stepTime,
+        float walkSpeed = 0.75f,
+        float arrivalDistance = ARRIVE_DIST
+    )
     {
-        if (s.Step == EStep.MoveToStack && !s.ApproachObserved && s.NextMoveOrderTime > 0f &&
-            Bot.Mover.Moving && Bot.Player.Velocity.sqrMagnitude > .04f)
+        if (
+            s.Step == EStep.MoveToStack
+            && !s.ApproachObserved
+            && s.NextMoveOrderTime > 0f
+            && Bot.Mover.Moving
+            && Bot.Player.Velocity.sqrMagnitude > .04f
+        )
         {
             s.ApproachObserved = true;
             Record("door.stack.moving");
@@ -909,7 +1101,10 @@ public partial class DoorTacticClass
                 return false;
             }
             ConfirmResume(s);
-            if (s.IsSupport) ObserveSupportPath();
+            if (s.IsSupport)
+            {
+                ObserveSupportPath();
+            }
         }
         if (!sprint)
         {
@@ -922,7 +1117,10 @@ public partial class DoorTacticClass
 
     private void ConfirmResume(Session s)
     {
-        if (!s.ResumeMovePending) return;
+        if (!s.ResumeMovePending)
+        {
+            return;
+        }
         s.ResumeMovePending = false;
         Record("door.resume", s);
     }
@@ -962,7 +1160,10 @@ public partial class DoorTacticClass
             s.RunByBackTarget = position;
         }
         Record("door.runBy.abortHeard");
-        if (LogOn) Log($"{Who()} run-by cut short at {s.Step}: heard {heard} -> off the doorway line, gun on the frame");
+        if (LogOn)
+        {
+            Log($"{Who()} run-by cut short at {s.Step}: heard {heard} -> off the doorway line, gun on the frame");
+        }
         SetStep(EStep.RunBySettle, "heardComingOut");
         return true;
     }
@@ -1039,8 +1240,7 @@ public partial class DoorTacticClass
     /// </summary>
     private EStep FakeOrHold(Session s)
     {
-        if ((!s.WantFakeNade && !s.WantFakeHeal) ||
-            (s.Plan is EPlan.Trap or EPlan.Ambush && !Settings.RoomTrapAllowsFeints))
+        if ((!s.WantFakeNade && !s.WantFakeHeal) || (s.Plan is EPlan.Trap or EPlan.Ambush && !Settings.RoomTrapAllowsFeints))
         {
             return EStep.Hold;
         }
@@ -1070,8 +1270,14 @@ public partial class DoorTacticClass
         }
         if (why != null)
         {
-            if (LogOn) Log($"{Who()} {what} skipped: {why}");
-            if (ActionObserved != null) Record($"trick.skipped.{why.Split('(')[0]}");
+            if (LogOn)
+            {
+                Log($"{Who()} {what} skipped: {why}");
+            }
+            if (ActionObserved != null)
+            {
+                Record($"trick.skipped.{why.Split('(')[0]}");
+            }
             s.WantFakeNade = false;
             s.WantFakeHeal = false;
             return EStep.Hold;
@@ -1149,7 +1355,10 @@ public partial class DoorTacticClass
         {
             return true;
         }
-        if (LogOn) Log($"{Who()} {what} skipped: {dist:0.0}m from the door (max {FAKE_MAX_DOOR_DIST:0.0}m)");
+        if (LogOn)
+        {
+            Log($"{Who()} {what} skipped: {dist:0.0}m from the door (max {FAKE_MAX_DOOR_DIST:0.0}m)");
+        }
         Record("trick.tooFarFromDoor");
         return false;
     }
@@ -1157,17 +1366,22 @@ public partial class DoorTacticClass
     private bool DrawGrenadeForFake()
     {
         var grenades = BotOwner.WeaponManager?.Grenades;
-        if (grenades == null || grenades.ThrowindNow || !grenades.HaveGrenade ||
-            !HasReadyWeapon || BlocksItemUse)
+        if (grenades == null || grenades.ThrowindNow || !grenades.HaveGrenade || !HasReadyWeapon || BlocksItemUse)
         {
-            if (LogOn) Log($"{Who()} fake grenade skipped: no grenade or already throwing");
+            if (LogOn)
+            {
+                Log($"{Who()} fake grenade skipped: no grenade or already throwing");
+            }
             return false;
         }
         grenades.CheckGrenade();
         var nade = grenades.grenade;
         if (nade == null)
         {
-            if (LogOn) Log($"{Who()} fake grenade skipped: CheckGrenade found none");
+            if (LogOn)
+            {
+                Log($"{Who()} fake grenade skipped: CheckGrenade found none");
+            }
             return false;
         }
         var animation = new DoorItemAnimation(nade, Player.HandsController.Item, Time.time + 2.5f);
@@ -1178,9 +1392,15 @@ public partial class DoorTacticClass
         _lastFakeNadeTime = Time.time;
         Callback<IGrenadeController> callback = result =>
         {
-            if (!ReferenceEquals(animation, _fakeItemAnimation) || !Alive()) return;
-            bool ownsHands = animation.CompleteCallback(_fakeItemAnimation, Player.HandsController?.Item,
-                result.Value != null && ReferenceEquals(result.Value, Player.HandsController));
+            if (!ReferenceEquals(animation, _fakeItemAnimation) || !Alive())
+            {
+                return;
+            }
+            bool ownsHands = animation.CompleteCallback(
+                _fakeItemAnimation,
+                Player.HandsController?.Item,
+                result.Value != null && ReferenceEquals(result.Value, Player.HandsController)
+            );
             Record(ownsHands ? "fakeNade.drawn" : "fakeNade.drawFailed", doorId: sourceDoor);
             if (ownsHands && BotOwner.WeaponManager?.Grenades.ThrowindNow == false)
             {
@@ -1193,7 +1413,10 @@ public partial class DoorTacticClass
                 {
                     _putAwayIssuedTime = Time.time;
                 }
-                if (LogOn) Log($"{Who()} fake grenade drawn -> put away at once: TakePrevWeapon={ok}");
+                if (LogOn)
+                {
+                    Log($"{Who()} fake grenade drawn -> put away at once: TakePrevWeapon={ok}");
+                }
                 Record(ok ? "fakeNade.putAwayOnLand" : "fakeNade.putAwayOnLandRefused", doorId: sourceDoor);
             }
         };
@@ -1212,9 +1435,11 @@ public partial class DoorTacticClass
         return Player != null && Player.HealthController?.IsAlive == true;
     }
 
-    private bool RestoreAfterFeint(Session session) =>
-        RestoreWeaponIfHoldingGrenade() || _fakeItemAnimation?.FeintWeaponRestored(
-            Player.HandsController?.Item, ArmedFirearmInHands, session.FeintInterrupted) == true;
+    private bool RestoreAfterFeint(Session session)
+    {
+        return RestoreWeaponIfHoldingGrenade()
+            || _fakeItemAnimation?.FeintWeaponRestored(Player.HandsController?.Item, ArmedFirearmInHands, session.FeintInterrupted) == true;
+    }
 
     private bool RestoreWeaponIfHoldingGrenade()
     {
@@ -1232,7 +1457,10 @@ public partial class DoorTacticClass
         if (!(_fakeItemAnimation?.InHands(Player.HandsController?.Item) ?? false) || Player.HandsController is not IGrenadeController)
         {
             bool ready = HasReadyWeapon;
-            if (ready) _fakeItemAnimation = null;
+            if (ready)
+            {
+                _fakeItemAnimation = null;
+            }
             return ready;
         }
         var weaponManager = BotOwner.WeaponManager;
@@ -1251,7 +1479,10 @@ public partial class DoorTacticClass
             var held = Player.HandsController?.Item;
             bool ok = weaponManager.Selector.TakePrevWeapon();
             _fakeItemAnimation?.RecordPutAway(held, ok);
-            if (LogOn) Log($"{Who()} fake grenade put away: TakePrevWeapon={ok}");
+            if (LogOn)
+            {
+                Log($"{Who()} fake grenade put away: TakePrevWeapon={ok}");
+            }
             Record(ok ? "fakeNade.putAway" : "fakeNade.putAwayRefused");
         }
         return false;
@@ -1260,18 +1491,40 @@ public partial class DoorTacticClass
     private float _nextHolsterAttempt;
     private float _putAwayIssuedTime = -100f;
     private DoorItemAnimation _fakeItemAnimation;
-    private bool ArmedFirearmInHands => Player.HandsController?.Item is Weapon && Player.HandsController is not (IGrenadeController or IMedsController)
-        && BotOwner.WeaponManager?.HaveBullets == true;
-    private bool HasReadyWeapon => ArmedFirearmInHands && !BotOwner.WeaponManager.Selector.IsChanging;
-    private bool _fakeDrawPending => _fakeItemAnimation?.Pending(Time.time) == true;
-    internal bool OwnsIdleSelection =>
-        _fakeItemAnimation != null && (_fakeDrawPending || LiveSession != null && BlocksItemUse);
+
+    private bool ArmedFirearmInHands
+    {
+        get
+        {
+            return Player.HandsController?.Item is Weapon
+                && Player.HandsController is not (IGrenadeController or IMedsController)
+                && BotOwner.WeaponManager?.HaveBullets == true;
+        }
+    }
+
+    private bool HasReadyWeapon
+    {
+        get { return ArmedFirearmInHands && !BotOwner.WeaponManager.Selector.IsChanging; }
+    }
+
+    private bool _fakeDrawPending
+    {
+        get { return _fakeItemAnimation?.Pending(Time.time) == true; }
+    }
+
+    internal bool OwnsIdleSelection
+    {
+        get { return _fakeItemAnimation != null && (_fakeDrawPending || LiveSession != null && BlocksItemUse); }
+    }
 
     internal bool BlocksItemUse
     {
         get
         {
-            if (_fakeItemAnimation == null) return false;
+            if (_fakeItemAnimation == null)
+            {
+                return false;
+            }
             var hands = Player.HandsController?.Item;
             float now = Time.time;
             if (_fakeItemAnimation.Returned(now, hands, HasReadyWeapon))
@@ -1282,6 +1535,7 @@ public partial class DoorTacticClass
             return _fakeItemAnimation.BlocksUse(now, hands, BotOwner.WeaponManager?.Grenades.ThrowindNow == true);
         }
     }
+
     private float _lastFakeNadeTime = -100f;
 
     /// <summary>
@@ -1302,8 +1556,12 @@ public partial class DoorTacticClass
     private void ForceRestoreWeapon()
     {
         var animation = _fakeItemAnimation;
-        if (animation == null || !Alive() || Player.HandsController is not IGrenadeController ||
-            !animation.InHands(Player.HandsController.Item))
+        if (
+            animation == null
+            || !Alive()
+            || Player.HandsController is not IGrenadeController
+            || !animation.InHands(Player.HandsController.Item)
+        )
         {
             return;
         }
@@ -1318,7 +1576,10 @@ public partial class DoorTacticClass
             return;
         }
         bool ok = weaponManager.Selector.TakePrevWeapon();
-        if (LogOn) Log($"{Who()} interrupted with a grenade in hands, TakePrevWeapon={ok}");
+        if (LogOn)
+        {
+            Log($"{Who()} interrupted with a grenade in hands, TakePrevWeapon={ok}");
+        }
         if (!ok)
         {
             BotOwner.AITaskManager.RegisterDelayedTask(
@@ -1326,11 +1587,19 @@ public partial class DoorTacticClass
                 1f,
                 () =>
                 {
-                    if (ReferenceEquals(animation, _fakeItemAnimation) && Alive() && Player.HandsController is IGrenadeController &&
-                        animation.InHands(Player.HandsController.Item) && !weaponManager.Grenades.ThrowindNow)
+                    if (
+                        ReferenceEquals(animation, _fakeItemAnimation)
+                        && Alive()
+                        && Player.HandsController is IGrenadeController
+                        && animation.InHands(Player.HandsController.Item)
+                        && !weaponManager.Grenades.ThrowindNow
+                    )
                     {
                         bool restored = weaponManager.Selector.TakePrevWeapon();
-                        if (LogOn) Log($"{Who()} retry put away grenade: TakePrevWeapon={restored}");
+                        if (LogOn)
+                        {
+                            Log($"{Who()} retry put away grenade: TakePrevWeapon={restored}");
+                        }
                     }
                 }
             );

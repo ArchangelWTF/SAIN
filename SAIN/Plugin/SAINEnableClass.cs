@@ -22,7 +22,9 @@ public static class SAINEnableClass
 
         var cache = GameWorldComponent.Instance?.BotEligibility;
         if (cache != null && cache.TryGet(player, out var cached))
+        {
             return cached;
+        }
 
         ProfileSettings settings = botOwner.Profile?.Info?.Settings;
         if (settings == null)
@@ -33,11 +35,24 @@ public static class SAINEnableClass
         bool excluded = IsBotExcluded(botOwner);
         var registered = BotSpawnController.Instance?.GetSAIN(player.ProfileId);
         if (registered == null || ReferenceEquals(registered.BotOwner, botOwner))
+        {
             cache?.Remember(player, excluded);
+        }
         var journal = GameWorldComponent.Instance?.TacticalJournal;
         if (journal?.Sample(player.ProfileId, "eligibility") == true)
-            journal.RaidDetail("scope", "eligibility", new { actor = player.ProfileId, name = player.Profile?.Nickname,
-                role = settings.Role.ToString(), excluded });
+        {
+            journal.RaidDetail(
+                "scope",
+                "eligibility",
+                new
+                {
+                    actor = player.ProfileId,
+                    name = player.Profile?.Nickname,
+                    role = settings.Role.ToString(),
+                    excluded,
+                }
+            );
+        }
         return excluded;
     }
 
@@ -99,8 +114,10 @@ public static class SAINEnableClass
 
     private static bool IsAlwaysEnabled(WildSpawnType wildSpawnType, BotOwner botOwner)
     {
-        return wildSpawnType.IsPmcBot() || (BotSpawnController.Instance?.GetSAIN(botOwner.ProfileId) is { } registered
-            && ReferenceEquals(registered.BotOwner, botOwner));
+        return wildSpawnType.IsPmcBot()
+            || (
+                BotSpawnController.Instance?.GetSAIN(botOwner.ProfileId) is { } registered && ReferenceEquals(registered.BotOwner, botOwner)
+            );
     }
 
     private static bool ExcludeScav(WildSpawnType wildSpawnType, BotOwner botOwner)

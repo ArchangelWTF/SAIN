@@ -56,7 +56,10 @@ public struct DoorDataStruct(NavMeshDoorLink link)
     public Vector3 Direction;
     public Vector3 DirectionNormal;
 
-    public void ManualUpdate(Vector3 botPosition) => ManualUpdate(botPosition, useTransitRange: false);
+    public void ManualUpdate(Vector3 botPosition)
+    {
+        ManualUpdate(botPosition, useTransitRange: false);
+    }
 
     internal void ManualUpdate(Vector3 botPosition, bool useTransitRange)
     {

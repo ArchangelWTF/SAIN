@@ -18,7 +18,16 @@ public static class SainSearch
         return hits;
     }
 
-    private static void Walk(object target, string[] tokens, bool adv, bool dev, string prefix, int depth, List<SainSearchHit> hits, Action<object?>? writeBack = null)
+    private static void Walk(
+        object target,
+        string[] tokens,
+        bool adv,
+        bool dev,
+        string prefix,
+        int depth,
+        List<SainSearchHit> hits,
+        Action<object?>? writeBack = null
+    )
     {
         if (depth > MaxDepth)
         {

@@ -24,9 +24,13 @@ public class SAINSelfActionClass : BotComponentClassBase
         if (receipt?.Pending == true)
         {
             if (BotOwner.Medecine?.Using == false && Player.HandsController is not IMedsController)
+            {
                 receipt.Finish(Bot, Time.time);
+            }
             else if (receipt.TryInterrupt(Bot, Time.time))
+            {
                 _firstAidTimer = Mathf.Max(_firstAidTimer, Time.time + 3f);
+            }
         }
         if (!Bot.SAINLayersActive)
         {
@@ -105,9 +109,15 @@ public class SAINSelfActionClass : BotComponentClassBase
         get { return BotOwner.Medecine?.Using == true; }
     }
 
-    internal bool FirstAidCooldown => Time.time <= _firstAidTimer || Time.time < _nextHealTime;
+    internal bool FirstAidCooldown
+    {
+        get { return Time.time <= _firstAidTimer || Time.time < _nextHealTime; }
+    }
 
-    public bool DoFirstAid() => TryStartFirstAid(null);
+    public bool DoFirstAid()
+    {
+        return TryStartFirstAid(null);
+    }
 
     internal bool TryStartFirstAid(Vector3? lastContact)
     {
@@ -116,13 +126,22 @@ public class SAINSelfActionClass : BotComponentClassBase
         {
             return false;
         }
-        if (_firstAidTimer < Time.time && Bot.Decision.SelfActionDecisions.CanUseFirstAid && Bot.Cover.CanStartTreatmentHere(lastContact, firstAid: true))
+        if (
+            _firstAidTimer < Time.time
+            && Bot.Decision.SelfActionDecisions.CanUseFirstAid
+            && Bot.Cover.CanStartTreatmentHere(lastContact, firstAid: true)
+        )
         {
             bool scoped = TacticalFirstAid.Scoped(Bot);
-            if (scoped && TacticalFirstAid.ImmediateThreat(Bot) != null) return false;
+            if (scoped && TacticalFirstAid.ImmediateThreat(Bot) != null)
+            {
+                return false;
+            }
             _firstAidTimer = Time.time + 5f;
             if (scoped && heal._bodyPartToHeal is EBodyPart part && heal.CurUsingMeds is EFT.InventoryLogic.Meds med)
+            {
                 Bot.Decision.SelfActionDecisions.AidReceipt.Begin(Bot, med, part);
+            }
             heal.TryApplyToCurrentPart();
             return !scoped || heal.Using || Player.HandsController is IMedsController;
         }

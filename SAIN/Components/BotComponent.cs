@@ -17,8 +17,8 @@ using SAIN.SAINComponent.Classes.Info;
 using SAIN.SAINComponent.Classes.Memory;
 using SAIN.SAINComponent.Classes.Mover;
 using SAIN.SAINComponent.Classes.Sense;
-using SAIN.SAINComponent.Classes.Talk;
 using SAIN.SAINComponent.Classes.Tactics;
+using SAIN.SAINComponent.Classes.Talk;
 using SAIN.SAINComponent.Classes.WeaponFunction;
 using UnityEngine;
 
@@ -124,22 +124,34 @@ public partial class BotComponent : BotComponentBase, ISPlayer
     public DoorTacticClass DoorTactic { get; private set; }
     internal SquadCombatClass SquadCombat { get; private set; }
     internal TacticalActionSample RecentTactic { get; } = new();
-    public event System.Action<string,string> TacticalManeuverExecuted;
+    public event System.Action<string, string> TacticalManeuverExecuted;
+
     internal void OnTacticalManeuver(string feature, string stage)
     {
         RecentTactic.Observe(feature, stage, UnityEngine.Time.time);
-        GameWorldComponent.Instance?.TacticalJournal.Record(this,"maneuver",stage,feature,feature:feature);
+        GameWorldComponent.Instance?.TacticalJournal.Record(this, "maneuver", stage, feature, feature: feature);
         replay?.Maneuver(feature, stage);
         TacticalManeuverExecuted?.Invoke(feature, stage);
     }
-    public event System.Action<string,bool,float,float> LocalExposureSampled;
-    internal void OnLocalExposure(string target, bool ai, float local, float factor) => LocalExposureSampled?.Invoke(target, ai, local, factor);
+
+    public event System.Action<string, bool, float, float> LocalExposureSampled;
+
+    internal void OnLocalExposure(string target, bool ai, float local, float factor)
+    {
+        LocalExposureSampled?.Invoke(target, ai, local, factor);
+    }
+
     internal ContactManeuvers ContactMotion { get; private set; }
+
     internal ContactManeuvers ActiveContactMotion()
     {
-        if (!TacticalRoleScope.Supports(this) || !TacticalIntegration.Allows(this)) return null;
+        if (!TacticalRoleScope.Supports(this) || !TacticalIntegration.Allows(this))
+        {
+            return null;
+        }
         return ContactMotion ??= new ContactManeuvers(this);
     }
+
     public DoorOpener DoorOpener { get; private set; }
     public ManualShootClass ManualShoot { get; private set; }
     public BotFlashedClass Flashed { get; private set; }
@@ -254,7 +266,9 @@ public partial class BotComponent : BotComponentBase, ISPlayer
                 replay?.Sample();
                 var journal = DiagnosticJournal;
                 if (inCombat && ContactMotion != null && journal?.Sample(ProfileId, "contact-maneuvers", 2f) == true)
+                {
                     ContactMotion.RecordDiagnostics(journal);
+                }
             }
         }
     }
@@ -269,30 +283,55 @@ public partial class BotComponent : BotComponentBase, ISPlayer
         for (int i = 0; i < List.Count; i++)
         {
             var module = List[i];
-            if (module == null) continue;
-            if (_moduleFaults != null && !_moduleFaults.Ready(this,module.GetType().Name,CurrentTime,out _))
+            if (module == null)
+            {
                 continue;
-            try { module.ManualUpdate(); }
+            }
+            if (_moduleFaults != null && !_moduleFaults.Ready(this, module.GetType().Name, CurrentTime, out _))
+            {
+                continue;
+            }
+            try
+            {
+                module.ManualUpdate();
+            }
             catch (Exception ex) when (ex is not OutOfMemoryException && ex is not StackOverflowException)
             {
                 var name = module.GetType().Name;
                 bool cleanupFailed = false;
                 try
                 {
-                    if (ReferenceEquals(module,DoorTactic)) DoorTactic.ReleaseOwnership();
-                    else if (ReferenceEquals(module,SquadCombat)) SquadCombat.End("moduleFault");
-                    else if (ReferenceEquals(module,DoorOpener)) DoorOpener.ResetTacticalTransit();
-                    else if (ReferenceEquals(module,Decision)) Decision.EnemyDecisions.ResetTacticalState();
-                    else if (ReferenceEquals(module,ManualShoot)) ManualShoot.Reset();
-                    else if (ReferenceEquals(module,Mover) && Mover.ActivePath?.NavMeshPath is { } route)
+                    if (ReferenceEquals(module, DoorTactic))
+                    {
+                        DoorTactic.ReleaseOwnership();
+                    }
+                    else if (ReferenceEquals(module, SquadCombat))
+                    {
+                        SquadCombat.End("moduleFault");
+                    }
+                    else if (ReferenceEquals(module, DoorOpener))
+                    {
+                        DoorOpener.ResetTacticalTransit();
+                    }
+                    else if (ReferenceEquals(module, Decision))
+                    {
+                        Decision.EnemyDecisions.ResetTacticalState();
+                    }
+                    else if (ReferenceEquals(module, ManualShoot))
+                    {
+                        ManualShoot.Reset();
+                    }
+                    else if (ReferenceEquals(module, Mover) && Mover.ActivePath?.NavMeshPath is { } route)
+                    {
                         Mover.CancelTacticalRoute(route);
+                    }
                 }
                 catch (Exception cleanup) when (cleanup is not OutOfMemoryException && cleanup is not StackOverflowException)
                 {
                     cleanupFailed = true;
                 }
                 _moduleFaults ??= new FaultIsolation();
-                var fault = _moduleFaults.Fail(this,name,"ManualUpdate",ex,CurrentTime,FaultDefaults,cleanupFailed);
+                var fault = _moduleFaults.Fail(this, name, "ManualUpdate", ex, CurrentTime, FaultDefaults, cleanupFailed);
                 GameWorldComponent.Instance?.TacticalJournal.Fault(this, fault);
                 Logger.LogWarning($"[{ProfileId}] {name} {fault.State}: {ex}");
             }
@@ -585,7 +624,10 @@ public partial class BotComponent : BotComponentBase, ISPlayer
 
     public override void Dispose()
     {
-        if (_disposed) return;
+        if (_disposed)
+        {
+            return;
+        }
         _disposed = true;
         StopJournalObservers();
         StopReplay();

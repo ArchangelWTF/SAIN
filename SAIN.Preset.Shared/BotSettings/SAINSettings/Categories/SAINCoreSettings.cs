@@ -23,7 +23,9 @@ public class SAINCoreSettings : SAINSettingsBase<SAINCoreSettings>, ISAINSetting
     [DataMember]
     [Category("Vision")]
     [Name("Base spotting speed")]
-    [Description("Higher values let this bot notice an exposed enemy sooner. At 1, only the usual difficulty and visibility modifiers apply.")]
+    [Description(
+        "Higher values let this bot notice an exposed enemy sooner. At 1, only the usual difficulty and visibility modifiers apply."
+    )]
     [MinMax(0.001f, 10f, 10000f)]
     [Advanced]
     public float GainSightCoef = 1f;

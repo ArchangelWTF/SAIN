@@ -1,15 +1,10 @@
 global using EFTMath = MyExtensions;
-using BepInEx;
 using System;
 using System.IO;
+using BepInEx;
 using SAIN.Burst;
-using SAIN.Components.BotController;
 using SAIN.Components;
-using SAIN.SAINComponent.Classes.Decision;
-using SAIN.SAINComponent.Classes.EnemyClasses;
-using SAIN.SAINComponent.Classes.Info;
-using SAIN.SAINComponent.Classes.Tactics;
-using SAIN.SAINComponent.Classes.WeaponFunction;
+using SAIN.Components.BotController;
 using SAIN.Editor;
 using SAIN.Helpers;
 using SAIN.Plugin;
@@ -18,6 +13,11 @@ using SAIN.Preset.Server;
 using SAIN.Preset.Shared;
 using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
+using SAIN.SAINComponent.Classes.Decision;
+using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.Info;
+using SAIN.SAINComponent.Classes.Tactics;
+using SAIN.SAINComponent.Classes.WeaponFunction;
 using SPT.Reflection.Patching;
 using static SAIN.AssemblyInfoClass;
 
@@ -150,25 +150,48 @@ public partial class SAINPlugin : BaseUnityPlugin
         BindWebUiShortcut();
         NativeStartupComplete = _initialized;
         string provider = Interop.SAINExternal.GetTacticalProvider();
-        if (NativeStartupComplete && provider == "native") Interop.GasIntegration.Start();
+        if (NativeStartupComplete && provider == "native")
+        {
+            Interop.GasIntegration.Start();
+        }
         Logger.LogInfo($"[SAIN] Tactical provider: {provider}, module {typeof(SAINPlugin).Module.ModuleVersionId}");
         ReportStartup(provider, null);
         if (NativeStartupComplete)
         {
             var plugins = BepInEx.Bootstrap.Chainloader.PluginInfos;
             _fika.Start(plugins.ContainsKey(FikaGUID), plugins.ContainsKey("me.sol.sain.fika.doors"), Logger);
-            StartCoroutine(ClientWarmup.Prepare(
-            [
-                typeof(BotComponent), typeof(SAINBotInfoClass), typeof(BotWeaponInfoClass), typeof(BotLightController),
-                typeof(Enemy), typeof(SAINEnemyController), typeof(EnemyVisionClass), typeof(BotDecisionManager),
-                typeof(Patches.Vision.VisionSpeedPatch), typeof(Patches.GameWorld.ActivateBotComponentPatch),
-                typeof(VisionRaycastJob), typeof(Patches.Shoot.RateOfFire.BotShootPatch), typeof(Layers.BotAction),
-                typeof(SAINComponent.Classes.Mover.SAINMoverClass), typeof(ContactManeuvers),
-                typeof(SelfActionDecisionClass), typeof(SquadDecisionClass), typeof(Layers.AfterContactRecovery),
-                typeof(Components.Extract.ExtractPositionFinder), typeof(Components.CoverFinder.CoverFinderComponent),
-                typeof(EnemyDecisionClass), typeof(CombatRanking), typeof(CombatUtilityScores),
-                typeof(SquadCombatClass), typeof(DoorTacticClass)
-            ], ex => Logger.LogWarning("SAIN will compile remaining methods on first use. " + ex.Message)));
+            StartCoroutine(
+                ClientWarmup.Prepare(
+                    [
+                        typeof(BotComponent),
+                        typeof(SAINBotInfoClass),
+                        typeof(BotWeaponInfoClass),
+                        typeof(BotLightController),
+                        typeof(Enemy),
+                        typeof(SAINEnemyController),
+                        typeof(EnemyVisionClass),
+                        typeof(BotDecisionManager),
+                        typeof(Patches.Vision.VisionSpeedPatch),
+                        typeof(Patches.GameWorld.ActivateBotComponentPatch),
+                        typeof(VisionRaycastJob),
+                        typeof(Patches.Shoot.RateOfFire.BotShootPatch),
+                        typeof(Layers.BotAction),
+                        typeof(SAINComponent.Classes.Mover.SAINMoverClass),
+                        typeof(ContactManeuvers),
+                        typeof(SelfActionDecisionClass),
+                        typeof(SquadDecisionClass),
+                        typeof(Layers.AfterContactRecovery),
+                        typeof(Components.Extract.ExtractPositionFinder),
+                        typeof(Components.CoverFinder.CoverFinderComponent),
+                        typeof(EnemyDecisionClass),
+                        typeof(CombatRanking),
+                        typeof(CombatUtilityScores),
+                        typeof(SquadCombatClass),
+                        typeof(DoorTacticClass),
+                    ],
+                    ex => Logger.LogWarning("SAIN will compile remaining methods on first use. " + ex.Message)
+                )
+            );
         }
     }
 

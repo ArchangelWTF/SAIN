@@ -2,15 +2,52 @@ using System;
 
 namespace SAIN.SAINComponent.Classes.Decision;
 
-public enum CombatTactic { Push, Grenade, Hold, Flank, Search, FallBack, Shoot, Cover }
+public enum CombatTactic
+{
+    Push,
+    Grenade,
+    Hold,
+    Flank,
+    Search,
+    FallBack,
+    Shoot,
+    Cover,
+}
 
 internal struct CombatContact
 {
-    internal double Health, Ammo, Weakness, ContactAge, PathLength, Cqb, Long, IdealRange, Fear, Caution;
-    internal double Numbers, VisibleMates, KnownDistance, FreezeDistance, QuietSearchBonus, EnemyDistance, CoverDistance, CurrentExposure;
+    internal double Health;
+    internal double Ammo;
+    internal double Weakness;
+    internal double ContactAge;
+    internal double PathLength;
+    internal double Cqb;
+    internal double Long;
+    internal double IdealRange;
+    internal double Fear;
+    internal double Caution;
+    internal double Numbers;
+    internal double VisibleMates;
+    internal double KnownDistance;
+    internal double FreezeDistance;
+    internal double QuietSearchBonus;
+    internal double EnemyDistance;
+    internal double CoverDistance;
+    internal double CurrentExposure;
     internal int Grenades;
-    internal bool Busy, GrenadeOut, HoldsAngle, BrokeOffToCover, GrenadeReady, Indoor, Coming, InCover, OpenGround;
-    internal bool MedicalRetreatBonus, Looking, RecentHit, CoverReachable;
+    internal bool Busy;
+    internal bool GrenadeOut;
+    internal bool HoldsAngle;
+    internal bool BrokeOffToCover;
+    internal bool GrenadeReady;
+    internal bool Indoor;
+    internal bool Coming;
+    internal bool InCover;
+    internal bool OpenGround;
+    internal bool MedicalRetreatBonus;
+    internal bool Looking;
+    internal bool RecentHit;
+    internal bool CoverReachable;
 }
 
 // Per-bot storage preserves the original, unrounded order when an action temporarily becomes unavailable.
@@ -19,9 +56,21 @@ internal sealed class CombatRanking
     private readonly CombatTactic[] order = new CombatTactic[6];
     private readonly double[] scores = new double[8];
     internal int Count { get; private set; }
-    internal CombatTactic this[int index] => order[index];
-    internal double Score(CombatTactic option) => scores[(int)option];
-    internal void Clear() => Count = 0;
+
+    internal CombatTactic this[int index]
+    {
+        get { return order[index]; }
+    }
+
+    internal double Score(CombatTactic option)
+    {
+        return scores[(int)option];
+    }
+
+    internal void Clear()
+    {
+        Count = 0;
+    }
 
     // Apply preset weights before sorting, omitting disabled actions from the preference entirely.
     internal void ApplySettings(SAIN.Preset.Shared.GlobalSettings.Categories.General.GeneralSettings settings, bool visible)
@@ -40,16 +89,23 @@ internal sealed class CombatRanking
                 CombatTactic.Flank => settings.HiddenFlankWeight,
                 CombatTactic.Search => settings.HiddenSearchWeight,
                 CombatTactic.FallBack => settings.HiddenFallBackWeight,
-                _ => 0
+                _ => 0,
             };
-            if (!(weight > 0) || !float.IsFinite(weight)) continue;
+            if (!(weight > 0) || !float.IsFinite(weight))
+            {
+                continue;
+            }
             order[kept++] = tactic;
             scores[(int)tactic] *= Math.Min(weight, 3);
-            if (!visible) scores[(int)tactic] = Math.Round(scores[(int)tactic], 2);
+            if (!visible)
+            {
+                scores[(int)tactic] = Math.Round(scores[(int)tactic], 2);
+            }
         }
         Count = kept;
         Sort();
     }
+
     internal void Add(CombatTactic option, double score)
     {
         scores[(int)option] = score;
@@ -58,23 +114,31 @@ internal sealed class CombatRanking
 
     internal void ApplyHoldBonus(float bonus)
     {
-        if (!(bonus > 0) || !float.IsFinite(bonus)) return;
+        if (!(bonus > 0) || !float.IsFinite(bonus))
+        {
+            return;
+        }
         for (int i = 0; i < Count; ++i)
+        {
             if (order[i] == CombatTactic.Hold)
             {
                 scores[(int)CombatTactic.Hold] += bonus;
                 Sort();
                 return;
             }
+        }
     }
+
     internal void ApplyOutcome(CombatTactic tactic, double delta)
     {
         for (int i = 0; i < Count; ++i)
+        {
             if (order[i] == tactic)
             {
                 scores[(int)tactic] = Math.Max(0, scores[(int)tactic] + delta);
                 return;
             }
+        }
     }
 
     internal void Sort()
@@ -91,6 +155,7 @@ internal sealed class CombatRanking
             order[pos] = option;
         }
     }
+
     internal void Prefer(int index)
     {
         var choice = order[index];
@@ -98,49 +163,57 @@ internal sealed class CombatRanking
         order[0] = choice;
     }
 
-    internal void SwapFirst(int index) => (order[0], order[index]) = (order[index], order[0]);
+    internal void SwapFirst(int index)
+    {
+        (order[0], order[index]) = (order[index], order[0]);
+    }
 
     internal void Retain(CombatTactic old, double margin, double? maximum = null)
     {
-        if (Count == 0 || Score(old) < (maximum ?? Score(order[0])) - margin) return;
+        if (Count == 0 || Score(old) < (maximum ?? Score(order[0])) - margin)
+        {
+            return;
+        }
         for (int i = 1; i < Count; i++)
+        {
             if (order[i] == old)
             {
                 Array.Copy(order, 0, order, 1, i);
                 order[0] = old;
                 break;
             }
+        }
     }
 }
 
 // R_F's hidden and visible utility equations, as used in COMET. The score scale is shared with the raid observer.
 internal static class CombatUtilityScores
 {
-    public static double Unit(double x) => Math.Max(0, Math.Min(1, x));
-
-    public static double Clamp(double x, double low, double high) =>
-        Math.Max(low, Math.Min(high, x));
-
-    internal static void Hidden(CombatRanking ranking,
-        CombatContact s,
-        double aggression,
-        double heldFor,
-        bool holdBanned
-    )
+    public static double Unit(double x)
     {
-        double h = s.Health,
-            ammo = s.Ammo,
-            weak = s.Weakness,
-            age = s.ContactAge;
-        double quiet = Unit((age - 8) / 12),
-            info = Unit(age / 30),
-            dist = Unit((s.PathLength - 5) / 35);
-        double cqb = s.Cqb,
-            longGun = s.Long,
-            ideal = s.IdealRange;
+        return Math.Max(0, Math.Min(1, x));
+    }
+
+    public static double Clamp(double x, double low, double high)
+    {
+        return Math.Max(low, Math.Min(high, x));
+    }
+
+    internal static void Hidden(CombatRanking ranking, CombatContact s, double aggression, double heldFor, bool holdBanned)
+    {
+        double h = s.Health;
+        double ammo = s.Ammo;
+        double weak = s.Weakness;
+        double age = s.ContactAge;
+        double quiet = Unit((age - 8) / 12);
+        double info = Unit(age / 30);
+        double dist = Unit((s.PathLength - 5) / 35);
+        double cqb = s.Cqb;
+        double longGun = s.Long;
+        double ideal = s.IdealRange;
         double fear = s.Fear;
-        bool busy = s.Busy && !s.GrenadeOut,
-            justLost = age < 3 && !s.HoldsAngle && !s.BrokeOffToCover;
+        bool busy = s.Busy && !s.GrenadeOut;
+        bool justLost = age < 3 && !s.HoldsAngle && !s.BrokeOffToCover;
         double push =
             .15 * cqb
             - .3 * longGun
@@ -158,7 +231,9 @@ internal static class CombatUtilityScores
             - .15 * dist;
         double nade = 0;
         if (s.GrenadeReady)
-            nade = .3
+        {
+            nade =
+                .3
                 + .05 * Math.Min(s.Grenades, 3)
                 + ((s.Grenades) >= 3 ? .1 : 0)
                 + .4 * quiet
@@ -166,6 +241,7 @@ internal static class CombatUtilityScores
                 + (s.Indoor ? .1 : 0)
                 + (s.HoldsAngle ? .1 : 0)
                 - .25 * info;
+        }
         double hold =
             .2 * longGun
             + .25
@@ -176,8 +252,7 @@ internal static class CombatUtilityScores
             - (justLost ? .05 : 0)
             + (s.InCover ? .1 : 0)
             - .3 * quiet;
-        double flank =
-            .2 + (s.HoldsAngle ? .3 : 0) + .15 * Math.Max(0, s.Numbers) + .1 * quiet - .2 * (1 - h);
+        double flank = .2 + (s.HoldsAngle ? .3 : 0) + .15 * Math.Max(0, s.Numbers) + .1 * quiet - .2 * (1 - h);
         double search = -.15 * longGun + .15 + .35 * info + .1 * aggression - .2 * (1 - h);
         double fallBack =
             (longGun > .7 && s.PathLength < ideal * .4 ? .35 : 0)
@@ -199,23 +274,32 @@ internal static class CombatUtilityScores
         hold += .2 * fear;
         fallBack += .5 * fear + (fear > .75 ? .4 : 0);
         if (!s.Coming)
+        {
             hold -= Clamp((heldFor - 10) * .03, 0, .45);
+        }
         if (!s.InCover && s.OpenGround)
+        {
             hold -= .3;
+        }
         if (!s.Coming && !s.HoldsAngle)
+        {
             fallBack -= Clamp((age - 15) * .03, 0, .45);
-        hold -=
-            .35
-            * Unit((s.KnownDistance - s.FreezeDistance) / Math.Max(1, s.FreezeDistance))
-            * (1 - .6 * longGun);
+        }
+        hold -= .35 * Unit((s.KnownDistance - s.FreezeDistance) / Math.Max(1, s.FreezeDistance)) * (1 - .6 * longGun);
         double caution = s.Caution;
         push -= caution * (s.OpenGround ? .80 : .55);
         if (s.InCover)
+        {
             hold += .30 * caution;
+        }
         else
+        {
             fallBack += .28 * caution;
+        }
         if (holdBanned)
+        {
             hold = -1;
+        }
         ranking.Clear();
         ranking.Add(CombatTactic.Push, 100 * push);
         ranking.Add(CombatTactic.Grenade, 100 * nade);
@@ -228,25 +312,24 @@ internal static class CombatUtilityScores
 
     internal static void Visible(CombatRanking ranking, CombatContact s, double aggression)
     {
-
-        double h = s.Health,
-            ammo = s.Ammo,
-            weak = s.Weakness,
-            dist = s.EnemyDistance,
-            cover = s.CoverDistance;
-        double cqb = s.Cqb,
-            longGun = s.Long,
-            ideal = s.IdealRange;
-        double ratio = dist / Math.Max(1, ideal),
-            lk = s.Looking ? 1 : .3,
-            exposure = s.CurrentExposure,
-            fear = s.Fear;
-        bool good = ratio > .5 && ratio < 1.6,
-            tooClose = ratio < .35 && longGun > .7,
-            tooFar = ratio > 2 && cqb > .7;
-        double closeness = Unit((4 - cover) / 3),
-            near = Unit((30 - dist) / 20),
-            reachable = Unit((6 - cover) / 5);
+        double h = s.Health;
+        double ammo = s.Ammo;
+        double weak = s.Weakness;
+        double dist = s.EnemyDistance;
+        double cover = s.CoverDistance;
+        double cqb = s.Cqb;
+        double longGun = s.Long;
+        double ideal = s.IdealRange;
+        double ratio = dist / Math.Max(1, ideal);
+        double lk = s.Looking ? 1 : .3;
+        double exposure = s.CurrentExposure;
+        double fear = s.Fear;
+        bool good = ratio > .5 && ratio < 1.6;
+        bool tooClose = ratio < .35 && longGun > .7;
+        bool tooFar = ratio > 2 && cqb > .7;
+        double closeness = Unit((4 - cover) / 3);
+        double near = Unit((30 - dist) / 20);
+        double reachable = Unit((6 - cover) / 5);
         double runCost = cover > 12 ? 0 : Clamp(cover / 3.5, 0, 3) * (.15 + .2 * near) * lk;
         bool finish = weak >= .45 && dist < 30 && ammo >= .15;
         double shoot =
@@ -296,13 +379,19 @@ internal static class CombatUtilityScores
         shoot -= .1 * fear;
         coverScore += .4 * fear + (fear > .75 ? .3 : 0);
         if (dist < 12 && cover > 3 && (s.Looking || s.RecentHit))
+        {
             coverScore -= .6 + .3 * Unit((12 - dist) / 6);
+        }
         double caution = s.Caution;
         push -= caution * (.55 + .25 * Unit(exposure));
         if (s.InCover)
+        {
             shoot += .25 * caution;
+        }
         else if (s.CoverReachable)
+        {
             coverScore += .28 * caution;
+        }
         ranking.Clear();
         ranking.Add(CombatTactic.Shoot, 100 * shoot);
         ranking.Add(CombatTactic.Cover, 100 * coverScore);

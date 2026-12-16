@@ -10,7 +10,7 @@ $methods = foreach ($signature in 'public bool GoToCoverPoint', 'private bool Ca
 $generated = Join-Path $PSScriptRoot 'obj/NativeDeparture.cs'
 [void](New-Item -ItemType Directory -Force (Split-Path $generated))
 $exposure = Get-Content -Raw (Join-Path $PSScriptRoot '../../../SAIN/Classes/Bot/SAINCoverClass.Exposure.cs')
-$keep = [regex]::Match($exposure, '(?ms)^    internal bool CanKeepCover\(.*?;')
+$keep = [regex]::Match($exposure, '(?ms)^    internal bool CanKeepCover\(.*?^    }')
 if (!$keep.Success) { throw 'Cannot find the native cover eligibility check' }
 Set-Content -LiteralPath $generated -Encoding utf8 -Value (@('internal partial class Mover {') + $methods + '}' + 'internal partial class Cover {' + $keep.Value + '}')
 dotnet run --project (Join-Path $PSScriptRoot 'CoverDeparture.csproj') -c Release

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using BepInEx.Logging;
-using SAIN.Interop;
 using EFT.Interactive;
 using Fika.Core.Main.Players;
 using Fika.Core.Modding;
@@ -9,6 +8,7 @@ using Fika.Core.Modding.Events;
 using Fika.Core.Networking;
 using Fika.Core.Networking.LiteNetLib;
 using HarmonyLib;
+using SAIN.Interop;
 using UnityEngine;
 
 namespace SAIN.FikaInterop;
@@ -17,15 +17,16 @@ public sealed class DoorBridge : IFikaBridge
 {
     private static DoorBridge? instance;
     private IFikaNetworkManager? network;
-    private bool host, raidStarted;
+    private bool host;
+    private bool raidStarted;
     private string session = "";
     private long revision;
     private float helloAt;
     private float applyAt;
-    private readonly HashSet<NetPeer> peers = new(),
-        ready = new();
-    private readonly Dictionary<string, DoorPacket> latest = new(),
-        queued = new();
+    private readonly HashSet<NetPeer> peers = new();
+    private readonly HashSet<NetPeer> ready = new();
+    private readonly Dictionary<string, DoorPacket> latest = new();
+    private readonly Dictionary<string, DoorPacket> queued = new();
     private readonly Dictionary<string, long> received = new();
     private readonly Dictionary<string, float> expires = new();
     private readonly List<string> consumed = new();
@@ -39,7 +40,9 @@ public sealed class DoorBridge : IFikaBridge
     public void Initialize(ManualLogSource logger)
     {
         if (initialized)
+        {
             return;
+        }
         initialized = true;
         Logger = logger;
         instance = this;
@@ -47,8 +50,7 @@ public sealed class DoorBridge : IFikaBridge
         MovementRecoveryNetwork.Teleport = teleportCallback = Relocate;
         DoorMotionNetwork.Changed += Changed;
         DoorMotionNetwork.RaidEnded += EndRaid;
-        DoorMotionNetwork.Ready = readyCallback = () =>
-            network != null && host && peers.SetEquals(ready);
+        DoorMotionNetwork.Ready = readyCallback = () => network != null && host && peers.SetEquals(ready);
         harmony = new Harmony("me.sol.sain.fika.doors");
         harmony.Patch(
             AccessTools.DeclaredMethod(typeof(FikaPlayer), nameof(FikaPlayer.ExecuteInteraction)),
@@ -75,7 +77,9 @@ public sealed class DoorBridge : IFikaBridge
                     (packet, peer) =>
                     {
                         if (epoch == generation)
+                        {
                             Receive(packet, peer);
+                        }
                     }
                 );
                 break;
@@ -140,7 +144,9 @@ public sealed class DoorBridge : IFikaBridge
             || !float.IsFinite(target.z)
             || Vector3.Distance(bot.Position, target) > 2
         )
+        {
             return false;
+        }
         bot.Teleport(target);
         // Fika's authoritative bot snapshot serializes Player.Position. Observed clients apply it through
         // their normal snapshot/interpolation pipeline; never issue a second recovery decision there.
@@ -149,14 +155,21 @@ public sealed class DoorBridge : IFikaBridge
         return true;
     }
 
-    private void EndRaid() => Reset();
+    private void EndRaid()
+    {
+        Reset();
+    }
 
     private void Changed(string door, int state, float angle)
     {
         if (!host || network == null)
+        {
             return;
+        }
         if (latest.Count >= 512 && !latest.ContainsKey(door))
+        {
             return;
+        }
         var packet = new DoorPacket
         {
             Kind = 2,
@@ -172,20 +185,26 @@ public sealed class DoorBridge : IFikaBridge
     private static void AfterRemoteInteraction(ObservedPlayer __instance, WorldInteractiveObject door)
     {
         if (!__instance.IsAI)
+        {
             AfterInteraction(door);
+        }
     }
 
     private static void AfterInteraction(WorldInteractiveObject door)
     {
         var p = instance;
         if (p == null || door == null || p.network == null)
+        {
             return;
+        }
         if (p.host)
         {
             // Only a published SAIN correction can become stale. Ordinary containers and doors
             // have their own Fika interaction stream.
             if (string.IsNullOrEmpty(door.Id) || !p.latest.Remove(door.Id))
+            {
                 return;
+            }
             p.queued[door.Id] = new()
             {
                 Kind = 3,
@@ -204,12 +223,16 @@ public sealed class DoorBridge : IFikaBridge
     private void Receive(DoorPacket packet, NetPeer peer)
     {
         if (network == null)
+        {
             return;
+        }
         if (host)
         {
             // Clients can request a snapshot, never author a door state.
             if (packet.Kind != 0 || !peers.Contains(peer))
+            {
                 return;
+            }
             ready.Add(peer);
             var welcome = new DoorPacket { Kind = 1, Session = session };
             network.SendDataToPeer(ref welcome, DeliveryMethod.ReliableOrdered, peer);
@@ -221,11 +244,15 @@ public sealed class DoorBridge : IFikaBridge
             return;
         }
         if (network is not FikaClient client || peer != client.ServerConnection)
+        {
             return;
+        }
         if (packet.Kind == 1)
         {
             if (packet.Session.Length != 32 || session.Length > 0 && packet.Session != session)
+            {
                 return;
+            }
             if (packet.Session != session)
             {
                 session = packet.Session;
@@ -243,9 +270,13 @@ public sealed class DoorBridge : IFikaBridge
             || packet.Revision <= 0
             || received.TryGetValue(packet.Door, out var previous) && packet.Revision <= previous
         )
+        {
             return;
+        }
         if (received.Count >= 512 && !received.ContainsKey(packet.Door))
+        {
             return;
+        }
         received[packet.Door] = packet.Revision;
         if (packet.Kind == 3)
         {
@@ -261,7 +292,9 @@ public sealed class DoorBridge : IFikaBridge
     public void Update()
     {
         if (network == null)
+        {
             return;
+        }
         try
         {
             if (!host && session.Length == 0 && Time.unscaledTime >= helloAt)
@@ -272,9 +305,13 @@ public sealed class DoorBridge : IFikaBridge
             }
             // Fika applies its ordinary object snapshot during deployment. Apply our door angles afterwards.
             if (queued.Count == 0 || !host && !raidStarted)
+            {
                 return;
+            }
             if (!host && Time.unscaledTime < applyAt)
+            {
                 return;
+            }
             consumed.Clear();
             // Defer host sends until after Fika's native ExecuteInteraction packet on the same ordered channel.
             foreach (var value in queued.Values)
@@ -289,11 +326,10 @@ public sealed class DoorBridge : IFikaBridge
                 }
                 else
                 {
-                    if (
-                        !DoorMotionNetwork.DoorAvailable(value.Door)
-                        && Time.unscaledTime < expires[value.Door]
-                    )
+                    if (!DoorMotionNetwork.DoorAvailable(value.Door) && Time.unscaledTime < expires[value.Door])
+                    {
                         continue;
+                    }
                     // Once a door exists, a rejected local interaction wins; do not retry over the player.
                     DoorMotionNetwork.Apply(value.Door, value.State, value.Angle);
                 }
@@ -318,16 +354,22 @@ public sealed class DoorBridge : IFikaBridge
     public void Dispose()
     {
         if (!initialized)
+        {
             return;
+        }
         initialized = false;
         FikaEventDispatcher.OnFikaEvent -= OnEvent;
         DoorMotionNetwork.Changed -= Changed;
         DoorMotionNetwork.RaidEnded -= EndRaid;
         if (ReferenceEquals(DoorMotionNetwork.Ready, readyCallback))
+        {
             DoorMotionNetwork.Ready = null;
+        }
         readyCallback = null;
         if (ReferenceEquals(MovementRecoveryNetwork.Teleport, teleportCallback))
+        {
             MovementRecoveryNetwork.Teleport = null;
+        }
         teleportCallback = null;
         try
         {
@@ -342,7 +384,9 @@ public sealed class DoorBridge : IFikaBridge
             finally
             {
                 if (instance == this)
+                {
                     instance = null;
+                }
             }
         }
     }

@@ -12,27 +12,51 @@ internal sealed class SquadRoomIndex
     private readonly LocalDoorLookup doors = new();
     private readonly Dictionary<SpatialAudioRoom, SiegeBuilding> buildings = new();
     private List<NavMeshDoorLink> links;
-    private readonly Dictionary<(int,int),List<NavMeshDoorLink>> byCell = new();
+    private readonly Dictionary<(int, int), List<NavMeshDoorLink>> byCell = new();
     private const float CellSize = 12f;
-    private static int Cell(float coordinate) => Mathf.FloorToInt(coordinate / CellSize);
 
-    internal void Nearby(Vector3 point,float radius,BotDoorsController controller,List<NavMeshDoorLink> found)
+    private static int Cell(float coordinate)
+    {
+        return Mathf.FloorToInt(coordinate / CellSize);
+    }
+
+    internal void Nearby(Vector3 point, float radius, BotDoorsController controller, List<NavMeshDoorLink> found)
     {
         Requested = true;
         found.Clear();
         Refresh(controller);
-        for (int x=Cell(point.x-radius);x<=Cell(point.x+radius);x++)
-            for (int z=Cell(point.z-radius);z<=Cell(point.z+radius);z++)
-                if (byCell.TryGetValue((x,z),out var local))
+        for (int x = Cell(point.x - radius); x <= Cell(point.x + radius); x++)
+        {
+            for (int z = Cell(point.z - radius); z <= Cell(point.z + radius); z++)
+            {
+                if (byCell.TryGetValue((x, z), out var local))
+                {
                     foreach (var link in local)
-                        if (link != null && link.Door != null && (link.MidClose-point).sqrMagnitude <= radius*radius)
+                    {
+                        if (link != null && link.Door != null && (link.MidClose - point).sqrMagnitude <= radius * radius)
+                        {
                             found.Add(link);
+                        }
+                    }
+                }
+            }
+        }
     }
 
-    private int cursor, lastSliceFrame = -1;
+    private int cursor;
+    private int lastSliceFrame = -1;
     private float refreshed = float.NegativeInfinity;
-    internal LocalDoorLookup Doors => doors;
-    internal bool Complete => links != null && cursor == links.Count;
+
+    internal LocalDoorLookup Doors
+    {
+        get { return doors; }
+    }
+
+    internal bool Complete
+    {
+        get { return links != null && cursor == links.Count; }
+    }
+
     internal bool Requested { get; private set; }
 
     internal void Refresh(BotDoorsController controller)
@@ -53,10 +77,16 @@ internal sealed class SquadRoomIndex
             while (cursor < end)
             {
                 var link = links[cursor++];
-                if (link == null || link.Door == null) continue;
+                if (link == null || link.Door == null)
+                {
+                    continue;
+                }
                 doors.Add(link.Door);
-                var key = (Cell(link.MidClose.x),Cell(link.MidClose.z));
-                if (!byCell.TryGetValue(key,out var cell)) byCell[key] = cell = new();
+                var key = (Cell(link.MidClose.x), Cell(link.MidClose.z));
+                if (!byCell.TryGetValue(key, out var cell))
+                {
+                    byCell[key] = cell = new();
+                }
                 cell.Add(link);
             }
             buildings.Clear();
@@ -64,14 +94,18 @@ internal sealed class SquadRoomIndex
         if (Time.time >= refreshed + 1f)
         {
             refreshed = Time.time;
-            if (rooms.Refresh()) buildings.Clear();
+            if (rooms.Refresh())
+            {
+                buildings.Clear();
+            }
         }
     }
 
-    internal SiegeBuilding Find(Vector3 point,BotDoorsController controller,out string reason,out string unresolved)
+    internal SiegeBuilding Find(Vector3 point, BotDoorsController controller, out string reason, out string unresolved)
     {
         Requested = true;
-        reason = "room-not-found"; unresolved = null;
+        reason = "room-not-found";
+        unresolved = null;
         Refresh(controller);
         var room = rooms.RoomAt(point);
         if (room == null)
@@ -79,16 +113,28 @@ internal sealed class SquadRoomIndex
             unresolved = $"point={point} indexComplete={Complete}";
             return null;
         }
-        if (buildings.TryGetValue(room,out var cached))
+        if (buildings.TryGetValue(room, out var cached))
         {
             foreach (var exit in cached.Exits)
-                if (!exit.IsResolved(doors,Complete)) { reason="unresolved-exit-door"; unresolved=exit.Id; return null; }
-            reason="mapped";
+            {
+                if (!exit.IsResolved(doors, Complete))
+                {
+                    reason = "unresolved-exit-door";
+                    unresolved = exit.Id;
+                    return null;
+                }
+            }
+            reason = "mapped";
             return cached;
         }
-        var building = SiegeBuilding.Read(room,doors,Complete,out reason,out unresolved);
+        var building = SiegeBuilding.Read(room, doors, Complete, out reason, out unresolved);
         if (building != null)
-            foreach (var part in building.Rooms) buildings[part]=building;
+        {
+            foreach (var part in building.Rooms)
+            {
+                buildings[part] = building;
+            }
+        }
         return building;
     }
 }

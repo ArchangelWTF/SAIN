@@ -61,6 +61,7 @@ public class SAINBotInfoClass : BotComponentClassBase
     public BotProfile Profile { get; private set; }
     public BotWeaponInfoClass WeaponInfo { get; private set; }
     public EPersonality Personality { get; private set; }
+
     public PersonalityBehaviorSettings PersonalitySettings
     {
         get { return PersonalitySettingsClass?.Behavior; }
@@ -72,6 +73,7 @@ public class SAINBotInfoClass : BotComponentClassBase
     public float PercentageBeforeExtract { get; set; } = -1f;
     public bool ForceExtract { get; set; } = false;
     public float ForgetEnemyTime { get; private set; }
+
     public float AggressionMultiplier
     {
         get { return Difficulty.AggressionModifier; }

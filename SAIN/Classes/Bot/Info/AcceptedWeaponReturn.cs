@@ -1,6 +1,11 @@
 namespace SAIN.SAINComponent.Classes.Info;
 
-internal enum ReturnObservation { Pending, Ready, Superseded }
+internal enum ReturnObservation
+{
+    Pending,
+    Ready,
+    Superseded,
+}
 
 internal static class AcceptedWeaponReturn
 {
@@ -8,8 +13,14 @@ internal static class AcceptedWeaponReturn
     // Only the native refusal callback, a replaced slot, or a confirmed hand change ends it.
     internal static ReturnObservation Observe(bool targetInHands, bool handsReady, bool thirdWeaponInHands, bool stillEquipped)
     {
-        if (targetInHands && handsReady) return ReturnObservation.Ready;
-        if (!stillEquipped || thirdWeaponInHands && handsReady) return ReturnObservation.Superseded;
+        if (targetInHands && handsReady)
+        {
+            return ReturnObservation.Ready;
+        }
+        if (!stillEquipped || thirdWeaponInHands && handsReady)
+        {
+            return ReturnObservation.Superseded;
+        }
         return ReturnObservation.Pending;
     }
 }

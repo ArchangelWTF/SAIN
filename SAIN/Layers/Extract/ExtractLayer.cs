@@ -166,7 +166,10 @@ internal class ExtractLayer : SAINLayer
 
     private bool _loggedExtractLoot;
 
-    private bool FullOnLoot => SAINLootingBotsIntegration?.FullOnLoot == true;
+    private bool FullOnLoot
+    {
+        get { return SAINLootingBotsIntegration?.FullOnLoot == true; }
+    }
 
     private SAINLootingBotsIntegration SAINLootingBotsIntegration;
 

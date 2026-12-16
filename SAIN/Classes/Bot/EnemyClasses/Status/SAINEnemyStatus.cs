@@ -11,6 +11,7 @@ public class SAINEnemyStatus(EnemyData enemyData) : EnemyBase(enemyData, enemyDa
     public event Action<Enemy> OnEnemyShotAtMe;
 
     public ETagStatus EnemyHealthStatus { get; private set; }
+
     public EEnemyAction VulnerableAction
     {
         get

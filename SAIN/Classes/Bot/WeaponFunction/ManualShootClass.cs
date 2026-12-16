@@ -1,6 +1,6 @@
 using EFT;
-using EFT.Interactive;
 using EFT.Ballistics;
+using EFT.Interactive;
 using SAIN.Components;
 using SAIN.Models.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -38,7 +38,11 @@ public class ManualShootClass : BotComponentClassBase
     }
 
     private Enemy ManualShootEnemy;
-    internal Enemy ObservedShotTarget => ManualShootEnemy;
+
+    internal Enemy ObservedShotTarget
+    {
+        get { return ManualShootEnemy; }
+    }
 
     private void CheckClearEnemy(string ID, Enemy Enemy)
     {
@@ -74,8 +78,14 @@ public class ManualShootClass : BotComponentClassBase
 
     public bool TryShoot(Enemy Enemy, Vector3 targetPos, bool checkFF = true, EShootReason reason = EShootReason.None)
     {
-        if (Enemy?.IsScavMarksman == true && Enemy.UnsuitedForPost()) return false;
-        if (Bot.Decision.EnemyDecisions.WithholdShot(Enemy) || Bot.ContactMotion?.AirFireHeld() == true) return false;
+        if (Enemy?.IsScavMarksman == true && Enemy.UnsuitedForPost())
+        {
+            return false;
+        }
+        if (Bot.Decision.EnemyDecisions.WithholdShot(Enemy) || Bot.ContactMotion?.AirFireHeld() == true)
+        {
+            return false;
+        }
         Bot.AimDownSightsController.GivePriorityToFire();
         if (
             Enemy != null
@@ -113,10 +123,25 @@ public class ManualShootClass : BotComponentClassBase
 
     private bool ClearManualLane(Enemy enemy, Vector3 target, EShootReason reason)
     {
-        if (enemy == null || enemy.IsVisible || !GlobalSettings.General.CheckManualFireGeometry ||
-            !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)) return true;
-        if (Time.time < _laneCheckTime && _laneEnemyId == enemy.EnemyProfileId && _laneReason == reason
-            && (target - _laneTarget).sqrMagnitude < LANE_TARGET_TOLERANCE_SQR) return _laneClear;
+        if (
+            enemy == null
+            || enemy.IsVisible
+            || !GlobalSettings.General.CheckManualFireGeometry
+            || !TacticalRoleScope.Supports(Bot)
+            || !TacticalIntegration.Allows(Bot)
+        )
+        {
+            return true;
+        }
+        if (
+            Time.time < _laneCheckTime
+            && _laneEnemyId == enemy.EnemyProfileId
+            && _laneReason == reason
+            && (target - _laneTarget).sqrMagnitude < LANE_TARGET_TOLERANCE_SQR
+        )
+        {
+            return _laneClear;
+        }
         _laneCheckTime = Time.time + LANE_CHECK_INTERVAL;
         _laneEnemyId = enemy.EnemyProfileId;
         _laneReason = reason;
@@ -129,14 +154,27 @@ public class ManualShootClass : BotComponentClassBase
         Vector3 origin = Bot.Transform.WeaponData.FirePort;
         Vector3 line = target - origin;
         float distance = line.magnitude;
-        if (!float.IsFinite(distance)) return false;
-        if (distance < .5f || !Physics.Raycast(origin, line / distance, out var hit, distance,
-            LayersMaskController.HighPolyWithTerrainMask)) return true;
-        if (distance - hit.distance < .75f || hit.collider.GetComponentInParent<Door>() != null ||
-            hit.collider.GetComponentInParent<BallisticCollider>()?.TypeOfMaterial is MaterialType.Glass or MaterialType.GlassShattered)
+        if (!float.IsFinite(distance))
+        {
+            return false;
+        }
+        if (
+            distance < .5f
+            || !Physics.Raycast(origin, line / distance, out var hit, distance, LayersMaskController.HighPolyWithTerrainMask)
+        )
+        {
             return true;
-        return Mathf.Abs((enemy.LastKnownPosition ?? target).y - Bot.Position.y) < 2.3f &&
-            (reason == EShootReason.Blindfire || hit.distance >= 2.5f);
+        }
+        if (
+            distance - hit.distance < .75f
+            || hit.collider.GetComponentInParent<Door>() != null
+            || hit.collider.GetComponentInParent<BallisticCollider>()?.TypeOfMaterial is MaterialType.Glass or MaterialType.GlassShattered
+        )
+        {
+            return true;
+        }
+        return Mathf.Abs((enemy.LastKnownPosition ?? target).y - Bot.Position.y) < 2.3f
+            && (reason == EShootReason.Blindfire || hit.distance >= 2.5f);
     }
 
     public bool Shooting

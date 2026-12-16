@@ -19,9 +19,16 @@ public class SAINBotMedicalClass : BotComponentClassBase
         HitByEnemy = new BotHitByEnemyClass(sain);
     }
 
-    internal bool ProtectPosture =>
-        (BotOwner?.Medecine?.Using == true || Player?.HandsController is IMedsController) &&
-        GlobalSettings.General.ProtectMedicalPosture && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+    internal bool ProtectPosture
+    {
+        get
+        {
+            return (BotOwner?.Medecine?.Using == true || Player?.HandsController is IMedsController)
+                && GlobalSettings.General.ProtectMedicalPosture
+                && TacticalRoleScope.Supports(Bot)
+                && TacticalIntegration.Allows(Bot);
+        }
+    }
 
     public BotSurgery Surgery { get; private set; }
     public SAINBotHitReaction HitReaction { get; private set; }
@@ -230,6 +237,7 @@ public class SAINBotMedicalClass : BotComponentClassBase
     }
 
     public float TimeLastShot { get; private set; }
+
     public float TimeSinceShot
     {
         get { return Time.time - TimeLastShot; }

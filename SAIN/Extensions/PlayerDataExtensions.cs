@@ -17,7 +17,9 @@ public static class PlayerDataExtensions
     private const float NAVMESH_DISTANCE_FAR = 1f;
 
     public static PlayerHeadData Update(this PlayerHeadData headData, Vector3 headPosition, Quaternion headRotation, Vector3 headUpVector)
-        => Update(headData, headPosition, headUpVector);
+    {
+        return Update(headData, headPosition, headUpVector);
+    }
 
     internal static PlayerHeadData Update(this PlayerHeadData headData, Vector3 headPosition, Vector3 headUpVector)
     {
@@ -99,7 +101,9 @@ public static class PlayerDataExtensions
             }
 
             if (isAI)
+            {
                 playerNavData.UpdateSampleEdge(sampled, hit.position.x - playerPosition.x, hit.position.z - playerPosition.z);
+            }
 
             Vector3 offset = playerNavData.Position - playerPosition;
             offset.y = 0f; // Ignore vertical offset for nav mesh distance checks

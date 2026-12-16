@@ -61,7 +61,10 @@ public partial class DoorSettings : SAINSettingsBase<DoorSettings>, ISAINSetting
     public float DoorPanelClearance = .55f;
 
     [OnDeserialized]
-    private void OnDeserialized(StreamingContext context) => Update();
+    private void OnDeserialized(StreamingContext context)
+    {
+        Update();
+    }
 
     public override void Update()
     {
@@ -73,8 +76,10 @@ public partial class DoorSettings : SAINSettingsBase<DoorSettings>, ISAINSetting
         DoorTransitBlockedLimit = Bounded(DoorTransitBlockedLimit, 2f, 8f, 4f);
     }
 
-    private static float Bounded(float value, float minimum, float maximum, float fallback) =>
-        Math.Clamp(float.IsNaN(value) || float.IsInfinity(value) ? fallback : value, minimum, maximum);
+    private static float Bounded(float value, float minimum, float maximum, float fallback)
+    {
+        return Math.Clamp(float.IsNaN(value) || float.IsInfinity(value) ? fallback : value, minimum, maximum);
+    }
 
     // Older presets can still round-trip these unused keys.
     [DataMember, Hidden]

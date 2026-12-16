@@ -20,26 +20,46 @@ public partial class EnemyDecisionClass
         if (enemy.IsVisible)
         {
             if (enemy.Seen && enemy.KnownPlaces.LastSeenPlace is { } place)
+            {
                 sight.Observe(enemy, Time.time, place.Position, result);
-            else sight.Clear();
+            }
+            else
+            {
+                sight.Clear();
+            }
             return false;
         }
         bool otherThreat = false;
         foreach (var other in known)
+        {
             if (other != enemy && other != null && (other.IsVisible || other.Status.ShotAtMeRecently))
             {
                 otherThreat = true;
                 break;
             }
-        return sight.TryKeep(enemy, result, Time.time, enemy.TimeSinceSeen, enemy.RealDistance, otherThreat,
-            false, settings.SightCloseDistance, settings.SightMaxDistance, settings.SightCloseDuration, settings.SightMediumDuration);
+        }
+        return sight.TryKeep(
+            enemy,
+            result,
+            Time.time,
+            enemy.TimeSinceSeen,
+            enemy.RealDistance,
+            otherThreat,
+            false,
+            settings.SightCloseDistance,
+            settings.SightMaxDistance,
+            settings.SightCloseDuration,
+            settings.SightMediumDuration
+        );
     }
 
     internal bool TryLookAtLastSeen(Enemy enemy, out Vector3 aim)
     {
         aim = default;
         if (enemy == null || enemy.IsVisible || !TacticalDecisionOwnsMovement || !sight.TryAim(enemy, Time.time, out aim))
+        {
             return false;
+        }
         aim.y += 1.2f;
         return true;
     }

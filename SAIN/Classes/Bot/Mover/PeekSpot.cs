@@ -1,5 +1,4 @@
 using SAIN.Components;
-
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -35,6 +34,7 @@ public sealed class PeekSpot(BotComponent bot)
     }
 
     private const float STAND_GUN_HEIGHT = 1.45f;
+
     // Head above the weapon root (standing ~1.6 vs 1.45, crouched about the same gap). Bots see from the head.
     private const float EYE_ABOVE_GUN = 0.15f;
     private const float EDGE_MARGIN = 0.25f;
@@ -108,7 +108,17 @@ public sealed class PeekSpot(BotComponent bot)
         return Walk();
     }
 
-    private static void Search(Vector3 from, Vector3 dir, float max, float gunUp, Vector3 aim, int mask, ref Vector3? best, ref float bestStep, float penalty)
+    private static void Search(
+        Vector3 from,
+        Vector3 dir,
+        float max,
+        float gunUp,
+        Vector3 aim,
+        int mask,
+        ref Vector3? best,
+        ref float bestStep,
+        float penalty
+    )
     {
         for (float step = STEP; step <= max + 0.01f && step + penalty < bestStep; step += STEP)
         {
@@ -140,7 +150,8 @@ public sealed class PeekSpot(BotComponent bot)
     /// <summary>Both the gun and the head clear the wall (a gun past the frame with the head behind it sees nothing).</summary>
     private static bool Sees(Vector3 spot, float gunUp, Vector3 aim, int mask)
     {
-        return !Physics.Linecast(spot + Vector3.up * gunUp, aim, mask) && !Physics.Linecast(spot + Vector3.up * (gunUp + EYE_ABOVE_GUN), aim, mask);
+        return !Physics.Linecast(spot + Vector3.up * gunUp, aim, mask)
+            && !Physics.Linecast(spot + Vector3.up * (gunUp + EYE_ABOVE_GUN), aim, mask);
     }
 
     private bool Walk()

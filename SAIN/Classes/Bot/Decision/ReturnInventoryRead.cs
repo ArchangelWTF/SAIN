@@ -9,7 +9,9 @@ internal sealed class ReturnInventoryRead : IDisposable
 {
     private readonly List<Magazine> magazines = new();
     private readonly List<Ammo> ammo = new();
-    private bool reading, readMagazines, readAmmo;
+    private bool reading;
+    private bool readMagazines;
+    private bool readAmmo;
 
     internal ReturnInventoryRead Begin()
     {

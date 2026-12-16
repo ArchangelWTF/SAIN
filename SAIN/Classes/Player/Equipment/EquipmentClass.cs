@@ -26,7 +26,9 @@ public class SAINEquipmentClass : PlayerComponentBase
     internal void OnInventoryChanged(Item item)
     {
         if (item is Weapon or Mod or Magazine)
+        {
             inventoryDirty = true;
+        }
     }
 
     public void Init()
@@ -96,17 +98,28 @@ public class SAINEquipmentClass : PlayerComponentBase
                 getAllWeapons();
                 foreach (var info in WeaponInfos.Values)
                 {
-                    if (inventoryDirty) info.WeaponModified(Player);
-                    else info.RefreshIfContentsChanged(Player);
+                    if (inventoryDirty)
+                    {
+                        info.WeaponModified(Player);
+                    }
+                    else
+                    {
+                        info.RefreshIfContentsChanged(Player);
+                    }
                 }
                 inventoryDirty = false;
             }
-            else inventoryDirty = false;
+            else
+            {
+                inventoryDirty = false;
+            }
             nextSlotCheck = now + 5f;
         }
         var weapon = Player.HandsController?.Item as Weapon;
         if (weapon != CurrentWeaponInfo?.Weapon)
+        {
             OnWeaponEquiped(weapon, CurrentWeaponInfo?.Weapon);
+        }
     }
 
     private void SetCurrentWeaponInfo(WeaponInfo WeaponInfo)
@@ -123,7 +136,10 @@ public class SAINEquipmentClass : PlayerComponentBase
             Item item = EquipmentClass.GetSlot(slot)?.ContainedItem;
             if (WeaponInfos.TryGetValue(slot, out var previous) && previous.Weapon != item)
             {
-                if (ReferenceEquals(previous, CurrentWeaponInfo)) CurrentWeaponInfo = null;
+                if (ReferenceEquals(previous, CurrentWeaponInfo))
+                {
+                    CurrentWeaponInfo = null;
+                }
                 previous.Dispose();
                 WeaponInfos.Remove(slot);
             }
@@ -134,7 +150,9 @@ public class SAINEquipmentClass : PlayerComponentBase
                     var info = new WeaponInfo(weapon);
                     WeaponInfos.Add(slot, info);
                     if (!inventoryDirty && weapon != Player.HandsController?.Item)
+                    {
                         info.WeaponModified(Player);
+                    }
                 }
             }
         }

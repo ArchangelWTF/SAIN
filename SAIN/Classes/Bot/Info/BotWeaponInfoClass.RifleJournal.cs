@@ -11,7 +11,10 @@ namespace SAIN.SAINComponent.Classes.Info;
 public partial class BotWeaponInfoClass
 {
     private Weapon lastObservedRifle;
-    private float nextFirstCaller, nextSecondCaller, nextHolsterCaller, nextBlockedRecord;
+    private float nextFirstCaller;
+    private float nextSecondCaller;
+    private float nextHolsterCaller;
+    private float nextBlockedRecord;
     private bool reportedRetainedRifle;
 
     internal void ReportRetainedRifle(Weapon held, Weapon other, string reason)
@@ -19,9 +22,14 @@ public partial class BotWeaponInfoClass
         if (!reportedRetainedRifle)
         {
             reportedRetainedRifle = true;
-            Logger.LogInfo($"Kept {held.ShortName} for {Bot.Player.Profile.Nickname} ({Bot.ProfileId}), skipped {other.ShortName} ({reason}).");
+            Logger.LogInfo(
+                $"Kept {held.ShortName} for {Bot.Player.Profile.Nickname} ({Bot.ProfileId}), skipped {other.ShortName} ({reason})."
+            );
         }
-        if (GameWorldComponent.Instance?.TacticalJournal.Recording != true || Time.time < nextBlockedRecord) return;
+        if (GameWorldComponent.Instance?.TacticalJournal.Recording != true || Time.time < nextBlockedRecord)
+        {
+            return;
+        }
         nextBlockedRecord = Time.time + 5f;
         RecordRifle("blocked", reason + " held=" + Describe(held) + " target=" + Describe(other));
     }
@@ -29,11 +37,17 @@ public partial class BotWeaponInfoClass
     internal void RecordAcceptedRifleDraw(EquipmentSlot slot)
     {
         var equipment = Bot.Player.Inventory?.Equipment;
-        if (equipment?.GetSlot(slot)?.ContainedItem is not Weapon target || !HasAlternative(equipment, target)) return;
+        if (equipment?.GetSlot(slot)?.ContainedItem is not Weapon target || !HasAlternative(equipment, target))
+        {
+            return;
+        }
         string detail = slot + " target=" + Describe(target);
         // Sample each direction separately so competing callers can be identified without a stack walk per draw.
-        ref float next = ref (slot == EquipmentSlot.Holster ? ref nextHolsterCaller :
-            ref (slot == EquipmentSlot.FirstPrimaryWeapon ? ref nextFirstCaller : ref nextSecondCaller));
+        ref float next = ref (
+            slot == EquipmentSlot.Holster
+                ? ref nextHolsterCaller
+                : ref (slot == EquipmentSlot.FirstPrimaryWeapon ? ref nextFirstCaller : ref nextSecondCaller)
+        );
         if (Bot.DiagnosticJournal != null && Time.time >= next)
         {
             next = Time.time + 10f;
@@ -42,8 +56,14 @@ public partial class BotWeaponInfoClass
             for (int i = 0; i < stack.FrameCount && i < 12; i++)
             {
                 var method = stack.GetFrame(i)?.GetMethod();
-                if (method == null) continue;
-                if (caller.Length > 0) caller.Append(" <- ");
+                if (method == null)
+                {
+                    continue;
+                }
+                if (caller.Length > 0)
+                {
+                    caller.Append(" <- ");
+                }
                 caller.Append(method.DeclaringType?.Name).Append('.').Append(method.Name);
             }
             detail += " caller=" + caller;
@@ -59,29 +79,54 @@ public partial class BotWeaponInfoClass
             return;
         }
         if (gun.Item is not Weapon held || held == lastObservedRifle || BotOwner.WeaponManager?.Selector?.IsWeaponReady != true)
+        {
             return;
+        }
         lastObservedRifle = held;
         var equipment = Bot.Player.Inventory?.Equipment;
-        if (equipment == null || !HasAlternative(equipment, held)) return;
+        if (equipment == null || !HasAlternative(equipment, held))
+        {
+            return;
+        }
         EquipmentSlot slot;
-        if (equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem == held) slot = EquipmentSlot.FirstPrimaryWeapon;
-        else if (equipment.GetSlot(EquipmentSlot.SecondPrimaryWeapon)?.ContainedItem == held) slot = EquipmentSlot.SecondPrimaryWeapon;
-        else if (equipment.GetSlot(EquipmentSlot.Holster)?.ContainedItem == held) slot = EquipmentSlot.Holster;
-        else return;
+        if (equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem == held)
+        {
+            slot = EquipmentSlot.FirstPrimaryWeapon;
+        }
+        else if (equipment.GetSlot(EquipmentSlot.SecondPrimaryWeapon)?.ContainedItem == held)
+        {
+            slot = EquipmentSlot.SecondPrimaryWeapon;
+        }
+        else if (equipment.GetSlot(EquipmentSlot.Holster)?.ContainedItem == held)
+        {
+            slot = EquipmentSlot.Holster;
+        }
+        else
+        {
+            return;
+        }
         RecordRifle("in-hands", slot + " held=" + Describe(held));
     }
 
     private static bool HasAlternative(InventoryEquipment equipment, Weapon current)
     {
-        return equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem is Weapon first && first != current ||
-            equipment.GetSlot(EquipmentSlot.SecondPrimaryWeapon)?.ContainedItem is Weapon second && second != current ||
-            equipment.GetSlot(EquipmentSlot.Holster)?.ContainedItem is Weapon pistol && pistol != current;
+        return equipment.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem is Weapon first && first != current
+            || equipment.GetSlot(EquipmentSlot.SecondPrimaryWeapon)?.ContainedItem is Weapon second && second != current
+            || equipment.GetSlot(EquipmentSlot.Holster)?.ContainedItem is Weapon pistol && pistol != current;
     }
 
-    private static string Describe(Weapon weapon) =>
-        $"{weapon.ShortName}/{weapon.Id}/{ReloadMagazineGain.Loaded(weapon)}rd";
+    private static string Describe(Weapon weapon)
+    {
+        return $"{weapon.ShortName}/{weapon.Id}/{ReloadMagazineGain.Loaded(weapon)}rd";
+    }
 
-    private void RecordRifle(string stage, string detail) =>
-        GameWorldComponent.Instance?.TacticalJournal.Record(Bot, "rifle-switch", stage,
-            $"{detail} layer={Bot.ActiveLayer} decision={Bot.Decision.CurrentSelfDecision} medical={BotOwner.Medecine.Using}");
+    private void RecordRifle(string stage, string detail)
+    {
+        GameWorldComponent.Instance?.TacticalJournal.Record(
+            Bot,
+            "rifle-switch",
+            stage,
+            $"{detail} layer={Bot.ActiveLayer} decision={Bot.Decision.CurrentSelfDecision} medical={BotOwner.Medecine.Using}"
+        );
+    }
 }

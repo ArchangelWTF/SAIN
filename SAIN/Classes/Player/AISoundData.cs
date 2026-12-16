@@ -14,6 +14,7 @@ public struct AISoundData(SoundEvent InSound, BotComponent InBot, float InPlayer
     public readonly float PlayerDistance = InPlayerDistance;
     internal float ReactionDelay;
     public readonly float SoundTravelTime = InPlayerDistance / InSound.SoundSpeed;
+
     public readonly Player HeardPlayer
     {
         get { return Sound.GetPlayer(); }
@@ -59,5 +60,8 @@ public struct AISoundData(SoundEvent InSound, BotComponent InBot, float InPlayer
         return Sound.IsValid() && HasArrived(ReactionDelay);
     }
 
-    internal readonly bool HasArrived(float delay) => Time.time - Sound.TimeCreated >= SoundTravelTime + delay;
+    internal readonly bool HasArrived(float delay)
+    {
+        return Time.time - Sound.TimeCreated >= SoundTravelTime + delay;
+    }
 }

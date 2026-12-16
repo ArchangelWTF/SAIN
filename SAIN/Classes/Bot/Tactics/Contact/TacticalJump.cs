@@ -27,88 +27,95 @@ public sealed class TacticalJumpConfig
 
 public sealed class TacticalJumpFrame
 {
-    public double Now,
-        Speed,
-        ForwardSpeed,
-        MinSpeed,
-        Stamina,
-        MinStamina,
-        GeometryAge;
-    public string Feature = "",
-        Kind = "",
-        Target = "",
-        Action = "",
-        Block = "",
-        ClearanceDetail = "";
-    public bool Grounded,
-        CanJump,
-        Clearance;
-    public ContactPoint Position,
-        Landing;
+    public double Now;
+    public double Speed;
+    public double ForwardSpeed;
+    public double MinSpeed;
+    public double Stamina;
+    public double MinStamina;
+    public double GeometryAge;
+    public string Feature = "";
+    public string Kind = "";
+    public string Target = "";
+    public string Action = "";
+    public string Block = "";
+    public string ClearanceDetail = "";
+    public bool Grounded;
+    public bool CanJump;
+    public bool Clearance;
+    public ContactPoint Position;
+    public ContactPoint Landing;
 }
 
 public sealed class TacticalJumpTrace
 {
-    public string State = "refused",
-        Reason = "",
-        SourceFeature = "",
-        Kind = "",
-        Target = "",
-        Action = "",
-        LastRefusal = "",
-        ClearanceDetail = "";
+    public string State = "refused";
+    public string Reason = "";
+    public string SourceFeature = "";
+    public string Kind = "";
+    public string Target = "";
+    public string Action = "";
+    public string LastRefusal = "";
+    public string ClearanceDetail = "";
     public double GeometryAge;
-    public double ValidFor,
-        Speed,
-        ForwardSpeed,
-        MinimumSpeed,
-        Stamina,
-        MinimumStamina,
-        Chance,
-        Roll = -1,
-        Elapsed;
-    public double X,
-        Y,
-        Z,
-        LandingX,
-        LandingY,
-        LandingZ;
-    public int Attempt,
-        ConcurrentRefusals,
-        AirShots,
-        GroundShots;
-    public bool Requested,
-        Accepted,
-        TakeoffObserved,
-        LandingObserved,
-        Grounded,
-        AirShotAllowed,
-        FireHeld,
-        StyleCached;
+    public double ValidFor;
+    public double Speed;
+    public double ForwardSpeed;
+    public double MinimumSpeed;
+    public double Stamina;
+    public double MinimumStamina;
+    public double Chance;
+    public double Roll = -1;
+    public double Elapsed;
+    public double X;
+    public double Y;
+    public double Z;
+    public double LandingX;
+    public double LandingY;
+    public double LandingZ;
+    public int Attempt;
+    public int ConcurrentRefusals;
+    public int AirShots;
+    public int GroundShots;
+    public bool Requested;
+    public bool Accepted;
+    public bool TakeoffObserved;
+    public bool LandingObserved;
+    public bool Grounded;
+    public bool AirShotAllowed;
+    public bool FireHeld;
+    public bool StyleCached;
     public string[] Alternatives = Array.Empty<string>();
 }
 
 // One flight per actor; a bounded style history stores IDs/booleans only, never raid objects.
 public sealed class TacticalJumpPolicy
 {
-    private readonly Dictionary<string, (bool Allowed, double Roll)> styles = new(
-        StringComparer.Ordinal
-    );
+    private readonly Dictionary<string, (bool Allowed, double Roll)> styles = new(StringComparer.Ordinal);
     private const int StyleCapacity = 64;
-    private double acceptedAt = -1000,
-        lastAccepted = -1000,
-        lastTime = -1;
+    private double acceptedAt = -1000;
+    private double lastAccepted = -1000;
+    private double lastTime = -1;
     private ContactPoint lastTakeoff;
     private bool hasTakeoff;
     private int attempt;
     public TacticalJumpTrace? Trace { get; private set; }
-    public bool Active => Trace?.State is "requested" or "pending" or "airborne";
-    public bool HoldFire =>
-        Trace?.Accepted == true
-        && lastTime >= acceptedAt
-        && lastTime - acceptedAt < .55
-        && !Trace.AirShotAllowed;
-    public int StyleCount => styles.Count;
+
+    public bool Active
+    {
+        get { return Trace?.State is "requested" or "pending" or "airborne"; }
+    }
+
+    public bool HoldFire
+    {
+        get { return Trace?.Accepted == true && lastTime >= acceptedAt && lastTime - acceptedAt < .55 && !Trace.AirShotAllowed; }
+    }
+
+    public int StyleCount
+    {
+        get { return styles.Count; }
+    }
+
     private static readonly string[] Choices =
     {
         "Jump after real run-up and fresh safe clearance",
@@ -120,9 +127,13 @@ public sealed class TacticalJumpPolicy
     public static string Gate(TacticalJumpFrame f, TacticalJumpConfig c)
     {
         if (!c.Enabled)
+        {
             return "jump-control-disabled";
+        }
         if (f.Block.Length > 0)
+        {
             return f.Block;
+        }
         if (
             f.Feature != "D02"
             && f.Feature != "M03"
@@ -131,11 +142,17 @@ public sealed class TacticalJumpPolicy
             && f.Feature != "M14"
             && f.Feature != "SAIN"
         )
+        {
             return "jump-unknown-source";
+        }
         if (f.Feature == "SAIN" && !c.NativeRush)
+        {
             return "jump-native-rush-disabled";
+        }
         if (f.Target.Length == 0 || f.Kind.Length == 0)
+        {
             return "jump-missing-context";
+        }
         if (
             !Finite(f.Now)
             || !Finite(f.Speed)
@@ -150,16 +167,26 @@ public sealed class TacticalJumpPolicy
             || !CornerChase.Point(f.Position)
             || !CornerChase.Point(f.Landing)
         )
+        {
             return "jump-invalid-evidence";
+        }
         if (!f.Grounded)
+        {
             return "jump-not-grounded";
+        }
         if (!f.CanJump)
+        {
             return "jump-native-permission-refused";
+        }
         if (f.Speed < f.MinSpeed || f.ForwardSpeed < f.MinSpeed)
+        {
             return "jump-insufficient-directional-speed";
+        }
 
         if (!f.Clearance)
+        {
             return "jump-clearance-unavailable";
+        }
         return "";
     }
 
@@ -173,9 +200,13 @@ public sealed class TacticalJumpPolicy
         }
         string reason = Gate(f, c);
         if (reason.Length == 0 && f.Now < lastTime)
+        {
             reason = "jump-clock-reset";
+        }
         if (reason.Length == 0 && f.Now - lastAccepted < .5)
+        {
             reason = "jump-native-retry-delay";
+        }
         // Directional speed alone could be reported while colliding with a wall.
 
         Trace = new()
@@ -204,7 +235,9 @@ public sealed class TacticalJumpPolicy
             Alternatives = Choices,
         };
         if (reason.Length > 0)
+        {
             return false;
+        }
         if (styles.TryGetValue(f.Target, out var style))
         {
             Trace.StyleCached = true;
@@ -233,7 +266,9 @@ public sealed class TacticalJumpPolicy
     public void Result(bool accepted, double now)
     {
         if (Trace?.State != "requested")
+        {
             return;
+        }
         Trace.Accepted = accepted;
         Trace.State = accepted ? "pending" : "refused";
         Trace.Reason = accepted ? "jump-accepted-awaiting-takeoff" : "jump-native-refused";
@@ -244,31 +279,19 @@ public sealed class TacticalJumpPolicy
         }
     }
 
-    public bool Observe(
-        bool grounded,
-        double now,
-        ContactPoint position,
-        double speed,
-        double stamina,
-        TacticalJumpConfig c
-    )
+    public bool Observe(bool grounded, double now, ContactPoint position, double speed, double stamina, TacticalJumpConfig c)
     {
         if (!Active)
         {
             if (Finite(now))
+            {
                 lastTime = now;
+            }
             return false;
         }
         var t = Trace!;
         string previous = t.State;
-        if (
-            !Finite(now)
-            || now < lastTime
-            || !CornerChase.Point(position)
-            || !Finite(speed)
-            || !Finite(stamina)
-            || stamina > 100
-        )
+        if (!Finite(now) || now < lastTime || !CornerChase.Point(position) || !Finite(speed) || !Finite(stamina) || stamina > 100)
         {
             End("jump-observation-invalid");
             return true;
@@ -304,18 +327,18 @@ public sealed class TacticalJumpPolicy
 
     public void Shot(bool grounded, double now)
     {
-        if (
-            Trace == null
-            || !Trace.Accepted
-            || !Finite(now)
-            || now < acceptedAt
-            || now - acceptedAt > 2.5
-        )
+        if (Trace == null || !Trace.Accepted || !Finite(now) || now < acceptedAt || now - acceptedAt > 2.5)
+        {
             return;
+        }
         if (grounded)
+        {
             Trace.GroundShots++;
+        }
         else
+        {
             Trace.AirShots++;
+        }
     }
 
     public void End(string reason)
@@ -339,10 +362,18 @@ public sealed class TacticalJumpPolicy
         lastTime = -1;
     }
 
-    private static bool Finite(double v) => TacticValue.Finite(v) && v >= 0;
+    private static bool Finite(double v)
+    {
+        return TacticValue.Finite(v) && v >= 0;
+    }
 
-    private static double Safe(double v) => TacticValue.Finite(v) ? v : 0;
+    private static double Safe(double v)
+    {
+        return TacticValue.Finite(v) ? v : 0;
+    }
 
-    private static double FlatDistance(ContactPoint a, ContactPoint b) =>
-        Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
+    private static double FlatDistance(ContactPoint a, ContactPoint b)
+    {
+        return Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
+    }
 }

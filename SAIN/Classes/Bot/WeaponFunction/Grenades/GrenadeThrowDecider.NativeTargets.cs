@@ -15,9 +15,10 @@ public partial class GrenadeThrowDecider
             float range = GlobalSettings.General.TacticalThrowRange;
             float distanceSquared = (Bot.Position - lastKnown.Position).sqrMagnitude;
             float age = enemy.TimeSinceLastKnownUpdated;
-            if (!float.IsFinite(distanceSquared) || distanceSquared > range * range ||
-                !float.IsFinite(age) || age < 0f || age > 20f)
+            if (!float.IsFinite(distanceSquared) || distanceSquared > range * range || !float.IsFinite(age) || age < 0f || age > 20f)
+            {
                 return false;
+            }
         }
         if (lastKnown != null)
         {

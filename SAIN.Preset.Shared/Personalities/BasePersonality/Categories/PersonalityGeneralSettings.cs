@@ -17,13 +17,18 @@ public class PersonalityGeneralSettings : SAINSettingsBase<PersonalityGeneralSet
 
     [DataMember]
     [Name("Contact tactic aggression")]
-    [Description("Adjusts how aggressively this personality ranks its actions against visible and hidden enemies. A value of -1 uses the personality's default.")]
+    [Description(
+        "Adjusts how aggressively this personality ranks its actions against visible and hidden enemies. A value of -1 uses the personality's default."
+    )]
     [MinMax(-1f, 1f, 100)]
     public float ContactTacticAggression = -1f;
 
     public double GetContactTacticAggression(EPersonality personality)
     {
-        if (ContactTacticAggression >= 0f && ContactTacticAggression <= 1f) return ContactTacticAggression;
+        if (ContactTacticAggression >= 0f && ContactTacticAggression <= 1f)
+        {
+            return ContactTacticAggression;
+        }
         return personality switch
         {
             EPersonality.Wreckless or EPersonality.GigaChad => 1,
@@ -32,7 +37,7 @@ public class PersonalityGeneralSettings : SAINSettingsBase<PersonalityGeneralSet
             EPersonality.SnappingTurtle => .3,
             EPersonality.Coward => 0,
             EPersonality.Timmy => .4,
-            _ => .5
+            _ => .5,
         };
     }
 

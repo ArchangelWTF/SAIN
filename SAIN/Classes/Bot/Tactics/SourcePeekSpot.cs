@@ -19,8 +19,17 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
     private readonly BotComponent _bot = bot;
     private readonly string _owner = owner;
     private Vector3? _spot;
-    internal Vector3? Destination => _spot;
-    internal int Attempts => _tries;
+
+    internal Vector3? Destination
+    {
+        get { return _spot; }
+    }
+
+    internal int Attempts
+    {
+        get { return _tries; }
+    }
+
     private float _moveUntil;
     private float _nextCheck;
     private int _tries;
@@ -86,11 +95,7 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
         _tries++;
 
         // zzap: crouched behind low cover - standing up here is the smallest change that opens the angle.
-        if (
-            !StandToSee
-            && gunUp < STAND_GUN_HEIGHT - 0.2f
-            && Sees(from, STAND_GUN_HEIGHT, aim, mask)
-        )
+        if (!StandToSee && gunUp < STAND_GUN_HEIGHT - 0.2f && Sees(from, STAND_GUN_HEIGHT, aim, mask))
         {
             StandToSee = true;
             return false;
@@ -105,53 +110,20 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
         float toDist = toTarget.magnitude;
         Vector3 toAim = aim - from;
         toAim.y = 0f;
-        Vector3 side =
-            toAim.sqrMagnitude > 0.01f
-                ? new Vector3(-toAim.z, 0f, toAim.x).normalized
-                : Vector3.zero;
+        Vector3 side = toAim.sqrMagnitude > 0.01f ? new Vector3(-toAim.z, 0f, toAim.x).normalized : Vector3.zero;
 
         Vector3? best = null;
         float bestStep = float.MaxValue;
         if (toDist > keepFromToward + STEP)
         {
             Vector3 toward1 = toTarget / toDist;
-            Search(
-                from,
-                toward1,
-                Mathf.Min(maxStep, toDist - keepFromToward),
-                gunUp,
-                aim,
-                mask,
-                ref best,
-                ref bestStep,
-                0f
-            );
+            Search(from, toward1, Mathf.Min(maxStep, toDist - keepFromToward), gunUp, aim, mask, ref best, ref bestStep, 0f);
             if (side != Vector3.zero)
             {
                 // zzap: half toward the corner, half sideways (most "no spot" cases: the opening is diagonal from the bot -
                 // 13th/14th sims, no spot 497-622 times against 111-165 steps).
-                Search(
-                    from,
-                    (toward1 + side).normalized,
-                    maxStep,
-                    gunUp,
-                    aim,
-                    mask,
-                    ref best,
-                    ref bestStep,
-                    STEP * 0.5f
-                );
-                Search(
-                    from,
-                    (toward1 - side).normalized,
-                    maxStep,
-                    gunUp,
-                    aim,
-                    mask,
-                    ref best,
-                    ref bestStep,
-                    STEP * 0.5f
-                );
+                Search(from, (toward1 + side).normalized, maxStep, gunUp, aim, mask, ref best, ref bestStep, STEP * 0.5f);
+                Search(from, (toward1 - side).normalized, maxStep, gunUp, aim, mask, ref best, ref bestStep, STEP * 0.5f);
             }
         }
         if (side != Vector3.zero)
@@ -198,10 +170,7 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
             }
             // Off the knife edge: a little further out if that is walkable and still sees the angle.
             Vector3 past = spot + dir * EDGE_MARGIN;
-            if (
-                !NavMesh.Raycast(spot, past, out NavMeshHit pastHit, -1)
-                && Sees(pastHit.position, gunUp, aim, mask)
-            )
+            if (!NavMesh.Raycast(spot, past, out NavMeshHit pastHit, -1) && Sees(pastHit.position, gunUp, aim, mask))
             {
                 spot = pastHit.position;
             }
@@ -223,11 +192,7 @@ internal sealed class SourcePeekSpot(BotComponent bot, string owner)
         Vector3 spot = _spot.Value;
         Vector3 d = spot - _bot.Position;
         d.y = 0f;
-        if (
-            d.sqrMagnitude < 0.25f * 0.25f
-            || Time.time > _moveUntil
-            || !_bot.Mover.WalkToPoint(spot, true, 0.2f)
-        )
+        if (d.sqrMagnitude < 0.25f * 0.25f || Time.time > _moveUntil || !_bot.Mover.WalkToPoint(spot, true, 0.2f))
         {
             _spot = null;
             _bot.Mover.Stop();

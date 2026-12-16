@@ -14,8 +14,11 @@ public static class DoorMotionNetwork
 {
     private static readonly FieldInfo Interaction = AccessTools.Field(typeof(WorldInteractiveObject), "_interaction");
     private static readonly FieldInfo Previous = AccessTools.Field(typeof(WorldInteractiveObject), "_previousInteraction");
-    internal static WorldInteractiveObject.InteractionState Current(Door door) =>
-        (WorldInteractiveObject.InteractionState)Interaction.GetValue(door);
+
+    internal static WorldInteractiveObject.InteractionState Current(Door door)
+    {
+        return (WorldInteractiveObject.InteractionState)Interaction.GetValue(door);
+    }
 
     public static Func<bool>? Ready;
     public static event Action<string, int, float>? Changed;
@@ -25,21 +28,25 @@ public static class DoorMotionNetwork
     {
         var state = door.DoorState;
         if (state == EDoorState.Interacting)
-            state = (
-                (WorldInteractiveObject.InteractionState)
-                    Interaction.GetValue(door)
-            ).ResultState;
+        {
+            state = ((WorldInteractiveObject.InteractionState)Interaction.GetValue(door)).ResultState;
+        }
         if (state is EDoorState.Open or EDoorState.Shut)
+        {
             Changed?.Invoke(door.Id, (int)state, door.CurrentAngle);
+        }
     }
 
     public static void Clear()
     {
         var handlers = RaidEnded;
         if (handlers == null)
+        {
             return;
+        }
         System.Collections.Generic.List<Exception>? failures = null;
         foreach (Action callback in handlers.GetInvocationList())
+        {
             try
             {
                 callback();
@@ -48,19 +55,24 @@ public static class DoorMotionNetwork
             {
                 (failures ??= new()).Add(ex);
             }
+        }
         if (failures != null)
+        {
             throw new AggregateException("SAIN door transport cleanup failed", failures);
+        }
     }
 
     // A late join can receive snapshots before the scene's doors exist. Retry only that case,
     // never a rejected correction (e.g. a newer local human interaction).
-    public static bool DoorAvailable(string id) =>
-        Singleton<GameWorld>.Instance?.FindDoor(id) != null;
+    public static bool DoorAvailable(string id)
+    {
+        return Singleton<GameWorld>.Instance?.FindDoor(id) != null;
+    }
 
-    public static void Completed(Door door) =>
-        GlobalEventsController
-            .CreateEvent<InteractiveObjectInteractionResultEvent>()
-            .Invoke(door, door.DoorState);
+    public static void Completed(Door door)
+    {
+        GlobalEventsController.CreateEvent<InteractiveObjectInteractionResultEvent>().Invoke(door, door.DoorState);
+    }
 
     public static bool Apply(string id, int state, float angle)
     {
@@ -71,28 +83,39 @@ public static class DoorMotionNetwork
             || Math.Abs(angle) > 720
             || state != (int)EDoorState.Open && state != (int)EDoorState.Shut
         )
+        {
             return false;
+        }
         var door = Singleton<GameWorld>.Instance?.FindDoor(id) as Door;
         if (door == null || door.GetType() != typeof(Door) || door.DoorState == EDoorState.Locked)
+        {
             return false;
+        }
         var players = Singleton<GameWorld>.Instance?.AllAlivePlayersList;
         if (players != null)
+        {
             foreach (var p in players)
+            {
                 if (
                     p != null
                     && p.IsYourPlayer
                     && p.MovementContext.InteractionInfo.WorldInteractiveObject == door
-                    && p.CurrentStateName
-                        is EPlayerState.Approach
-                            or EPlayerState.BreachDoor
-                            or EPlayerState.DoorInteraction
+                    && p.CurrentStateName is EPlayerState.Approach or EPlayerState.BreachDoor or EPlayerState.DoorInteraction
                 )
+                {
                     return false;
+                }
+            }
+        }
         bool changed = door.DoorState != (EDoorState)state;
         if (!Align(door, (EDoorState)state, angle))
+        {
             return false;
+        }
         if (changed)
+        {
             Completed(door);
+        }
         return true;
     }
 
@@ -105,16 +128,12 @@ public static class DoorMotionNetwork
         native.ResultState = target;
         native.ResultAngle = angle;
         door.DoorState = target;
-        if (
-            !native.Break
-            || native.ResultState != target
-            || !ReferenceEquals(native, field.GetValue(door))
-        )
+        if (!native.Break || native.ResultState != target || !ReferenceEquals(native, field.GetValue(door)))
+        {
             return false;
+        }
         door.CurrentAngle = angle;
-        var previous = (WorldInteractiveObject.InteractionState)
-            Previous
-                .GetValue(door);
+        var previous = (WorldInteractiveObject.InteractionState)Previous.GetValue(door);
         previous.SetEndData(native);
         return true;
     }

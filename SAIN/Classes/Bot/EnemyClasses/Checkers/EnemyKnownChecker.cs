@@ -16,20 +16,30 @@ public partial class EnemyKnownChecker(EnemyData enemyData)
 
     public void TickEnemy(float currentTime, float forgetEnemyTime, bool botSearching)
     {
-        bool watching = Enemy.EnemyKnown && ReferenceEquals(Enemy.Bot.GoalEnemy, Enemy) &&
-            Enemy.Bot.Squad?.SquadInfo?.Siege.RetainsContact(Enemy.Bot, Enemy.EnemyProfileId, currentTime) == true;
+        bool watching =
+            Enemy.EnemyKnown
+            && ReferenceEquals(Enemy.Bot.GoalEnemy, Enemy)
+            && Enemy.Bot.Squad?.SquadInfo?.Siege.RetainsContact(Enemy.Bot, Enemy.EnemyProfileId, currentTime) == true;
         bool enemyKnown = ShallKnowEnemy(currentTime, forgetEnemyTime, botSearching, watching);
-        if (enemyKnown && !watching && Enemy.Bot.Decision.EnemyDecisions.LeaveQuietly(Enemy)) enemyKnown = false;
+        if (enemyKnown && !watching && Enemy.Bot.Decision.EnemyDecisions.LeaveQuietly(Enemy))
+        {
+            enemyKnown = false;
+        }
         // An unknown contact cannot start a search. Reset the monitors once on
         // transition instead of clearing seven structs every frame for every pair.
         bool monitor = enemyKnown && !watching;
         LastSearchRelease = monitor ? CheckTacticalSearch(currentTime) : null;
-        if (!monitor && searchWatchUsed) ClearSearchWatch();
+        if (!monitor && searchWatchUsed)
+        {
+            ClearSearchWatch();
+        }
         searchWatchUsed = monitor;
         bool released = LastSearchRelease != null && Enemy.Events.OnEnemyKnownChanged.Value;
         SetEnemyKnown(enemyKnown && LastSearchRelease == null, currentTime);
         if (released)
+        {
             Enemy.Bot.Search.Decider.ReportTacticalSearch(Enemy, LastSearchRelease, 0f, 0f);
+        }
     }
 
     public void Dispose(BotComponent bot)

@@ -1,5 +1,5 @@
-using System.Runtime.Serialization;
 using System.Collections.Generic;
+using System.Runtime.Serialization;
 using SAIN.Preset.Shared.Attributes;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.Preset.Shared.Tactics;
@@ -14,32 +14,42 @@ public partial class GeneralSettings
 
 public sealed class TacticalDifficultySettings
 {
-    [DataMember, Name("Squad assault participation (%)"), MinMax(0f,100f)]
+    [DataMember, Name("Squad assault participation (%)"), MinMax(0f, 100f)]
     [Description("A squad member uses its personality's chance when choosing its role for a new opportunity.")]
     [DifficultyValue("SquadStorm", DifficultyScale.Chance)]
-    public Dictionary<EPersonality,double> AssaultChance = new()
+    public Dictionary<EPersonality, double> AssaultChance = new()
     {
-        [EPersonality.GigaChad]=100, [EPersonality.Chad]=100, [EPersonality.Wreckless]=100,
-        [EPersonality.Normal]=80, [EPersonality.Timmy]=60, [EPersonality.Rat]=35,
-        [EPersonality.SnappingTurtle]=35, [EPersonality.Coward]=10,
+        [EPersonality.GigaChad] = 100,
+        [EPersonality.Chad] = 100,
+        [EPersonality.Wreckless] = 100,
+        [EPersonality.Normal] = 80,
+        [EPersonality.Timmy] = 60,
+        [EPersonality.Rat] = 35,
+        [EPersonality.SnappingTurtle] = 35,
+        [EPersonality.Coward] = 10,
     };
 
-    [DataMember, Name("Squad assault retry (s)"), MinMax(0f,180f)]
+    [DataMember, Name("Squad assault retry (s)"), MinMax(0f, 180f)]
     [Description("Time before the same squad can start another coordinated assault.")]
     [DifficultyValue("SquadStorm.Retry", DifficultyScale.Delay)]
     public float AssaultRetry = 20;
 
-    [DataMember, Name("Corner chase chance (%)"), MinMax(0f,100f)]
+    [DataMember, Name("Corner chase chance (%)"), MinMax(0f, 100f)]
     [Description("Chance for this personality to pursue a contact it just lost around a corner.")]
     [DifficultyValue("CornerChase.Chances", DifficultyScale.Chance)]
-    public Dictionary<EPersonality,double> ChaseChance = new()
+    public Dictionary<EPersonality, double> ChaseChance = new()
     {
-        [EPersonality.GigaChad]=90, [EPersonality.Chad]=75, [EPersonality.Wreckless]=85,
-        [EPersonality.Normal]=40, [EPersonality.Timmy]=0, [EPersonality.Rat]=0,
-        [EPersonality.SnappingTurtle]=0, [EPersonality.Coward]=0,
+        [EPersonality.GigaChad] = 90,
+        [EPersonality.Chad] = 75,
+        [EPersonality.Wreckless] = 85,
+        [EPersonality.Normal] = 40,
+        [EPersonality.Timmy] = 0,
+        [EPersonality.Rat] = 0,
+        [EPersonality.SnappingTurtle] = 0,
+        [EPersonality.Coward] = 0,
     };
 
-    [DataMember, Name("Corner chase cooldown (s)"), MinMax(0f,30f)]
+    [DataMember, Name("Corner chase cooldown (s)"), MinMax(0f, 30f)]
     [Description("Minimum time between corner chase opportunities for the same bot.")]
     [DifficultyValue("CornerChase.Cooldown", DifficultyScale.Delay)]
     public float ChaseCooldown;
@@ -52,7 +62,12 @@ public sealed class TacticalDifficultySettings
     [DifficultyValue("CornerPeek.Chance", DifficultyScale.Chance)]
     public float PeekChance = 50f;
 
-    [DataMember, Name("Shortest corner peek cooldown (s)"), Description("Lower bound of the delay between peek sequences."), MinMax(2f, 15f)]
+    [
+        DataMember,
+        Name("Shortest corner peek cooldown (s)"),
+        Description("Lower bound of the delay between peek sequences."),
+        MinMax(2f, 15f)
+    ]
     [DifficultyValue("CornerPeek.CooldownMin", DifficultyScale.Delay)]
     public float PeekCooldownMin = 4f;
 
@@ -64,7 +79,12 @@ public sealed class TacticalDifficultySettings
     [DifficultyValue("CombatLean.Chance", DifficultyScale.Chance)]
     public float LeanChance = 60f;
 
-    [DataMember, Name("Shortest combat lean cooldown (s)"), Description("Lower bound of the delay between lean sequences."), MinMax(1f, 15f)]
+    [
+        DataMember,
+        Name("Shortest combat lean cooldown (s)"),
+        Description("Lower bound of the delay between lean sequences."),
+        MinMax(1f, 15f)
+    ]
     [DifficultyValue("CombatLean.CooldownMin", DifficultyScale.Delay)]
     public float LeanCooldownMin = 2f;
 
@@ -84,11 +104,21 @@ public sealed class TacticalDifficultySettings
     [DifficultyValue("CoverFeint.RetryDelay", DifficultyScale.Delay)]
     public float FeintRetry = 20f;
 
-    [DataMember, Name("Outdoor relocation chance (%)"), Description("Chance to try changing cover outdoors when the action is eligible."), MinMax(0f, 100f)]
+    [
+        DataMember,
+        Name("Outdoor relocation chance (%)"),
+        Description("Chance to try changing cover outdoors when the action is eligible."),
+        MinMax(0f, 100f)
+    ]
     [DifficultyValue("OutdoorRelocation.Chance", DifficultyScale.Chance)]
     public float RelocationChance = 70f;
 
-    [DataMember, Name("Outdoor relocation retry delay (s)"), Description("Delay before considering a new outdoor relocation."), MinMax(10f, 90f)]
+    [
+        DataMember,
+        Name("Outdoor relocation retry delay (s)"),
+        Description("Delay before considering a new outdoor relocation."),
+        MinMax(10f, 90f)
+    ]
     [DifficultyValue("OutdoorRelocation.RetryDelay", DifficultyScale.Delay)]
     public float RelocationRetry = 20f;
 
@@ -96,23 +126,48 @@ public sealed class TacticalDifficultySettings
     [DifficultyValue("TacticalJump.AirShotChance", DifficultyScale.Chance)]
     public float AirShotChance = 25f;
 
-    [DataMember, Name("Stationary contact bonus"), Description("Percentage points added after the last known contact position has stayed put."), MinMax(0f, 100f)]
+    [
+        DataMember,
+        Name("Stationary contact bonus"),
+        Description("Percentage points added after the last known contact position has stayed put."),
+        MinMax(0f, 100f)
+    ]
     [DifficultyValue("GrenadeJudgment.CampBonus", DifficultyScale.Chance)]
     public float CampBonus = 30f;
 
-    [DataMember, Name("Indoor contact bonus"), Description("Percentage points added for a personally observed indoor contact."), MinMax(0f, 100f)]
+    [
+        DataMember,
+        Name("Indoor contact bonus"),
+        Description("Percentage points added for a personally observed indoor contact."),
+        MinMax(0f, 100f)
+    ]
     [DifficultyValue("GrenadeJudgment.RoomBonus", DifficultyScale.Chance)]
     public float RoomBonus = 10f;
 
-    [DataMember, Name("Vulnerable contact bonus"), Description("Percentage points added for an observed vulnerable action."), MinMax(0f, 100f)]
+    [
+        DataMember,
+        Name("Vulnerable contact bonus"),
+        Description("Percentage points added for an observed vulnerable action."),
+        MinMax(0f, 100f)
+    ]
     [DifficultyValue("GrenadeJudgment.VulnerableBonus", DifficultyScale.Chance)]
     public float VulnerableBonus = 15f;
 
-    [DataMember, Name("Shortest throw retry (s)"), Description("Lower bound of the delay before drawing a new throw decision."), MinMax(1f, 15f)]
+    [
+        DataMember,
+        Name("Shortest throw retry (s)"),
+        Description("Lower bound of the delay before drawing a new throw decision."),
+        MinMax(1f, 15f)
+    ]
     [DifficultyValue("GrenadeJudgment.RetryMin", DifficultyScale.Delay)]
     public float ThrowRetryMin = 3f;
 
-    [DataMember, Name("Longest throw retry (s)"), Description("Upper bound of the delay before drawing a new throw decision."), MinMax(1f, 30f)]
+    [
+        DataMember,
+        Name("Longest throw retry (s)"),
+        Description("Upper bound of the delay before drawing a new throw decision."),
+        MinMax(1f, 30f)
+    ]
     [DifficultyValue("GrenadeJudgment.RetryMax", DifficultyScale.Delay)]
     public float ThrowRetryMax = 6f;
 }

@@ -45,53 +45,89 @@ public partial class BotWeaponInfoClass : BotBase
     {
         CheckStaleReload();
         _selection.Update(Bot, GlobalSettings.General.TacticalLoadout);
-        if (SAIN.Components.GameWorldComponent.Instance?.TacticalJournal.Recording == true) ObserveRifleInHands();
+        if (SAIN.Components.GameWorldComponent.Instance?.TacticalJournal.Recording == true)
+        {
+            ObserveRifleInHands();
+        }
         checkCalcWeaponInfo();
         Firemode.CheckSwapFireMode(Bot, this);
         Recoil.CalcRecoilDecay();
     }
 
     internal MagazineRecoveryActionState DiscardedMagazine { get; private set; }
-    internal MagazineRecoveryActionState GetMagazineRecovery() => DiscardedMagazine ??= new(Bot);
+
+    internal MagazineRecoveryActionState GetMagazineRecovery()
+    {
+        return DiscardedMagazine ??= new(Bot);
+    }
 
     private readonly ReloadWatchdog _reloadWatchdog = new();
     private readonly MagazineProgress magazineProgress = new();
     private float nextReloadCheck;
     private readonly CombatWeaponSelection _selection = new();
-    internal bool OwnsReturn(Weapon held) => _selection.OwnsReturn(held);
-    internal bool PendingSidearm => _selection.PendingSidearm;
-    internal bool TryRankedSidearm() => _selection.TryRankedSidearm(Bot);
+
+    internal bool OwnsReturn(Weapon held)
+    {
+        return _selection.OwnsReturn(held);
+    }
+
+    internal bool PendingSidearm
+    {
+        get { return _selection.PendingSidearm; }
+    }
+
+    internal bool TryRankedSidearm()
+    {
+        return _selection.TryRankedSidearm(Bot);
+    }
 
     private void CheckStaleReload()
     {
-        if (Time.time < nextReloadCheck) return;
+        if (Time.time < nextReloadCheck)
+        {
+            return;
+        }
         nextReloadCheck = Time.time + .5f;
         var reload = BotOwner.WeaponManager?.Reload;
         var cfg = GlobalSettings.General.TacticalLoadout;
-        bool watching = reload?.Reloading == true && cfg?.RecoverStaleReload == true &&
-            TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+        bool watching =
+            reload?.Reloading == true
+            && cfg?.RecoverStaleReload == true
+            && TacticalRoleScope.Supports(Bot)
+            && TacticalIntegration.Allows(Bot);
         var gun = Player.HandsController as EFT.Player.FirearmController;
         bool nativeReload = watching && gun?.IsInReloadOperation() == true;
         var held = gun?.Item;
-        bool canObserve = watching && held != null && held == BotOwner.WeaponManager.CurrentWeapon &&
-            !BotOwner.Medecine.Using && !gun.Destroyed && !gun.IsInventoryOpen() && !gun.IsInRemoveOperation();
-        var operation = canObserve && nativeReload && held.ReloadMode == Weapon.EReloadMode.ExternalMagazine
-            ? gun.CurrentOperation : null;
+        bool canObserve =
+            watching
+            && held != null
+            && held == BotOwner.WeaponManager.CurrentWeapon
+            && !BotOwner.Medecine.Using
+            && !gun.Destroyed
+            && !gun.IsInventoryOpen()
+            && !gun.IsInRemoveOperation();
+        var operation = canObserve && nativeReload && held.ReloadMode == Weapon.EReloadMode.ExternalMagazine ? gun.CurrentOperation : null;
         var mag = operation != null ? held.GetCurrentMagazine() : null;
-        if (magazineProgress.Stalled(Time.timeAsDouble, operation, mag, mag?.Count ?? -1,
-            operation != null ? (int)operation.State : -1))
+        if (magazineProgress.Stalled(Time.timeAsDouble, operation, mag, mag?.Count ?? -1, operation != null ? (int)operation.State : -1))
         {
-            Bot.DiagnosticJournal?.Detail(Bot,"W10","stalled magazine operation",new { seconds = 24, rounds = mag?.Count });
+            Bot.DiagnosticJournal?.Detail(Bot, "W10", "stalled magazine operation", new { seconds = 24, rounds = mag?.Count });
             gun.FastForwardCurrentState();
             return;
         }
-        bool idle = canObserve && gun.CurrentOperation is EFT.Player.FirearmController.Idling &&
-            !gun.IsHandsProcessing() && !gun.IsInInteractionStrictCheck();
+        bool idle =
+            canObserve
+            && gun.CurrentOperation is EFT.Player.FirearmController.Idling
+            && !gun.IsHandsProcessing()
+            && !gun.IsInInteractionStrictCheck();
         if (_reloadWatchdog.IsStale(Time.timeAsDouble, idle, nativeReload, cfg?.StaleReloadSeconds ?? 6f))
         {
             reload.Reloading = false;
-            Bot.DiagnosticJournal?.Detail(Bot, "W10", "stale-reload-cleared", new { nativeReload,
-                timeoutSeconds = cfg?.StaleReloadSeconds ?? 6f });
+            Bot.DiagnosticJournal?.Detail(
+                Bot,
+                "W10",
+                "stale-reload-cleared",
+                new { nativeReload, timeoutSeconds = cfg?.StaleReloadSeconds ?? 6f }
+            );
         }
     }
 
@@ -113,8 +149,20 @@ public partial class BotWeaponInfoClass : BotBase
                     _nextRecalcTime = Time.time + _recalcFreq;
                     _lastCheckedWeapon = currentWeapon;
                     calculateCurrentWeapon(currentWeapon);
-                    Bot.DiagnosticJournal?.Detail(Bot, "W06", "weapon-info-refreshed", new { weapon = currentWeapon.Id.ToString(),
-                        weaponClass = EWeaponClass.ToString(), Caliber, FinalModifier, SwapToSemiDist, SwapToAutoDist });
+                    Bot.DiagnosticJournal?.Detail(
+                        Bot,
+                        "W06",
+                        "weapon-info-refreshed",
+                        new
+                        {
+                            weapon = currentWeapon.Id.ToString(),
+                            weaponClass = EWeaponClass.ToString(),
+                            Caliber,
+                            FinalModifier,
+                            SwapToSemiDist,
+                            SwapToAutoDist,
+                        }
+                    );
                 }
             }
         }
@@ -249,6 +297,7 @@ public partial class BotWeaponInfoClass : BotBase
     private float _nextCheckWeapTime;
     private const float _checkWeapFreq = 1f;
     private bool _forceNewCheck = false;
+
     private static ShootSettings _shootSettings
     {
         get { return SAINPlugin.LoadedPreset.GlobalSettings.Shoot; }

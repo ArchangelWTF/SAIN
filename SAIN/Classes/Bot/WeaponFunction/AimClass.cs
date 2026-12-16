@@ -52,10 +52,19 @@ public class AimClass : BotComponentClassBase, IBotClass
         base.ManualUpdate();
     }
 
-    public bool AimAtTarget(Vector3 shootPoint, Enemy enemy, out bool AimComplete, IBotAiming currentAiming, BotComponent bot) =>
-        AimAtContact(shootPoint, enemy, out AimComplete, currentAiming, bot, false);
+    public bool AimAtTarget(Vector3 shootPoint, Enemy enemy, out bool AimComplete, IBotAiming currentAiming, BotComponent bot)
+    {
+        return AimAtContact(shootPoint, enemy, out AimComplete, currentAiming, bot, false);
+    }
 
-    internal bool AimAtContact(Vector3 shootPoint, Enemy enemy, out bool AimComplete, IBotAiming currentAiming, BotComponent bot, bool preparedOpening)
+    internal bool AimAtContact(
+        Vector3 shootPoint,
+        Enemy enemy,
+        out bool AimComplete,
+        IBotAiming currentAiming,
+        BotComponent bot,
+        bool preparedOpening
+    )
     {
         BotOwner botOwner = bot.BotOwner;
         BotWeaponManager weaponManager = botOwner.WeaponManager;

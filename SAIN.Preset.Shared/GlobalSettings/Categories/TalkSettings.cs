@@ -85,14 +85,14 @@ public class TalkSettings : SAINSettingsBase<TalkSettings>, ISAINSettings
     // Keep the original preset key so existing mute preferences survive the update.
     [DataMember]
     [Name("Mute PMC and player scav voices")]
-    [Description("Silences AI PMCs and AI player scavs, including squad calls, taunts, breathing and hurt sounds. Death cries, including fake ones, can still play.")]
+    [Description(
+        "Silences AI PMCs and AI player scavs, including squad calls, taunts, breathing and hurt sounds. Death cries, including fake ones, can still play."
+    )]
     public bool MuteBotPainVoices = false;
 
     [DataMember]
     [Name("Vanilla Bot Talking")]
-    [Description(
-        "Use the game's own bot chatter. The separate voice mute setting for PMCs and player scavs still applies."
-    )]
+    [Description("Use the game's own bot chatter. The separate voice mute setting for PMCs and player scavs still applies.")]
     public bool DisableBotTalkPatching = false;
 
     public override void Init(List<ISAINSettings> list)

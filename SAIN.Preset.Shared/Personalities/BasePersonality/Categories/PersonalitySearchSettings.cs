@@ -73,5 +73,9 @@ public class PersonalitySearchSettings : SAINSettingsBase<PersonalitySearchSetti
     public bool SlowAtCorners = true;
 }
 
-
-public enum QuietSearchChoice { PersonalityDefault, Enabled, Disabled }
+public enum QuietSearchChoice
+{
+    PersonalityDefault,
+    Enabled,
+    Disabled,
+}

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
-using SAIN.SAINComponent.Classes.Mover;
-using EFT.Interactive;
 using EFT;
+using EFT.Interactive;
 using SAIN.Components;
 using SAIN.Models.Enums;
 using SAIN.Preset.Shared.Enums;
@@ -9,6 +8,7 @@ using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.Mover;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -51,15 +51,32 @@ public class SquadCombatClass : BotComponentClassBase
         get { return _session?.Mode ?? EMode.None; }
     }
 
-    internal Vector3? ReplayDestination => _session?.Target;
-    internal string ReplayMate => _session?.Mate?.Player?.Profile?.Nickname;
-    internal bool ReplayTargetInSight => _session is { Arrived: true, Executed: true } s &&
-        Bot.GoalEnemy is { IsVisible: true, CanShoot: true } enemy && enemy.EnemyProfileId == s.EnemyId;
+    internal Vector3? ReplayDestination
+    {
+        get { return _session?.Target; }
+    }
+
+    internal string ReplayMate
+    {
+        get { return _session?.Mate?.Player?.Profile?.Nickname; }
+    }
+
+    internal bool ReplayTargetInSight
+    {
+        get
+        {
+            return _session is { Arrived: true, Executed: true } s
+                && Bot.GoalEnemy is { IsVisible: true, CanShoot: true } enemy
+                && enemy.EnemyProfileId == s.EnemyId;
+        }
+    }
 
     internal string DisplayAction()
     {
         if (_session is not { Executed: true } s || Bot.CurrentAction is not SAIN.Layers.Combat.Solo.SquadCombatAction)
+        {
             return null;
+        }
         return s.Mode switch
         {
             EMode.Crossfire when s.BackDoor && s.Pushing && !s.EntryRouteObserved => "SAIN:Action:Secondary entrance:Preparing entry",
@@ -72,7 +89,7 @@ public class SquadCombatClass : BotComponentClassBase
             EMode.ManeuverFlank => "SAIN:Action:Squad maneuver:Moving",
             EMode.ManeuverFire => "SAIN:Action:Squad maneuver:Supporting",
             EMode.ManeuverRear => "SAIN:Action:Squad maneuver:Watching rear",
-            _ => null
+            _ => null,
         };
     }
 
@@ -81,7 +98,10 @@ public class SquadCombatClass : BotComponentClassBase
         get { return _session?.Look; }
     }
 
-    private bool TacticsOn => Settings.Enabled && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
+    private bool TacticsOn
+    {
+        get { return Settings.Enabled && TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot); }
+    }
 
     private static SquadCombatSettings Settings
     {
@@ -126,10 +146,23 @@ public class SquadCombatClass : BotComponentClassBase
     {
         bool selected = Decide(enemy, out reason);
         var journal = Bot.DiagnosticJournal;
-        if (journal != null && reason != "throttled" &&
-            ((selected && reason != "active") || journal.Sample(Bot.ProfileId, "squad-choice")))
-            journal.Detail(Bot, "squad-combat", "selection", new { selected, reason, mode = Mode.ToString(),
-                mate = _session?.Mate?.ProfileId, members = Bot.Squad?.Members?.Count }, enemy?.EnemyProfileId);
+        if (journal != null && reason != "throttled" && ((selected && reason != "active") || journal.Sample(Bot.ProfileId, "squad-choice")))
+        {
+            journal.Detail(
+                Bot,
+                "squad-combat",
+                "selection",
+                new
+                {
+                    selected,
+                    reason,
+                    mode = Mode.ToString(),
+                    mate = _session?.Mate?.ProfileId,
+                    members = Bot.Squad?.Members?.Count,
+                },
+                enemy?.EnemyProfileId
+            );
+        }
         return selected;
     }
 
@@ -230,7 +263,10 @@ public class SquadCombatClass : BotComponentClassBase
         // In the donor tests, 17 of the crossfire attempts in one Factory raid found no spot (noLineOfSight) - the ring of points
         // 10-40m around the enemy lands behind walls indoors. Indoors: first hold the room's OTHER entrance (one mate fights
         // at the front door, this one blocks the back), then short-range angles incl. crouch height and "one step out" spots.
-        bool indoor = Bot.Player.Environment == EnvironmentType.Indoor || engaging.Player.Environment == EnvironmentType.Indoor || engaging.GoalEnemy.EnemyPlayer?.Environment == EnvironmentType.Indoor;
+        bool indoor =
+            Bot.Player.Environment == EnvironmentType.Indoor
+            || engaging.Player.Environment == EnvironmentType.Indoor
+            || engaging.GoalEnemy.EnemyPlayer?.Environment == EnvironmentType.Indoor;
         if (indoor && Settings.CrossfireBackDoor)
         {
             if (FindOtherEntrance(enemyPos, engaging, out Vector3 hold, out Vector3 doorway))
@@ -265,10 +301,20 @@ public class SquadCombatClass : BotComponentClassBase
     /// position (the engaging teammate, or ourselves for a trade), clear line of sight to the enemy,
     /// and not bunched up with any teammate or another bot's chosen spot.
     /// </summary>
-    internal bool FindLossWatchPosition(Enemy enemy, Vector3 lastContact, out Vector3 position) =>
-        FindAnglePoint(enemy, lastContact, Bot.Position, out position, out _, false, out _);
+    internal bool FindLossWatchPosition(Enemy enemy, Vector3 lastContact, out Vector3 position)
+    {
+        return FindAnglePoint(enemy, lastContact, Bot.Position, out position, out _, false, out _);
+    }
 
-    private bool FindAnglePoint(Enemy enemy, Vector3 enemyPos, Vector3 reference, out Vector3 result, out string why, bool indoor, out float pose)
+    private bool FindAnglePoint(
+        Enemy enemy,
+        Vector3 enemyPos,
+        Vector3 reference,
+        out Vector3 result,
+        out string why,
+        bool indoor,
+        out float pose
+    )
     {
         result = default;
         why = "none";
@@ -358,7 +404,11 @@ public class SquadCombatClass : BotComponentClassBase
             _claimedPoints.Add((result, Time.time + CROSSFIRE_HOLD_MAX));
             return true;
         }
-        why = tested == 0 ? "noNavmesh" : tooClose == tested ? "bunched" : noLos > 0 ? "noLineOfSight" : "noPath";
+        why =
+            tested == 0 ? "noNavmesh"
+            : tooClose == tested ? "bunched"
+            : noLos > 0 ? "noLineOfSight"
+            : "noPath";
         return false;
     }
 
@@ -403,7 +453,10 @@ public class SquadCombatClass : BotComponentClassBase
             for (int sign = -1; sign <= 1; sign += 2)
             {
                 Vector3 step = point + lateral * sign;
-                if (NavMesh.SamplePosition(step, out NavMeshHit hit, 0.4f, -1) && !Physics.Linecast(hit.position + Vector3.up * 1.5f, target, mask))
+                if (
+                    NavMesh.SamplePosition(step, out NavMeshHit hit, 0.4f, -1)
+                    && !Physics.Linecast(hit.position + Vector3.up * 1.5f, target, mask)
+                )
                 {
                     pose = 0.8f;
                     return true;
@@ -423,80 +476,144 @@ public class SquadCombatClass : BotComponentClassBase
     private int _entrySeen;
     private int _entryPaths;
 
-    private bool EntrySearchPaused => Time.time < _entryPausedUntil;
+    private bool EntrySearchPaused
+    {
+        get { return Time.time < _entryPausedUntil; }
+    }
 
-    private static System.Numerics.Vector3 Point(Vector3 p) => new(p.x,p.y,p.z);
-    private static Vector3 Position(System.Numerics.Vector3 p) => new(p.X,p.Y,p.Z);
+    private static System.Numerics.Vector3 Point(Vector3 p)
+    {
+        return new(p.x, p.y, p.z);
+    }
+
+    private static Vector3 Position(System.Numerics.Vector3 p)
+    {
+        return new(p.X, p.Y, p.Z);
+    }
 
     private bool FindOtherEntrance(Vector3 enemyPos, BotComponent mate, out Vector3 hold, out Vector3 doorway)
     {
         hold = doorway = default;
-        var doors = Bot.DoorOpener.NearbyDoors(Bot.Position,MAX_PATH_LENGTH);
+        var doors = Bot.DoorOpener.NearbyDoors(Bot.Position, MAX_PATH_LENGTH);
         CleanClaims();
         bool resuming = EntrySearchPaused;
         _entryPausedUntil = 0f;
         _entrySkip = resuming ? _entrySkip + _entryPaths : 0;
         _entrySeen = _entryPaths = 0;
         var primary = _primaryPath ??= new NavMeshPath();
-        if (!NavMesh.CalculatePath(mate.Position,enemyPos,NavMesh.AllAreas,primary) || primary.status != NavMeshPathStatus.PathComplete)
+        if (!NavMesh.CalculatePath(mate.Position, enemyPos, NavMesh.AllAreas, primary) || primary.status != NavMeshPathStatus.PathComplete)
+        {
             return false;
-        var corners = System.Array.ConvertAll(primary.corners,Point);
-        if (corners.Length < 2 || corners.Length > 64) return false;
+        }
+        var corners = System.Array.ConvertAll(primary.corners, Point);
+        if (corners.Length < 2 || corners.Length > 64)
+        {
+            return false;
+        }
         bool knownEntry = false;
         // The teammate's approach can start in a different EFT door voxel.
-        foreach (var door in mate.DoorOpener.NearbyDoors(mate.Position,MAX_PATH_LENGTH))
-            if (DoorOpener.TryDoorway(door.Link,out var frame) && !float.IsInfinity(frame.RouteDistance(corners,MAX_PATH_LENGTH)))
-            { knownEntry = true; break; }
-        bool CanHoldDoor(out Vector3 position,out Vector3 center)
+        foreach (var door in mate.DoorOpener.NearbyDoors(mate.Position, MAX_PATH_LENGTH))
         {
-            center=position=default;
+            if (DoorOpener.TryDoorway(door.Link, out var frame) && !float.IsInfinity(frame.RouteDistance(corners, MAX_PATH_LENGTH)))
+            {
+                knownEntry = true;
+                break;
+            }
+        }
+
+        bool CanHoldDoor(out Vector3 position, out Vector3 center)
+        {
+            center = position = default;
             foreach (var data in doors)
             {
-                if (data.Door == null || data.Door.DoorState is not (EDoorState.Open or EDoorState.Shut) ||
-                    !data.Door.Operatable || !DoorOpener.TryDoorway(data.Link,out var frame) ||
-                    !TryWatchEntry(frame,corners,enemyPos,out position,out center))
+                if (
+                    data.Door == null
+                    || data.Door.DoorState is not (EDoorState.Open or EDoorState.Shut)
+                    || !data.Door.Operatable
+                    || !DoorOpener.TryDoorway(data.Link, out var frame)
+                    || !TryWatchEntry(frame, corners, enemyPos, out position, out center)
+                )
                 {
-                    if (EntrySearchPaused) return false;
+                    if (EntrySearchPaused)
+                    {
+                        return false;
+                    }
                     continue;
                 }
-                _selectedDoor=data; _selectedOpening=null;
+                _selectedDoor = data;
+                _selectedOpening = null;
                 return true;
             }
             return false;
         }
-        if (knownEntry && CanHoldDoor(out hold,out doorway)) return true;
-        if (EntrySearchPaused) return false;
+
+        if (knownEntry && CanHoldDoor(out hold, out doorway))
+        {
+            return true;
+        }
+        if (EntrySearchPaused)
+        {
+            return false;
+        }
         // A mapped, walkable opening can be the second entrance even if no door leaf exists.
-        if (!resuming && Time.time<_nextOpeningSearch) return false;
-        _nextOpeningSearch=Time.time+3f;
-        var handler=GameWorldComponent.Instance?.Doors;
-        var building=handler?.TacticalRooms.Find(enemyPos+Vector3.up,handler.ResolveController(),out _,out _);
-        if (building==null) return false;
+        if (!resuming && Time.time < _nextOpeningSearch)
+        {
+            return false;
+        }
+        _nextOpeningSearch = Time.time + 3f;
+        var handler = GameWorldComponent.Instance?.Doors;
+        var building = handler?.TacticalRooms.Find(enemyPos + Vector3.up, handler.ResolveController(), out _, out _);
+        if (building == null)
+        {
+            return false;
+        }
         if (!knownEntry)
         {
             foreach (var exit in building.Exits)
-                if (exit.TryOpeningFrame(out var entry) && !float.IsInfinity(entry.RouteDistance(corners,MAX_PATH_LENGTH)))
-                { knownEntry=true; break; }
-            if (knownEntry && CanHoldDoor(out hold,out doorway)) return true;
+            {
+                if (exit.TryOpeningFrame(out var entry) && !float.IsInfinity(entry.RouteDistance(corners, MAX_PATH_LENGTH)))
+                {
+                    knownEntry = true;
+                    break;
+                }
+            }
+            if (knownEntry && CanHoldDoor(out hold, out doorway))
+            {
+                return true;
+            }
         }
-        if (!knownEntry) return false;
+        if (!knownEntry)
+        {
+            return false;
+        }
         foreach (var exit in building.Exits)
         {
-            if (EntrySearchPaused) return false;
-            if (exit.TryOpeningFrame(out var frame) && TryWatchEntry(frame,corners,enemyPos,out hold,out doorway))
+            if (EntrySearchPaused)
             {
-                _selectedDoor=default; _selectedOpening=exit;
+                return false;
+            }
+            if (exit.TryOpeningFrame(out var frame) && TryWatchEntry(frame, corners, enemyPos, out hold, out doorway))
+            {
+                _selectedDoor = default;
+                _selectedOpening = exit;
                 return true;
             }
         }
         return false;
     }
 
-    private bool TryWatchEntry(Doorway frame,System.Numerics.Vector3[] primary,Vector3 enemy,out Vector3 hold,out Vector3 doorway)
+    private bool TryWatchEntry(Doorway frame, System.Numerics.Vector3[] primary, Vector3 enemy, out Vector3 hold, out Vector3 doorway)
     {
-        hold=default; doorway=Position(frame.Center);
-        if (!SquadEntrance.TryWatchPoint(frame,primary,Point(enemy),out var watch)) return false;
-        if (_entrySeen++ < _entrySkip) return false;
+        hold = default;
+        doorway = Position(frame.Center);
+        if (!SquadEntrance.TryWatchPoint(frame, primary, Point(enemy), out var watch))
+        {
+            return false;
+        }
+        if (_entrySeen++ < _entrySkip)
+        {
+            return false;
+        }
         // Each entrance costs a full path, so the search continues on the next frame
         if (_entryPaths == ENTRY_PATHS_PER_FRAME)
         {
@@ -504,19 +621,30 @@ public class SquadCombatClass : BotComponentClassBase
             return false;
         }
         _entryPaths++;
-        if (!NavMesh.SamplePosition(Position(watch),out var near,.65f,NavMesh.AllAreas) ||
-            TooCloseToTeammates(near.position) || !Bot.Mover.CanGoToPoint(near.position,out var path,true) ||
-            path.status!=NavMeshPathStatus.PathComplete || PathLength(path)>MAX_PATH_LENGTH ||
-            !float.IsInfinity(frame.RouteDistance(System.Array.ConvertAll(path.corners,Point),MAX_PATH_LENGTH))) return false;
-        hold=near.position;
-        _selectedFrame=frame;
-        _claimedPoints.Add((hold,Time.time+CROSSFIRE_HOLD_MAX));
+        if (
+            !NavMesh.SamplePosition(Position(watch), out var near, .65f, NavMesh.AllAreas)
+            || TooCloseToTeammates(near.position)
+            || !Bot.Mover.CanGoToPoint(near.position, out var path, true)
+            || path.status != NavMeshPathStatus.PathComplete
+            || PathLength(path) > MAX_PATH_LENGTH
+            || !float.IsInfinity(frame.RouteDistance(System.Array.ConvertAll(path.corners, Point), MAX_PATH_LENGTH))
+        )
+        {
+            return false;
+        }
+        hold = near.position;
+        _selectedFrame = frame;
+        _claimedPoints.Add((hold, Time.time + CROSSFIRE_HOLD_MAX));
         return true;
     }
 
-    private bool EntryUsable(bool mustBeOpen) => _selectedOpening!=null
-        ? _selectedOpening.TryOpeningFrame(out _)
-        : _selectedDoor.Door!=null && (_selectedDoor.Door.DoorState==EDoorState.Open || !mustBeOpen && _selectedDoor.Door.DoorState==EDoorState.Shut);
+    private bool EntryUsable(bool mustBeOpen)
+    {
+        return _selectedOpening != null
+            ? _selectedOpening.TryOpeningFrame(out _)
+            : _selectedDoor.Door != null
+                && (_selectedDoor.Door.DoorState == EDoorState.Open || !mustBeOpen && _selectedDoor.Door.DoorState == EDoorState.Shut);
+    }
 
     /// <summary>
     /// The back door was held for the hold time and the enemy never came out: push in through it (pincer with the mate at
@@ -527,25 +655,40 @@ public class SquadCombatClass : BotComponentClassBase
     private bool BackDoorTimeUp(Session s, float time)
     {
         Vector3? known = s.Enemy.KnownPlaces.LastKnownPosition;
-        bool stillInside = known != null && s.Enemy.TimeSinceLastKnownUpdated < 15f && Mathf.Abs(known.Value.y - s.Doorway.y) <= 1.5f && Flat(known.Value - s.Doorway).magnitude < 12f;
+        bool stillInside =
+            known != null
+            && s.Enemy.TimeSinceLastKnownUpdated < 15f
+            && Mathf.Abs(known.Value.y - s.Doorway.y) <= 1.5f
+            && Flat(known.Value - s.Doorway).magnitude < 12f;
         if (!stillInside)
         {
             End("backDoorHoldTimeout(enemyNotThereAnymore)");
             return false;
         }
         Settings.EntryChance.TryGetValue(Bot.Info.Personality, out double chance);
-        if (Settings.CrossfireBackDoorPush && Random.value * 100f < chance && Bot.Memory.Health.HealthStatus != ETagStatus.BadlyInjured
-            && Bot.Memory.Health.HealthStatus != ETagStatus.Dying && SAIN.SAINComponent.Classes.WeaponFunction.SAINBotSuppressClass.CalcAmmoRatio(BotOwner, out _) >= 0.5f)
+        if (
+            Settings.CrossfireBackDoorPush
+            && Random.value * 100f < chance
+            && Bot.Memory.Health.HealthStatus != ETagStatus.BadlyInjured
+            && Bot.Memory.Health.HealthStatus != ETagStatus.Dying
+            && SAIN.SAINComponent.Classes.WeaponFunction.SAINBotSuppressClass.CalcAmmoRatio(BotOwner, out _) >= 0.5f
+        )
         {
             // 2.5m through the doorway, toward where he was last known, then SAIN's own fight takes over when he shows.
             Vector3 inward = Flat(s.Doorway - s.HoldSpot);
             Vector3 raw = s.Doorway + (inward.sqrMagnitude > 0.01f ? inward.normalized : Flat(known.Value - s.Doorway).normalized) * 2.5f;
-            if (EntryUsable(false) &&
-                NavMesh.SamplePosition(raw,out var hit,.6f,NavMesh.AllAreas) &&
-                Bot.Mover.CanGoToPoint(hit.position,out var through,true) && through.status == NavMeshPathStatus.PathComplete &&
-                !float.IsInfinity(_selectedFrame.RouteDistance(System.Array.ConvertAll(through.corners,Point),8)))
+            if (
+                EntryUsable(false)
+                && NavMesh.SamplePosition(raw, out var hit, .6f, NavMesh.AllAreas)
+                && Bot.Mover.CanGoToPoint(hit.position, out var through, true)
+                && through.status == NavMeshPathStatus.PathComplete
+                && !float.IsInfinity(_selectedFrame.RouteDistance(System.Array.ConvertAll(through.corners, Point), 8))
+            )
             {
-                if (s.Route != null) Bot.Mover.CancelTacticalRoute(s.Route);
+                if (s.Route != null)
+                {
+                    Bot.Mover.CancelTacticalRoute(s.Route);
+                }
                 s.Route = null;
                 s.Pushing = true;
                 s.Target = hit.position;
@@ -626,7 +769,14 @@ public class SquadCombatClass : BotComponentClassBase
         if (!s.Executed)
         {
             s.Executed = true;
-            GameWorldComponent.Instance?.TacticalJournal.Record(Bot,"squad-approach","executing",s.BackDoor ? "SecondaryEntrance" : s.Mode.ToString(),0,s.EnemyId);
+            GameWorldComponent.Instance?.TacticalJournal.Record(
+                Bot,
+                "squad-approach",
+                "executing",
+                s.BackDoor ? "SecondaryEntrance" : s.Mode.ToString(),
+                0,
+                s.EnemyId
+            );
         }
         if (s.BackDoor && (s.Mate == null || s.Mate.IsDead || s.Mate.GoalEnemy?.EnemyProfileId != s.EnemyId))
         {
@@ -651,17 +801,36 @@ public class SquadCombatClass : BotComponentClassBase
             case EMode.Crossfire:
                 if (s.BackDoor)
                 {
-                    if (s.Pushing && (_selectedOpening!=null ? !_selectedOpening.TryOpeningFrame(out _) : _selectedDoor.Door==null))
-                    { End("passageLost"); return; }
-                    if (s.Pushing && !s.EntryRouteObserved && s.Route != null &&
-                        ReferenceEquals(Bot.Mover.ActivePath?.NavMeshPath, s.Route))
+                    if (s.Pushing && (_selectedOpening != null ? !_selectedOpening.TryOpeningFrame(out _) : _selectedDoor.Door == null))
+                    {
+                        End("passageLost");
+                        return;
+                    }
+                    if (
+                        s.Pushing
+                        && !s.EntryRouteObserved
+                        && s.Route != null
+                        && ReferenceEquals(Bot.Mover.ActivePath?.NavMeshPath, s.Route)
+                    )
                     {
                         s.EntryRouteObserved = true;
-                        GameWorldComponent.Instance?.TacticalJournal.Record(Bot,"squad-approach","route-active","SecondaryEntrance",elapsed,s.EnemyId);
+                        GameWorldComponent.Instance?.TacticalJournal.Record(
+                            Bot,
+                            "squad-approach",
+                            "route-active",
+                            "SecondaryEntrance",
+                            elapsed,
+                            s.EnemyId
+                        );
                     }
-                    if (s.Pushing && EntryUsable(true) &&
-                        _selectedFrame.Crossed(Point(Bot.Position), (int)Mathf.Sign(_selectedFrame.Side(Point(s.HoldSpot)))))
+                    if (
+                        s.Pushing
+                        && EntryUsable(true)
+                        && _selectedFrame.Crossed(Point(Bot.Position), (int)Mathf.Sign(_selectedFrame.Side(Point(s.HoldSpot))))
+                    )
+                    {
                         s.Crossed = true;
+                    }
                     if (s.Pushing && s.Arrived)
                     {
                         End(s.Crossed ? "backDoorPushedIn" : "passageNotCrossed");
@@ -683,7 +852,6 @@ public class SquadCombatClass : BotComponentClassBase
                     return;
                 }
                 break;
-
         }
 
         if (!s.Arrived)
@@ -692,7 +860,14 @@ public class SquadCombatClass : BotComponentClassBase
             {
                 s.Arrived = true;
                 s.ArriveTime = time;
-                GameWorldComponent.Instance?.TacticalJournal.Record(Bot,"squad-approach","in-position",s.Mode.ToString(),elapsed,s.EnemyId);
+                GameWorldComponent.Instance?.TacticalJournal.Record(
+                    Bot,
+                    "squad-approach",
+                    "in-position",
+                    s.Mode.ToString(),
+                    elapsed,
+                    s.EnemyId
+                );
             }
             else if (elapsed > MOVE_TIMEOUT)
             {
@@ -721,8 +896,14 @@ public class SquadCombatClass : BotComponentClassBase
         if (s.Route != null)
         {
             var owned = Bot.Mover.FindTacticalRoute(s.Route);
-            if (owned == null) End("routeInterrupted");
-            else if (s.Pushing) owned.RequestStartSprint(ESprintUrgency.High, "secondary entrance");
+            if (owned == null)
+            {
+                End("routeInterrupted");
+            }
+            else if (s.Pushing)
+            {
+                owned.RequestStartSprint(ESprintUrgency.High, "secondary entrance");
+            }
             return;
         }
         if (!Bot.Mover.CanGoToPoint(s.Target, out var path, true))
@@ -733,8 +914,14 @@ public class SquadCombatClass : BotComponentClassBase
         bool accepted = s.Pushing
             ? Bot.Mover.RunToPointByWay(path, true, ARRIVE_DIST * .7f, ESprintUrgency.High, false)
             : Bot.Mover.WalkToPointByWay(path, true, ARRIVE_DIST * .7f, false);
-        if (!accepted) End("moveRefused");
-        else s.Route = path;
+        if (!accepted)
+        {
+            End("moveRefused");
+        }
+        else
+        {
+            s.Route = path;
+        }
     }
 
     private SAIN.SAINComponent.Classes.Mover.PeekSpot _peek;
@@ -743,7 +930,10 @@ public class SquadCombatClass : BotComponentClassBase
     private bool HoldPeek(Session s)
     {
         var cc = GlobalSettingsClass.Instance?.General?.DoorTactics;
-        if (cc == null || !cc.HoldStepToOpenAngle) return false;
+        if (cc == null || !cc.HoldStepToOpenAngle)
+        {
+            return false;
+        }
         _peek ??= new SAIN.SAINComponent.Classes.Mover.PeekSpot(Bot);
         if (!ReferenceEquals(_peekSession, s))
         {
@@ -781,8 +971,11 @@ public class SquadCombatClass : BotComponentClassBase
         _session = null;
         _peekSession = null;
         _peek?.Reset();
-        if (s.Route != null) Bot.Mover.CancelTacticalRoute(s.Route);
-        GameWorldComponent.Instance?.TacticalJournal.Record(Bot,"squad-approach","finished",result,Time.time-s.StartTime,s.EnemyId);
+        if (s.Route != null)
+        {
+            Bot.Mover.CancelTacticalRoute(s.Route);
+        }
+        GameWorldComponent.Instance?.TacticalJournal.Record(Bot, "squad-approach", "finished", result, Time.time - s.StartTime, s.EnemyId);
         _cooldownUntil = Time.time + COOLDOWN_AFTER_END;
         Bot.Mover.SetTargetMoveSpeed(1f);
         Bot.Mover.SetTargetPose(1f);
@@ -814,9 +1007,15 @@ public class SquadCombatClass : BotComponentClassBase
         public object Group;
         public readonly HashSet<BotComponent> Suppressors = new();
 
-        public bool Includes(BotComponent bot) => bot != null && ReferenceEquals(bot.BotOwner.BotsGroup, Group) &&
-            bot.Squad.Members.TryGetValue(bot.ProfileId, out var current) && ReferenceEquals(current, bot) &&
-            (ReferenceEquals(bot, Flanker) || ReferenceEquals(bot, Rear) || Suppressors.Contains(bot));
+        public bool Includes(BotComponent bot)
+        {
+            return bot != null
+                && ReferenceEquals(bot.BotOwner.BotsGroup, Group)
+                && bot.Squad.Members.TryGetValue(bot.ProfileId, out var current)
+                && ReferenceEquals(current, bot)
+                && (ReferenceEquals(bot, Flanker) || ReferenceEquals(bot, Rear) || Suppressors.Contains(bot));
+        }
+
         public float StartTime;
         public float Until;
         public bool FlankerArrived;
@@ -896,7 +1095,8 @@ public class SquadCombatClass : BotComponentClassBase
         if (ReferenceEquals(Bot, plan.Rear))
         {
             Vector3 away = Flat(Bot.Position - known);
-            Vector3 look = Bot.Position + (away.sqrMagnitude > 0.01f ? away.normalized : -Bot.Transform.LookDirection) * 10f + Vector3.up * 1.3f;
+            Vector3 look =
+                Bot.Position + (away.sqrMagnitude > 0.01f ? away.normalized : -Bot.Transform.LookDirection) * 10f + Vector3.up * 1.3f;
             Start(EMode.ManeuverRear, enemy, Bot.Position, look, null);
             _session.Arrived = true;
             _session.ArriveTime = time;
@@ -931,8 +1131,12 @@ public class SquadCombatClass : BotComponentClassBase
             reason = "maneuverRange";
             return false;
         }
-        if (BotOwner.Memory.IsUnderFire || Bot.Decision.CurrentSelfDecision != ESelfActionType.None ||
-            Bot.Squad.SquadInfo.ObservedAssault.HasRole(Bot, enemy) || Bot.DoorTactic.Active)
+        if (
+            BotOwner.Memory.IsUnderFire
+            || Bot.Decision.CurrentSelfDecision != ESelfActionType.None
+            || Bot.Squad.SquadInfo.ObservedAssault.HasRole(Bot, enemy)
+            || Bot.DoorTactic.Active
+        )
         {
             reason = "maneuverStormOrDoor";
             return false;
@@ -941,7 +1145,15 @@ public class SquadCombatClass : BotComponentClassBase
         _maneuverMembers.Clear();
         foreach (var member in Bot.Squad.Members.Values)
         {
-            if (member == null || !member.BotActive || member.IsDead || !ReferenceEquals(member.BotOwner.BotsGroup, BotOwner.BotsGroup) || !TacticalRoleScope.Supports(member) || !TacticalIntegration.Allows(member) || (member.Position - Bot.Position).sqrMagnitude > MANEUVER_SQUAD_RADIUS * MANEUVER_SQUAD_RADIUS)
+            if (
+                member == null
+                || !member.BotActive
+                || member.IsDead
+                || !ReferenceEquals(member.BotOwner.BotsGroup, BotOwner.BotsGroup)
+                || !TacticalRoleScope.Supports(member)
+                || !TacticalIntegration.Allows(member)
+                || (member.Position - Bot.Position).sqrMagnitude > MANEUVER_SQUAD_RADIUS * MANEUVER_SQUAD_RADIUS
+            )
             {
                 continue;
             }
@@ -957,9 +1169,18 @@ public class SquadCombatClass : BotComponentClassBase
             }
             // Reserve only teammates who can actually enter a squad action on their next decision.
             var tactics = member.SquadCombat;
-            if (tactics == null || !SquadRoleAvailability.CanJoinManeuver(tactics.Active, tactics._cooldownUntil, time,
-                member.Decision.CurrentSelfDecision != ESelfActionType.None))
+            if (
+                tactics == null
+                || !SquadRoleAvailability.CanJoinManeuver(
+                    tactics.Active,
+                    tactics._cooldownUntil,
+                    time,
+                    member.Decision.CurrentSelfDecision != ESelfActionType.None
+                )
+            )
+            {
                 continue;
+            }
             _maneuverMembers.Add(member);
         }
         if (_maneuverMembers.Count < 2)
@@ -1033,8 +1254,11 @@ public class SquadCombatClass : BotComponentClassBase
                 plan.Suppressors.Add(m);
             }
         }
-        if (plan.Suppressors.Count == 0 && rear != null
-            && SAIN.SAINComponent.Classes.WeaponFunction.SAINBotSuppressClass.CalcAmmoRatio(rear.BotOwner, out _) >= 0.33f)
+        if (
+            plan.Suppressors.Count == 0
+            && rear != null
+            && SAIN.SAINComponent.Classes.WeaponFunction.SAINBotSuppressClass.CalcAmmoRatio(rear.BotOwner, out _) >= 0.33f
+        )
         {
             plan.Suppressors.Add(rear);
             rear = null;
@@ -1147,7 +1371,13 @@ public class SquadCombatClass : BotComponentClassBase
     private void OnFlankerEnded(string result)
     {
         string squad = SquadKey;
-        if (squad == null || !_plans.TryGetValue(squad, out ManeuverPlan plan) || !ReferenceEquals(plan.Flanker, Bot) || !plan.Includes(Bot) || plan.Done)
+        if (
+            squad == null
+            || !_plans.TryGetValue(squad, out ManeuverPlan plan)
+            || !ReferenceEquals(plan.Flanker, Bot)
+            || !plan.Includes(Bot)
+            || plan.Done
+        )
         {
             return;
         }
@@ -1242,6 +1472,4 @@ public class SquadCombatClass : BotComponentClassBase
         }
         return length;
     }
-
-
 }

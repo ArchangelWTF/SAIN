@@ -18,15 +18,26 @@ public partial class DoorOpener : BotComponentClassBase
     internal void ReconcileNativeInteraction(float now)
     {
         var native = BotOwner.DoorOpener;
-        if (native?.Interacting != true || Interacting || ProtectEntryPath || InNativeDoorAnimation() ||
-            BotOwner.Mover.CurrentState == EBotMoverState.NearDoor ||
-            ActiveDoor.Door?.DoorState is EDoorState.Interacting or EDoorState.Breaching)
+        if (
+            native?.Interacting != true
+            || Interacting
+            || ProtectEntryPath
+            || InNativeDoorAnimation()
+            || BotOwner.Mover.CurrentState == EBotMoverState.NearDoor
+            || ActiveDoor.Door?.DoorState is EDoorState.Interacting or EDoorState.Breaching
+        )
         {
             orphanedInteractionSince = -1f;
             return;
         }
-        if (orphanedInteractionSince < 0f) orphanedInteractionSince = now;
-        if (now - orphanedInteractionSince < 3f) return;
+        if (orphanedInteractionSince < 0f)
+        {
+            orphanedInteractionSince = now;
+        }
+        if (now - orphanedInteractionSince < 3f)
+        {
+            return;
+        }
         orphanedInteractionSince = -1f;
         native.UpdateDoorInteractionStatus();
     }
@@ -49,8 +60,13 @@ public partial class DoorOpener : BotComponentClassBase
     {
         bool allowed = true;
         if (interactionType == EInteractionType.Close)
+        {
             CheckClosingRequest(data, ref allowed);
-        if (!allowed) return false;
+        }
+        if (!allowed)
+        {
+            return false;
+        }
         if (!InteractWithDoor(ref data, interactionType))
         {
 #if DEBUG
@@ -123,7 +139,9 @@ public partial class DoorOpener : BotComponentClassBase
             selected = SelectTransitDoor(selected, ref interactionType, ref data, ref index, time);
         }
         if (selected && interactionType == EInteractionType.Close)
+        {
             CheckClosingSelection(data, pathData, ref selected);
+        }
         if (!selected)
         {
             currentDoor = ActiveDoor;
@@ -179,12 +197,23 @@ public partial class DoorOpener : BotComponentClassBase
     private void RefreshVoxelDoors()
     {
         var voxel = BotOwner.VoxelesPersonalData.CurVoxel;
-        if (ReferenceEquals(CurrentVoxel, voxel)) return;
+        if (ReferenceEquals(CurrentVoxel, voxel))
+        {
+            return;
+        }
         CurrentVoxel = voxel;
         _allDoors.Clear();
-        if (voxel == null) return;
+        if (voxel == null)
+        {
+            return;
+        }
         foreach (var link in voxel.DoorLinks)
-            if (link?.Door != null && IsDoorOpenable(link.Door)) _allDoors.Add(new DoorDataStruct(link));
+        {
+            if (link?.Door != null && IsDoorOpenable(link.Door))
+            {
+                _allDoors.Add(new DoorDataStruct(link));
+            }
+        }
     }
 
     private static bool FindDoorFromCollider(Collider collider, out DoorDataStruct data, out int index, List<DoorDataStruct> doors)
@@ -442,10 +471,16 @@ public partial class DoorOpener : BotComponentClassBase
     }
 
     public DoorDataStruct ActiveDoor = new();
+
     partial void ResetDoorMaintenance();
+
     partial void CheckClosingSelection(DoorDataStruct data, IBotPathData path, ref bool allowed);
+
     partial void CheckClosingRequest(DoorDataStruct data, ref bool allowed);
+
     partial void RecordSuccessfulDoorRequest(DoorDataStruct data, EInteractionType type);
+
     partial void TickDoorMaintenance(IBotPathData path, float time);
+
     private float _doorInteractionEndTime;
 }

@@ -12,7 +12,10 @@ public readonly struct OpponentClue(string value, string source, float observedA
     internal OpponentClue At(float now, float lifetime)
     {
         float age = now - ObservedAt;
-        if (Confidence <= 0 || !float.IsFinite(age) || age < 0 || age >= lifetime) return default;
+        if (Confidence <= 0 || !float.IsFinite(age) || age < 0 || age >= lifetime)
+        {
+            return default;
+        }
         return new(Value, Source, ObservedAt, Confidence * (1 - age / lifetime));
     }
 }
@@ -27,17 +30,48 @@ public readonly struct OpponentObservation(OpponentClue weapon, OpponentClue bod
 
 internal sealed class OpponentObservationMemory
 {
-    internal OpponentClue Weapon, Body, Head, Injury;
+    internal OpponentClue Weapon;
+    internal OpponentClue Body;
+    internal OpponentClue Head;
+    internal OpponentClue Injury;
 
     internal static bool CanSee(TacticalOpponentSettings config, bool visible, bool personal, float age, float elapsed, float distance)
-        => config.Enabled && visible && personal && age >= 0 && age <= .5f && float.IsFinite(elapsed) &&
-           elapsed >= config.Observation && distance >= 0 && distance <= config.WeaponRange;
+    {
+        return config.Enabled
+            && visible
+            && personal
+            && age >= 0
+            && age <= .5f
+            && float.IsFinite(elapsed)
+            && elapsed >= config.Observation
+            && distance >= 0
+            && distance <= config.WeaponRange;
+    }
 
-    internal void RecordWeapon(string weapon, float now) =>
-        Weapon = weapon is "pistol" or "shotgun" or "smg" or "assaultRifle" or "assaultCarbine" or
-            "machinegun" or "marksmanRifle" or "sniperRifle" ? new(weapon,"seen-hands",now,.8f) : default;
+    internal void RecordWeapon(string weapon, float now)
+    {
+        Weapon = weapon
+            is "pistol"
+                or "shotgun"
+                or "smg"
+                or "assaultRifle"
+                or "assaultCarbine"
+                or "machinegun"
+                or "marksmanRifle"
+                or "sniperRifle"
+            ? new(weapon, "seen-hands", now, .8f)
+            : default;
+    }
 
-    internal OpponentObservation Read(float now, TacticalOpponentSettings config) => config.Enabled
-        ? new(Weapon.At(now,config.WeaponMemory), Body.At(now,config.ProtectionMemory), Head.At(now,config.ProtectionMemory), Injury.At(now,config.InjuryMemory))
-        : default;
+    internal OpponentObservation Read(float now, TacticalOpponentSettings config)
+    {
+        return config.Enabled
+            ? new(
+                Weapon.At(now, config.WeaponMemory),
+                Body.At(now, config.ProtectionMemory),
+                Head.At(now, config.ProtectionMemory),
+                Injury.At(now, config.InjuryMemory)
+            )
+            : default;
+    }
 }

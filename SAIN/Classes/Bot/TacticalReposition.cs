@@ -15,27 +15,28 @@ internal static class TacticalReposition
     // All reads occur synchronously on the Unity game thread.
     private static readonly Collider[] recoveryVolumes = new Collider[32];
     private static readonly bool FikaPresent = BepInEx.Bootstrap.Chainloader.PluginInfos.ContainsKey("com.fika.core");
+
     private static bool RecoveryActorsClear(BotComponent b, Vector3 start, Vector3 end, float radius)
     {
         var actors = Singleton<GameWorld>.Instance?.AllAlivePlayersList;
         if (actors == null || actors.Count > 256)
+        {
             return false;
+        }
         var edge = end - start;
         float sq = edge.sqrMagnitude;
         foreach (var a in actors)
         {
             if (a == null || ReferenceEquals(a, b.Player))
+            {
                 continue;
-            var closest =
-                start
-                + edge
-                    * (sq > .001f ? Mathf.Clamp01(Vector3.Dot(a.Position - start, edge) / sq) : 0);
+            }
+            var closest = start + edge * (sq > .001f ? Mathf.Clamp01(Vector3.Dot(a.Position - start, edge) / sq) : 0);
             var offset = a.Position - closest;
-            if (
-                Math.Abs(offset.y) < 2
-                && offset.x * offset.x + offset.z * offset.z < radius * radius
-            )
+            if (Math.Abs(offset.y) < 2 && offset.x * offset.x + offset.z * offset.z < radius * radius)
+            {
                 return false;
+            }
         }
         return true;
     }
@@ -53,13 +54,16 @@ internal static class TacticalReposition
                 QueryTriggerInteraction.Ignore
             );
             if (n >= recoveryVolumes.Length)
+            {
                 return false;
+            }
             for (int i = 0; i < n; i++)
-                if (
-                    recoveryVolumes[i] != null
-                    && recoveryVolumes[i].GetComponentInParent<Player>() != b.Player
-                )
+            {
+                if (recoveryVolumes[i] != null && recoveryVolumes[i].GetComponentInParent<Player>() != b.Player)
+                {
                     return false;
+                }
+            }
             return true;
         }
         finally
@@ -72,7 +76,9 @@ internal static class TacticalReposition
     {
         reason = "recovery-teleport-disabled";
         if (!c.Teleport)
+        {
             return false;
+        }
         if (FikaPresent && MovementRecoveryNetwork.Teleport == null)
         {
             reason = "recovery-fika-transport-unavailable";
@@ -84,7 +90,9 @@ internal static class TacticalReposition
         dir.y = 0;
         float distance = Math.Min((float)c.TeleportDistance, dir.magnitude);
         if (distance < .5f)
+        {
             return false;
+        }
         var target = start + dir.normalized * distance;
         if (
             !NavMesh.SamplePosition(start, out var origin, .3f, NavMesh.AllAreas)
@@ -93,7 +101,9 @@ internal static class TacticalReposition
             || Math.Abs(start.y - end.position.y) > .3f
             || NavMesh.Raycast(origin.position, end.position, out _, NavMesh.AllAreas)
         )
+        {
             return false;
+        }
         target = end.position;
         dir = target - start;
         distance = dir.magnitude;
@@ -112,15 +122,21 @@ internal static class TacticalReposition
             || !RecoveryVolumeClear(b, target)
             || !RecoveryActorsClear(b, start, target, 1)
         )
+        {
             return false;
+        }
         var actors = Singleton<GameWorld>.Instance?.AllAlivePlayersList;
         if (actors == null || actors.Count > 256)
+        {
             return false;
+        }
         int humans = 0;
         foreach (var actor in actors)
         {
             if (actor == null || actor.IsAI)
+            {
                 continue;
+            }
             if (++humans > 16)
             {
                 reason = "recovery-human-budget-exceeded";
@@ -142,16 +158,20 @@ internal static class TacticalReposition
                 }
                 // No camera cone assumption: an unobstructed view from any human blocks correction, even looking away/scoped.
                 foreach (float height in RecoveryHeights)
+                {
                     if (!RecoveryHidden(eye.position, point + Vector3.up * height))
                     {
                         reason = "recovery-visible-to-human";
                         return false;
                     }
+                }
             }
         }
         bool ok;
         if (FikaPresent)
+        {
             ok = MovementRecoveryNetwork.Teleport!.Invoke(b.Player, target);
+        }
         else
         {
             b.Player.Teleport(target);
@@ -171,23 +191,17 @@ internal static class TacticalReposition
     private static bool RecoveryHidden(Vector3 eye, Vector3 point)
     {
         if (
-            !Physics.Linecast(
-                eye,
-                point,
-                out var hit,
-                LayersMaskController.HighPolyWithTerrainMask,
-                QueryTriggerInteraction.Ignore
-            )
+            !Physics.Linecast(eye, point, out var hit, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore)
             || hit.collider == null
         )
+        {
             return false;
+        }
         var collider = hit.collider;
-        var material = collider.GetComponent<BaseBallistic>()
-            ?? collider.transform.parent?.GetComponent<BaseBallistic>();
+        var material = collider.GetComponent<BaseBallistic>() ?? collider.transform.parent?.GetComponent<BaseBallistic>();
         // Glass and unknown surfaces cannot prove invisibility. Doors may have windows, so remain conservative.
         return collider.GetComponentInParent<Door>() == null
             && material is BallisticCollider surface
             && surface.TypeOfMaterial is not (MaterialType.Glass or MaterialType.GlassShattered);
     }
-
 }

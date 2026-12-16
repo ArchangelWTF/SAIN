@@ -26,8 +26,11 @@ public sealed class CombatLeanConfig
         void Range(double v, double a, double b, string n)
         {
             if (!TacticValue.Finite(v) || v < a || v > b)
+            {
                 throw new ArgumentException("Combat lean: invalid " + n);
+            }
         }
+
         Range(Chance, 0, 100, nameof(Chance));
         Range(MinDistance, 1.5, 15, nameof(MinDistance));
         Range(MaxDistance, 5, 40, nameof(MaxDistance));
@@ -51,7 +54,9 @@ public sealed class CombatLeanConfig
             || CooldownMin > CooldownMax
             || HoldMax > SequenceLimit
         )
+        {
             throw new ArgumentException("Combat lean: inconsistent ranges.");
+        }
     }
 }
 
@@ -59,73 +64,78 @@ public sealed class CombatLeanFrame
 {
     public CombatStepFrame Combat;
 
-    public CombatLeanFrame() : this(new CombatStepFrame()) { }
+    public CombatLeanFrame()
+        : this(new CombatStepFrame()) { }
 
-    internal CombatLeanFrame(CombatStepFrame combat) => Combat = combat;
-    public bool NativeLeanEnabled = true,
-        NativeLeanOwned,
-        CornerPeek,
-        FirePause;
-    public bool GeometryFresh,
-        LeftSafe,
-        RightSafe;
+    internal CombatLeanFrame(CombatStepFrame combat)
+    {
+        Combat = combat;
+    }
+
+    public bool NativeLeanEnabled = true;
+    public bool NativeLeanOwned;
+    public bool CornerPeek;
+    public bool FirePause;
+    public bool GeometryFresh;
+    public bool LeftSafe;
+    public bool RightSafe;
 
     // Own head bone relative to the bot's root, not the enemy's head or aim.
-    public double HeadLateral,
-        SmoothedTilt,
-        NativeTilt,
-        NativeSmoothedTilt,
-        BoneHeadLateral;
-    public string HeadSource = "bone",
-        BodyAnimationCulling = "unknown";
-    public bool HeadImitated,
-        HeadAccumulated,
-        SimplifiedSkeleton;
+    public double HeadLateral;
+    public double SmoothedTilt;
+    public double NativeTilt;
+    public double NativeSmoothedTilt;
+    public double BoneHeadLateral;
+    public string HeadSource = "bone";
+    public string BodyAnimationCulling = "unknown";
+    public bool HeadImitated;
+    public bool HeadAccumulated;
+    public bool SimplifiedSkeleton;
 }
 
 public sealed class CombatLeanTrace
 {
-    public string State = "hold",
-        Reason = "lean-selected",
-        Target = "",
-        Action = "",
-        Source = "personal-vision";
-    public int Episode,
-        Side,
-        Requests,
-        BurstChanges,
-        BurstLimit;
-    public double Chance,
-        Roll,
-        BurstChance,
-        BurstRoll,
-        Remaining,
-        PhaseRemaining,
-        ValidFor,
-        ContactAge,
-        KnownX,
-        KnownY,
-        KnownZ;
-    public double SmoothedTilt,
-        HeadLateral,
-        HeadTravel,
-        NativeTilt,
-        NativeSmoothedTilt,
-        BoneHeadLateral;
-    public string HeadSource = "bone",
-        BodyAnimationCulling = "unknown";
-    public bool HeadImitated,
-        HeadAccumulated,
-        SimplifiedSkeleton,
-        AnimatorApplied;
-    public bool Selected,
-        Requested,
-        TiltObserved,
-        HeadMotionObserved,
-        BurstAttempted,
-        FirePause,
-        LeftSafe,
-        RightSafe;
+    public string State = "hold";
+    public string Reason = "lean-selected";
+    public string Target = "";
+    public string Action = "";
+    public string Source = "personal-vision";
+    public int Episode;
+    public int Side;
+    public int Requests;
+    public int BurstChanges;
+    public int BurstLimit;
+    public double Chance;
+    public double Roll;
+    public double BurstChance;
+    public double BurstRoll;
+    public double Remaining;
+    public double PhaseRemaining;
+    public double ValidFor;
+    public double ContactAge;
+    public double KnownX;
+    public double KnownY;
+    public double KnownZ;
+    public double SmoothedTilt;
+    public double HeadLateral;
+    public double HeadTravel;
+    public double NativeTilt;
+    public double NativeSmoothedTilt;
+    public double BoneHeadLateral;
+    public string HeadSource = "bone";
+    public string BodyAnimationCulling = "unknown";
+    public bool HeadImitated;
+    public bool HeadAccumulated;
+    public bool SimplifiedSkeleton;
+    public bool AnimatorApplied;
+    public bool Selected;
+    public bool Requested;
+    public bool TiltObserved;
+    public bool HeadMotionObserved;
+    public bool BurstAttempted;
+    public bool FirePause;
+    public bool LeftSafe;
+    public bool RightSafe;
     public string[] Alternatives = Array.Empty<string>();
 }
 
@@ -133,29 +143,40 @@ public sealed class CombatLeanTrace
 public sealed class CombatLean
 {
     public CombatLeanTrace? Trace { get; private set; }
-    public bool Active => Trace != null && Trace.State != "ended" && Trace.Selected;
+
+    public bool Active
+    {
+        get { return Trace != null && Trace.State != "ended" && Trace.Selected; }
+    }
+
     public double NextAttempt { get; private set; }
     public double Deadline { get; private set; }
-    private double last,
-        started,
-        phaseEnd,
-        commandAt,
-        cooldown,
-        headMin,
-        headMax,
-        commandHead,
-        commandTilt;
+    private double last;
+    private double started;
+    private double phaseEnd;
+    private double commandAt;
+    private double cooldown;
+    private double headMin;
+    private double headMax;
+    private double commandHead;
+    private double commandTilt;
 
     private int episode;
 
     internal static string ContactGate(CombatStepFrame b, CombatLeanConfig c)
     {
         if (!c.Enabled || !b.Enabled || !b.Pmc || !b.Authority || !b.Active || b.Ghost)
+        {
             return "lean-out-of-scope";
+        }
         if (b.Action != "StandAndShoot" && b.Action != "DogFight")
+        {
             return "lean-native-action-changed";
+        }
         if ((!b.Visible && b.ContactAge >= 1) || string.IsNullOrEmpty(b.Target))
+        {
             return "lean-no-personal-vision";
+        }
         if (
             !Finite(b.Now)
             || b.Now < 0
@@ -166,7 +187,9 @@ public sealed class CombatLean
             || b.ContactAge < 0
             || !Point(b.Known)
         )
+        {
             return "lean-invalid-observation";
+        }
         return "";
     }
 
@@ -175,17 +198,29 @@ public sealed class CombatLean
         var b = f.Combat;
         var contact = ContactGate(b, c);
         if (contact.Length > 0)
+        {
             return contact;
+        }
         if (!Finite(f.HeadLateral) || !Finite(f.SmoothedTilt))
+        {
             return "lean-invalid-observation";
+        }
         if (!f.NativeLeanEnabled)
+        {
             return "lean-native-lean-priority";
+        }
         if (f.CornerPeek)
+        {
             return "lean-preserve-corner-peek";
+        }
         if (b.Busy)
+        {
             return "lean-native-priority";
+        }
         if (b.Immobile)
+        {
             return "lean-mobility-unavailable";
+        }
         return "";
     }
 
@@ -212,7 +247,9 @@ public sealed class CombatLean
             || !Unit(timingRoll)
             || !Unit(cooldownRoll)
         )
+        {
             return false;
+        }
         double now = f.Combat.Now;
         cooldown = 0;
         NextAttempt = now + cooldown;
@@ -223,11 +260,9 @@ public sealed class CombatLean
             Roll = roll * 100,
             Target = f.Combat.Target,
             Action = f.Combat.Action,
-            BurstChance =
-                f.Combat.Distance <= c.CloseDistance ? c.BurstChanceClose : c.BurstChanceFar,
+            BurstChance = f.Combat.Distance <= c.CloseDistance ? c.BurstChanceClose : c.BurstChanceFar,
             BurstRoll = burstRoll * 100,
-            BurstLimit =
-                c.BurstChangesMin + (int)(countRoll * (c.BurstChangesMax - c.BurstChangesMin + 1)),
+            BurstLimit = c.BurstChangesMin + (int)(countRoll * (c.BurstChangesMax - c.BurstChangesMin + 1)),
         };
         if (roll * 100 >= c.Chance)
         {
@@ -252,7 +287,9 @@ public sealed class CombatLean
     public bool Observe(CombatLeanFrame f, CombatLeanConfig c, double timingRoll, double sideRoll)
     {
         if (!Active)
+        {
             return false;
+        }
         double now = f.Combat.Now;
         string why = Gate(f, c);
         if (why.Length > 0)
@@ -286,7 +323,9 @@ public sealed class CombatLean
             && Math.Abs(f.SmoothedTilt - commandTilt) >= .5
             && Math.Abs(f.HeadLateral - commandHead) >= .02
         )
+        {
             Trace.HeadMotionObserved = true;
+        }
         if (f.SmoothedTilt * Trace.Side >= 2.5)
         {
             Trace.TiltObserved = true;
@@ -298,12 +337,7 @@ public sealed class CombatLean
                 if (Trace.BurstChanges < Trace.BurstLimit && Safe(-Trace.Side, f))
                 {
                     Trace.BurstChanges++;
-                    Command(
-                        -Trace.Side,
-                        now,
-                        Mix(c.BurstIntervalMin, c.BurstIntervalMax, timingRoll),
-                        f
-                    );
+                    Command(-Trace.Side, now, Mix(c.BurstIntervalMin, c.BurstIntervalMax, timingRoll), f);
                 }
                 else
                 {
@@ -319,12 +353,7 @@ public sealed class CombatLean
                 {
                     Trace.State = "burst";
                     Trace.BurstChanges = 1;
-                    Command(
-                        -Trace.Side,
-                        now,
-                        Mix(c.BurstIntervalMin, c.BurstIntervalMax, timingRoll),
-                        f
-                    );
+                    Command(-Trace.Side, now, Mix(c.BurstIntervalMin, c.BurstIntervalMax, timingRoll), f);
                 }
                 else
                 {
@@ -341,7 +370,9 @@ public sealed class CombatLean
             {
                 // Slow ordinary changes are distinct from the single short burst.
                 if (sideRoll < .3 && Safe(-Trace.Side, f))
+                {
                     Command(-Trace.Side, now, Mix(c.HoldMin, c.HoldMax, timingRoll), f);
+                }
                 else
                 {
                     phaseEnd = now + Mix(c.HoldMin, c.HoldMax, timingRoll);
@@ -394,34 +425,57 @@ public sealed class CombatLean
         t.SimplifiedSkeleton = f.SimplifiedSkeleton;
     }
 
-    private double cappedRemaining(double now) =>
-        double.IsPositiveInfinity(Deadline) ? 1 : Math.Max(0, Deadline - now);
+    private double cappedRemaining(double now)
+    {
+        return double.IsPositiveInfinity(Deadline) ? 1 : Math.Max(0, Deadline - now);
+    }
 
     public void End(string why, double now)
     {
         if (Trace == null || Trace.State == "ended")
+        {
             return;
+        }
         Trace.State = "ended";
         Trace.Reason = why;
         Trace.ValidFor = Trace.Remaining = Trace.PhaseRemaining = 0;
         Trace.FirePause = false;
         if (Finite(now))
+        {
             NextAttempt = Math.Max(NextAttempt, now + cooldown);
+        }
     }
 
     public void Alternative(string why)
     {
         if (Trace != null)
+        {
             Trace.Alternatives = TacticValue.KeepLast(Trace.Alternatives, why, 6);
+        }
     }
 
-    private static bool Safe(int side, CombatLeanFrame f) => side < 0 ? f.LeftSafe : f.RightSafe;
+    private static bool Safe(int side, CombatLeanFrame f)
+    {
+        return side < 0 ? f.LeftSafe : f.RightSafe;
+    }
 
-    private static bool Point(ContactPoint p) => Finite(p.X) && Finite(p.Y) && Finite(p.Z);
+    private static bool Point(ContactPoint p)
+    {
+        return Finite(p.X) && Finite(p.Y) && Finite(p.Z);
+    }
 
-    private static bool Unit(double x) => Finite(x) && x >= 0 && x < 1;
+    private static bool Unit(double x)
+    {
+        return Finite(x) && x >= 0 && x < 1;
+    }
 
-    private static bool Finite(double x) => TacticValue.Finite(x);
+    private static bool Finite(double x)
+    {
+        return TacticValue.Finite(x);
+    }
 
-    private static double Mix(double a, double b, double x) => a + (b - a) * x;
+    private static double Mix(double a, double b, double x)
+    {
+        return a + (b - a) * x;
+    }
 }

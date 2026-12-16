@@ -8,7 +8,7 @@ namespace SAIN.Extensions;
 public static class SainEnumMirrorExtensions
 {
     private static readonly HashSet<int> _esainBotDifficultyValues = ValueSet(typeof(ESainBotDifficulty));
-    
+
     public static ESainWildSpawnType ToESain(this WildSpawnType type)
     {
         return (ESainWildSpawnType)(int)type;

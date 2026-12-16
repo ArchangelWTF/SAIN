@@ -30,7 +30,10 @@ public sealed class SainServerConfigService(ModHelper modHelper, JsonFileStoreUt
         var temporary = _path + ".tmp";
         try
         {
-            if (activePreset != null) Config.ForcedPresetName = activePreset;
+            if (activePreset != null)
+            {
+                Config.ForcedPresetName = activePreset;
+            }
             await File.WriteAllTextAsync(temporary, SAINJsonUtil.Serialize(Config));
             File.Move(temporary, _path, overwrite: true);
         }

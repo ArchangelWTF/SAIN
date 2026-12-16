@@ -21,7 +21,9 @@ public partial class GeneralSettings
     [DataMember, Category("Combat tactics"), Name("Tactical throw range"), MinMax(10f, 75f)]
     public float TacticalThrowRange = 45f;
 
-    [Description("Maximum distance in metres between a blind corner and the enemy's last known position for a bot to consider throwing there.")]
+    [Description(
+        "Maximum distance in metres between a blind corner and the enemy's last known position for a bot to consider throwing there."
+    )]
     [DataMember, Category("Combat tactics"), Name("Blind corner distance"), MinMax(1f, 8f)]
     public float TacticalThrowCornerDistance = 5f;
 
@@ -32,9 +34,11 @@ public partial class GeneralSettings
     [Description("How many metres past the doorway to aim the first candidate throw.")]
     [DataMember, Category("Combat tactics"), Name("First doorway target depth"), MinMax(.8f, 4f)]
     public float DoorThrowDepthFirst = 1.8f;
+
     [Description("How many metres into the room to place the second possible landing spot.")]
     [DataMember, Category("Combat tactics"), Name("Second doorway target depth"), MinMax(.8f, 4f)]
     public float DoorThrowDepthSecond = 1.2f;
+
     [Description("How many metres inside the doorway to test for the third possible landing spot.")]
     [DataMember, Category("Combat tactics"), Name("Third doorway target depth"), MinMax(.8f, 4f)]
     public float DoorThrowDepthThird = 2.6f;
@@ -54,5 +58,4 @@ public partial class GeneralSettings
     [Description("Lets bots choose a flash grenade when picking a throwable for an attack.")]
     [DataMember, Category("Combat tactics"), Name("Allow offensive flash grenades")]
     public bool AllowOffensiveFlash = true;
-
 }

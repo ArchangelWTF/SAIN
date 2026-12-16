@@ -16,9 +16,14 @@ public sealed class SainMember
     // Reflection edits a boxed copy of a nested struct. Commit the edited copy back
     // through its parent so the preset receives the same change as the editor.
     private readonly Action<object?>? _writeBack;
-    public Action<object?>? WriteBack => ValueType.IsValueType ? SetValue : null;
 
-    public SainMember(object owner, MemberInfo member) : this(owner, member, null) { }
+    public Action<object?>? WriteBack
+    {
+        get { return ValueType.IsValueType ? SetValue : null; }
+    }
+
+    public SainMember(object owner, MemberInfo member)
+        : this(owner, member, null) { }
 
     public SainMember(object owner, MemberInfo member, Action<object?>? writeBack)
     {

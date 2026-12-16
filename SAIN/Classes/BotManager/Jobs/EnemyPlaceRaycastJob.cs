@@ -150,7 +150,9 @@ public class EnemyPlaceRaycastJob : BotManagerBase
                 EnemyPlace Place = PlacesToCheck[i];
                 var owner = Place.PlaceData.Owner.Transform;
                 Vector3 position = Place.Position;
-                distances.Add(((owner.Position - position).magnitude, (Place.PlaceData.OwnerEnemy.EnemyTransform.Position - position).magnitude));
+                distances.Add(
+                    ((owner.Position - position).magnitude, (Place.PlaceData.OwnerEnemy.EnemyTransform.Position - position).magnitude)
+                );
                 Vector3 HeadPosition = owner.EyePosition;
                 Vector3 PlacePosition = position + Vector3.up;
                 _commands[i] = PathVisionJob.PathRay(HeadPosition, PlacePosition, new QueryParameters { layerMask = Mask });
@@ -160,7 +162,10 @@ public class EnemyPlaceRaycastJob : BotManagerBase
             raycastPending = true;
 
             yield return null;
-            if (disposed) yield break;
+            if (disposed)
+            {
+                yield break;
+            }
             RaycastJobHandle.Complete();
             raycastPending = false;
 

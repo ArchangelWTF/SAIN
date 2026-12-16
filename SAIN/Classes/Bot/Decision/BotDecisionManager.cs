@@ -34,6 +34,7 @@ public class BotDecisionManager(SAINDecisionClass decisionClass) : BotSubClass<S
     }
 
     public float ChangeDecisionTime { get; private set; }
+
     public float TimeSinceChangeDecision
     {
         get { return Time.time - ChangeDecisionTime; }

@@ -103,7 +103,10 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
         Vector3 startSlowDestination = slowAtCorners ? currentCorner.Position : Destination;
         // Maintain walking speed up to the requested stop radius on this short
         // owned approach or crossing. Normal paths keep their gradual terminal slowdown.
-        float startSlowDist = entryEndpoint ? DestinationReachDistance : slowAtCorners ? 2f : 0.85f;
+        float startSlowDist =
+            entryEndpoint ? DestinationReachDistance
+            : slowAtCorners ? 2f
+            : 0.85f;
         float stopSprintDist = slowAtCorners ? 2f : 1.1f;
 
         Bot.PlayerComponent.CharacterController.SetTargetMoveDirection(
@@ -309,7 +312,9 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
             if ((Destination - possibleDestination).sqrMagnitude < MIN_DIST_CHANGE_DESTINATION)
             {
                 var carver = GameWorldComponent.Instance?.Doors?.OpenLeaves;
-                return carver?.HasCuts != true || !TacticalRoleScope.Supports(Bot) || !TacticalIntegration.Allows(Bot)
+                return carver?.HasCuts != true
+                    || !TacticalRoleScope.Supports(Bot)
+                    || !TacticalIntegration.Allows(Bot)
                     || !carver.CrossesNewCut(this, Bot.Position, Time.time);
             }
         }
@@ -688,11 +693,17 @@ public partial class BotPathDataManual(BotComponent bot, IBotPathFinder pathFind
                 case EBotSprintStatus.Turning:
                     // The movement filter has already checked clearance for this leg.
                     // Do not immediately turn the body back toward the straight route.
-                    if (CurrentSprintStatus == EBotSprintStatus.Running &&
-                        Bot.PlayerComponent.CharacterController.RetreatLookPoint is Vector3 leg)
+                    if (
+                        CurrentSprintStatus == EBotSprintStatus.Running
+                        && Bot.PlayerComponent.CharacterController.RetreatLookPoint is Vector3 leg
+                    )
+                    {
                         Bot.Steering.LookToPoint(leg);
+                    }
                     else
+                    {
                         Bot.Steering.LookToFloorPoint(corner.Position);
+                    }
                     Bot.Steering.TickPlayerSteering();
                     return true;
 

@@ -132,18 +132,27 @@ public class Enemy : BotBase, ISPlayer
     public string EnemyName { get; }
     internal bool IsScavMarksman { get; }
 
-    internal bool UnsuitedForPost() =>
-        IsScavMarksman && Seen &&
-        Bot.Player.HandsController?.Item is EFT.InventoryLogic.Weapon item &&
-        MarksmanRules.OutOfRange(IsScavMarksman, Bot.Info.Profile.IsPMC, item.WeapClass,
-            IsVisible ? RealDistance : KnownPlaces.BotDistanceFromLastKnown) &&
-        TacticalRoleScope.Supports(Bot, EnemyPlayer) && TacticalIntegration.Allows(Bot);
+    internal bool UnsuitedForPost()
+    {
+        return IsScavMarksman
+            && Seen
+            && Bot.Player.HandsController?.Item is EFT.InventoryLogic.Weapon item
+            && MarksmanRules.OutOfRange(
+                IsScavMarksman,
+                Bot.Info.Profile.IsPMC,
+                item.WeapClass,
+                IsVisible ? RealDistance : KnownPlaces.BotDistanceFromLastKnown
+            )
+            && TacticalRoleScope.Supports(Bot, EnemyPlayer)
+            && TacticalIntegration.Allows(Bot);
+    }
 
     public string EnemyProfileId { get; }
     public PlayerComponent EnemyPlayerComponent { get; }
     public Player EnemyPlayer { get; private set; }
     public PlayerTransformClass EnemyTransform { get; }
     public OtherPlayerData EnemyPlayerData { get; }
+
     public bool IsAI
     {
         get { return EnemyPlayer.IsAI; }
@@ -305,7 +314,10 @@ public class Enemy : BotBase, ISPlayer
 
         bool active = enemy.PlayerComponent.IsActive;
         bool targetActive = enemy.EnemyPlayerComponent?.IsActive == true;
-        if (targetActive != active && TacticalRoleScope.OwnsNativeCorrections(enemy.Bot)) active = targetActive;
+        if (targetActive != active && TacticalRoleScope.OwnsNativeCorrections(enemy.Bot))
+        {
+            active = targetActive;
+        }
         if (!active)
         {
             return false;
@@ -571,8 +583,11 @@ public class Enemy : BotBase, ISPlayer
 #endif
                 return false;
             }
-            if (enemyBotOwner.ProfileId == botProfileId && SAINEnableClass.GetSAIN(botProfileId, out var owner)
-                && TacticalRoleScope.OwnsNativeCorrections(owner))
+            if (
+                enemyBotOwner.ProfileId == botProfileId
+                && SAINEnableClass.GetSAIN(botProfileId, out var owner)
+                && TacticalRoleScope.OwnsNativeCorrections(owner)
+            )
             {
 #if DEBUG
                 Logger.LogWarning("Enemy has same profile id as Bot?");
@@ -667,7 +682,11 @@ public class Enemy : BotBase, ISPlayer
     }
 
     private EnemyKnownChecker KnownChecker { get; }
-    internal bool DeferredPost => IsScavMarksman && KnownChecker.LastSearchRelease == "marksman-out-of-range";
+
+    internal bool DeferredPost
+    {
+        get { return IsScavMarksman && KnownChecker.LastSearchRelease == "marksman-out-of-range"; }
+    }
 
     private bool _visPathPointIsCorner;
     public float NextCheckFlashLightTime;

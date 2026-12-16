@@ -7,22 +7,35 @@ internal struct IncomingFireCover
 {
     private string _shooter;
     private float _expires;
-    internal bool Pending => _shooter != null;
+
+    internal bool Pending
+    {
+        get { return _shooter != null; }
+    }
+
     internal bool Selected { get; set; }
     internal bool Accepted { get; set; }
 
     internal static bool Qualifies(float squaredDistance, float minimum, bool bullet, bool delayed)
     {
-        return bullet && !delayed && !float.IsInfinity(squaredDistance)
-            && minimum >= 10f && minimum <= 500f && squaredDistance >= minimum * minimum;
+        return bullet
+            && !delayed
+            && !float.IsInfinity(squaredDistance)
+            && minimum >= 10f
+            && minimum <= 500f
+            && squaredDistance >= minimum * minimum;
     }
 
     internal static int? Sector(float x, float y, float z)
     {
         double horizontalSquared = (double)x * x + (double)z * z;
         double lengthSquared = horizontalSquared + (double)y * y;
-        if (double.IsNaN(lengthSquared) || double.IsInfinity(lengthSquared)
-            || lengthSquared < 0.0001 * 0.0001 || horizontalSquared < 0.0625 * lengthSquared)
+        if (
+            double.IsNaN(lengthSquared)
+            || double.IsInfinity(lengthSquared)
+            || lengthSquared < 0.0001 * 0.0001
+            || horizontalSquared < 0.0625 * lengthSquared
+        )
         {
             return null;
         }

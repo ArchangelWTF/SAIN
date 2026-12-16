@@ -1,9 +1,9 @@
 using EFT;
-using UnityEngine;
 using SAIN.Extensions;
 using SAIN.Layers.Combat.Solo.Cover;
 using SAIN.Models.Enums;
 using SAIN.Preset.Shared.Enums;
+using UnityEngine;
 
 namespace SAIN.Layers.Combat.Solo;
 
@@ -98,11 +98,17 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
 
         // The treatment action waits a second before touching the kit. Do not
         // recreate it on every quarter-second cover check during that wait.
-        if (_currentSelfDecision != ESelfActionType.Surgery) _doSurgeryAction = false;
-        if (!_doSurgeryAction && Bot.CurrentAction is not DoSurgeryAction &&
-            _currentSelfDecision == ESelfActionType.Surgery &&
-            Time.time >= _nextSurgeryCoverCheck &&
-            (Bot.Medical.Surgery.Tactical ? Bot.Cover.MedicalCoverAtFeet() : Bot.Cover.CoverInUse) != null)
+        if (_currentSelfDecision != ESelfActionType.Surgery)
+        {
+            _doSurgeryAction = false;
+        }
+        if (
+            !_doSurgeryAction
+            && Bot.CurrentAction is not DoSurgeryAction
+            && _currentSelfDecision == ESelfActionType.Surgery
+            && Time.time >= _nextSurgeryCoverCheck
+            && (Bot.Medical.Surgery.Tactical ? Bot.Cover.MedicalCoverAtFeet() : Bot.Cover.CoverInUse) != null
+        )
         {
             _nextSurgeryCoverCheck = Time.time + 0.25f;
             if (Bot.Cover.CanStartTreatmentHere())
@@ -124,6 +130,7 @@ internal class CombatSoloLayer(BotOwner bot, int priority) : SAINLayer(bot, prio
 
     private ECombatDecision _lastDecision = ECombatDecision.None;
     private ESelfActionType _lastSelfDecision = ESelfActionType.None;
+
     public ECombatDecision _currentDecision
     {
         get { return Bot.Decision.CurrentCombatDecision; }

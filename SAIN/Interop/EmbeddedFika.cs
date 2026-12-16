@@ -22,7 +22,9 @@ internal sealed class EmbeddedFika : IDisposable
     internal void Start(bool fikaPresent, bool legacyPresent, ManualLogSource log)
     {
         if (started || !fikaPresent)
+        {
             return;
+        }
         started = true;
         if (legacyPresent)
         {
@@ -34,7 +36,8 @@ internal sealed class EmbeddedFika : IDisposable
         try
         {
             const string resource = "SAIN.Fika.Integration.dll";
-            using var stream = typeof(EmbeddedFika).Assembly.GetManifestResourceStream(resource)
+            using var stream =
+                typeof(EmbeddedFika).Assembly.GetManifestResourceStream(resource)
                 ?? throw new InvalidOperationException("Missing " + resource);
             using var buffer = new MemoryStream();
             stream.CopyTo(buffer);
@@ -54,7 +57,9 @@ internal sealed class EmbeddedFika : IDisposable
     internal void Update()
     {
         if (bridge == null)
+        {
             return;
+        }
         try
         {
             bridge.Update();

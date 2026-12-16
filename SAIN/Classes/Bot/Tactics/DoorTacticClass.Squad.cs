@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
-using EFT.Interactive;
 using EFT.Ballistics;
+using EFT.Interactive;
 using EFT.InventoryLogic;
 using SAIN.Components;
 using SAIN.Models.Enums;
+using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
-using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.Classes.Mover;
@@ -30,27 +30,42 @@ public partial class DoorTacticClass
     private float _nextRenew;
     private float _nextSquadCheckTime;
 
-    internal bool DoorReservedByAnother(int linkId) => DoorClaimedByOther(linkId, out _);
+    internal bool DoorReservedByAnother(int linkId)
+    {
+        return DoorClaimedByOther(linkId, out _);
+    }
 
     private DoorReservations CurrentBoard()
     {
         var world = Singleton<GameWorld>.Instance;
-        return world == null ? null : Boards.GetValue(world, static _ => new DoorReservationGroups())
-            .For((object)Bot.Squad?.SquadInfo ?? Bot);
+        return world == null
+            ? null
+            : Boards.GetValue(world, static _ => new DoorReservationGroups()).For((object)Bot.Squad?.SquadInfo ?? Bot);
     }
 
-    internal bool RenewReservation(DoorReservations board, DoorReservations.Lease lease, float now) =>
-        ReferenceEquals(board, CurrentBoard()) && board != null && board.Renew(lease, now, Settings.ReservationDuration);
+    internal bool RenewReservation(DoorReservations board, DoorReservations.Lease lease, float now)
+    {
+        return ReferenceEquals(board, CurrentBoard()) && board != null && board.Renew(lease, now, Settings.ReservationDuration);
+    }
 
-    internal float ReservationRenewInterval => Mathf.Min(Settings.ReservationRenewInterval, Settings.ReservationDuration * .5f);
+    internal float ReservationRenewInterval
+    {
+        get { return Mathf.Min(Settings.ReservationRenewInterval, Settings.ReservationDuration * .5f); }
+    }
 
     internal bool ClaimEntry(int linkId, float deadline, bool prepared, out DoorReservations board, out DoorReservations.Lease lease)
     {
         lease = null;
         board = null;
-        if (!Settings.ReservationsEnabled) return true;
+        if (!Settings.ReservationsEnabled)
+        {
+            return true;
+        }
         board = CurrentBoard();
-        if (board == null || DoorClaimedByOther(linkId, out _, true)) return false;
+        if (board == null || DoorClaimedByOther(linkId, out _, true))
+        {
+            return false;
+        }
         if (prepared && _lease?.Door == linkId && ReferenceEquals(board.Current(linkId, Time.time), _lease))
         {
             lease = _lease;
@@ -62,7 +77,10 @@ public partial class DoorTacticClass
     private bool DoorClaimedByOther(int doorId, out string holder, bool selection = false)
     {
         holder = null;
-        if (!Settings.ReservationsEnabled) return false;
+        if (!Settings.ReservationsEnabled)
+        {
+            return false;
+        }
         var board = CurrentBoard();
         float now = Time.time;
         if (selection && board != null && ReferenceEquals(board, _busyBoard) && _busyDoor == doorId && now < _busyUntil)
@@ -71,7 +89,10 @@ public partial class DoorTacticClass
             return true;
         }
         var current = board?.Current(doorId, now);
-        if (current == null || ReferenceEquals(current, _lease)) return false;
+        if (current == null || ReferenceEquals(current, _lease))
+        {
+            return false;
+        }
         holder = current.Owner;
         if (selection)
         {
@@ -86,10 +107,18 @@ public partial class DoorTacticClass
 
     private bool TryClaim(int doorId, float now)
     {
-        if (!Settings.ReservationsEnabled) return true;
+        if (!Settings.ReservationsEnabled)
+        {
+            return true;
+        }
         _board = CurrentBoard();
-        if (_board == null || !_board.TryAcquire(doorId, Bot.ProfileId, now, now + SESSION_MAX_TIME, Settings.ReservationDuration, out _lease))
+        if (
+            _board == null
+            || !_board.TryAcquire(doorId, Bot.ProfileId, now, now + SESSION_MAX_TIME, Settings.ReservationDuration, out _lease)
+        )
+        {
             return false;
+        }
         _nextRenew = now;
         Record("reservation.acquired");
         return true;
@@ -119,8 +148,11 @@ public partial class DoorTacticClass
                 {
                     continue;
                 }
-                if (ignoreMates != null && ignoreMates.Contains(member.ProfileId) &&
-                    member.DoorTactic?.HasSupportExemption(ignoreMates) == true)
+                if (
+                    ignoreMates != null
+                    && ignoreMates.Contains(member.ProfileId)
+                    && member.DoorTactic?.HasSupportExemption(ignoreMates) == true
+                )
                 {
                     continue;
                 }
@@ -207,18 +239,29 @@ public partial class DoorTacticClass
                 return true;
             }
             var hearing = other.KnownPlaces.LastHeardPlace;
-            if (hearing != null && hearing.TimeSincePositionUpdated >= 0f && hearing.TimeSincePositionUpdated <= Settings.ThirdPartySoundAge)
+            if (
+                hearing != null
+                && hearing.TimeSincePositionUpdated >= 0f
+                && hearing.TimeSincePositionUpdated <= Settings.ThirdPartySoundAge
+            )
             {
                 Vector3 heardAt = hearing.Position;
-                if (Vector3.Dot(heardAt - doorCenter, botSide) < -0.3f && HorizontalDistance(heardAt, doorCenter) < Settings.ApproachContactDistance + 4f)
+                if (
+                    Vector3.Dot(heardAt - doorCenter, botSide) < -0.3f
+                    && HorizontalDistance(heardAt, doorCenter) < Settings.ApproachContactDistance + 4f
+                )
                 {
                     continue;
                 }
                 float dist = Vector3.Distance(heardAt, Bot.Position);
                 if (Settings.ThirdPartySoundDistance > 0f && dist <= Settings.ThirdPartySoundDistance)
                 {
-                    if (!other.IsVisible && (Bot.Memory.Location.IsIndoors && Mathf.Abs(heardAt.y - Bot.Position.y) >= 2.5f)
-                        && hearing.SoundType != SAINSoundType.Shot && hearing.SoundType != SAINSoundType.SuppressedShot)
+                    if (
+                        !other.IsVisible
+                        && (Bot.Memory.Location.IsIndoors && Mathf.Abs(heardAt.y - Bot.Position.y) >= 2.5f)
+                        && hearing.SoundType != SAINSoundType.Shot
+                        && hearing.SoundType != SAINSoundType.SuppressedShot
+                    )
                     {
                         Record("door.thirdParty.otherFloorIgnored");
                         continue;
@@ -278,7 +321,10 @@ public partial class DoorTacticClass
     {
         what = string.Empty;
         var settings = Settings;
-        if (!settings.EmergencyInterruptions) return false;
+        if (!settings.EmergencyInterruptions)
+        {
+            return false;
+        }
         var enemies = Bot.EnemyController.KnownEnemies;
         for (int i = 0; i < enemies.Count && i < 32; i++)
         {
@@ -289,9 +335,21 @@ public partial class DoorTacticClass
                 continue;
             }
             float distance = Vector3.Distance(hearing.Position, s.Center);
-            if (hearing.SoundType is SAINSoundType.Sprint or SAINSoundType.Jump or SAINSoundType.Land or SAINSoundType.Door or SAINSoundType.DoorBreach
-                && DoorRecoveryWindow.PersonalCue(enemy.Heard, hearing.TimeSincePositionUpdated, distance,
-                    settings.EmergencySoundAge, settings.EmergencySoundDoorDistance))
+            if (
+                hearing.SoundType
+                    is SAINSoundType.Sprint
+                        or SAINSoundType.Jump
+                        or SAINSoundType.Land
+                        or SAINSoundType.Door
+                        or SAINSoundType.DoorBreach
+                && DoorRecoveryWindow.PersonalCue(
+                    enemy.Heard,
+                    hearing.TimeSincePositionUpdated,
+                    distance,
+                    settings.EmergencySoundAge,
+                    settings.EmergencySoundDoorDistance
+                )
+            )
             {
                 what = $"{hearing.SoundType} from {enemy.EnemyName} {distance:0.0}m from the door";
                 return true;
@@ -336,23 +394,41 @@ public partial class DoorTacticClass
             reason = "emergencyAnimationRecovery";
             return PlanRecovery();
         }
-        if (_recovery != null) ReleaseRecovery();
+        if (_recovery != null)
+        {
+            ReleaseRecovery();
+        }
         if (_emergencyWindowUntil <= time || enemy == null || ready)
         {
             reason = string.Empty;
             return false;
         }
         var seen = enemy.KnownPlaces.LastSeenPlace;
-        if (seen == null || !enemy.EnemyKnown || !DoorRecoveryWindow.PersonalCue(enemy.IsVisible, seen.TimeSincePositionUpdated,
-                Vector3.Distance(seen.Position, Bot.Position), .5f, Settings.EmergencyRetreatDistance)
-            || BotOwner.WeaponManager?.Grenades?.ThrowindNow == true || Bot.Grenade.GrenadeReactionClass.TryGetOwnProjectile(out _))
+        if (
+            seen == null
+            || !enemy.EnemyKnown
+            || !DoorRecoveryWindow.PersonalCue(
+                enemy.IsVisible,
+                seen.TimeSincePositionUpdated,
+                Vector3.Distance(seen.Position, Bot.Position),
+                .5f,
+                Settings.EmergencyRetreatDistance
+            )
+            || BotOwner.WeaponManager?.Grenades?.ThrowindNow == true
+            || Bot.Grenade.GrenadeReactionClass.TryGetOwnProjectile(out _)
+        )
         {
             reason = string.Empty;
             return false;
         }
         _emergencyWindowUntil = 0f;
         _retreat = new DoorRecoveryWindow(time, Settings.EmergencyDuration, Settings.EmergencyStabilization);
-        _recovery = new RecoveryMove { Enemy = enemy, Origin = Bot.Position, Contact = seen.Position };
+        _recovery = new RecoveryMove
+        {
+            Enemy = enemy,
+            Origin = Bot.Position,
+            Contact = seen.Position,
+        };
         Record("emergencyRetreat.start", doorId: _emergencyDoorId);
         CancelFakeHeal("emergencyRetreat");
         ForceRestoreWeapon();

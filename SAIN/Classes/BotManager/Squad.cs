@@ -9,8 +9,8 @@ using SAIN.Models.Enums;
 using SAIN.Models.Structs;
 using SAIN.Plugin;
 using SAIN.Preset;
-using SAIN.SAINComponent.Classes;
 using SAIN.Preset.Shared.Enums;
+using SAIN.SAINComponent.Classes;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
 using UnityEngine.AI;
@@ -44,12 +44,14 @@ public class Squad
     public BotComponent LeaderComponent { get; private set; }
     public string LeaderId { get; private set; }
     public float LeaderPowerLevel { get; private set; }
+
     public bool LeaderIsDeadorNull
     {
         get { return LeaderComponent?.Player == null || LeaderComponent?.Player?.HealthController.IsAlive == false; }
     }
 
     public float TimeThatLeaderDied { get; private set; }
+
     public List<PlaceForCheck> GroupPlacesForCheck
     {
         get { return BotsGroup?.PlacesForCheck; }
@@ -93,15 +95,25 @@ public class Squad
 
     private static bool AcceptReport(BotComponent recipient, BotComponent source, IPlayer opponent, Vector3 contact)
     {
-        if (recipient == null || source == null || opponent == null) return false;
-        if (!TacticalRoleScope.Supports(recipient, opponent) || !TacticalIntegration.Allows(recipient)) return true;
+        if (recipient == null || source == null || opponent == null)
+        {
+            return false;
+        }
+        if (!TacticalRoleScope.Supports(recipient, opponent) || !TacticalIntegration.Allows(recipient))
+        {
+            return true;
+        }
         return SAIN.SAINComponent.Classes.Tactics.Contact.ContactHandoff.LocalReport(
-            (recipient.Position - source.Position).sqrMagnitude, (recipient.Position - contact).sqrMagnitude) &&
-            recipient.Decision?.EnemyDecisions?.IgnoreReport(opponent.ProfileId, contact) != true;
+                (recipient.Position - source.Position).sqrMagnitude,
+                (recipient.Position - contact).sqrMagnitude
+            )
+            && recipient.Decision?.EnemyDecisions?.IgnoreReport(opponent.ProfileId, contact) != true;
     }
 
     public void ReportEnemyPosition(Enemy reportedEnemy, EnemyPlace place, bool seen, float currentTime)
-        => ReportEnemyPosition(reportedEnemy, place, seen, currentTime, false);
+    {
+        ReportEnemyPosition(reportedEnemy, place, seen, currentTime, false);
+    }
 
     internal void ReportEnemyPosition(Enemy reportedEnemy, EnemyPlace place, bool seen, float currentTime, bool movementPlayback)
     {
@@ -128,7 +140,10 @@ public class Squad
 
         foreach (var member in Members.Values)
         {
-            if (movementPlayback && (!TacticalRoleScope.Supports(member) || !TacticalIntegration.Allows(member))) continue;
+            if (movementPlayback && (!TacticalRoleScope.Supports(member) || !TacticalIntegration.Allows(member)))
+            {
+                continue;
+            }
             if (EFTMath.RandomBool(finalChance))
             {
                 if (
@@ -182,7 +197,16 @@ public class Squad
 
     public void AddPointToSearch(Enemy Enemy, Vector3 EstimatedPosition, AISoundData Sound, BotComponent sain)
     {
-        AddPlaceForCheck(EstimatedPosition, Sound.SoundType, sain, Enemy, true, CheckSoundIsDanger(Sound), Time.time, Sound.Sound.IsMovementPlayback);
+        AddPlaceForCheck(
+            EstimatedPosition,
+            Sound.SoundType,
+            sain,
+            Enemy,
+            true,
+            CheckSoundIsDanger(Sound),
+            Time.time,
+            Sound.Sound.IsMovementPlayback
+        );
     }
 
     private static bool CheckSoundIsDanger(AISoundData sound)
@@ -551,7 +575,7 @@ public class Squad
             {
                 continue;
             }
-            if (!isInCommunicationRange(sain, member) || !AcceptReport(member,sain,player,position))
+            if (!isInCommunicationRange(sain, member) || !AcceptReport(member, sain, player, position))
             {
                 continue;
             }
@@ -596,9 +620,16 @@ public class Squad
 
         int survivors = 0;
         foreach (var mate in Members.Values)
-            if (mate != null && !mate.IsDead && mate.Player != player) survivors++;
+        {
+            if (mate != null && !mate.IsDead && mate.Player != player)
+            {
+                survivors++;
+            }
+        }
         foreach (var mate in Members.Values)
+        {
             mate?.Decision?.EnemyDecisions?.WitnessLoss(player, lastAggressor, survivors);
+        }
         OnMemberKilled?.Invoke(lastAggressor, lastDamageInfoStruct, Time.time);
 
         if (MemberInfos.TryGetValue(player?.ProfileId, out var member) && member != null)

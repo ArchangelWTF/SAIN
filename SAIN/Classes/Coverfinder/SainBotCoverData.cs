@@ -27,9 +27,18 @@ public class SainBotCoverData()
             Collider collider = _preAllocatedColliderArray[i];
             _preAllocatedColliderArray[i] = null;
             // Existing entries stay eligible until HandleLists removes them by distance.
-            if (collider == null || validCollidersHashSet.Contains(collider)) continue;
-            if (!FitsCoverBounds(collider.bounds.size, parameters.minColliderSize, parameters.maxColliderSize)) continue;
-            if (_excludedColliderNames.Contains(collider.transform?.parent?.name)) continue;
+            if (collider == null || validCollidersHashSet.Contains(collider))
+            {
+                continue;
+            }
+            if (!FitsCoverBounds(collider.bounds.size, parameters.minColliderSize, parameters.maxColliderSize))
+            {
+                continue;
+            }
+            if (_excludedColliderNames.Contains(collider.transform?.parent?.name))
+            {
+                continue;
+            }
             validCollidersHashSet.Add(collider);
             ValidCollidersList.Add(new SainBotColliderData(collider));
         }
@@ -98,7 +107,10 @@ public class SainBotCoverData()
 
     private static bool FitsCoverBounds(Vector3 size, Vector3 min, Vector3 max)
     {
-        if (size.x > max.x || size.y > max.y || size.z > max.z) return false;
+        if (size.x > max.x || size.y > max.y || size.z > max.z)
+        {
+            return false;
+        }
         return !(size.y < min.y || (size.x < min.x && size.z < min.z));
     }
 

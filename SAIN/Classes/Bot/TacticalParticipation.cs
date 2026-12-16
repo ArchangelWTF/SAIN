@@ -10,10 +10,14 @@ internal sealed class TacticalParticipation
     {
         release = false;
         if (terminal || next == Owner)
+        {
             return false;
+        }
         release = Owner == "combat";
         if (next == "combat")
+        {
             Generation++;
+        }
         Owner = next;
         terminal = next is "dead" or "removed" or "ending";
         return true;
@@ -22,6 +26,7 @@ internal sealed class TacticalParticipation
     internal static string OwnerFor(TacticalIntegration.Availability state, string layer)
     {
         if (state != TacticalIntegration.Availability.Alive)
+        {
             return state switch
             {
                 TacticalIntegration.Availability.Downed => "downed",
@@ -29,8 +34,9 @@ internal sealed class TacticalParticipation
                 TacticalIntegration.Availability.Sleeping => "sleep",
                 TacticalIntegration.Availability.Ending => "ending",
                 TacticalIntegration.Availability.ExternalAuthority => "external",
-                _ => "inactive"
+                _ => "inactive",
             };
+        }
         return layer switch
         {
             "SAIN : Combat Layer" or "SAIN : Squad Layer" => "combat",
@@ -39,9 +45,12 @@ internal sealed class TacticalParticipation
             "BotObjectiveLayer" or "BotFollowerLayer" or "BotFollowerRegroupLayer" => "questing",
             "Looting" => "looting",
             "SAIN : Extract" => "extraction",
-            _ when layer != null && (layer.StartsWith("SAIN : Avoid", System.StringComparison.Ordinal)
-                || layer.StartsWith("SAIN : Flash", System.StringComparison.Ordinal)) => "combat",
-            _ => "other"
+            _ when layer != null
+                    && (
+                        layer.StartsWith("SAIN : Avoid", System.StringComparison.Ordinal)
+                        || layer.StartsWith("SAIN : Flash", System.StringComparison.Ordinal)
+                    ) => "combat",
+            _ => "other",
         };
     }
 }

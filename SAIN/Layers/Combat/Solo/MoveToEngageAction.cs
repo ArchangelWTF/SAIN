@@ -15,7 +15,10 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
 
     public override void Update(CustomLayer.ActionData data)
     {
-        if (Bot.DoorOpener.HasTacticalEntry) return;
+        if (Bot.DoorOpener.HasTacticalEntry)
+        {
+            return;
+        }
         Enemy enemy = Bot.GoalEnemy;
         if (enemy == null)
         {
@@ -26,11 +29,19 @@ internal class MoveToEngageAction(BotOwner bot) : BotAction(bot, nameof(MoveToEn
         bool quiet = Bot.Search.Decider.TryQuietApproach(enemy, out float speed, out float pose);
         Bot.Mover.SetTargetPose(pose);
         Bot.Mover.SetTargetMoveSpeed(speed);
-        if (quiet) Bot.Search.Decider.ReportTacticalSearch(enemy, "quiet-engage", speed, pose);
+        if (quiet)
+        {
+            Bot.Search.Decider.ReportTacticalSearch(enemy, "quiet-engage", speed, pose);
+        }
         if (quiet && Bot.Mover.Running)
+        {
             Bot.Mover.ActivePath?.RequestEndSprint(ESprintUrgency.None, "quiet approach");
+        }
 
-        if (Bot.Decision.EnemyDecisions.MoveForPost(enemy)) return;
+        if (Bot.Decision.EnemyDecisions.MoveForPost(enemy))
+        {
+            return;
+        }
 
         if (enemy.IsVisible && Shoot.ShootAnyVisibleEnemies(enemy))
         {

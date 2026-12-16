@@ -1,5 +1,5 @@
-using SAIN.Helpers;
 using SAIN.Classes.Bot.Sense.Hearing;
+using SAIN.Helpers;
 using SAIN.Models.Enums;
 using SAIN.Models.Structs;
 using SAIN.Preset.Shared.Enums;
@@ -11,19 +11,25 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses;
 
 public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.Enemy.Bot)
 {
-    private MovementSoundStamp step, jump, landing;
+    private MovementSoundStamp step;
+    private MovementSoundStamp jump;
+    private MovementSoundStamp landing;
 
-    internal bool AcceptMovementSound(SAINSoundType type, bool added, float emitted, float interval) => type switch
+    internal bool AcceptMovementSound(SAINSoundType type, bool added, float emitted, float interval)
     {
-        SAINSoundType.FootStep or SAINSoundType.Sprint => step.Accept(emitted, added, interval),
-        SAINSoundType.Jump => jump.Accept(emitted, added, interval),
-        SAINSoundType.Land => landing.Accept(emitted, added, interval),
-        _ => true,
-    };
+        return type switch
+        {
+            SAINSoundType.FootStep or SAINSoundType.Sprint => step.Accept(emitted, added, interval),
+            SAINSoundType.Jump => jump.Accept(emitted, added, interval),
+            SAINSoundType.Land => landing.Accept(emitted, added, interval),
+            _ => true,
+        };
+    }
 
     internal float LastAudibleShotAt { get; set; } = float.NegativeInfinity;
     public bool Heard { get; private set; }
     public bool EnemyHeardFromPeace { get; set; }
+
     public float TimeSinceHeard
     {
         get { return Heard ? Time.time - _timeLastHeard : float.MaxValue; }
@@ -33,8 +39,11 @@ public class EnemyHearing(EnemyData enemyData) : EnemyBase(enemyData, enemyData.
     public Vector3? LastHeardPosition { get; private set; }
     private float lastFootstepAt = float.NegativeInfinity;
     private Vector3 lastFootstepPosition;
-    internal bool HeardNearbyFootstep(float now, Vector3 listener) =>
-        now>=lastFootstepAt && now-lastFootstepAt<5f && (listener-lastFootstepPosition).sqrMagnitude<900f;
+
+    internal bool HeardNearbyFootstep(float now, Vector3 listener)
+    {
+        return now >= lastFootstepAt && now - lastFootstepAt < 5f && (listener - lastFootstepPosition).sqrMagnitude < 900f;
+    }
 
     private const float REPORT_HEARD_FREQUENCY = 1f;
 

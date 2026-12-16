@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using EFT;
 using EFT.Ballistics;
 using SAIN.Components;
-using SAIN.Components.PlayerComponentSpace;
 using SAIN.Components.BotControllerSpace.Classes;
+using SAIN.Components.PlayerComponentSpace;
 using SAIN.Helpers;
 using SAIN.Models.Structs;
 using SAIN.Preset.Shared.Enums;
@@ -43,7 +43,10 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
     {
         PlayerComponent.OnBulletFlyBy += OnBulletFlyBy;
         _impactSource = BotManagerComponent.Instance?.BotHearing;
-        if (_impactSource != null) _impactSource.BulletImpact += BulletImpacted;
+        if (_impactSource != null)
+        {
+            _impactSource.BulletImpact += BulletImpacted;
+        }
         base.Init();
     }
 
@@ -105,8 +108,11 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
         if (Bot.EnemyController != null)
         {
             string active = Bot.GoalEnemy?.EnemyProfileId;
-            bool known = active != null && active != Sound.ProfileId &&
-                Bot.EnemyController.Enemies.TryGetValue(Sound.ProfileId, out var previous) && previous?.EnemyKnown == true;
+            bool known =
+                active != null
+                && active != Sound.ProfileId
+                && Bot.EnemyController.Enemies.TryGetValue(Sound.ProfileId, out var previous)
+                && previous?.EnemyKnown == true;
             Enemy enemy = Bot.EnemyController.CheckAddEnemy(Sound.GetPlayer());
 
             if (enemy == null && Sound.SoundType != SAINSoundType.Conversation)
@@ -114,21 +120,41 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
                 return;
             }
 
-            if (Sound.IsAI && enemy != null && Sound.SoundType is
-                (SAINSoundType.FootStep or SAINSoundType.Sprint or SAINSoundType.Jump or SAINSoundType.Land))
+            if (
+                Sound.IsAI
+                && enemy != null
+                && Sound.SoundType is (SAINSoundType.FootStep or SAINSoundType.Sprint or SAINSoundType.Jump or SAINSoundType.Land)
+            )
             {
                 var options = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.MovementSounds;
                 bool enabled = options?.Enabled == true;
                 if (Sound.IsMovementPlayback && (!enabled || Time.time - Sound.TimeCreated > 1f))
+                {
                     return;
-                if (enabled && !enemy.Hearing.AcceptMovementSound(Sound.SoundType, Sound.IsMovementPlayback,
-                    Sound.TimeCreated, options.MinimumInterval)) return;
+                }
+                if (
+                    enabled
+                    && !enemy.Hearing.AcceptMovementSound(
+                        Sound.SoundType,
+                        Sound.IsMovementPlayback,
+                        Sound.TimeCreated,
+                        options.MinimumInterval
+                    )
+                )
+                {
+                    return;
+                }
             }
 
             AISoundData Data = new(Sound, Bot, PlayerDistance, enemy)
             {
-                ReactionDelay = HearingTiming.Reaction(GlobalSettings.Hearing.GetDelaySettings(Sound.SoundType),
-                    active, Sound.ProfileId, known, UnityEngine.Random.Range)
+                ReactionDelay = HearingTiming.Reaction(
+                    GlobalSettings.Hearing.GetDelaySettings(Sound.SoundType),
+                    active,
+                    Sound.ProfileId,
+                    known,
+                    UnityEngine.Random.Range
+                ),
             };
 
             switch (Sound.SoundType)
@@ -208,7 +234,10 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
 
             if (sound.Sound.IsValid())
             {
-                if (!sound.HasArrived(sound.ReactionDelay)) continue;
+                if (!sound.HasArrived(sound.ReactionDelay))
+                {
+                    continue;
+                }
                 TryReactToSound(sound);
             }
             SoundDataToReactTo.RemoveAt(i);
@@ -327,7 +356,10 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
 
     public override void Dispose()
     {
-        if (_impactSource != null) _impactSource.BulletImpact -= BulletImpacted;
+        if (_impactSource != null)
+        {
+            _impactSource.BulletImpact -= BulletImpacted;
+        }
         _impactSource = null;
         SoundDataToReactTo.Clear();
         _pendingImpacts?.Clear();
@@ -405,25 +437,49 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
         };
 
         // This callback already represents the impact at the listener. It bypasses the sound queue.
-        float delay = HearingTiming.Reaction(GlobalSettings.Hearing.GetDelaySettings(SAINSoundType.BulletImpact),
-            null, enemy.EnemyProfileId, false, UnityEngine.Random.Range);
-        if (delay == 0f) ReportImpact(enemy, report, currentTime, sqrDistance, dispersion);
-        else (_pendingImpacts ??= new()).Add((currentTime + delay, enemy, report, sqrDistance, dispersion));
+        float delay = HearingTiming.Reaction(
+            GlobalSettings.Hearing.GetDelaySettings(SAINSoundType.BulletImpact),
+            null,
+            enemy.EnemyProfileId,
+            false,
+            UnityEngine.Random.Range
+        );
+        if (delay == 0f)
+        {
+            ReportImpact(enemy, report, currentTime, sqrDistance, dispersion);
+        }
+        else
+        {
+            (_pendingImpacts ??= new()).Add((currentTime + delay, enemy, report, sqrDistance, dispersion));
+        }
     }
 
     private List<(float Due, Enemy Source, SAINHearingReport Report, float DistanceSqr, float Dispersion)> _pendingImpacts;
 
     private void ProcessImpacts()
     {
-        if (_pendingImpacts == null || _pendingImpacts.Count == 0) return;
+        if (_pendingImpacts == null || _pendingImpacts.Count == 0)
+        {
+            return;
+        }
         float now = Time.time;
-        for (int i = 0; i < _pendingImpacts.Count;)
+        for (int i = 0; i < _pendingImpacts.Count; )
         {
             var pending = _pendingImpacts[i];
-            if (pending.Due > now) { i++; continue; }
+            if (pending.Due > now)
+            {
+                i++;
+                continue;
+            }
             _pendingImpacts.RemoveAt(i);
-            if (Bot.HasEnemy || IsIgnoringSounds(true) ||
-                Bot.EnemyController.GetEnemy(pending.Source.EnemyProfileId, true) != pending.Source) continue;
+            if (
+                Bot.HasEnemy
+                || IsIgnoringSounds(true)
+                || Bot.EnemyController.GetEnemy(pending.Source.EnemyProfileId, true) != pending.Source
+            )
+            {
+                continue;
+            }
             ReportImpact(pending.Source, pending.Report, now, pending.DistanceSqr, pending.Dispersion);
         }
     }
@@ -432,8 +488,21 @@ public class HearingInput(HearingSensor hearingSensor) : BotSubClass<HearingSens
     {
         enemy.Hearing.SetHeard(report, currentTime);
         var estimatedPos = report.position;
-        Bot.DiagnosticJournal?.Detail(Bot, "bullet-impact", "heard-impact", new { distance = Mathf.Sqrt(sqrDistance), dispersion,
-            estimateX = estimatedPos.x, estimateY = estimatedPos.y, estimateZ = estimatedPos.z, report.isDanger }, enemy.EnemyProfileId);
+        Bot.DiagnosticJournal?.Detail(
+            Bot,
+            "bullet-impact",
+            "heard-impact",
+            new
+            {
+                distance = Mathf.Sqrt(sqrDistance),
+                dispersion,
+                estimateX = estimatedPos.x,
+                estimateY = estimatedPos.y,
+                estimateZ = estimatedPos.z,
+                report.isDanger,
+            },
+            enemy.EnemyProfileId
+        );
     }
 
     private bool SoundListenerStarted(PlayerComponent player)

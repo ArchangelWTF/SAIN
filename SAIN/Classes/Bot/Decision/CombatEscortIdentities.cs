@@ -19,14 +19,12 @@ internal static class CombatEscortIdentities
         {
             var settings = player.Profile?.Info?.Settings;
             if (settings == null)
+            {
                 return;
+            }
             var role = settings.Role;
             BotTypeDefinitions.BotTypes.TryGetValue(role, out var definition);
-            Identity = EnemyIdentity.Identify(
-                role.ToString(),
-                definition?.Section,
-                FactionsFor(role)
-            );
+            Identity = EnemyIdentity.Identify(role.ToString(), definition?.Section, FactionsFor(role));
         }
     }
 
@@ -40,7 +38,10 @@ internal static class CombatEscortIdentities
     // never its server endpoint or another bot's live group. No hard dependency for solo installs.
     private static IReadOnlyList<string> FactionsFor(WildSpawnType role)
     {
-        if (factionIndex == null || managerType == null || provider == null) return null;
+        if (factionIndex == null || managerType == null || provider == null)
+        {
+            return null;
+        }
         var manager = provider.GetComponent(managerType);
         return
             manager != null
@@ -52,7 +53,10 @@ internal static class CombatEscortIdentities
 
     internal static void ClearWorld(GameWorldComponent ended)
     {
-        if (!ReferenceEquals(world, ended)) return;
+        if (!ReferenceEquals(world, ended))
+        {
+            return;
+        }
         Bind(null, null);
     }
 
@@ -70,7 +74,9 @@ internal static class CombatEscortIdentities
         Chainloader.PluginInfos.TryGetValue("com.morebotsapi.tacticaltoaster", out var info);
         var instance = info?.Instance;
         if (!ReferenceEquals(world, GameWorldComponent.Instance) || !ReferenceEquals(instance, provider))
+        {
             Bind(GameWorldComponent.Instance, instance);
+        }
         return identifications.GetValue(player, p => new Identification(p)).Identity;
     }
 }

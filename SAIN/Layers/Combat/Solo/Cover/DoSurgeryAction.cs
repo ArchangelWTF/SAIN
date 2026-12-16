@@ -65,8 +65,14 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
 
         if (_usesNativeKit)
         {
-            if (!BotOwner.Medecine.SurgicalKit.HaveWork) Bot.Decision.ResetDecisions(true);
-            else Bot.Decision.SelfActionDecisions.AwaitNextSurgery();
+            if (!BotOwner.Medecine.SurgicalKit.HaveWork)
+            {
+                Bot.Decision.ResetDecisions(true);
+            }
+            else
+            {
+                Bot.Decision.SelfActionDecisions.AwaitNextSurgery();
+            }
             return;
         }
         if (BotOwner.Medecine.SurgicalKit.HaveWork)
@@ -101,7 +107,10 @@ internal class DoSurgeryAction(BotOwner botOwner) : BotAction(botOwner, "Surgery
         Bot.Medical.Surgery.SurgeryStarted = false;
         Bot.Mover?.ActivePath?.UnPause();
         // A stopped action may have been interrupted. Only EFT's item callback heals the operated limb.
-        if (_usesNativeKit) return;
+        if (_usesNativeKit)
+        {
+            return;
+        }
         foreach (EBodyPart part in SurgeryParts)
         {
             Bot.Player.ActiveHealthController?.RestoreBodyPart(part, 1f);

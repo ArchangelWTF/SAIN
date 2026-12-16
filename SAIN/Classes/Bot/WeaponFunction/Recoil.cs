@@ -33,6 +33,7 @@ public class Recoil(BotComponent sain) : BotBase(sain)
     private Weapon _shotWeapon;
     private double _lastDecay;
     private bool _recoilFinished = true;
+
     private bool _armsInjured
     {
         get { return Bot.Medical.HitReaction.ArmsInjured; }
@@ -57,22 +58,39 @@ public class Recoil(BotComponent sain) : BotBase(sain)
 
     public void CalcRecoilDecay()
     {
-        if (_recoilFinished) return;
+        if (_recoilFinished)
+        {
+            return;
+        }
 
         double now = Time.timeAsDouble;
         double elapsed = now - _lastDecay;
         _lastDecay = now;
         float multiplier = 1f;
         var settings = GlobalSettings.General.TacticalLoadout;
-        if (settings?.FasterRifleRecovery == true && _shotWeapon != null &&
-            TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot) &&
-            ReferenceEquals((Player.HandsController as EFT.Player.FirearmController)?.Item, _shotWeapon))
+        if (
+            settings?.FasterRifleRecovery == true
+            && _shotWeapon != null
+            && TacticalRoleScope.Supports(Bot)
+            && TacticalIntegration.Allows(Bot)
+            && ReferenceEquals((Player.HandsController as EFT.Player.FirearmController)?.Item, _shotWeapon)
+        )
         {
-            multiplier = RecoilDecay.RecoveryMultiplier(Bot.Info.WeaponInfo.EWeaponClass,
-                settings.MarksmanRecovery, settings.SniperRecovery);
+            multiplier = RecoilDecay.RecoveryMultiplier(
+                Bot.Info.WeaponInfo.EWeaponClass,
+                settings.MarksmanRecovery,
+                settings.SniperRecovery
+            );
         }
-        RecoilDecay.Advance(ref _currentRecoilHorizAngle, ref _currentRecoilVertAngle, elapsed,
-            BotFrameTiming.ReferenceStep, _recoilDecayCoef, multiplier, out _recoilFinished);
+        RecoilDecay.Advance(
+            ref _currentRecoilHorizAngle,
+            ref _currentRecoilVertAngle,
+            elapsed,
+            BotFrameTiming.ReferenceStep,
+            _recoilDecayCoef,
+            multiplier,
+            out _recoilFinished
+        );
     }
 
     public void WeaponShot(WeaponInfo WeaponInfo, Vector3 force)

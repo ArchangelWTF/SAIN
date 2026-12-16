@@ -150,7 +150,10 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         if (now >= nextRecoverySample)
         {
             nextRecoverySample = now + .5f;
-            if (Bot.SAINLayersActive) Bot.DoorOpener?.ReconcileNativeInteraction(now);
+            if (Bot.SAINLayersActive)
+            {
+                Bot.DoorOpener?.ReconcileNativeInteraction(now);
+            }
             SampleRecovery(now);
         }
         base.ManualUpdate();
@@ -164,25 +167,41 @@ public class SAINBotUnstuckClass : BotComponentClassBase
     private void SampleRecovery(float now)
     {
         var path = Bot.Mover.ActivePath;
-        bool eligible = !DontUnstuckMe && !Bot.BotInStandBy && GlobalSettings.General.RecoverTacticalMovement &&
-            TacticalRoleScope.Supports(Bot) && TacticalIntegration.Allows(Bot);
-        if (!eligible) { recovery = null; return; }
+        bool eligible =
+            !DontUnstuckMe
+            && !Bot.BotInStandBy
+            && GlobalSettings.General.RecoverTacticalMovement
+            && TacticalRoleScope.Supports(Bot)
+            && TacticalIntegration.Allows(Bot);
+        if (!eligible)
+        {
+            recovery = null;
+            return;
+        }
         bool ownsPath = Bot.SAINLayersActive;
         bool orbit = Bot.TacticalOwner == "orbit";
         bool intent = ownsPath ? path?.Moving == true : orbit && BotOwner.Mover.IsMoving && BotOwner.Mover.HasPathAndNoComplete;
-        if (!intent && recovery == null) return;
+        if (!intent && recovery == null)
+        {
+            return;
+        }
         var f = recoveryFrame;
         var position = Bot.Position;
-        f.Now = now; f.X = position.x; f.Y = position.y; f.Z = position.z;
+        f.Now = now;
+        f.X = position.x;
+        f.Y = position.y;
+        f.Z = position.z;
         f.Owner = ownsPath ? "sain" : Bot.TacticalOwner;
         f.Intent = intent;
-        f.Pause = BotOwner.Medecine.Using || Bot.Medical.ProtectPosture ? "medical" :
-            BotOwner.DoorOpener.Interacting ? "door interaction" :
-            BotOwner.WeaponManager.Reload.Reloading ? "reload" :
-            path?.Status == SAIN.Models.Enums.EBotMoveStatus.Paused ? "requested pause" : "";
+        f.Pause =
+            BotOwner.Medecine.Using || Bot.Medical.ProtectPosture ? "medical"
+            : BotOwner.DoorOpener.Interacting ? "door interaction"
+            : BotOwner.WeaponManager.Reload.Reloading ? "reload"
+            : path?.Status == SAIN.Models.Enums.EBotMoveStatus.Paused ? "requested pause"
+            : "";
         recovery ??= new MovementRecoveryPolicy();
         recoveryConfig.Teleport = GlobalSettings.General.AllowTacticalReposition;
-        string step = recovery.Observe(f,recoveryConfig);
+        string step = recovery.Observe(f, recoveryConfig);
         var trace = recovery.Trace;
         trace.Reloading = BotOwner.WeaponManager.Reload.Reloading;
         trace.ReloadOperation = Bot.Player.HandsController is Player.FirearmController hand && hand.IsInReloadOperation();
@@ -191,24 +210,35 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         if (step.Length == 0)
         {
             var journal = Bot.DiagnosticJournal;
-            if (journal?.Sample(Bot.ProfileId, "C06") == true) journal.Detail(Bot, "C06", "evaluated", recovery.Trace);
+            if (journal?.Sample(Bot.ProfileId, "C06") == true)
+            {
+                journal.Detail(Bot, "C06", "evaluated", recovery.Trace);
+            }
             return;
         }
         bool applied = false;
         string reason = null;
         switch (step)
         {
-            case "early-vault": applied = Bot.Mover.TryVault(); break;
-            case "vault-or-jump": applied = Bot.Mover.TryVault() || Bot.Mover.TryJump(); break;
+            case "early-vault":
+                applied = Bot.Mover.TryVault();
+                break;
+            case "vault-or-jump":
+                applied = Bot.Mover.TryVault() || Bot.Mover.TryJump();
+                break;
             case "repath" when ownsPath && path != null:
-                Bot.Mover.RecalcPath(); applied = true; break;
+                Bot.Mover.RecalcPath();
+                applied = true;
+                break;
             case "teleport" when ownsPath && path?.Moving == true && path.CurrentIndex >= 0 && path.CurrentIndex < path.PathCorners.Count:
-                applied = TacticalReposition.TryMove(Bot,path.GetCurrentCorner().Position,recoveryConfig,out reason);
+                applied = TacticalReposition.TryMove(Bot, path.GetCurrentCorner().Position, recoveryConfig, out reason);
                 break;
             case "stop" when ownsPath && path?.NavMeshPath != null:
-                Bot.Mover.CancelTacticalRoute(path.NavMeshPath); applied = true; break;
+                Bot.Mover.CancelTacticalRoute(path.NavMeshPath);
+                applied = true;
+                break;
         }
-        recovery.Result(applied,reason ?? (applied ? "requested" : "owner retained route"));
+        recovery.Result(applied, reason ?? (applied ? "requested" : "owner retained route"));
         Bot.DiagnosticJournal?.Detail(Bot, "C06", "recovery", recovery.Trace);
         Bot.OnTacticalManeuver("C06", step + (applied ? " requested" : " declined"));
     }
@@ -413,6 +443,7 @@ public class SAINBotUnstuckClass : BotComponentClassBase
 
     private static NavMeshPath _pathToPlayer;
     private readonly List<Player> _humanPlayers = [];
+
     public float TimeSinceStuck
     {
         get { return Time.time - TimeStuck; }

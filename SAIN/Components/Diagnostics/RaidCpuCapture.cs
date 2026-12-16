@@ -19,10 +19,16 @@ internal sealed class RaidCpuCapture : IDisposable
     {
         if (!enabled)
         {
-            if (output != null) Dispose();
+            if (output != null)
+            {
+                Dispose();
+            }
             return;
         }
-        if (output != null || failed) return;
+        if (output != null || failed)
+        {
+            return;
+        }
         try
         {
             var directory = Path.Combine(BepInEx.Paths.BepInExRootPath, "SAIN", "Performance");
@@ -31,12 +37,19 @@ internal sealed class RaidCpuCapture : IDisposable
             var file = Path.Combine(directory, raid + "-" + Guid.NewGuid().ToString("N") + ".jsonl");
             output = new StreamWriter(new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.Read));
             using var process = Process.GetCurrentProcess();
-            output.WriteLine(JsonConvert.SerializeObject(new {
-                stage = "performance-start", session = raid, utc = DateTime.UtcNow,
-                realtime = UnityEngine.Time.realtimeSinceStartup,
-                processId = process.Id,
-                mainThreadId = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? GetCurrentThreadId() : 0u
-            }));
+            output.WriteLine(
+                JsonConvert.SerializeObject(
+                    new
+                    {
+                        stage = "performance-start",
+                        session = raid,
+                        utc = DateTime.UtcNow,
+                        realtime = UnityEngine.Time.realtimeSinceStartup,
+                        processId = process.Id,
+                        mainThreadId = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? GetCurrentThreadId() : 0u,
+                    }
+                )
+            );
             output.Flush();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -51,15 +64,33 @@ internal sealed class RaidCpuCapture : IDisposable
     {
         var writer = output;
         output = null;
-        try { writer?.Dispose(); }
-        catch (IOException ex) { Logger.LogWarning("SAIN CPU capture: " + ex.Message); }
+        try
+        {
+            writer?.Dispose();
+        }
+        catch (IOException ex)
+        {
+            Logger.LogWarning("SAIN CPU capture: " + ex.Message);
+        }
     }
 
     public void Dispose()
     {
-        if (output == null) return;
-        try { output.WriteLine("{\"stage\":\"performance-end\"}"); }
-        catch (IOException ex) { Logger.LogWarning("SAIN CPU capture: " + ex.Message); }
-        finally { CloseWriter(); }
+        if (output == null)
+        {
+            return;
+        }
+        try
+        {
+            output.WriteLine("{\"stage\":\"performance-end\"}");
+        }
+        catch (IOException ex)
+        {
+            Logger.LogWarning("SAIN CPU capture: " + ex.Message);
+        }
+        finally
+        {
+            CloseWriter();
+        }
     }
 }

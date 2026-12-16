@@ -5,8 +5,8 @@ namespace SAIN.FikaInterop;
 public struct DoorPacket : INetSerializable
 {
     public byte Kind;
-    public string Session,
-        Door;
+    public string Session;
+    public string Door;
     public long Revision;
     public int State;
     public float Angle;
@@ -25,7 +25,9 @@ public struct DoorPacket : INetSerializable
     public void Deserialize(NetDataReader r)
     {
         if (r.GetByte() != 1)
+        {
             throw new System.IO.InvalidDataException("SAIN door protocol mismatch");
+        }
         Kind = r.GetByte();
         Session = r.GetString(64);
         Door = r.GetString(256);

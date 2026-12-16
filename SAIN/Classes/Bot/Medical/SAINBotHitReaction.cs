@@ -11,6 +11,7 @@ namespace SAIN.SAINComponent.Classes;
 public class SAINBotHitReaction : BotBase
 {
     public EHitReaction HitReaction { get; private set; }
+
     public IHealthController HealthController
     {
         get { return Player.HealthController; }

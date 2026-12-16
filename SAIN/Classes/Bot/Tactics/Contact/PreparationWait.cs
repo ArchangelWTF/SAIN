@@ -10,7 +10,9 @@ public sealed class PreparationWait
     public void Defer(double now, double delta)
     {
         if (!TacticValue.Finite(now) || !TacticValue.Finite(delta) || now <= last || delta <= 0)
+        {
             return;
+        }
         last = now;
         Seconds = System.Math.Min(2, Seconds + System.Math.Min(.1, delta));
     }

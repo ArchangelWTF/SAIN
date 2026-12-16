@@ -55,7 +55,9 @@ public class DoorSoundPatch : ModulePatch
     {
         var actor = __instance.InteractingPlayer;
         if (interactionResult.InteractionType != EInteractionType.Open || actor == null)
+        {
             return;
+        }
 
         float range = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.DOOR_OPEN_SOUND_RANGE;
         BotManagerComponent.Instance?.BotHearing.PlayAISound(actor.ProfileId, SAINSoundType.Door, actor.Position, range, 1f);

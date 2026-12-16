@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using SAIN.SAINComponent.Classes.Decision;
 using Comfort.Common;
 using EFT;
 using EFT.Interactive;
@@ -8,6 +7,7 @@ using EFT.InventoryLogic;
 using SAIN;
 using SAIN.Components;
 using SAIN.Preset.Shared.Enums;
+using SAIN.SAINComponent.Classes.Decision;
 using SAIN.SAINComponent.Classes.Mover;
 using UnityEngine;
 
@@ -19,18 +19,18 @@ internal sealed class MagazineRecoveryRuntime
     internal IBotPathData? Path;
     internal Vector3 RouteGoal;
     internal Task<IResult>? Transaction;
-    internal bool Active,
-        Arrived,
-        Picking,
-        Ready;
+    internal bool Active;
+    internal bool Arrived;
+    internal bool Picking;
+    internal bool Ready;
     internal object? PickupRequestedFrom;
     internal Action? PickupCallback;
     internal int Token;
-    internal float NextMove,
-        ProgressAt,
-        BestDistance,
-        PickupAt,
-        TransactionAt;
+    internal float NextMove;
+    internal float ProgressAt;
+    internal float BestDistance;
+    internal float PickupAt;
+    internal float TransactionAt;
 }
 
 internal sealed class MagazineRecoveryActionState(BotComponent bot)
@@ -43,53 +43,107 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     internal bool BeginEmergency(Weapon gun, Magazine replacement)
     {
         var old = gun?.GetCurrentMagazine();
-        if (old == null || replacement == null || ReferenceEquals(old, replacement) ||
-            gun.ReloadMode is not (Weapon.EReloadMode.ExternalMagazine or Weapon.EReloadMode.ExternalMagazineWithInternalReloadSupport) ||
-            gun.MalfState.State != Weapon.EMalfunctionState.None || !ReferenceEquals(bot.BotOwner.WeaponManager.CurrentWeapon, gun) ||
-            bot.BotOwner.Medecine.Using || SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout.EmergencyReload != true ||
-            !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot) || !bot.SAINLayersActive) return false;
-        var enemy = bot.GoalEnemy;
-        bool pressure = EmergencyReloadChoice.HasPressure(bot.BotOwner.Memory.IsUnderFire, enemy?.IsVisible == true,
-            enemy?.Seen == true,enemy?.RealDistance ?? -1f,enemy?.TimeSinceSeen ?? float.PositiveInfinity);
-        int loaded = ReloadMagazineGain.Feedable(gun,old);
-        foreach (var chamber in gun.Chambers)
-            if (chamber.ContainedItem is Ammo { IsUsed: false } round && chamber.CanAccept(round)) loaded++;
-        if (!EmergencyReloadChoice.NeedsReplacement(pressure, loaded, old.MaxCount + gun.Chambers.Length,
-            ReloadMagazineGain.Feedable(gun,replacement)) || gun.GetMagazineSlot() is not { } slot)
+        if (
+            old == null
+            || replacement == null
+            || ReferenceEquals(old, replacement)
+            || gun.ReloadMode is not (Weapon.EReloadMode.ExternalMagazine or Weapon.EReloadMode.ExternalMagazineWithInternalReloadSupport)
+            || gun.MalfState.State != Weapon.EMalfunctionState.None
+            || !ReferenceEquals(bot.BotOwner.WeaponManager.CurrentWeapon, gun)
+            || bot.BotOwner.Medecine.Using
+            || SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout.EmergencyReload != true
+            || !TacticalRoleScope.Supports(bot)
+            || !TacticalIntegration.Allows(bot)
+            || !bot.SAINLayersActive
+        )
+        {
             return false;
+        }
+        var enemy = bot.GoalEnemy;
+        bool pressure = EmergencyReloadChoice.HasPressure(
+            bot.BotOwner.Memory.IsUnderFire,
+            enemy?.IsVisible == true,
+            enemy?.Seen == true,
+            enemy?.RealDistance ?? -1f,
+            enemy?.TimeSinceSeen ?? float.PositiveInfinity
+        );
+        int loaded = ReloadMagazineGain.Feedable(gun, old);
+        foreach (var chamber in gun.Chambers)
+        {
+            if (chamber.ContainedItem is Ammo { IsUsed: false } round && chamber.CanAccept(round))
+            {
+                loaded++;
+            }
+        }
+        if (
+            !EmergencyReloadChoice.NeedsReplacement(
+                pressure,
+                loaded,
+                old.MaxCount + gun.Chambers.Length,
+                ReloadMagazineGain.Feedable(gun, replacement)
+            ) || gun.GetMagazineSlot() is not { } slot
+        )
+        {
+            return false;
+        }
         int available = 0;
         try
         {
-            if (!ReloadMagazineGain.ReadMagazines(bot.Player.InventoryController, spares)) return false;
+            if (!ReloadMagazineGain.ReadMagazines(bot.Player.InventoryController, spares))
+            {
+                return false;
+            }
             foreach (var spare in spares)
-                if (!ReferenceEquals(spare, old) && ReloadMagazineGain.Feedable(gun,spare) > 0 && slot.CanAccept(spare))
+            {
+                if (!ReferenceEquals(spare, old) && ReloadMagazineGain.Feedable(gun, spare) > 0 && slot.CanAccept(spare))
+                {
                     available++;
+                }
+            }
         }
-        finally { spares.Clear(); }
-        if (available < 2) return false;
+        finally
+        {
+            spares.Clear();
+        }
+        if (available < 2)
+        {
+            return false;
+        }
         dropping = old;
         requestedAt = Time.time;
-        bot.OnTacticalManeuver("W04","requested " + old.Id);
+        bot.OnTacticalManeuver("W04", "requested " + old.Id);
         return true;
     }
 
-    internal void ObserveDrop(Item item,LootItem result)
+    internal void ObserveDrop(Item item, LootItem result)
     {
-        if (dropping == null || Time.time-requestedAt > 10 || !ReferenceEquals(item,dropping) ||
-            !ReferenceEquals(result?.Item,item)) return;
+        if (dropping == null || Time.time - requestedAt > 10 || !ReferenceEquals(item, dropping) || !ReferenceEquals(result?.Item, item))
+        {
+            return;
+        }
         dropping = null;
-        if (!TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot)) return;
+        if (!TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
+        {
+            return;
+        }
         PublishMagazine(item.Id.ToString(), "queued", result);
-        bot.OnTacticalManeuver("W04","dropped " + item.Id);
-        if (SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout.RecoverMagazine &&
-            state.Pending.Remember(item.Id.ToString(),result))
-            Record("queued","original magazine dropped");
+        bot.OnTacticalManeuver("W04", "dropped " + item.Id);
+        if (
+            SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout.RecoverMagazine
+            && state.Pending.Remember(item.Id.ToString(), result)
+        )
+        {
+            Record("queued", "original magazine dropped");
+        }
     }
 
     internal bool CanRecover()
     {
         var r = state;
-        if (r.Pending.Count == 0) return false;
+        if (r.Pending.Count == 0)
+        {
+            return false;
+        }
         var cfg = SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout;
         var enemy = bot.GoalEnemy;
         if (!TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
@@ -98,13 +152,24 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
             return false;
         }
         bool discard = !cfg.EmergencyReload || !cfg.RecoverMagazine || bot.IsDead || bot.GameEnding;
-        if (discard ||
-            bot.BotOwner.Memory.IsUnderFire || enemy?.IsVisible == true || enemy?.Seen == true && enemy.TimeSinceSeen < 12f ||
-            bot.Decision.CurrentCombatDecision != ECombatDecision.None || bot.Decision.CurrentSquadDecision != ESquadDecision.None ||
-            bot.Decision.CurrentSelfDecision != ESelfActionType.None || bot.BotOwner.DoorOpener.Interacting || bot.BotOwner.Medecine.Using ||
-            bot.BotOwner.WeaponManager.Reload.Reloading || bot.BotOwner.WeaponManager.Grenades.ThrowindNow)
+        if (
+            discard
+            || bot.BotOwner.Memory.IsUnderFire
+            || enemy?.IsVisible == true
+            || enemy?.Seen == true && enemy.TimeSinceSeen < 12f
+            || bot.Decision.CurrentCombatDecision != ECombatDecision.None
+            || bot.Decision.CurrentSquadDecision != ESquadDecision.None
+            || bot.Decision.CurrentSelfDecision != ESelfActionType.None
+            || bot.BotOwner.DoorOpener.Interacting
+            || bot.BotOwner.Medecine.Using
+            || bot.BotOwner.WeaponManager.Reload.Reloading
+            || bot.BotOwner.WeaponManager.Grenades.ThrowindNow
+        )
         {
-            if (r.Active || discard) PauseMagazineRecovery("combat or native action resumed", discard);
+            if (r.Active || discard)
+            {
+                PauseMagazineRecovery("combat or native action resumed", discard);
+            }
             return false;
         }
         if (r.Transaction?.IsCompleted == true)
@@ -114,19 +179,25 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         }
         if (r.Transaction != null)
         {
-            if (Time.time-r.TransactionAt <= 8) return true;
-            if (r.Active) PauseMagazineRecovery("inventory response delayed",false);
+            if (Time.time - r.TransactionAt <= 8)
+            {
+                return true;
+            }
+            if (r.Active)
+            {
+                PauseMagazineRecovery("inventory response delayed", false);
+            }
             return false;
         }
         var item = r.Pending.Item;
         if (item == null || item.Item == null || !item.gameObject.activeInHierarchy)
         {
-            FinishMagazineRecovery("unavailable","original magazine no longer in world");
+            FinishMagazineRecovery("unavailable", "original magazine no longer in world");
             return false;
         }
-        if (Vector3.Distance(bot.Position,item.transform.position) > cfg.MagazineRecoveryDistance)
+        if (Vector3.Distance(bot.Position, item.transform.position) > cfg.MagazineRecoveryDistance)
         {
-            FinishMagazineRecovery("failed","magazine beyond recovery distance");
+            FinishMagazineRecovery("failed", "magazine beyond recovery distance");
             return false;
         }
         return true;
@@ -134,7 +205,10 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     internal void Stop()
     {
-        if (state.Active) PauseMagazineRecovery("layer yielded",false);
+        if (state.Active)
+        {
+            PauseMagazineRecovery("layer yielded", false);
+        }
     }
 
     // Ownership has already left the bot. Detach our state without touching its new mover or hands.
@@ -153,24 +227,44 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     private void ForgetTransaction()
     {
         if (state.Transaction != null)
-            state.Transaction.ContinueWith(t => { _ = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted);
+        {
+            state.Transaction.ContinueWith(
+                t =>
+                {
+                    _ = t.Exception;
+                },
+                TaskContinuationOptions.OnlyOnFaulted
+            );
+        }
         state.Transaction = null;
     }
 
     internal void Dispose()
     {
         dropping = null;
-        if (state.Active || state.Pending.Count != 0) PauseMagazineRecovery("bot removed",true);
+        if (state.Active || state.Pending.Count != 0)
+        {
+            PauseMagazineRecovery("bot removed", true);
+        }
     }
 
     internal bool Steer()
     {
         var r = state;
-        if (!r.Active || r.Pending.Item == null || r.Path != null && bot.Mover.ActivePath != null &&
-            !ReferenceEquals(r.Path,bot.Mover.ActivePath)) return false;
+        if (
+            !r.Active
+            || r.Pending.Item == null
+            || r.Path != null && bot.Mover.ActivePath != null && !ReferenceEquals(r.Path, bot.Mover.ActivePath)
+        )
+        {
+            return false;
+        }
         if (!r.Arrived)
         {
-            if (r.Path == null || !ReferenceEquals(r.Path,bot.Mover.ActivePath)) return false;
+            if (r.Path == null || !ReferenceEquals(r.Path, bot.Mover.ActivePath))
+            {
+                return false;
+            }
             bot.Steering.LookToMovingDirection();
             return true;
         }
@@ -181,14 +275,20 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     private static float Length(Vector3[] corners)
     {
         float meters = 0;
-        for (int i = 1; i < corners.Length; i++) meters += Vector3.Distance(corners[i-1],corners[i]);
+        for (int i = 1; i < corners.Length; i++)
+        {
+            meters += Vector3.Distance(corners[i - 1], corners[i]);
+        }
         return meters;
     }
 
     internal void Execute()
     {
         var r = state;
-        if (!CanRecover() || r.Transaction != null) return;
+        if (!CanRecover() || r.Transaction != null)
+        {
+            return;
+        }
         var b = bot;
         var loot = r.Pending.Item!;
         var goal = loot.transform.position;
@@ -206,11 +306,19 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         if (distance > 1.5f)
         {
             if (r.Active && Time.time < r.NextMove)
+            {
                 return;
+            }
             r.NextMove = Time.time + 1;
-            if (r.Path != null && ReferenceEquals(b.Mover.ActivePath, r.Path)
-                && Vector3.Distance(goal, r.RouteGoal) < .2f && Time.time - r.ProgressAt < 2)
+            if (
+                r.Path != null
+                && ReferenceEquals(b.Mover.ActivePath, r.Path)
+                && Vector3.Distance(goal, r.RouteGoal) < .2f
+                && Time.time - r.ProgressAt < 2
+            )
+            {
                 return;
+            }
             if (!b.Mover.CanGoToPoint(goal, out var route, true))
             {
                 FinishMagazineRecovery("failed", "no complete route to magazine");
@@ -222,8 +330,8 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
                 FinishMagazineRecovery("failed", "no route to magazine");
                 return;
             }
-            double distanceToWalk = Vector3.Distance(b.Position, corners[0]) + Length(corners)
-                + Vector3.Distance(corners[corners.Length - 1], goal);
+            double distanceToWalk =
+                Vector3.Distance(b.Position, corners[0]) + Length(corners) + Vector3.Distance(corners[corners.Length - 1], goal);
             if (distanceToWalk > SAINPlugin.LoadedPreset.GlobalSettings.General.TacticalLoadout.MagazineRecoveryDistance)
             {
                 FinishMagazineRecovery("failed", "route exceeds magazine recovery distance");
@@ -248,10 +356,14 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
             Record("started", "returning for discarded magazine");
         }
         if (distance > 1.5f)
+        {
             return;
+        }
         StopMagazineRoute(b, r);
         if (b.Mover.ActivePath == null)
+        {
             b.Player.Move(Vector2.zero);
+        }
         // Proximity alone must not collect a magazine through a wall or on another floor.
         var head = b.Position + Vector3.up * 1.4f;
         if (
@@ -275,14 +387,7 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
             r.PickupAt = Time.time;
             Record("arrived", "within pickup range");
         }
-        if (
-            r.Picking
-            && !r.Ready
-            && !ReferenceEquals(
-                b.Player.MovementContext.OverridenState,
-                b.Player.MovementContext.PickUpState
-            )
-        )
+        if (r.Picking && !r.Ready && !ReferenceEquals(b.Player.MovementContext.OverridenState, b.Player.MovementContext.PickUpState))
         {
             r.Picking = false;
             r.PickupRequestedFrom = null;
@@ -303,7 +408,9 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
                 r.PickupCallback = () =>
                 {
                     if (r.Token == token)
+                    {
                         r.Ready = true;
+                    }
                 };
                 current.Pickup(true, r.PickupCallback);
                 r.Picking = ReferenceEquals(movement.OverridenState, movement.PickUpState);
@@ -313,13 +420,17 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
                 );
             }
             if (!r.Picking && Time.time - r.PickupAt > 8)
+            {
                 FinishMagazineRecovery("failed", "native pickup state not entered");
+            }
             return;
         }
         if (!r.Ready)
         {
             if (Time.time - r.PickupAt > 8)
+            {
                 FinishMagazineRecovery("failed", "pickup animation did not finish");
+            }
             return;
         }
         var inventory = b.Player.InventoryController;
@@ -344,8 +455,12 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     private bool HasItem(string id)
     {
         foreach (var item in bot.Player.Inventory.Equipment.GetAllItems())
+        {
             if (item.Id.ToString() == id)
+            {
                 return true;
+            }
+        }
         return false;
     }
 
@@ -354,17 +469,14 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
         var r = state;
         var task = r.Transaction!;
         r.Transaction = null;
-        bool confirmed =
-            task.Status == TaskStatus.RanToCompletion
-            && task.Result.Succeed
-            && HasItem(r.Pending.Id);
+        bool confirmed = task.Status == TaskStatus.RanToCompletion && task.Result.Succeed && HasItem(r.Pending.Id);
         if (task.IsFaulted)
+        {
             _ = task.Exception;
+        }
         FinishMagazineRecovery(
             confirmed ? "completed" : "failed",
-            confirmed
-                ? "original magazine confirmed in inventory"
-                : "native pickup transaction not confirmed"
+            confirmed ? "original magazine confirmed in inventory" : "native pickup transaction not confirmed"
         );
     }
 
@@ -381,7 +493,9 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     {
         var r = state;
         if (r.Active && emit)
+        {
             Record("interrupted", reason);
+        }
         r.Active = false;
         StopMagazineRoute(bot, r);
         var movement = bot.Player.MovementContext;
@@ -400,7 +514,9 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
             catch { }
         }
         if (ReferenceEquals(movement.PickupAction, r.PickupCallback))
+        {
             movement.PickupAction = null;
+        }
         r.Picking = false;
         r.Ready = false;
         r.Arrived = false;
@@ -416,12 +532,10 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
 
     private static void StopMagazineRoute(BotComponent b, MagazineRecoveryRuntime r)
     {
-        if (
-            r.Path is BotPathDataManual path
-            && ReferenceEquals(b.Mover.ActivePath, path)
-            && b.Player.MovementContext.IsGrounded
-        )
+        if (r.Path is BotPathDataManual path && ReferenceEquals(b.Mover.ActivePath, path) && b.Player.MovementContext.IsGrounded)
+        {
             b.Mover.CancelTacticalRoute(path.NavMeshPath);
+        }
         r.Path = null;
     }
 
@@ -429,11 +543,34 @@ internal sealed class MagazineRecoveryActionState(BotComponent bot)
     {
         bool valid = loot != null && loot.gameObject.activeInHierarchy;
         var at = valid ? loot.transform.position : default;
-        bot.DiagnosticJournal?.Detail(bot, "W04/W11", stage, new { item, hasPosition = valid, at.x, at.y, at.z });
-        SAIN.Interop.SAINExternal.RecordTacticalMagazine(bot.ProfileId, bot.Player?.Profile?.Nickname, item, stage,
-            valid, at.x, at.y, at.z, Time.realtimeSinceStartup);
+        bot.DiagnosticJournal?.Detail(
+            bot,
+            "W04/W11",
+            stage,
+            new
+            {
+                item,
+                hasPosition = valid,
+                at.x,
+                at.y,
+                at.z,
+            }
+        );
+        SAIN.Interop.SAINExternal.RecordTacticalMagazine(
+            bot.ProfileId,
+            bot.Player?.Profile?.Nickname,
+            item,
+            stage,
+            valid,
+            at.x,
+            at.y,
+            at.z,
+            Time.realtimeSinceStartup
+        );
     }
 
-    private void Record(string stage,string reason) =>
-        bot.OnTacticalManeuver("W11",stage + " " + state.Pending.Id + " " + reason);
+    private void Record(string stage, string reason)
+    {
+        bot.OnTacticalManeuver("W11", stage + " " + state.Pending.Id + " " + reason);
+    }
 }

@@ -1,9 +1,8 @@
 $ErrorActionPreference = 'Stop'
 $root = Join-Path $PSScriptRoot '../../../SAIN'
-function Read-Method([string]$file, [string]$signature, [bool]$expression = $false) {
+function Read-Method([string]$file, [string]$signature) {
     $source = Get-Content -Raw -LiteralPath (Join-Path $root $file)
-    $end = if ($expression) { '.*?;' } else { '.*?^    }' }
-    $match = [regex]::Match($source, '(?ms)^    ' + [regex]::Escape($signature) + '\(' + $end)
+    $match = [regex]::Match($source, '(?ms)^    ' + [regex]::Escape($signature) + '\(.*?^    }')
     if (!$match.Success) { throw "Missing native code: $signature in $file" }
     return $match.Value
 }
@@ -25,7 +24,7 @@ $methods = @(
     '}'
     'internal partial class Wounds {'
     (Read-Method 'Classes/Bot/Talk/EnemyTalkClass.cs' 'private bool ShallFakeDeath')
-    (Read-Method 'Classes/Bot/Talk/EnemyTalkClass.cs' 'private bool SeriouslyWounded' $true)
+    (Read-Method 'Classes/Bot/Talk/EnemyTalkClass.cs' 'private bool SeriouslyWounded')
     (Read-Method 'Classes/Bot/Talk/EnemyTalkClass.cs' 'private void OnWoundChanged')
     '}'
     'internal partial class VisionPath {'
@@ -36,7 +35,7 @@ $methods = @(
     'internal partial class Paths {'
     (Read-Method $path 'public bool ShallCalcNewPath')
     (Read-Method $path 'public void Clear')
-    (Read-Method $path 'private bool PositionsChanged' $true)
+    (Read-Method $path 'private bool PositionsChanged')
     (Read-Method $path 'private void CachePositions')
     '}'
     'internal partial class SurgeryProbe : MedicalTick {'
@@ -50,7 +49,7 @@ $methods = @(
     '}'
     'internal partial class DoorRecoveryScene {'
     (Read-Method 'Classes/Bot/Doors/OpenLeafCarver.cs' 'private static bool SomeoneNear')
-    (Read-Method 'Classes/Bot/Doors/OpenLeafCarver.cs' 'internal void Stamp' $true)
+    (Read-Method 'Classes/Bot/Doors/OpenLeafCarver.cs' 'internal void Stamp')
     (Read-Method 'Classes/Bot/Doors/OpenLeafCarver.cs' 'internal bool CrossesNewCut')
     (Read-Method 'Classes/Bot/Decision/EnemyDecisionClass.CombatUtility.cs' 'private bool HoldWithoutCover')
     '}'
@@ -86,7 +85,7 @@ $methods = @(
     'internal partial class LightProbe {'
     (Read-Method 'Classes/BotManager/Jobs/FlashlightRaycastJob.cs' 'internal static void AddBeamSamples')
     (Read-Method 'Classes/BotManager/Jobs/FlashlightRaycastJob.cs' 'private static void AddLaserPathPoints')
-    (Read-Method 'Classes/Player/LightDetectionClass.cs' 'internal static bool VisibleToObserver' $true)
+    (Read-Method 'Classes/Player/LightDetectionClass.cs' 'internal static bool VisibleToObserver')
     '}'
     'internal partial class Rays {'
     (Read-Method 'Types/Jobs/RaycastJob.cs' 'internal static RaycastCommand PathRay')

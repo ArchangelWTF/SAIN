@@ -9,19 +9,30 @@ namespace SAIN.Patches;
 
 internal sealed class TacticalFeedPatch : ModulePatch
 {
-    protected override MethodBase GetTargetMethod() =>
-        AccessTools.PropertyGetter(typeof(BotWeaponManager), nameof(BotWeaponManager.HaveBullets));
+    protected override MethodBase GetTargetMethod()
+    {
+        return AccessTools.PropertyGetter(typeof(BotWeaponManager), nameof(BotWeaponManager.HaveBullets));
+    }
 
     [PatchPostfix]
     private static void CheckFeed(BotWeaponManager __instance, ref bool __result)
     {
-        if (!__result || __instance.CurrentWeapon is not Weapon weapon ||
-            weapon.ChamberAmmoCount > __instance.CriticalBulletCount ||
-            SAINPlugin.LoadedPreset?.GlobalSettings.General.TacticalLoadout.CheckMagazineGain != true ||
-            __instance.Selector?._owner is not { } owner ||
-            !SAINEnableClass.GetSAIN(owner.ProfileId, out var bot) || !TacticalRoleScope.OwnsNativeCorrections(bot))
+        if (
+            !__result
+            || __instance.CurrentWeapon is not Weapon weapon
+            || weapon.ChamberAmmoCount > __instance.CriticalBulletCount
+            || SAINPlugin.LoadedPreset?.GlobalSettings.General.TacticalLoadout.CheckMagazineGain != true
+            || __instance.Selector?._owner is not { } owner
+            || !SAINEnableClass.GetSAIN(owner.ProfileId, out var bot)
+            || !TacticalRoleScope.OwnsNativeCorrections(bot)
+        )
+        {
             return;
+        }
 
-        if (ReloadMagazineGain.NonfeedingMagazine(weapon)) __result = false;
+        if (ReloadMagazineGain.NonfeedingMagazine(weapon))
+        {
+            __result = false;
+        }
     }
 }

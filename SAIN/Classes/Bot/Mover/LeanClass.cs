@@ -40,12 +40,21 @@ public class LeanClass : BotBase
         {
             var journal = Bot.DiagnosticJournal;
             if (journal?.Sample(Bot.ProfileId, "H03") == true)
-                journal.Detail(Bot, "H03", "medical-posture", new { medicalUse = BotOwner.Medecine.Using,
-                    leanBeforeReset = LeanAngleValue.LastSmoothedValue });
+            {
+                journal.Detail(
+                    Bot,
+                    "H03",
+                    "medical-posture",
+                    new { medicalUse = BotOwner.Medecine.Using, leanBeforeReset = LeanAngleValue.LastSmoothedValue }
+                );
+            }
             ResetHoldLean();
             ResetLean();
         }
-        else UpdateLeanSetting(time);
+        else
+        {
+            UpdateLeanSetting(time);
+        }
         SetTilt();
     }
 
@@ -74,7 +83,10 @@ public class LeanClass : BotBase
 
     public void FastLean(LeanSetting value)
     {
-        if (value != LeanSetting.None && Bot.Medical?.ProtectPosture == true) value = LeanSetting.None;
+        if (value != LeanSetting.None && Bot.Medical?.ProtectPosture == true)
+        {
+            value = LeanSetting.None;
+        }
         if (value != LeanSetting.None)
         {
             _timeLastLeaned = Time.time;

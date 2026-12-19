@@ -154,6 +154,7 @@ Require("SquadCombatClass", "FindLossWatchPosition", "SquadCombatClass.FindAngle
 Require("FreezeAction", "OnSteeringTicked", "EnemyDecisionClass.get_LossWatchPoint");
 // Exercise the policy separately, then check that these consumers call the tested production API.
 Require("EnemyGainSightClass","GetGainSightModifier","ExposureResponse.Check","ExposureResponse.Multiplier","SceneExposure.Read");
+Require("EnemyGainSightClass","CalcModifier","InitialSight.AdjustDelay");
 Require("SearchPathFinder","ReachedEndOfPartialPath","SAINEnemyPath.get_PathCornerCount","SAINEnemyPath.get_PathCorners");
 Require("SearchPathFinder","CheckEnemyPath","SAINEnemyPath.get_PathCornerCount","SAINEnemyPath.get_PathCorners");
 Require("RushEnemyAction","checkJump","SAINEnemyPath.get_PathCornerCount","SAINEnemyPath.get_PathCorners");

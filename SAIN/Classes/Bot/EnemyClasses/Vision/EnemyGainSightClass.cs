@@ -233,11 +233,15 @@ public static class EnemyGainSightClass
             && TacticalIntegration.IsAwakeTarget(enemy.EnemyProfileId)
         )
         {
-            float adjusted = TacticalPerception.SightModifier(close, result, enemy.RealDistance, thirdPartyMod, unknownMod);
-            return adjusted;
+            result = TacticalPerception.SightModifier(close, result, enemy.RealDistance, thirdPartyMod, unknownMod);
         }
 
-        return result;
+        return InitialSight.AdjustDelay(
+            result,
+            enemy.Bot.Info.Profile.IsPMC,
+            enemy.Seen,
+            underFire || flareEnabled || enemy.EnemyKnown || enemy.Heard || enemy.KnownPlaces.LastKnownPlace != null
+        );
     }
 
     private static float PoseModifier(Enemy enemy)

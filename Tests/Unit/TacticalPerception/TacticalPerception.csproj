@@ -8,6 +8,7 @@
     <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <Compile Include="../../../SAIN/Classes/Bot/Sense/TacticalPerception.cs" Link="TacticalPerception.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Vision/InitialSight.cs" Link="InitialSight.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Sense/Hearing/DistantGunfireReaction.cs" Link="DistantGunfireReaction.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Sense/Hearing/FootstepAudibility.cs" Link="FootstepAudibility.cs" />
   </ItemGroup>

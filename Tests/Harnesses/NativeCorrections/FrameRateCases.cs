@@ -1,4 +1,5 @@
 using SAIN.Helpers;
+using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.Classes.Mover;
 
 internal static class FrameRateCases
@@ -60,6 +61,14 @@ internal static class FrameRateCases
 
     private static void VerifyEnemyLookClock()
     {
+        foreach (float delay in new[] { .27f, 1f, 2f })
+        {
+            Expect(InitialSight.AdjustDelay(delay, true, false, false), delay * 2.5f, "unaware PMC");
+            Expect(InitialSight.AdjustDelay(delay, true, true, false), delay, "PMC reacquisition");
+            Expect(InitialSight.AdjustDelay(delay, true, false, true), delay, "alerted PMC");
+            Expect(InitialSight.AdjustDelay(delay, false, false, false), delay, "non-PMC first sight");
+        }
+
         const float interval = 1f / 16f;
         var clock = new EnemyLookClock(0.9f);
         var second = new EnemyLookClock(0f);

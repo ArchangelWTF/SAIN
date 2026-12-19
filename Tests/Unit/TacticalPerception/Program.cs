@@ -3,6 +3,7 @@ using SAIN.Classes.Bot.Sense.Hearing;
 using SAIN.Preset.Shared.GlobalSettings.Categories;
 using SAIN.Preset.Shared.GlobalSettings.Categories.Look.VisionSpeed;
 using SAIN.SAINComponent.Classes;
+using SAIN.SAINComponent.Classes.EnemyClasses;
 
 int checks = 0;
 void Expect(bool passes, string context)
@@ -37,6 +38,13 @@ foreach(float height in new[]{2.499f,2.5f,2.501f,5.499f,5.5f,5.501f})
 Equal(Sight(6, 6), 6, "start is exclusive");
 Equal(Sight(6, 3), 2, "cap does not apply at full-distance boundary");
 Equal(Sight(6, 2.99f), 1, "cap inside full distance");
+// The close-range setting caps situational factors relative to the bot's own
+// base acquisition time. Crossing 3 m must not switch off the PMC rate itself.
+float InitialPmc(float modifier) => InitialSight.AdjustDelay(modifier, true, false, false);
+Equal(InitialPmc(Sight(6, 2.99f)), InitialPmc(1), "close cap respects the unaware PMC baseline");
+Equal(InitialPmc(Sight(6, 3)), 2 * InitialPmc(1), "distraction removed at the cap boundary");
+Equal(InitialPmc(Sight(1, 2.99f, 1, 1)), InitialPmc(Sight(1, 3, 1, 1)), "stable baseline across the cap");
+Equal(InitialSight.AdjustDelay(Sight(6, 2.99f), true, false, true), 1, "alerted PMC close cap");
 Equal(Sight(.3f, 2), .1f, "a fast native acquisition stays fast");
 Equal(Sight(.5f, 5, .5f, .5f), 2, "remove both factors even when below one");
 Equal(Sight(2, 1, float.NaN), 2, "invalid distraction");

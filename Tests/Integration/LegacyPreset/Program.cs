@@ -77,8 +77,16 @@ using var file = JsonDocument.Parse(File.ReadAllText(args[2]));
 var preset = file.RootElement;
 var global = preset.GetProperty("GlobalSettings").GetProperty("Difficulty").Deserialize<DifficultySettings>(json);
 var groups = preset.GetProperty("BotSettings").EnumerateObject().ToArray();
-var generated = groups.ToDictionary(g => Enum.Parse<ESainWildSpawnType>(g.Name, true),
+Dictionary<ESainWildSpawnType, SAINSettingsGroupClass> NewGroups() => groups.ToDictionary(g => Enum.Parse<ESainWildSpawnType>(g.Name, true),
     g => new SAINSettingsGroupClass(Enum.GetValues<ESainBotDifficulty>()) { WildSpawnType = Enum.Parse<ESainWildSpawnType>(g.Name, true) });
+foreach (var difficulty in new[] { SAINDifficulty.veryhard, SAINDifficulty.deathwish })
+{
+    var tuned = GlobalSettingsClass.CreateDetached();
+    difficulty.ApplyTuning(tuned, NewGroups());
+    if (tuned.Shoot.BOT_RECOIL_COEF != .55f || tuned.Shoot.BOT_RECOIL_DECAY_COEF != .3f)
+        throw new Exception($"Unexpected recoil tuning for {difficulty}");
+}
+var generated = NewGroups();
 var standard = GlobalSettingsClass.CreateDetached();
 SAINDifficulty.hard.ApplyTuning(standard, generated);
 foreach (var group in groups)

@@ -588,7 +588,9 @@ public static class PresetTunerExtensions
     {
         ApplyBase(global, botSettings);
 
-        global.Shoot.BOT_RECOIL_COEF = 0.75f;
+        // 4.5.1 effectively used 0.50 here because it read the last loaded preset.
+        // Both top presets share a recoil scale but retain their own aim and scatter.
+        global.Shoot.BOT_RECOIL_COEF = 0.55f;
         global.Difficulty.ScatteringCoef = 0.55f;
         global.Difficulty.VisibleDistCoef = 1.25f;
         global.Difficulty.GainSightCoef = 1.25f;
@@ -673,7 +675,7 @@ public static class PresetTunerExtensions
     {
         ApplyBase(global, botSettings);
 
-        global.Shoot.BOT_RECOIL_COEF = 0.5f;
+        global.Shoot.BOT_RECOIL_COEF = 0.55f;
 
         global.Difficulty.ScatteringCoef = 0.01f;
         global.Difficulty.VisibleDistCoef = 2.5f;

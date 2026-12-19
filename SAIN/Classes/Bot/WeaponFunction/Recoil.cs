@@ -132,8 +132,8 @@ public class Recoil(BotComponent sain) : BotBase(sain)
         float recoilNum = calcRecoilNum(recoilTotal) + addRecoil;
         float calcdRecoil = recoilNum * recoilMod;
 
-        _currentRecoilVertAngle = Random.Range(calcdRecoil / 3f, calcdRecoil) * randomSign();
-        _currentRecoilHorizAngle = Random.Range(calcdRecoil / 3f, calcdRecoil) * randomSign();
+        _currentRecoilVertAngle = RecoilImpulse.Sample(calcdRecoil, Random.value);
+        _currentRecoilHorizAngle = RecoilImpulse.Sample(calcdRecoil, Random.value);
 
 #if DEBUG
         if (_debugRecoilLogs)
@@ -145,11 +145,6 @@ public class Recoil(BotComponent sain) : BotBase(sain)
             );
         }
 #endif
-    }
-
-    private float randomSign()
-    {
-        return EFTMath.RandomBool() ? -1 : 1;
     }
 
     private float calcModFromInjury(EInjurySeverity severity)

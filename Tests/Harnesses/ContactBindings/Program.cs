@@ -166,6 +166,11 @@ Require("SelfActionDecisionClass","ChooseCombatCare","EnemyHearing.HeardNearbyFo
 Require("EnemyDecisionClass","TryExecuteTactic","EnemyDecisionClass.shallThrowGrenade","EnemyDecisionClass.shallShiftCover","EnemyDecisionClass.shallSearch");
 // One native tick source must apply recoil decay. A second call site would change the rate.
 var recoilType = module.Types.Single(t => t.Name == "Recoil");
+var impulse = recoilType.Methods.Single(m => m.Name == "calculateRecoil").Body.Instructions;
+if (impulse.Count(i => i.Operand is MethodReference m && m.DeclaringType.Name == "RecoilImpulse" && m.Name == "Sample") != 2 ||
+    impulse.Count(i => i.Operand is MethodReference m && m.DeclaringType.FullName == "UnityEngine.Random" && m.Name == "get_value") != 2)
+    missing.Add("Each recoil axis must get its own signed sample");
+checkedCalls++;
 var decay = recoilType.Methods.Single(m => m.Name == "CalcRecoilDecay");
 var callsToDecay = module.GetTypes().SelectMany(t => t.Methods).Where(m => m.HasBody)
     .SelectMany(m => m.Body.Instructions.Where(i => i.Operand is MethodReference called &&

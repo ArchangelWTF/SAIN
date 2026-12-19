@@ -45,6 +45,36 @@ Require(!ended && h < 0 && v < 0, "Negative angles are still active");
 RecoilDecay.Advance(ref h, ref v, 600, .02f, .3f, 1, out ended);
 Require(ended && h == 0 && v == 0, "Finish at rest");
 
+// 4.5.1 dropped one quadrant of shots. Its mean absolute kick per axis
+// was 3/4 * mean(1/3, 1) = 1/2 of the peak. Preserve that scale without
+// cancelling either axis depending on the sign of the other.
+foreach (float peak in new[] { 0f, .5f, 1f, 2.5f })
+{
+    Require(RecoilImpulse.Sample(peak, 0) == -peak && RecoilImpulse.Sample(peak, 1) == peak, "Signed recoil limits");
+    Require(RecoilImpulse.Sample(peak, .5f) == 0, "Centered roll");
+    float total = 0;
+    for (int i = 0; i < 1024; ++i)
+    {
+        float roll = (i + .5f) / 1024;
+        float kick = RecoilImpulse.Sample(peak, roll);
+        Require(kick == -RecoilImpulse.Sample(peak, 1 - roll), "Recoil has a directional bias");
+        Require(Math.Abs(kick) <= peak, "Recoil exceeds the weapon peak");
+        total += Math.Abs(kick);
+    }
+    Require(Math.Abs(total / 1024 - peak / 2) < .00001f, "Unexpected mean recoil magnitude");
+}
+foreach (int rpm in new[] { 600, 800, 900 })
+foreach (float rollH in new[] { .45f, .55f })
+foreach (float rollV in new[] { .4f, .6f })
+{
+    float initialH = RecoilImpulse.Sample(2f, rollH), initialV = RecoilImpulse.Sample(2f, rollV);
+    Require(Math.Abs(initialH) < 2f / 3 && Math.Abs(initialV) < 2f / 3, "Small kicks must be possible on both axes");
+    float x = initialH, y = initialV;
+    RecoilDecay.Advance(ref x, ref y, 60d / rpm, 1f / 60, .3f, 1f, out bool recovered);
+    Require(!recovered && x * initialH > 0 && y * initialV > 0, $"Lost signed recoil between shots at {rpm} RPM");
+    Require(Math.Abs(x) < Math.Abs(initialH) && Math.Abs(y) < Math.Abs(initialV), "No recovery between shots");
+}
+
 foreach (int hz in new[] { 30, 40, 60, 120, 144, 240 })
 {
     float horizontal = -2f, vertical = 3f, onceH = horizontal, onceV = vertical;

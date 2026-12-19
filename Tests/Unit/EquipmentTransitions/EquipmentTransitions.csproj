@@ -3,6 +3,7 @@
   <ItemGroup>
     <Compile Include="../../../SAIN.Preset.Shared/Enums/SAINEnum.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/RecoilDecay.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/RecoilImpulse.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/ReloadWatchdog.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Info/EmergencyReloadChoice.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Info/OutdoorWeaponRange.cs" />

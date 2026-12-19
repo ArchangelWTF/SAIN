@@ -21,7 +21,7 @@ public class Enemy : BotBase, ISPlayer
 
     public bool ShallCheckLook(float currentTime, out float deltaTime)
     {
-        if (_nextCheckLookTime < currentTime)
+        if (_lookClock.IsDue(currentTime))
         {
             if (!CheckValid())
             {
@@ -29,8 +29,13 @@ public class Enemy : BotBase, ISPlayer
                 return false;
             }
 
-            deltaTime = currentTime - _nextCheckLookTime;
-            _nextCheckLookTime = currentTime + LookUpdateInterval();
+            bool active = Bot.BotActive && IsEnemyActive(this);
+            deltaTime = _lookClock.Sample(
+                currentTime,
+                LookUpdateInterval(active),
+                active && EnemyPlayerComponent.IsActive,
+                Vision.Angles.CanBeSeen && Vision.EnemyParts.CanBeSeen
+            );
             return true;
         }
 
@@ -47,17 +52,17 @@ public class Enemy : BotBase, ISPlayer
                 return false;
             }
 
-            _nextCheckLoSTime = currentTime + LookUpdateInterval();
+            _nextCheckLoSTime = currentTime + LookUpdateInterval(Bot.BotActive && IsEnemyActive(this));
             return true;
         }
 
         return false;
     }
 
-    private float LookUpdateInterval()
+    private float LookUpdateInterval(bool active)
     {
         float interval;
-        if (!Bot.BotActive || !IsEnemyActive(this))
+        if (!active)
         {
             interval = 0.5f;
         }
@@ -85,7 +90,7 @@ public class Enemy : BotBase, ISPlayer
         return interval * UnityEngine.Random.Range(0.75f, 1.25f);
     }
 
-    private float _nextCheckLookTime = 0f;
+    private EnemyLookClock _lookClock;
     private float _nextCheckLoSTime = 0f;
 
     public Vector3 NavMeshPosition
@@ -385,7 +390,7 @@ public class Enemy : BotBase, ISPlayer
         AimTarget = new EnemyAimTarget(_enemyData);
         Hearing = new EnemyHearing(_enemyData);
 
-        _nextCheckLookTime = Time.time + UnityEngine.Random.Range(0, 1f);
+        _lookClock = new EnemyLookClock(Time.time + UnityEngine.Random.Range(0, 1f));
     }
 
     private readonly string OwnerProfileId;

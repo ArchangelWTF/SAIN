@@ -5,6 +5,7 @@ internal static class FrameRateCases
 {
     internal static void Run()
     {
+        VerifyEnemyLookClock();
         foreach (int fps in new[] { 30, 40, 60, 120, 144, 240 })
         {
             float dt = 1f / fps;
@@ -55,5 +56,52 @@ internal static class FrameRateCases
                 error *= 1f - BotFrameTiming.Blend(.1f, dt);
         if (Math.Abs(error - Math.Pow(.9, 60)) > 1e-6)
             throw new Exception("Variable render cadence changed steering");
+    }
+
+    private static void VerifyEnemyLookClock()
+    {
+        const float interval = 1f / 16f;
+        var clock = new EnemyLookClock(0.9f);
+        var second = new EnemyLookClock(0f);
+        if (clock.IsDue(.8f) || !clock.IsDue(1f))
+            throw new Exception("Initial look staggering changed");
+        Expect(clock.Sample(1f, interval, true, true), 0f, "first check after spawn");
+        Expect(second.Sample(1.02f, interval, true, true), 0f, "independent target");
+        if (clock.IsDue(1f) || clock.IsDue(1f + interval) || !clock.IsDue(1.067f))
+            throw new Exception("Polling cadence changed");
+        Expect(clock.Sample(1.067f, interval, true, true), .067f, "elapsed time, not deadline overshoot");
+        Expect(second.Sample(1.13f, interval, true, true), .11f, "independent elapsed time");
+        Expect(clock.Sample(1.2f, interval, true, false), .133f, "visibility decay");
+        Expect(clock.Sample(1.3f, interval, true, false), .1f, "continued decay");
+        Expect(clock.Sample(1.4f, interval, true, true), 0f, "emerging from cover");
+        Expect(clock.Sample(1.5f, .5f, false, false), 0f, "standby");
+        Expect(clock.Sample(2.1f, interval, true, true), 0f, "wake");
+        Expect(clock.Sample(3f, interval, true, true), 0f, "hitch");
+        Expect(clock.Sample(3.1f, .31f, true, true), .1f, "hitch recovery");
+        Expect(clock.Sample(3.45f, interval, true, true), .35f, "scheduled distant check");
+        if (!clock.IsDue(.2f))
+            throw new Exception("Clock rewind left a stale deadline");
+        Expect(clock.Sample(.2f, interval, true, true), 0f, "rewind");
+
+        foreach (int fps in new[] { 30, 60, 144, 240 })
+        {
+            var contact = new EnemyLookClock(0f);
+            float credit = 0f, lastSample = 0f;
+            contact.Sample(1f, interval, true, true);
+            for (int tick = 1; tick <= fps * 5; tick++)
+            {
+                float now = 1f + (float)tick / fps;
+                if (!contact.IsDue(now)) continue;
+                credit += contact.Sample(now, interval, true, true);
+                lastSample = now;
+            }
+            Expect(credit, lastSample - 1f, $"continuous visibility at {fps} FPS");
+        }
+
+        static void Expect(float actual, float expected, string scenario)
+        {
+            if (Math.Abs(actual - expected) > .00001f)
+                throw new Exception($"{scenario}: expected {expected}, got {actual}");
+        }
     }
 }

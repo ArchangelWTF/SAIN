@@ -1,3 +1,4 @@
+using System.Text;
 using EFT.InventoryLogic;
 
 namespace SAIN.SAINComponent.Classes.Decision;
@@ -19,6 +20,28 @@ internal sealed class LastRoundReserve
         sincePressure > 5f && sinceSeen > 5f && (sinceContact > 5f || knownDistance > 30f);
 
     internal void Finish() => Pending = null;
+
+    // Called only on a recorded low-ammo shot. Preserve empty and incompatible
+    // feeds in the evidence instead of reporting only the selected replacement.
+    internal static string DescribeSpares(Weapon gun, InventoryController inventory, ReturnInventoryRead reader)
+    {
+        if (gun.GetMagazineSlot() is not { } slot || gun.Chambers.Length == 0)
+            return "n/a";
+
+        using var items = reader.Begin();
+        var result = new StringBuilder();
+        foreach (var mag in items.Magazines(inventory))
+        {
+            if (mag == gun.GetCurrentMagazine() || !slot.CanAccept(mag))
+                continue;
+            if (result.Length > 0) result.Append(',');
+            result.Append(ReloadMagazineGain.Feedable(gun, mag)).Append('/').Append(mag.Count);
+            if (!ItemManipulator.CheckMoveIgnoringTargetItem(mag, slot, inventory).Succeeded)
+                result.Append("(busy)");
+        }
+
+        return result.Length == 0 ? "none" : result.ToString();
+    }
 
     internal void Clear()
     {

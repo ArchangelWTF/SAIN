@@ -20,6 +20,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
     // Reused for path checks so failed candidates don't allocate a throwaway PathData (+ NavMeshPath).
     // On success the instance is handed to the retained CoverPoint and replaced with a fresh scratch.
     private PathData _scratchPathData = new();
+    private readonly Vector3[] _pathCorners = new Vector3[32];
 
     public bool CheckCreateNewCoverPoint(
         Collider collider,
@@ -273,9 +274,9 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         return (coverPosition - targetPosition).sqrMagnitude > CoverFinderComponent.CoverMinEnemyDistSqr;
     }
 
-    private static bool CheckPath(Vector3 position, PathData pathData, Vector3 botPosition, Vector3 targetPosition, bool checkEnemy = true)
+    private bool CheckPath(Vector3 position, PathData pathData, Vector3 botPosition, Vector3 targetPosition, bool checkEnemy = true)
     {
-        pathData.CalcPath(botPosition, position);
+        int count = pathData.CalcPath(botPosition, position, _pathCorners, out var corners);
         if (pathData.Path.status != NavMeshPathStatus.PathComplete)
         {
             return false;
@@ -286,7 +287,7 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
             return false;
         }
 
-        if (checkEnemy && !checkPathToEnemy(pathData.Path, targetPosition))
+        if (checkEnemy && !checkPathToEnemy(corners, count, targetPosition))
         {
             return false;
         }
@@ -294,11 +295,10 @@ public class CoverAnalyzer(BotComponent bot, CoverFinderComponent coverFinder) :
         return true;
     }
 
-    private static bool checkPathToEnemy(NavMeshPath path, Vector3 targetPosition)
+    private static bool checkPathToEnemy(Vector3[] corners, int count, Vector3 targetPosition)
     {
         const float PATH_NODE_MIN_DIST_SQR = 0.5f;
-        Vector3[] corners = path.corners;
-        for (int i = 0; i < corners.Length - 1; i++)
+        for (int i = 0; i < count - 1; i++)
         {
             if (IsPositionNearLineSegment(targetPosition, corners[i], corners[i + 1], PATH_NODE_MIN_DIST_SQR))
             {

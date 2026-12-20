@@ -202,17 +202,6 @@ public class CoverFinderComponent : BotComponentBase
                         break;
                     }
 
-                    SainBotColliderData colliderData = validCollders[i];
-                    Collider collider = colliderData.Collider;
-                    if (collider == null)
-                    {
-#if DEBUG
-                        Logger.LogDebug("collider null");
-#endif
-                        continue;
-                    }
-
-                    _totalChecked++;
                     if (lastKnown == null)
                     {
 #if DEBUG
@@ -221,12 +210,16 @@ public class CoverFinderComponent : BotComponentBase
                         break;
                     }
 
-                    var point = colliderData.CoverPoint;
-                    if (point == null && colliderData.ShallSkipRetry(Time.time, Bot.NavMeshPosition, lastKnown.Value))
+                    var botPosition = Bot.NavMeshPosition;
+                    var now = Time.time;
+                    i = CoverData.NextCandidate(i, now, botPosition, lastKnown.Value, ref _totalChecked);
+                    if (i >= validCount)
                     {
-                        continue;
+                        break;
                     }
 
+                    var colliderData = validCollders[i];
+                    var point = colliderData.CoverPoint;
                     if (point != null && !point.ShallUpdate(enemy.EnemyProfileId))
                     {
                         point.CoverData.IsBad = false;
@@ -236,7 +229,6 @@ public class CoverFinderComponent : BotComponentBase
                     {
                         // Only the buffered branch just checked the live target, role and authority.
                         // Never carry those checks over a yield, even for the same target.
-                        var botPosition = Bot.NavMeshPosition;
                         bool valid = CoverAnalyzer.TryCandidate(
                             in colliderData,
                             lastKnown.Value,
@@ -250,7 +242,7 @@ public class CoverFinderComponent : BotComponentBase
                         {
                             point.CoverData.IsBad = !valid;
                             // A point that did not move would otherwise be checked again in every scan
-                            point.CoverData.TimeLastUpdated = Time.time;
+                            point.CoverData.TimeLastUpdated = now;
                         }
 
                         if (valid)
@@ -264,7 +256,7 @@ public class CoverFinderComponent : BotComponentBase
                         }
                         else if (point == null)
                         {
-                            colliderData.SetRetry(Time.time, botPosition, lastKnown.Value);
+                            colliderData.SetRetry(now, botPosition, lastKnown.Value);
                             validCollders[i] = colliderData;
                         }
                     }

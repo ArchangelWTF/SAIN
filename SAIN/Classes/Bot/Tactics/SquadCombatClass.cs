@@ -6,6 +6,7 @@ using SAIN.Models.Enums;
 using SAIN.Preset.Shared.Enums;
 using SAIN.Preset.Shared.GlobalSettings;
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
+using SAIN.Preset.Shared.Models.Enums;
 using SAIN.Preset.Shared.Models.Preset.Personalities;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.Classes.Mover;
@@ -31,7 +32,6 @@ public class SquadCombatClass : BotComponentClassBase
     private const float CROSSFIRE_HOLD_MAX = 20f;
     private const float MAX_PATH_LENGTH = 35f;
     private const float ARRIVE_DIST = 0.8f;
-    private const float MOVE_TIMEOUT = 12f;
     private const int ENTRY_PATHS_PER_FRAME = 2;
     private const float ENTRY_RESUME_WINDOW = 0.5f;
 
@@ -131,6 +131,7 @@ public class SquadCombatClass : BotComponentClassBase
         public bool Crossed;
         public bool Extended;
         public bool Executed;
+        public ApproachProgress Progress;
     }
 
     private Session _session;
@@ -198,15 +199,8 @@ public class SquadCombatClass : BotComponentClassBase
         }
 
         Vector3? known = enemy.KnownPlaces.LastKnownPosition;
-        if (known == null || enemy.TimeSinceLastKnownUpdated > 20f)
+        if (!WithinContactRange(Bot, enemy, known, out reason))
         {
-            reason = "enemyInfoStale";
-            return false;
-        }
-
-        if (Flat(known.Value - Bot.Position).magnitude > Settings.MaxEnemyDistance)
-        {
-            reason = "enemyTooFar";
             return false;
         }
 
@@ -898,7 +892,8 @@ public class SquadCombatClass : BotComponentClassBase
 
         if (!s.Arrived)
         {
-            if (Vector3.Distance(s.Target, Bot.Position) < ARRIVE_DIST)
+            float remaining = Vector3.Distance(s.Target, Bot.Position);
+            if (remaining < ARRIVE_DIST)
             {
                 s.Arrived = true;
                 s.ArriveTime = time;
@@ -907,7 +902,7 @@ public class SquadCombatClass : BotComponentClassBase
                     journal.Record(Bot, "squad-approach", "in-position", s.Mode.ToString(), elapsed, s.EnemyId);
                 }
             }
-            else if (elapsed > MOVE_TIMEOUT)
+            else if (s.Progress.Expired(elapsed, remaining, !s.BackDoor && s.Enemy.TimeSinceLastKnownUpdated <= 20f))
             {
                 End("moveTimeout");
                 return;
@@ -1104,6 +1099,19 @@ public class SquadCombatClass : BotComponentClassBase
         get { return Bot.Squad.SquadInfo?.Id; }
     }
 
+    private static bool WithinContactRange(BotComponent member, Enemy enemy, Vector3? known, out string reason)
+    {
+        if (known == null || enemy.TimeSinceLastKnownUpdated > 20f)
+        {
+            reason = "enemyInfoStale";
+            return false;
+        }
+
+        float max = Settings.MaxEnemyDistance;
+        reason = Flat(known.Value - member.Position).sqrMagnitude <= max * max ? null : "enemyTooFar";
+        return reason == null;
+    }
+
     private bool TryManeuver(Enemy enemy, Vector3 known, out string reason)
     {
         reason = string.Empty;
@@ -1231,10 +1239,13 @@ public class SquadCombatClass : BotComponentClassBase
                 return false;
             }
 
-            // Reserve only teammates who can actually enter a squad action on their next decision.
+            // A nearby teammate can still be outside their own contact range.
+            // Check what they know, not the leader's evidence or the actual target position.
             var tactics = member.SquadCombat;
             if (
                 tactics == null
+                || !WithinContactRange(member, theirs, theirs.KnownPlaces.LastKnownPosition, out _)
+                || member.Suppression.CurrentState is ESuppressionState.Heavy or ESuppressionState.Extreme
                 || !SquadRoleAvailability.CanJoinManeuver(
                     tactics.Active,
                     tactics._cooldownUntil,
@@ -1349,12 +1360,23 @@ public class SquadCombatClass : BotComponentClassBase
 
         plan.Rear = rear;
         _plans[squad] = plan;
+        if (GameWorldComponent.Instance?.TacticalJournal is { WritesActions: true } journal)
+        {
+            journal.Record(flanker, "squad-plan", "flanker-reserved", Bot.ProfileId, plan.Suppressors.Count, plan.EnemyId);
+        }
+
         reason = "maneuverStart";
         return true;
     }
 
     private static float FlankScore(BotComponent m)
     {
+        // The base of fire and the rear guard may hold under fire. A flanker would immediately abort.
+        if (m.BotOwner.Memory.IsUnderFire)
+        {
+            return -10f;
+        }
+
         float rank = m.Info.Personality switch
         {
             EPersonality.GigaChad or EPersonality.Chad or EPersonality.Wreckless => 2f,
@@ -1429,10 +1451,21 @@ public class SquadCombatClass : BotComponentClassBase
         }
 
         // the flanker never took its role (busy with something else) -> nobody holds fire for nothing
-        if (!plan.FlankerStarted && time - plan.StartTime > 3f)
+        if (!plan.Done && !plan.FlankerStarted && time - plan.StartTime > 3f)
         {
             plan.Done = true;
             plan.DoneWhy = "flankerNoShow";
+            if (GameWorldComponent.Instance?.TacticalJournal is { WritesActions: true } journal)
+            {
+                var member = plan.Flanker;
+                var target = member.GoalEnemy;
+                string block = target?.EnemyProfileId != plan.EnemyId ? "contact-changed"
+                    : target.IsVisible ? "visible"
+                    : !WithinContactRange(member, target, target.KnownPlaces.LastKnownPosition, out var unavailable) ? unavailable
+                    : member.Decision.CurrentSelfDecision != ESelfActionType.None ? member.Decision.CurrentSelfDecision.ToString()
+                    : member.Decision.CurrentCombatDecision.ToString();
+                journal.Record(member, "squad-plan", "flanker-absent", block, time - plan.StartTime, plan.EnemyId);
+            }
         }
 
         if (plan.FlankerArrived && time > plan.ConvergeUntil)

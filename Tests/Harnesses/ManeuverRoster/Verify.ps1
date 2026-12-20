@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $source = Get-Content -Raw (Join-Path $PSScriptRoot '../../../SAIN/Classes/Bot/Tactics/SquadCombatClass.cs')
-$members = foreach ($name in 'ManeuverPlan','TryManeuver','AssessManeuver','FlankScore','TickManeuver','OnFlankerEnded','FinishPlan') {
+$members = foreach ($name in 'ManeuverPlan','WithinContactRange','TryManeuver','AssessManeuver','FlankScore','TickManeuver','OnFlankerEnded','FinishPlan') {
     $method = [regex]::Match($source, "(?ms)^    private [^\r\n]*\b$name\b(?:\([^\r\n]*\))?\r?\n    \{.*?^    }")
     if (!$method.Success) { throw "Missing $name" }
     $method.Value

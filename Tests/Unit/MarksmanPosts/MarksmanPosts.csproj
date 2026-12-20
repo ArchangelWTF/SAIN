@@ -4,5 +4,6 @@
     <Compile Include="../../../SAIN.Preset.Shared/Enums/SAINEnum.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/Decision/EnemyDecisionClass.Marksman.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/MarksmanRules.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/ContactAimPoint.cs" />
   </ItemGroup>
 </Project>

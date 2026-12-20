@@ -1,6 +1,8 @@
+using SAIN.Classes;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.Decision;
 using SAIN.SAINComponent.Classes.EnemyClasses;
+using SAIN.SAINComponent.Classes.WeaponFunction;
 using UnityEngine;
 
 int checks=0;
@@ -145,4 +147,25 @@ for (int i=0; i<13; i++)
     Check(Block(under) && d.Select(e) && d.MoveForPost(e), "repeated approaches share one detour budget");
 }
 Check(b.Queries == 12 && d.PostUnreachable(e) && Block(under) && !d.Select(e), "do not retry forever");
-Console.WriteLine($"{checks} marksman route and interrupt checks passed.");
+
+// Customs: two PMCs used SMGs against a rooftop sniper. One closed to 41 m.
+var muzzle = new Vector3(12,1.3f,-47);
+float[] ranges = [40.6f, 71.4f, 224.9f, 225.7f, 226.5f, 230.9f, 233.7f, 231.6f, 234f, 223.3f, 225.3f, 254.5f, 256.6f, 259.3f];
+foreach (float range in ranges)
+{
+    var target = muzzle + new Vector3(MathF.Sqrt(range*range - 400f),20,0);
+    foreach (float speed in new[] { 315f, 385f, 880f })
+    {
+        Check(ContactAimPoint.Calculate(muzzle, target, default, speed, true) == target, "do not lift a stationary marksman opening");
+        var motion = new Vector3(0,0,2);
+        var lead = ContactAimPoint.Calculate(muzzle, target, motion, speed, true);
+        Check((lead - target - motion*(range/speed)).magnitude < 0.0001f, "retain lead without extra rise");
+        var normal = ContactAimPoint.Calculate(muzzle, target, motion, speed, false);
+        Check(normal == target + PlayerMovementController.Util.CalculateBallisticOffset(muzzle, target, motion, speed),
+            "unchanged native solution for other contacts, including an alerted sniper");
+    }
+}
+foreach (float speed in new[] { 0f, -1f, float.NaN, float.PositiveInfinity })
+    Check(ContactAimPoint.Calculate(muzzle, e.Position, Vector3.forward, speed, true) == e.Position, "unknown muzzle speed");
+
+Console.WriteLine($"{checks} marksman aim, route and interrupt checks passed.");

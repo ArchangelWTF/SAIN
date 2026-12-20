@@ -7,6 +7,7 @@ using SAIN.Components;
 using Unity.Jobs;
 
 SAIN.Components.PlayerComponentSpace.PartsFixture.Verify();
+ScavChecks.Verify();
 
 // Compare the three independent public updates with the batched path, including
 // a moving limb, all hit combinations and the quarter-second visibility boundary.

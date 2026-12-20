@@ -65,6 +65,7 @@ namespace SAIN.Types.Jobs
 }
 namespace EFT
 {
+    public enum WildSpawnType { assault, pmcBEAR, marksman, bossKilla, assaultGroup }
     public enum GameStatus { Running, Stopping }
 }
 namespace SAIN.Components
@@ -86,10 +87,20 @@ namespace SAIN.Components
     public class BotComponent
     {
         public bool BotActive = true;
+        public bool SAINLayersActive;
+        public Enemy GoalEnemy;
+        public readonly BotState Info = new(), BotOwner = new();
         public readonly EnemyController EnemyController = new();
         public readonly ObserverTransform Transform = new();
     }
-    public class EnemyController { public readonly List<Enemy> EnemiesArray = []; }
+    public class BotState
+    {
+        public BotState Profile => this;
+        public BotState Memory => this;
+        public WildSpawnType WildSpawnType = WildSpawnType.assault;
+        public bool IsPlayerScav, IsUnderFire;
+    }
+    public class EnemyController { public readonly List<Enemy> EnemiesArray = [], KnownEnemies = []; }
 }
 namespace SAIN.SAINComponent.Classes.EnemyClasses
 {
@@ -97,10 +108,17 @@ namespace SAIN.SAINComponent.Classes.EnemyClasses
     public class Enemy
     {
         public bool EnemyKnown = true;
+        public bool IsAI, IsVisible, IsCurrentEnemy, Heard, Seen, IsSniper;
+        public readonly EnemyState Vision = new(), EnemyInfo = new();
         public readonly KnownPlaces KnownPlaces = new();
         public readonly ObserverTransform EnemyTransform = new();
     }
-    public class KnownPlaces { public EnemyPlace LastHeardPlace, LastSeenPlace, LastSquadHeardPlace, LastSquadSeenPlace; }
+    public class EnemyState
+    {
+        public bool IsVisible;
+        public readonly EnemyPartsClass EnemyParts = new(new SAIN.Components.PlayerComponentSpace.PlayerComponent());
+    }
+    public class KnownPlaces { public EnemyPlace LastKnownPlace, LastHeardPlace, LastSeenPlace, LastSquadHeardPlace, LastSquadSeenPlace; }
     public class EnemyPlace(BotComponent observer, Enemy enemy)
     {
         public Vector3 Position;

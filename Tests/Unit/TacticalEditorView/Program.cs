@@ -52,6 +52,18 @@ Task<string> Field(string path, string value, bool personal, string comparison =
 }
 
 var general = new SAIN.Preset.Shared.GlobalSettings.Categories.General.GeneralSettings();
+var scavOption = SainSearch.Collect(general, "Lighter Scav AI", false, false)
+    .Single(hit => hit.Member.Member.Name == nameof(PerformanceSettings.LighterScavAI));
+var scavSwitch = scavOption.Member.ToValue();
+Require(scavOption.Breadcrumb == "Performance" && scavSwitch.Getter() is false && scavSwitch.Default() is false,
+    "Lighter Scav AI is visible under Performance and defaults to off");
+scavSwitch.Set(true);
+var savedPerformance = SAINJsonUtil.Deserialize<PerformanceSettings>(SAINJsonUtil.Serialize(general.Performance))!;
+Require(savedPerformance.LighterScavAI && !savedPerformance.PerformanceMode && !catalog.ContainsKey("General.Performance.LighterScavAI"),
+    "Lighter Scav AI saves independently of Performance Mode and combat tactics");
+Require(!SAINJsonUtil.Deserialize<PerformanceSettings>("""{"PerformanceMode":true}""")!.LighterScavAI,
+    "older presets keep Lighter Scav AI off");
+
 var diagnosticFields = SAINServerMod.Web.Reflection.SainReflection.Categories(general)
     .Single(section => section.Name == "Diagnostics").Members.ToDictionary(m => m.Member.Name);
 var quietSetting = diagnosticFields[nameof(general.QuietLogging)];

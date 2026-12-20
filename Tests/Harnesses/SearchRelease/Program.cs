@@ -331,7 +331,8 @@ Expect(time, null);
 Expect(time+1, "scav-empty-retreat-stalled");
 if (GameWorldComponent.Instance.TacticalJournal.Count != 5) throw new Exception("Retreat recovery count differs from releases");
 Console.WriteLine("Regular Scav retreat: dry rifle, close contact, new evidence, movement and safety checks passed.");
-// Customs, 15:10. Both routes were refused on each check for 35 seconds.
+// Customs, 15:10. Both choices were refused for 35 seconds. The replay
+// cannot distinguish a stalled route from a Rat already holding cover.
 fixture = new EnemyKnownChecker();
 enemy = fixture.Enemy;
 bot = enemy.Bot;
@@ -373,7 +374,28 @@ Hold(1410,1425);
 Expect(1425, "player-scav-refused-cover-idle");
 enemy.IsVisible = true;
 Expect(1426,null);
-Console.WriteLine("Player Scav: release only after repeated failed searches without movement or new threats.");
+enemy.IsVisible = false;
+enemy.KnownPlaces.TimeLastKnownUpdated = 1427;
+// Rat defaults disable shifting cover and set the base search delay to 240 s.
+// Neither refusal proves that the bot is stuck.
+Hold(1427,1441);
+bot.Cover.CoverInUse = new() { BotInThisCover = true };
+Hold(1441,1690); // Even a stale Moving flag must not interrupt a reached hold.
+bot.Cover.CoverInUse = null;
+bot.Mover.ActivePath = null;
+Hold(1690,1940); // No movement order, still deciding whether to search.
+bot.Mover.ActivePath = new() { Status = EBotMoveStatus.Complete };
+Hold(1940,1970);
+bot.Cover.CoverPoint_MovingTo = new();
+bot.Mover.ActivePath.Status = EBotMoveStatus.DoorInteraction;
+Hold(1970,2000);
+bot.Mover.ActivePath.Status = EBotMoveStatus.Paused;
+Hold(2000,2030);
+// The cover destination remains pending even though the mover lost its path.
+bot.Mover.ActivePath = null;
+Hold(2030,2045);
+Expect(2045, "player-scav-refused-cover-idle");
+Console.WriteLine("Player Scav: reached cover, delayed search, door, pause and stalled movement checks passed.");
 fixture = new EnemyKnownChecker();
 enemy = fixture.Enemy;
 bot = enemy.Bot;
@@ -452,7 +474,7 @@ namespace SAIN.Models.Enums {
     public enum AimStatus { NoTarget, Aiming }
     public enum EShootReason { None }
     public enum ESearchMove { None, DirectMove, Wait, Advance }
-    public enum EBotMoveStatus { None, Moving, Complete }
+    public enum EBotMoveStatus { None, Moving, Complete, DoorInteraction, Paused }
 }
 namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
     public class GameWorldComponent {
@@ -543,6 +565,6 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
     public class Finder { public Place TargetPlace; }
     public class Mover { public bool Moving; public Route ActivePath; }
     public class Route { public EBotMoveStatus Status; }
-    public class Cover { public Spot CoverInUse; }
+    public class Cover { public Spot CoverInUse, CoverPoint_MovingTo; }
     public class Spot { public bool BotInThisCover; }
 }

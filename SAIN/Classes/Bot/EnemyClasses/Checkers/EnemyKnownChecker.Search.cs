@@ -304,6 +304,23 @@ public partial class EnemyKnownChecker
             return reason;
         }
 
+        if (playerScav)
+        {
+            // A Rat can decline both options while waiting out its search delay.
+            // Native cover promotes a reached destination to CoverInUse. Require
+            // an outstanding move before treating the refusals as a stall.
+            var status = b.Mover.ActivePath?.Status;
+            if (
+                b.Cover.CoverInUse != null
+                || status is EBotMoveStatus.Paused or EBotMoveStatus.DoorInteraction
+                || (b.Cover.CoverPoint_MovingTo == null && status != EBotMoveStatus.Moving)
+            )
+            {
+                _refusedHold.Clear();
+                return null;
+            }
+        }
+
         foreach (var other in b.EnemyController.KnownEnemies)
         {
             if (other?.Status != null && (other.Status.ShotAtMeRecently || other.Status.ShotMeRecently

@@ -4,17 +4,20 @@ internal sealed class ReloadWatchdog
 {
     private double _started = double.NaN;
     private double _last = double.NaN;
+    private object _weapon;
 
-    internal bool IsStale(double now, bool flagged, bool nativeReload, float timeout)
+    internal bool IsStale(double now, bool flagged, bool nativeReload, float timeout, object weapon = null)
     {
-        if (!flagged || !double.IsFinite(now))
+        if (!flagged || !double.IsFinite(now) || weapon != null && nativeReload)
         {
+            _weapon = null;
             _started = _last = double.NaN;
             return false;
         }
 
-        if (double.IsNaN(_started) || now < _last)
+        if (double.IsNaN(_started) || now < _last || weapon != _weapon || weapon != null && now - _last > 2)
         {
+            _weapon = weapon;
             _started = now;
         }
 

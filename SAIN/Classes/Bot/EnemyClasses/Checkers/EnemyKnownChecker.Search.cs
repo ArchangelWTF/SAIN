@@ -88,11 +88,12 @@ public partial class EnemyKnownChecker
 
             _releasedScavEvidence = null;
             bool searching = b.Decision.CurrentCombatDecision == ECombatDecision.Search;
+            bool retreat = b.Decision.CurrentCombatDecision == ECombatDecision.Retreat;
             if (
                 danger
                 || !ReferenceEquals(b.GoalEnemy, Enemy)
                 || !b.SAINLayersActive
-                || !searching && b.Decision.CurrentCombatDecision != ECombatDecision.SeekCover
+                || !searching && !retreat && b.Decision.CurrentCombatDecision != ECombatDecision.SeekCover
                 || b.Decision.CurrentSelfDecision != ESelfActionType.None
                 || b.Decision.CurrentSquadDecision != ESquadDecision.None
                 || b.Aim.AimStatus != AimStatus.NoTarget
@@ -102,10 +103,59 @@ public partial class EnemyKnownChecker
             )
             {
                 _distantHold.Clear();
+                _emptyRetreat.Clear();
                 return null;
             }
 
             float range = Enemy.KnownPlaces.BotDistanceFromLastKnown;
+            if (retreat)
+            {
+                _distantHold.Clear();
+                // Regular Scavs cannot request a tactical withdrawal. Only retire a
+                // stale contact when the gun is still dry and both hands are idle.
+                if (
+                    range is not (>= 15f and < float.MaxValue)
+                    || b.Search.SearchActive
+                    || b.BotOwner.Medecine.Using
+                    || b.BotOwner.WeaponManager is not { HaveBullets: false, Reload.Reloading: false, Selector.IsChanging: false }
+                    || b.Player.HandsController is not Player.FirearmController gun
+                    || gun.IsInReloadOperation()
+                    || gun.IsHandsProcessing()
+                    || gun.IsInInteractionStrictCheck()
+                    || OtherThreat(includeLineOfSight: true)
+                )
+                {
+                    _emptyRetreat.Clear();
+                    return null;
+                }
+
+                float stalled = _emptyRetreat.Observe(
+                    Enemy,
+                    now,
+                    evidence,
+                    new Vector3(b.Position.x, b.Position.y, b.Position.z),
+                    new Vector3(place.Position.x, place.Position.y, place.Position.z),
+                    1.5f,
+                    true
+                );
+                // Preserve the usual Scav cover window. Inside that radius,
+                // use the longer quiet and stationary periods for passive cover.
+                float quiet = now - evidence;
+                if (
+                    float.IsFinite(quiet)
+                    && (TacticalContactWatch.ScavRelease(false, Enemy.Seen, range, quiet, stalled) != null || quiet >= 90f && stalled >= 60f)
+                )
+                {
+                    _releasedScavEvidence = evidence;
+                    _emptyRetreat.Clear();
+                    GameWorldComponent.Instance?.TacticalJournal.Record(b, "scav-retreat", "released", "empty-weapon", quiet, Enemy.EnemyProfileId);
+                    return "scav-empty-retreat-stalled";
+                }
+
+                return null;
+            }
+
+            _emptyRetreat.Clear();
             float still = _distantHold.Observe(
                 Enemy,
                 now,
@@ -209,11 +259,14 @@ public partial class EnemyKnownChecker
             _emptyRetreat.Clear();
         }
 
-        bool OtherThreat()
+        bool OtherThreat(bool includeLineOfSight = false)
         {
             foreach (var other in b.EnemyController.KnownEnemies)
             {
-                if (other?.Status != null && (other.Status.ShotAtMeRecently || other.Status.ShotMeRecently || other.IsVisible))
+                if (
+                    other?.Status != null
+                    && (other.Status.ShotAtMeRecently || other.Status.ShotMeRecently || other.IsVisible || includeLineOfSight && other.InLineOfSight)
+                )
                 {
                     return true;
                 }

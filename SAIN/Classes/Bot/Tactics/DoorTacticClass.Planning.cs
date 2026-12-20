@@ -397,7 +397,7 @@ public partial class DoorTacticClass
             roll < wClear ? EPlan.Clear
             : roll < wClear + wPeek ? EPlan.Peek
             : EPlan.Trap;
-        if (LogOn)
+        if (why != null)
         {
             Log(
                 $"{Who()} door plan {pick} (weights clear {wClear:0.0} / peek {wPeek:0.0} / trap {wTrap:0.0}) because: {(why.Length > 0 ? why.ToString() : "nothing special")}"
@@ -445,7 +445,7 @@ public partial class DoorTacticClass
             static () => Random.value,
             why
         );
-        if (LogOn)
+        if (why != null)
         {
             Log($"{Who()} room clear: {(s.ClearReal ? "grenade then dash" : "dash")} after {s.ClearFakesLeft} fake(s). {why}");
         }

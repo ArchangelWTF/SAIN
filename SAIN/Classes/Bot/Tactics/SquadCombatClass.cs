@@ -807,14 +807,10 @@ public class SquadCombatClass : BotComponentClassBase
         if (!s.Executed)
         {
             s.Executed = true;
-            GameWorldComponent.Instance?.TacticalJournal.Record(
-                Bot,
-                "squad-approach",
-                "executing",
-                s.BackDoor ? "SecondaryEntrance" : s.Mode.ToString(),
-                0,
-                s.EnemyId
-            );
+            if (GameWorldComponent.Instance?.TacticalJournal is { Recording: true } journal)
+            {
+                journal.Record(Bot, "squad-approach", "executing", s.BackDoor ? "SecondaryEntrance" : s.Mode.ToString(), 0, s.EnemyId);
+            }
         }
 
         if (s.BackDoor && (s.Mate == null || s.Mate.IsDead || s.Mate.GoalEnemy?.EnemyProfileId != s.EnemyId))
@@ -906,14 +902,10 @@ public class SquadCombatClass : BotComponentClassBase
             {
                 s.Arrived = true;
                 s.ArriveTime = time;
-                GameWorldComponent.Instance?.TacticalJournal.Record(
-                    Bot,
-                    "squad-approach",
-                    "in-position",
-                    s.Mode.ToString(),
-                    elapsed,
-                    s.EnemyId
-                );
+                if (GameWorldComponent.Instance?.TacticalJournal is { Recording: true } journal)
+                {
+                    journal.Record(Bot, "squad-approach", "in-position", s.Mode.ToString(), elapsed, s.EnemyId);
+                }
             }
             else if (elapsed > MOVE_TIMEOUT)
             {

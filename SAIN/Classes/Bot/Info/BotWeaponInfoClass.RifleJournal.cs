@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Text;
 using EFT;
 using EFT.InventoryLogic;
 using SAIN.Components;
@@ -17,7 +15,7 @@ public partial class BotWeaponInfoClass
 
     internal void ReportRetainedRifle(Weapon held, Weapon other, string reason)
     {
-        if (!_reportedRetainedRifle)
+        if (!_reportedRetainedRifle && Logger.InfoEnabled)
         {
             _reportedRetainedRifle = true;
             Logger.LogInfo(

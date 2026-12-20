@@ -505,7 +505,11 @@ internal sealed class CombatWeaponSelection
 
     private void Report(BotComponent bot, string phase, Weapon target)
     {
-        GameWorldComponent.Instance?.TacticalJournal.Record(bot, "weapon", phase, target.Id.ToString(), feature: _feature);
+        if (GameWorldComponent.Instance?.TacticalJournal is { Recording: true } journal)
+        {
+            journal.Record(bot, "weapon", phase, target.Id.ToString(), feature: _feature);
+        }
+
         bot.OnTacticalManeuver(_feature, phase + " " + target.Id);
     }
 }

@@ -33,7 +33,10 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
 
     public void LogExtractionOfBot(BotOwner bot, Vector3 point, string reason, ExfiltrationPoint exfil)
     {
-        Logger.LogInfo($"{bot.name} Extracted because {reason} at {point} for extract {exfil.Settings.Name} at {System.DateTime.UtcNow}");
+        if (Logger.InfoEnabled)
+        {
+            Logger.LogInfo($"{bot.name} Extracted because {reason} at {point} for extract {exfil.Settings.Name} at {System.DateTime.UtcNow}");
+        }
         BotExtractionInfos.Add(new ExtractionInfo(bot, reason, exfil));
         ExtractedBots.Add(bot.GetPlayer.ProfileId);
     }
@@ -185,7 +188,10 @@ public class BotExtractManager(BotManagerComponent botController) : BotManagerBa
             return false;
         }
 
-        Logger.LogInfo($"{bot.name} has selected {bot.Memory.Extract.ExfilPoint.Settings.Name} for extraction");
+        if (Logger.InfoEnabled)
+        {
+            Logger.LogInfo($"{bot.name} has selected {bot.Memory.Extract.ExfilPoint.Settings.Name} for extraction");
+        }
 
         return true;
     }

@@ -745,9 +745,10 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         {
             return true;
         }
-#if DEBUG
-#endif
-        Logger.LogDebug($"Failed to recalculate path to cover point, path status: {coverPathData.Path.status}");
+        if (Logger.DebugEnabled)
+        {
+            Logger.LogDebug($"Failed to recalculate path to cover point, path status: {coverPathData.Path.status}");
+        }
         return false;
     }
 

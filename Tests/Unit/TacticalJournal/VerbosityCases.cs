@@ -19,8 +19,12 @@ internal static class VerbosityCases
                 settings.LogLevel = level;
                 settings.WriteTacticalJournal = true;
                 using var journal = new TacticalRaidJournal();
+                if (journal.Recording != (!quiet && level != DiagnosticLogLevel.Warnings))
+                    throw new Exception($"Unexpected demand for tactical details with quiet={quiet}, level={level}");
                 var observed = new List<string>();
                 journal.Observed += e => observed.Add(e.Stage);
+                if (!journal.Recording)
+                    throw new Exception("Explicit diagnostic observers must still receive events");
                 journal.UpdateLocation("factory4_day");
                 journal.Record(bot, "combat", "shot");
                 journal.Record(bot, "decision", "rejected", "Cover", feature: "A02", data: "unreachable");

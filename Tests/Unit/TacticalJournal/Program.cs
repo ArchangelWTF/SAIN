@@ -31,6 +31,15 @@ long MeasureWrites(int n)
 MeasureWrites(100);
 long quietBytes = MeasureWrites(10000);
 Require(quietBytes == 0 && measuredJournal.Count("one","probe","accepted")==0, "Quiet journal allocated or counted a dormant observation");
+var logging = SAIN.SAINPlugin.LoadedPreset.GlobalSettings.General;
+logging.WriteTacticalJournal = true;
+logging.QuietLogging = true;
+MeasureWrites(100);
+long quietWithWriter = MeasureWrites(10000);
+Require(quietWithWriter == 0 && !measuredJournal.Recording && measuredJournal.Count("one","probe","accepted")==0,
+    "Quiet mode must skip action recording even with the raid journal enabled");
+logging.QuietLogging = false;
+logging.WriteTacticalJournal = false;
 int delivered = 0;
 void Count(TacticalRaidJournal.Entry e) { if (e.Actor == "one" && e.Target=="target") delivered++; }
 measuredJournal.Observed += Count;
@@ -38,7 +47,7 @@ MeasureWrites(100);
 long observedBytes = MeasureWrites(10000);
 measuredJournal.Observed -= Count;
 Require(delivered == 10100 && observedBytes == 0, "Steady subscribed journal allocated or lost events");
-Console.WriteLine($"10000 journal writes: {quietBytes} allocated bytes disabled, {observedBytes} with one observer after warmup.");
+Console.WriteLine($"10000 journal calls after warmup: {quietBytes} bytes disabled, {quietWithWriter} quiet with writer enabled, {observedBytes} with one observer.");
 journal.Record(first,"decision","considered","Cover");
 Require(journal.Count("one","Cover","considered")==0,"A dormant journal incremented a counter.");
 Action<TacticalRaidJournal.Entry> broken=_=>throw new Exception("consumer error");

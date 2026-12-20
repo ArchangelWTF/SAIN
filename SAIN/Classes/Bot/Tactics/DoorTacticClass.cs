@@ -1090,7 +1090,7 @@ public partial class DoorTacticClass : BotComponentClassBase
 
     private static bool LogOn
     {
-        get { return Settings.DiagnosticLogs; }
+        get { return Settings.DiagnosticLogs && Logger.InfoEnabled; }
     }
 
     private static void Log(string message)
@@ -1103,7 +1103,7 @@ public partial class DoorTacticClass : BotComponentClassBase
 
     private void LogVerbose(string reason)
     {
-        if (!Settings.VerboseLogs)
+        if (!Settings.VerboseLogs || !Logger.DebugEnabled)
         {
             return;
         }

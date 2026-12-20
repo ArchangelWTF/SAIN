@@ -91,7 +91,7 @@ internal class ExtractLayer : SAINLayer
         float percentageLeft = BotController.BotExtractManager.PercentageRemaining;
         if (percentageLeft <= Bot.Info.PercentageBeforeExtract)
         {
-            if (!Logged)
+            if (!Logged && Logger.InfoEnabled)
             {
                 Logged = true;
                 Logger.LogInfo($"[{BotOwner.name}] Is Moving to Extract with [{percentageLeft}] of the raid remaining.");
@@ -117,7 +117,7 @@ internal class ExtractLayer : SAINLayer
                 Bot.Talk.GroupSay(EPhraseTrigger.NeedMedkit, null, true, 20);
             }
 
-            if (!Logged)
+            if (!Logged && Logger.InfoEnabled)
             {
                 Logged = true;
                 Logger.LogInfo($"[{BotOwner.name}] Is Moving to Extract because of heavy injury and lack of healing items.");
@@ -161,7 +161,7 @@ internal class ExtractLayer : SAINLayer
             return false;
         }
 
-        if (!_loggedExtractLoot)
+        if (!_loggedExtractLoot && Logger.InfoEnabled)
         {
             _loggedExtractLoot = true;
             Logger.LogInfo(
@@ -196,7 +196,7 @@ internal class ExtractLayer : SAINLayer
     {
         if (Bot.Info.ForceExtract)
         {
-            if (!_loggedExtractExternal)
+            if (!_loggedExtractExternal && Logger.InfoEnabled)
             {
                 _loggedExtractExternal = true;
                 Logger.LogInfo($"[{BotOwner.name}] Is Moving to Extract because of external call.");

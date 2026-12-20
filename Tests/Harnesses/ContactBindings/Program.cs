@@ -28,6 +28,23 @@ void Require(string callerType, string callerMethod, params string[] callees)
 
 Require("TurnDamnLightOffPatch", "PatchPrefix", "RifleReloadCheck.AllowsDraw");
 Require("TurnDamnLightOffPatch", "RecordDraw", "BotWeaponInfoClass.RecordAcceptedRifleDraw");
+// Filtering inside Logger or Record is too late to prevent argument evaluation.
+void RequireLogGuard(string type, string method, string gate, string operation)
+{
+    var code = module.Types.Single(t => t.Name == type).Methods.Single(m => m.Name == method).Body.Instructions;
+    var condition = code.FirstOrDefault(i => i.Operand is MethodReference call && call.Name == gate);
+    var work = code.FirstOrDefault(i => i.Operand is MethodReference call && call.Name == operation);
+    if (condition == null || work == null || condition.Offset >= work.Offset ||
+        condition.Next.OpCode.Code is not (Code.Brfalse or Code.Brfalse_S) ||
+        condition.Next.Operand is not Instruction after || after.Offset <= work.Offset)
+        missing.Add($"{type}.{method} must skip {operation} when {gate} is false");
+    checkedCalls++;
+}
+RequireLogGuard("BotWeaponInfoClass", "ManualUpdate", "get_Recording", "ObserveRifleInHands");
+RequireLogGuard("TurnDamnLightOffPatch", "RecordDraw", "get_Recording", "RecordAcceptedRifleDraw");
+RequireLogGuard("BotWeaponInfoClass", "ReportRetainedRifle", "get_InfoEnabled", "get_ShortName");
+Require("DoorTacticClass", "get_LogOn", "Logger.get_InfoEnabled");
+Require("DoorTacticClass", "LogVerbose", "Logger.get_DebugEnabled");
 Require("MedicalIdleSelectionPatch", "AllowIdle", "RifleReloadCheck.AllowIdleUpdate");
 Require("MedicalReturnPatch", "Restore", "RifleReloadCheck.TryMedicalReturn");
 Require("DefaultPrimaryReturnPatch", "CanReturn", "RifleReloadCheck.AllowsDefaultPrimary");

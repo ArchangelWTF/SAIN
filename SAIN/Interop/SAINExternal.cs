@@ -145,7 +145,7 @@ public static partial class SAINExternal
 
     private static bool DebugExternal
     {
-        get { return SAINPlugin.DebugSettings.Logs.DebugExternal; }
+        get { return SAINPlugin.DebugSettings.Logs.DebugExternal && Logger.InfoEnabled; }
     }
 
     public static float TimeSinceSenseEnemy(BotOwner botOwner)

@@ -73,7 +73,10 @@ public class OtherPlayerLoSData
 
         BodyPartColliders = [.. _bodyPartColliders];
 
-        Logger.LogDebug($"Found [{BodyPartColliders.Length}] Parts for [{player.name}]");
+        if (Logger.DebugEnabled)
+        {
+            Logger.LogDebug($"Found [{BodyPartColliders.Length}] Parts for [{player.name}]");
+        }
 
         _bodyPartColliders.Clear();
         _bodyPartColliderTypes.Clear();

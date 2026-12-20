@@ -46,7 +46,10 @@ public class LocationClass : GameWorldBase, IGameWorldClass
         }
 
         Season = SeasonsController.Controller.Season;
-        Logger.LogDebug($"Got Season {Season}");
+        if (Logger.DebugEnabled)
+        {
+            Logger.LogDebug($"Got Season {Season}");
+        }
         _weatherFound = true;
     }
 

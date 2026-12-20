@@ -316,7 +316,6 @@ public partial class EnemyKnownChecker
 
         var position = new Vector3(b.Position.x, b.Position.y, b.Position.z);
         var point = new Vector3(place.Position.x, place.Position.y, place.Position.z);
-        bool reachable = Enemy.Path.PathToEnemyStatus == NavMeshPathStatus.PathComplete;
         // A brief hold can interrupt a failed search without refreshing the contact.
         // Count that time, but only release during the unowned native cover fallback.
         bool fallback =
@@ -379,6 +378,7 @@ public partial class EnemyKnownChecker
             return null;
         }
 
+        bool reachable = Enemy.Path.PathToEnemyStatus == NavMeshPathStatus.PathComplete;
         bool passive =
             (freeze || fallback)
             && quietContact

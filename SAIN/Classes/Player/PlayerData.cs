@@ -14,7 +14,23 @@ public class OtherPlayerData(string id, PlayerComponent Component)
     public readonly PlayerComponent OtherPlayerComponent = Component;
 
     public PlayerDistanceData DistanceData { get; } = new PlayerDistanceData();
-    public OtherPlayerLoSData LoSData { get; } = new OtherPlayerLoSData(Component.Player);
+
+    private OtherPlayerLoSData _loSData;
+    private bool _disposed;
+
+    // Keep the public API for other mods without allocating two persistent arrays for every player pair.
+    public OtherPlayerLoSData LoSData
+    {
+        get
+        {
+            if (_disposed)
+            {
+                throw new System.ObjectDisposedException(nameof(OtherPlayerData));
+            }
+
+            return _loSData ??= new OtherPlayerLoSData(OtherPlayerComponent.Player);
+        }
+    }
 
     public bool IsInHearingRadius_Footsteps
     {
@@ -28,12 +44,16 @@ public class OtherPlayerData(string id, PlayerComponent Component)
 
     public void Dispose()
     {
-        LoSData.Dispose();
+        _disposed = true;
+        _loSData?.Dispose();
+        _loSData = null;
     }
 }
 
 public class OtherPlayerLoSData
 {
+    private JobHandle _pendingRaycasts;
+
     public NativeArray<RaycastCommand> RaycastCommands { get; private set; }
     public NativeArray<RaycastHit> RaycastHits { get; private set; }
     public BodyColliderLoSData[] RaycastArray { get; private set; }
@@ -84,6 +104,7 @@ public class OtherPlayerLoSData
 
     public JobHandle ScheduleRaycasts(Vector3 origin, QueryParameters queryParams)
     {
+        _pendingRaycasts.Complete();
         var commands = RaycastCommands;
         var hits = RaycastHits;
         int count = RaycastArray.Length;
@@ -95,11 +116,13 @@ public class OtherPlayerLoSData
 
         RaycastCommands = commands;
         RaycastHits = hits;
-        return RaycastCommand.ScheduleBatch(commands, hits, count);
+        _pendingRaycasts = RaycastCommand.ScheduleBatch(commands, hits, count);
+        return _pendingRaycasts;
     }
 
     public void ReadLoSRaycastResults()
     {
+        _pendingRaycasts.Complete();
         var resultsCache = RaycastArray;
         for (int i = 0; i < RaycastHits.Length; i++)
         {
@@ -116,6 +139,7 @@ public class OtherPlayerLoSData
 
     public void ReadVisionRaycastResults()
     {
+        _pendingRaycasts.Complete();
         var resultsCache = RaycastArray;
         for (int i = 0; i < RaycastHits.Length; i++)
         {
@@ -132,6 +156,7 @@ public class OtherPlayerLoSData
 
     public void ReadShootRaycastResults()
     {
+        _pendingRaycasts.Complete();
         var resultsCache = RaycastArray;
         for (int i = 0; i < RaycastHits.Length; i++)
         {
@@ -148,14 +173,17 @@ public class OtherPlayerLoSData
 
     public void Dispose()
     {
+        _pendingRaycasts.Complete();
         if (RaycastCommands.IsCreated)
         {
             RaycastCommands.Dispose();
+            RaycastCommands = default;
         }
 
         if (RaycastHits.IsCreated)
         {
             RaycastHits.Dispose();
+            RaycastHits = default;
         }
     }
 

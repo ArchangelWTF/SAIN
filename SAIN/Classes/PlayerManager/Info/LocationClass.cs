@@ -65,12 +65,12 @@ public class LocationClass : GameWorldBase, IGameWorldClass
     {
         ELocation Location = ELocation.None;
         string locationString = GameWorld.GameWorld?.LocationId;
-        if (locationString.IsNullOrEmpty())
+        if (locationString.IsNullOrEmpty() || locationString == _lastUnknownLocationId)
         {
             return Location;
         }
 
-        switch (locationString.ToLower())
+        switch (locationString.ToLowerInvariant())
         {
             case "bigmap":
                 Location = ELocation.Customs;
@@ -133,7 +133,8 @@ public class LocationClass : GameWorldBase, IGameWorldClass
                 break;
 
             default:
-                Logger.LogError($"{locationString}");
+                _lastUnknownLocationId = locationString;
+                Logger.LogWarning($"Unknown location ID [{locationString}]. Using default map settings.");
                 Location = ELocation.None;
                 break;
         }
@@ -145,4 +146,5 @@ public class LocationClass : GameWorldBase, IGameWorldClass
     private bool _weatherFound;
     private float _nextCheckWeatherTime;
     private bool _foundLocation;
+    private string _lastUnknownLocationId;
 }

@@ -15,7 +15,7 @@ using UnityEngine;
 
 namespace SAIN.SAINComponent.Classes.WeaponFunction;
 
-public class SAINBotSuppressClass : BotComponentClassBase
+public partial class SAINBotSuppressClass : BotComponentClassBase
 {
     public event Action<ESuppressionState> OnSuppressionStateChanged;
 
@@ -49,6 +49,11 @@ public class SAINBotSuppressClass : BotComponentClassBase
 
     public override void ManualUpdate()
     {
+        if (_foliageCue != null && (Time.time > _foliageUntil || _foliageCue.IsVisible
+            || !_foliageCue.EnemyKnown || !ReferenceEquals(_foliageCue, Bot.GoalEnemy)))
+        {
+            _foliageCue = null;
+        }
         checkState();
         decaySuppression();
         CheckEndSuppression();
@@ -67,11 +72,11 @@ public class SAINBotSuppressClass : BotComponentClassBase
             {
                 ResetSuppressing();
             }
-            else if (_suppressTime < Time.time)
+            else if (_suppressTime < Time.time || _firingAtSound && !CanContinueFoliageBurst())
             {
                 ResetSuppressing();
             }
-            else
+            else if (!_firingAtSound)
             {
                 UpdateSuppressionVector();
             }
@@ -278,6 +283,11 @@ public class SAINBotSuppressClass : BotComponentClassBase
     {
         if (Enemy != null && !Enemy.IsZombie && !Enemy.IsVisible)
         {
+            if (_foliageCue != null && ReferenceEquals(_foliageCue, Enemy) && TryFoliageBurst(Enemy))
+            {
+                return true;
+            }
+
             if (withBehaviorChecks && !CanSuppressEnemy(Enemy))
             {
                 return false;
@@ -374,6 +384,8 @@ public class SAINBotSuppressClass : BotComponentClassBase
             return false;
         }
 
+        // A regular suppression action can win while a sound reaction is pending.
+        _foliageCue = null;
         SuppressingTarget = true;
         Enemy.Status.EnemyIsSuppressed = true;
         EnemyBeingSuppressed = Enemy;
@@ -390,8 +402,8 @@ public class SAINBotSuppressClass : BotComponentClassBase
 
     public void ResetSuppressing()
     {
-        //if (EnemyBeingSuppressed != null || SuppressingTarget)
-        //{
+        bool resetManual = !_firingAtSound || OwnsFoliageShot();
+        _firingAtSound = false;
         if (EnemyBeingSuppressed != null)
         {
             EnemyBeingSuppressed.Status.EnemyIsSuppressed = false;
@@ -400,9 +412,11 @@ public class SAINBotSuppressClass : BotComponentClassBase
         }
 
         SuppressingTarget = false;
-        Bot.ManualShoot.Reset();
+        if (resetManual)
+        {
+            Bot.ManualShoot.Reset();
+        }
         _suppressTime = 0;
-        //}
     }
 
     private Enemy LastSuppressedEnemy;
@@ -648,9 +662,17 @@ public class SAINBotSuppressClass : BotComponentClassBase
 
     private void EnemyRemoved(string profileId, Enemy enemy)
     {
+        if (_foliageCue == enemy)
+        {
+            _foliageCue = null;
+        }
         if (LastSuppressByEnemy == enemy)
         {
             LastSuppressByEnemy = null;
+            ResetSuppressing();
+        }
+        else if (_firingAtSound && EnemyBeingSuppressed == enemy)
+        {
             ResetSuppressing();
         }
     }

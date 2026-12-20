@@ -2,6 +2,7 @@
 using SAIN.Components;
 using SAIN.Components.PlayerComponentSpace;
 using SAIN.Helpers;
+using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent;
 using SAIN.SAINComponent.Classes;
 using SAIN.SAINComponent.Classes.EnemyClasses;
@@ -91,6 +92,12 @@ public class HearingSensor : BotComponentClassBase
             }
 
             EstimatedPosition = HearingDispersion.CalcRandomizedPosition(sound, 1f);
+            // Compare against the previous contact before the ordinary hearing
+            // update moves it. A squad report alone cannot authorize return fire.
+            if ((sound.SoundType == SAINSoundType.Bush || sound.IsGunShot) && !HearingInput.IsIgnoringSounds(sound.IsGunShot))
+            {
+                Bot.Suppression.HearFoliageCue(sound.Enemy, EstimatedPosition, sound.Sound.TimeCreated, sound.IsGunShot);
+            }
             Bot.Squad.SquadInfo?.AddPointToSearch(sound.Enemy, EstimatedPosition, sound, Bot);
             OnEnemySoundHeard?.Invoke(sound, sound.Enemy);
         }

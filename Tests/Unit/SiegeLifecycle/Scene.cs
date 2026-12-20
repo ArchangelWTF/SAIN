@@ -42,7 +42,7 @@ namespace SAIN.SAINComponent.Classes.SquadPlay
         internal bool Complete=true;
         internal object Doors=new();
         internal SiegeBuilding Find(Vector3 point,object controller,out string reason,out string door)
-        { reason="unresolved-exit-door"; door="missing"; return Map; }
+        { reason=Map == null ? "unresolved-exit-door" : "mapped"; door="missing"; return Map; }
     }
     internal class DoorHandler { internal Rooms TacticalRooms=new(); internal object ResolveController()=>this; }
 }
@@ -130,6 +130,13 @@ namespace SAIN.Components
     internal class Journal
     {
         internal List<Entry> Entries=new();
+        internal bool WritesActions;
+        internal List<(string Stage, string Target, float Exits)> Probes=new();
+        internal void Record(BotComponent bot,string kind,string stage,string detail,float value,string target)
+        {
+            if(kind!="siege-probe") throw new Exception("Unexpected diagnostic");
+            Probes.Add((stage,target,value));
+        }
         internal void Record(BotComponent bot,string kind,string stage,string target,string detail)=>
             Entries.Add(new(bot.Id,stage,target,detail));
     }

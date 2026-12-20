@@ -112,10 +112,14 @@ internal sealed class SquadRoomIndex
         reason = "room-not-found";
         unresolved = null;
         Refresh(controller);
-        var room = _rooms.RoomAt(point);
+        var room = _rooms.RoomAt(point, out var miss);
         if (room == null)
         {
-            unresolved = $"point={point} indexComplete={Complete}";
+            if (GameWorldComponent.Instance?.TacticalJournal is { WritesActions: true })
+            {
+                unresolved = $"point={point} indexComplete={Complete} cause={miss}";
+            }
+
             return null;
         }
 
@@ -135,7 +139,14 @@ internal sealed class SquadRoomIndex
             return cached;
         }
 
-        var building = SiegeBuilding.Read(room, _doors, Complete, out reason, out unresolved);
+        var building = SiegeBuilding.Read(
+            room,
+            _doors,
+            Complete,
+            out reason,
+            out unresolved,
+            GameWorldComponent.Instance?.TacticalJournal is { WritesActions: true }
+        );
         if (building != null)
         {
             foreach (var part in building.Rooms)

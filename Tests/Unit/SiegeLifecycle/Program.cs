@@ -43,6 +43,35 @@ var rooms=world.Doors.TacticalRooms;
     action.GapRoll = () => .1;
     Check(action.TryHold(a) && action.TryHold(b) && log.Any(e=>e.Stage=="unwatched-exit"),"Two verified watchers on three exits");
 }
+{
+    var (action,a,b)=Setup();
+    var journal=world.TacticalJournal;
+    Check(journal.Probes.Count==0,"No probe events when the file journal is quiet");
+    journal.WritesActions=true;
+    var c=new BotComponent("c") { Squad=a.Squad };
+    a.Squad.SquadInfo.Members.Add(c.Id,c);
+    c.GoalEnemy.EnemyProfileId="heard-only";
+    c.GoalEnemy.KnownPlaces.LastSeenPlace=null;
+    Check(!action.TryHold(c) && journal.Probes.Count==0,"Sound-only contact cannot start a map check");
+    Check(action.TryHold(a) && action.TryHold(b),"Fresh sighting remains eligible in the same frame");
+    Check(journal.Probes.Single()==("mapped","contact",2f),"Count one mapped opportunity, not two watchers");
+    journal.Probes.Clear();
+    journal.WritesActions=false;
+}
+{
+    var (action,a,b)=Setup();
+    var journal=world.TacticalJournal;
+    journal.WritesActions=true;
+    rooms.Map=null;
+    Check(!action.TryHold(a) && !action.TryHold(b) && journal.Probes.Count==1,"One geometry query per squad per second");
+    Time.time=1.1f;
+    Check(!action.TryHold(a) && journal.Probes.Count==2 && log.Count==1,"Repeated probe and throttled refusal are distinct");
+    Time.time=2.2f;
+    b.GoalEnemy.EnemyProfileId="new-target";
+    Check(!action.TryHold(b) && log.Count==2 && log[^1].Target=="new-target","Refusals distinguish new contacts");
+    journal.WritesActions=false;
+    journal.Probes.Clear();
+}
 foreach (Action<BotComponent> exclude in new Action<BotComponent>[] {
     b=>b.IsDead=true, b=>b.BotActive=false, b=>b.SAINLayersActive=false, b=>b.Supported=false,
     b=>b.Allowed=false, b=>b.Player.Environment=EFT.EnvironmentType.Indoor, b=>b.BotOwner.Memory.IsUnderFire=true,

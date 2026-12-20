@@ -14,6 +14,7 @@ internal sealed class SquadSiege
     private readonly HashSet<BotComponent> _executing = new();
     private readonly List<BotComponent> _eligible = new();
     private readonly Dictionary<BotComponent, float> _restarting = new();
+    private readonly Dictionary<string, float> _retrySighting = new();
     private SiegeBuilding _building;
     private SiegeBuilding _rolledBuilding;
     private readonly Dictionary<string, bool> _gaps = new();
@@ -36,6 +37,7 @@ internal sealed class SquadSiege
 
     private string _target;
     private string _lastRefusal;
+    private string _lastRefusalTarget;
     private string _lastContact;
     private float _usedAt = float.NegativeInfinity;
     private float _deadline;
@@ -123,18 +125,33 @@ internal sealed class SquadSiege
         }
 
         var id = bot.GoalEnemy?.EnemyProfileId;
-        if (id == null || Time.time < _nextProbe || !Available(bot, squad, id))
+        if (
+            id == null
+            || Time.time < _nextProbe
+            || _retrySighting.TryGetValue(id, out float retry) && Time.time < retry
+            || !Available(bot, squad, id)
+        )
         {
             return false;
         }
 
-        _nextProbe = Time.time + 1;
+        // A teammate with an old or sound-only contact must not consume the whole
+        // squad's geometry budget before another teammate can report a sighting.
         if (!Sighting(squad, id, out var known, out var stamp) || (id == _lastContact && stamp <= _usedAt + .05f))
         {
+            _retrySighting[id] = Time.time + 1f;
             return false;
         }
 
+        _nextProbe = Time.time + 1f;
+        _retrySighting.Clear();
         var map = doors.TacticalRooms.Find(known + Vector3.up, doors.ResolveController(), out var reason, out var doorId);
+        // Distinguish true map probes from the throttled refusal reports below.
+        if (GameWorldComponent.Instance?.TacticalJournal is { WritesActions: true } journal)
+        {
+            journal.Record(bot, "siege-probe", reason, doorId, map?.Exits.Count ?? 0, id);
+        }
+
         if (map == null)
         {
             return Refused(bot, id, reason, doorId);
@@ -355,10 +372,11 @@ internal sealed class SquadSiege
 
     private bool Refused(BotComponent bot, string id, string reason, string door)
     {
-        if (reason != _lastRefusal || Time.time >= _nextReport)
+        if (reason != _lastRefusal || id != _lastRefusalTarget || Time.time >= _nextReport)
         {
             Log(bot, reason, id, door);
             _lastRefusal = reason;
+            _lastRefusalTarget = id;
             _nextReport = Time.time + 10;
         }
 

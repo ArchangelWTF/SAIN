@@ -17,6 +17,15 @@ if (sim.Draw(pistol, 13) || selector.OnEntry != 0 || selector._nextChangeTime !=
 selector.Accept = true;
 if (!sim.Draw(pistol, 16) || selector.OnEntry != 0 || selector._nextChangeTime != 75)
     throw new Exception("Accepted native change");
+var rifle = new Weapon();
+if (!sim.DrawReserve(rifle, 20)) throw new Exception("Reserve request refused");
+var old = selector.Pending;
+if (!sim.DrawReserve(rifle, 24)) throw new Exception("Second reserve request refused");
+old(new Change { Succeed = false });
+if (sim.Reserve.Released) throw new Exception("Stale callback cancelled the new request");
+Time.time = 25;
+selector.Pending(new Change { Succeed = false });
+if (!sim.Reserve.Released || sim._retryAt != 28) throw new Exception("Failed draw kept ownership of an empty rifle");
 Physics.Blocked = true;
 if (sim.Jump() || sim.bot.Mover.Calls != 0 || Physics.LastHeight != .75f) throw new Exception("Low ceiling bypassed");
 Physics.Blocked = false;
@@ -40,13 +49,16 @@ partial class Probe
     }
     void Report(BotComponent bot, string phase, Weapon target) { }
     public bool Draw(Weapon p, float time) => Draw(bot, p, EquipmentSlot.Holster, "W02", time);
+    internal readonly Preparation Reserve = new();
+    public bool DrawReserve(Weapon p, float time) => Draw(bot, p, EquipmentSlot.SecondPrimaryWeapon, "W03", time);
     public bool Jump() => TryNativeJump("M14", new());
     internal bool Clear = true;
     const int Mask = 123;
     bool ClearWalk(Vector3 origin, Vector3 landing, out Vector3 sample) { sample = landing; return Clear; }
 }
 class Weapon { }
-enum EquipmentSlot { Holster }
+class Preparation { public bool Released; public void Clear() => Released = true; }
+enum EquipmentSlot { Holster, SecondPrimaryWeapon }
 class BotComponent { public bool CarePending; public Player Player = new(); public Owner BotOwner = new(); public Mover Mover = new(); public Transform Transform = new(); public Vector3 Position; }
 class Transform { public Vector3 EyePosition; }
 record struct Vector3 { public static Vector3 up => new(); }
@@ -61,8 +73,9 @@ class Owner { public Manager WeaponManager = new(); }
 class Manager { public Selector Selector = new(); }
 class Selector {
     public float _nextChangeTime, OnEntry, After; public bool Accept;
+    public Action<Change> Pending;
     public bool TryChangeToSlot(EquipmentSlot slot, bool force, Action<Change> callback = null) {
-        OnEntry=_nextChangeTime; _nextChangeTime=After; return Accept;
+        Pending=callback; OnEntry=_nextChangeTime; _nextChangeTime=After; return Accept;
     }
 }
 class Change { public bool Succeed; }

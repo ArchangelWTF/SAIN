@@ -11,6 +11,7 @@ namespace SAIN.SAINComponent.Classes.Info;
 internal sealed class CombatWeaponSelection
 {
     private readonly ReturnInventoryRead _inventoryRead = new();
+    internal readonly LastRoundReserve Reserve = new();
     private Weapon _expected;
     private Weapon _lastDraw;
     private Weapon _returnSource;
@@ -50,6 +51,7 @@ internal sealed class CombatWeaponSelection
         var selector = manager?.Selector;
         if (cfg?.TacticalWeaponSwitch != true || !TacticalRoleScope.Supports(bot) || !TacticalIntegration.Allows(bot))
         {
+            Reserve.Clear();
             _expected = _lastDraw = _returnSource = null;
             _hadPistol = false;
             _pistolBlockedUntil = 0f;
@@ -87,6 +89,7 @@ internal sealed class CombatWeaponSelection
 
                 if (observation == ReturnObservation.Superseded)
                 {
+                    Reserve.Clear();
                     Report(bot, "superseded", _expected);
                     _returnSource = _expected = null;
                     return;
@@ -140,6 +143,45 @@ internal sealed class CombatWeaponSelection
             _lastPressure = now;
         }
 
+        bool CanPrepareReserve() =>
+            bot.SAINLayersActive && !seen && !bot.BotOwner.Memory.IsUnderFire
+            && LastRoundReserve.Quiet(now - _lastPressure, enemy?.Seen == true ? enemy.TimeSinceSeen : float.MaxValue,
+                enemy?.TimeSinceLastKnownUpdated ?? float.MaxValue, enemy?.KnownDistance ?? float.MaxValue);
+
+        if (Reserve.Pending != null)
+        {
+            if (held == Reserve.Pending && ReloadMagazineGain.Loaded(held) > 0)
+            {
+                Reserve.Finish();
+            }
+            else if (!Reserve.CanWait(held, now) || !Usable(held) || !CanPrepareReserve() || RifleReloadCheck.CareHasPriority(bot))
+            {
+                Reserve.Clear();
+            }
+            else
+            {
+                if (!ReadyToPrepare(bot, firearm) || !firearm.CanStartReload())
+                    return;
+
+                // Re-read the spare after the slot callback. A pack request can take
+                // several frames and does not guarantee a single cartridge moved.
+                var magazine = Reserve.Next(held, bot.Player.InventoryController, _inventoryRead, now, out bool pack);
+                if (pack)
+                {
+                    manager.Reload.TryFillMagazines();
+                    Report(bot, "packing reserve", held);
+                }
+                else if (magazine != null)
+                {
+                    bot.BotOwner.ShootData.EndShoot();
+                    manager.Reload.Reloading = true;
+                    manager.Reload.ReloadMagazine(magazine);
+                    Report(bot, "reloading reserve", held);
+                }
+                return;
+            }
+        }
+
         if (now < _retryAt || held == _lastDraw && now - _drewAt < 3f)
         {
             return;
@@ -167,12 +209,21 @@ internal sealed class CombatWeaponSelection
         int rounds = ReloadMagazineGain.Loaded(held);
         int capacity = Math.Max(1, held.GetCurrentMagazine()?.MaxCount ?? held.Chambers.Length);
         // An empty slot must not strand the bot in retreat when a usable primary is available.
-        if (rounds == 0 && held != pistol && (held == main || held == other))
+        if (rounds <= 1 && held != pistol && (held == main || held == other))
         {
             Weapon backup = held == main ? other : main;
-            if (Usable(backup) && ReloadMagazineGain.Loaded(backup) > 0)
+            if (rounds == 0 && Usable(backup) && ReloadMagazineGain.Loaded(backup) > 0)
             {
                 Draw(bot, backup, held == main ? otherSlot : mainSlot, "W03", now);
+                return;
+            }
+
+            if (Usable(backup) && CanPrepareReserve()
+                && (!Usable(pistol) || ReloadMagazineGain.Loaded(pistol) == 0)
+                && ReadyToPrepare(bot, firearm) && Reserve.Plan(held, backup, bot.Player.InventoryController, _inventoryRead, now))
+            {
+                if (!Draw(bot, backup, held == main ? otherSlot : mainSlot, "W03", now))
+                    Reserve.Clear();
                 return;
             }
         }
@@ -329,6 +380,15 @@ internal sealed class CombatWeaponSelection
         }
     }
 
+    private static bool ReadyToPrepare(BotComponent bot, Player.FirearmController gun)
+    {
+        var owner = bot.BotOwner;
+        return !RifleReloadCheck.CareHasPriority(bot) && !owner.ShootData.Shooting && owner.DoorOpener?.Interacting != true
+            && bot.DoorTactic?.OwnsIdleSelection != true && owner.WeaponManager.CurrentWeapon == gun.Item
+            && ReferenceEquals(owner.WeaponManager.ShootController, gun) && gun.CurrentOperation is Player.FirearmController.Idling
+            && !gun.IsHandsProcessing() && !gun.IsInInteractionStrictCheck() && !gun.IsInLauncherMode();
+    }
+
     private static bool Usable(Weapon weapon)
     {
         return weapon != null && weapon.Repairable.Durability > 0 && weapon.MalfState.State == Weapon.EMalfunctionState.None;
@@ -417,6 +477,7 @@ internal sealed class CombatWeaponSelection
                     }
 
                     Report(bot, "declined", target);
+                    Reserve.Clear();
                     _returnSource = _expected = null;
                     _retryAt = Time.time + 3f;
                 }

@@ -67,6 +67,8 @@ public partial class BotWeaponInfoClass : BotBase
     private float _nextReloadCheck;
     private readonly CombatWeaponSelection _selection = new();
 
+    internal Decision.LastRoundReserve Reserve => _selection.Reserve;
+
     internal bool OwnsReturn(Weapon held)
     {
         return _selection.OwnsReturn(held);

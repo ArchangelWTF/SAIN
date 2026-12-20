@@ -119,7 +119,7 @@ internal readonly struct RifleReloadCheck : IDisposable
             return true;
         }
 
-        if (gun.IsInInteraction() || gun.IsInReloadOperation())
+        if (gun.IsInInteraction() || gun.IsInReloadOperation() || bot.Info.WeaponInfo.Reserve.CanWait(held, UnityEngine.Time.time))
         {
             return false;
         }
@@ -239,6 +239,11 @@ internal readonly struct RifleReloadCheck : IDisposable
         }
 
         if (bot.SAINLayersActive && (CareHasPriority(bot) || gun.IsInInteraction() || gun.IsInReloadOperation()))
+        {
+            return false;
+        }
+
+        if (bot.Info.WeaponInfo.Reserve.Retain(secondary, main, UnityEngine.Time.time))
         {
             return false;
         }

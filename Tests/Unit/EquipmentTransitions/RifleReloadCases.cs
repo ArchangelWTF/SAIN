@@ -11,6 +11,7 @@ internal static class RifleReloadCases
     internal static void Run(Action<bool, string> check)
     {
         SidearmCases.Run(check);
+        LastRoundCases.Run(check);
         var bot = new BotComponent();
         var selector = bot.BotOwner.WeaponManager.Selector;
         var player = bot.BotOwner.GetPlayer;
@@ -141,6 +142,11 @@ internal static class RifleReloadCases
     }
 }
 
+namespace UnityEngine
+{
+    internal static class Time { public static float time; }
+}
+
 namespace EFT
 {
     internal interface IMedsController { }
@@ -173,6 +179,7 @@ namespace SAIN.Components
     internal sealed class TestDecision { internal ESelfActionType CurrentSelfDecision; }
     internal sealed class TestInfo
     {
+        internal readonly LastRoundReserve Reserve = new();
         internal TestInfo WeaponInfo => this;
         internal Weapon Returned;
         internal bool OwnsReturn(Weapon held) => held == Returned;

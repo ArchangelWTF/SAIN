@@ -26,7 +26,8 @@ namespace EFT.InventoryLogic
         internal Item ContainedItem;
         internal string RequiredCaliber = "Caliber556x45NATO";
         internal bool MagazineSlot;
-        internal bool CanAccept(Item item) => MagazineSlot ? item is Magazine { FitsSlot:true } : item is Ammo ammo && ammo.Caliber == RequiredCaliber;
+        internal int Well;
+        internal bool CanAccept(Item item) => MagazineSlot ? item is Magazine { FitsSlot:true } mag && mag.Well == Well : item is Ammo ammo && ammo.Caliber == RequiredCaliber;
     }
     internal class ContainerCollection : Item
     {
@@ -42,6 +43,8 @@ namespace EFT.InventoryLogic
     }
     internal class Magazine : Item
     {
+        internal int Well;
+        internal bool Movable = true;
         internal int Count, MaxCount = 30;
         internal bool AmmoCompatible = true;
         internal bool FitsSlot = true;
@@ -73,7 +76,8 @@ namespace EFT.InventoryLogic
             }
         }
         internal Magazine GetCurrentMagazine() => Magazine;
-        internal Slot GetMagazineSlot() => new() { MagazineSlot=true };
+        internal int Well;
+        internal Slot GetMagazineSlot() => new() { MagazineSlot=true, Well=Well };
     }
     internal class InventoryController
     {
@@ -104,6 +108,6 @@ namespace EFT.InventoryLogic
     internal static class ItemManipulator
     {
         internal static Result CheckMoveIgnoringTargetItem(Item item, Slot slot, InventoryController inventory) =>
-            new(item is Magazine && slot != null);
+            new(item is Magazine { Movable: true } && slot != null);
     }
 }

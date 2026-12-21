@@ -111,7 +111,7 @@ internal sealed class SquadSiege
                     {
                         if (
                             !Available(entry.Key, squad, _target)
-                            || (entry.Key.Position - entry.Value.Position).sqrMagnitude > 1
+                            || !AtPost(entry.Key, entry.Value.Position)
                             || !entry.Value.Exit.IsResolved(doors.TacticalRooms.Doors, doors.TacticalRooms.Complete)
                             || !entry.Value.Exit.VisibleFrom(entry.Key.Transform.EyePosition, 35)
                         )
@@ -200,7 +200,7 @@ internal sealed class SquadSiege
         _target = _lastContact = id;
         _usedAt = stamp;
         _nextCheck = Time.time + .5f;
-        _brakeUntil = _nextCheck;
+        _brakeUntil = Time.time + .75f;
         _deadline = Time.time + WatchDuration(squad.LeaderComponent?.Info.Personality);
         for (int i = 0; i < assigned.Length; i++)
         {
@@ -304,6 +304,28 @@ internal sealed class SquadSiege
         return float.IsFinite(at);
     }
 
+    private static bool WithinStoppingDistance(Vector3 offset) =>
+        offset.sqrMagnitude <= 2.25f && System.Math.Abs(offset.y) <= .5f;
+
+    private bool AtPost(BotComponent bot, Vector3 origin)
+    {
+        var offset = bot.Position - origin;
+        if (offset.sqrMagnitude <= 1f)
+        {
+            return true;
+        }
+
+        // The first squad check can run just before the guard's last frame of
+        // deceleration. Only a guard already slowing to a walk may finish that step.
+        if (Time.time >= _brakeUntil || !_braking.Contains(bot) || !_executing.Contains(bot) || !WithinStoppingDistance(offset))
+        {
+            return false;
+        }
+
+        var velocity = bot.Player.Velocity;
+        return velocity.x * velocity.x + velocity.z * velocity.z < 1f;
+    }
+
     internal bool Watch(BotComponent bot, out Vector3 center)
     {
         center = default;
@@ -320,11 +342,11 @@ internal sealed class SquadSiege
         }
         else if (Time.time < _brakeUntil && _braking.Contains(bot))
         {
-            // EFT still decelerates after a stop. Anchor once at rest, before
-            // the first coverage check. Rebuilding the action cannot rearm this.
+            // EFT still decelerates after a stop. Anchor once at rest.
+            // Rebuilding the action cannot rearm this.
             var velocity = bot.Player.Velocity;
             var offset = bot.Position - watch.Position;
-            if (offset.sqrMagnitude > 2.25f || System.Math.Abs(offset.y) > .5f)
+            if (!WithinStoppingDistance(offset))
             {
                 _braking.Remove(bot);
             }

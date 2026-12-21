@@ -143,12 +143,12 @@ foreach (string cause in new[]{"covered","disabled","coverage-lost","moved","los
         var watch = new SiegeWatchAction(new(runner));
         Time.time = .25f;
         watch.Start();
-        Time.time = scenario == "late" ? .51f : .38f;
+        Time.time = scenario == "late" ? .76f : .38f;
         if (scenario != "running") runner.Player.Velocity = default;
         runner.Position += new Vector3(0,scenario == "floor" ? .6f : 0,scenario == "too far" ? 1.6f : 1.14f);
         watch.Update(null);
         if (scenario == "blind") rooms.Map.Exits[0].Visible = _ => false;
-        Time.time = .55f;
+        Time.time = scenario == "late" ? .78f : .55f;
         Check(posts.TryHold(partner) == (scenario == "brake"), "only a stopped runner with coverage can settle "+scenario);
         if (scenario == "brake")
         {
@@ -157,6 +157,25 @@ foreach (string cause in new[]{"covered","disabled","coverage-lost","moved","los
             Time.time = 1.1f;
             Check(!posts.TryHold(partner), "one metre of subsequent drift breaks the watch");
         }
+    }
+}
+{
+    foreach (bool stops in new[] { true, false })
+    {
+        var (posts,runner,partner) = Setup();
+        runner.Player.Velocity = new(0,0,4);
+        Check(posts.TryHold(runner), "take a running post");
+        var watch = new SiegeWatchAction(new(runner));
+        watch.Start();
+        runner.Position += new Vector3(0,0,1.04f);
+        runner.Player.Velocity = new(0,0,.4f);
+        Time.time = .51f;
+        Check(posts.TryHold(partner), "still braking at first squad check");
+        Time.time = .58f;
+        if (stops) runner.Player.Velocity = default;
+        watch.Update(null);
+        Time.time = 1.05f;
+        Check(posts.TryHold(partner) == stops, "a guard must actually stop before the grace period expires");
     }
 }
 {

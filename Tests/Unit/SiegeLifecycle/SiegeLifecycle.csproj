@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../SAIN/Layers/Combat/Squad/SiegeWatchAction.cs" Link="SiegeWatchAction.cs"/>
     <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Checkers/EnemyKnownChecker.cs" Link="EnemyKnownChecker.cs"/>
     <Compile Include="../../../SAIN/Classes/Bot/SquadPlay/SquadSiege.cs" Link="SquadSiege.cs"/>
     <Compile Include="../../../SAIN/Classes/Bot/SquadPlay/SiegeCoverage.cs" Link="SiegeCoverage.cs"/>

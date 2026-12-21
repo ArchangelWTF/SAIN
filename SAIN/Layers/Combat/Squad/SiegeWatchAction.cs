@@ -6,10 +6,17 @@ namespace SAIN.Layers.Combat.Squad;
 
 internal sealed class SiegeWatchAction(BotOwner owner) : BotAction(owner, nameof(SiegeWatchAction)), IBotAction
 {
+    private float? _speedBeforeWatch;
+
     public override void Start()
     {
         base.Start();
-        Bot.Mover.Stop();
+        if (Bot.Decision.CurrentSquadDecision == ESquadDecision.WatchBuildingExit
+            && Bot.Squad.SquadInfo?.Siege.Watch(Bot, out _) == true)
+        {
+            _speedBeforeWatch = Bot.PlayerComponent.CharacterController.TargetMoveSpeed;
+            Bot.Mover.StopForSiege();
+        }
     }
 
     public override void Update(CustomLayer.ActionData data)
@@ -31,6 +38,11 @@ internal sealed class SiegeWatchAction(BotOwner owner) : BotAction(owner, nameof
 
     public override void Stop()
     {
+        if (_speedBeforeWatch is float speed && Bot.PlayerComponent.CharacterController.TargetMoveSpeed == 0f)
+        {
+            Bot.Mover.SetTargetMoveSpeed(speed);
+        }
+        _speedBeforeWatch = null;
         Bot.Squad.SquadInfo?.Siege.Stopped(Bot, Bot.Decision.CurrentSquadDecision == ESquadDecision.WatchBuildingExit);
         base.Stop();
     }

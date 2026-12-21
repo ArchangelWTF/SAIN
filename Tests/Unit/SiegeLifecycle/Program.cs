@@ -108,7 +108,7 @@ foreach (string cause in new[]{"covered","disabled","coverage-lost","moved","los
     Check(action.Display(a)==null && action.Display(b)==null,"assignment alone cannot display watching");
     foreach(var bot in new[]{a,b})
     {
-        bot.BotActivation.CurrentAction=new SiegeWatchAction();
+        bot.BotActivation.CurrentAction=new SiegeWatchAction(new(bot));
         Check(action.Watch(bot,out var exit) && Math.Sign(exit.x)==Math.Sign(bot.Position.x),"watch assigned exit");
         Check(action.Display(bot)=="SAIN:Action:Squad siege:Watching exit","native watcher caption");
         action.Watch(bot,out _);
@@ -131,6 +131,28 @@ foreach (string cause in new[]{"covered","disabled","coverage-lost","moved","los
     string expected=cause switch { "moved"=>"coverage-lost","lost-contact" or "other-room"=>"contact-lost",
                                     "expired"=>"watch-expired","interrupted"=>"watch-interrupted",_=>cause };
     Check(log.Count(e=>e.Stage==expected)==2,"release receipts for "+cause);
+}
+{
+    var (siege,a,_) = Setup();
+    var guard = new SiegeWatchAction(new(a));
+    guard.Start();
+    Check(a.Mover.Brakes == 0, "an unassigned watcher cannot stop the previous route");
+    guard.Stop();
+    Check(siege.TryHold(a), "post granted");
+    guard.Start();
+    guard.Update(null);
+    guard.OnSteeringTicked();
+    Check(a.Mover.Brakes == 1 && a.Mover.TargetMoveSpeed == 0f, "brake once on a live assignment");
+    guard.Stop();
+    Check(a.Mover.TargetMoveSpeed == .65f, "restore the previous pace on handoff");
+    guard.Start();
+    a.Mover.SetTargetMoveSpeed(.9f);
+    guard.Stop();
+    Check(a.Mover.Brakes == 2 && a.Mover.TargetMoveSpeed == .9f, "restart safely and preserve the next action's speed");
+    a.Decision.CurrentSquadDecision=ESquadDecision.None;
+    guard.Start();
+    Check(a.Mover.Brakes == 2, "stale assignments cannot brake a different decision");
+    guard.Stop();
 }
 {
     var (action,a,b)=Setup();

@@ -116,7 +116,16 @@ internal sealed class SiegeBuilding
     {
         // EFT also represents banks of windows with a dedicated component.
         // Its list of intact window IDs becomes empty when all panes break.
-        return portal != null && (portal is MultiWindowPortal || portal.portalType == BaseSpatialAudioPortal.PortalType.Window);
+        if (portal == null) return false;
+        if (portal is MultiWindowPortal || portal.portalType == BaseSpatialAudioPortal.PortalType.Window)
+            return true;
+        if (portal.portalType != BaseSpatialAudioPortal.PortalType.Static
+            && !(portal.portalType == BaseSpatialAudioPortal.PortalType.Opening
+                && portal is SpatialAudioPortal opening && string.IsNullOrEmpty(opening.DoorID)))
+            return false;
+        var box = portal.portalCollider;
+        return box != null && portal.transform.parent is { } parent
+            && SiegePortalShape.WindowGroup(parent.name, box.bounds.size.y);
     }
 
     internal static SiegeBuilding? Read(

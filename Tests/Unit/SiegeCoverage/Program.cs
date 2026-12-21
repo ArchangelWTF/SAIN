@@ -1,6 +1,15 @@
 using SAIN.SAINComponent.Classes.SquadPlay;
 
 static bool Window(string? type) => type == "Window";
+if (!SiegePortalShape.WindowGroup("all_windows_portals", 1.46f)
+    || !SiegePortalShape.WindowGroup("window_portals", 1.49f)
+    || SiegePortalShape.WindowGroup("window_portals", 2.06f)
+    || SiegePortalShape.WindowGroup("window_portals", float.NaN)
+    || SiegePortalShape.WindowGroup("window_portals", 0f)
+    || SiegePortalShape.WindowGroup(null, 1.46f)
+    || SiegePortalShape.WindowGroup("outside_windows_and_doors", 1.46f)
+    || SiegePortalShape.WindowGroup("all_windows_portals_annex", 1.46f))
+    throw new Exception("Dorms 1073 and 429: skip window links without excluding full-height passages");
 if (!SiegePortalShape.WindowsOnly(new[] { "Window" }, Window)
     || !SiegePortalShape.WindowsOnly(new[] { "Window", "Window" }, Window)
     || SiegePortalShape.WindowsOnly(new[] { "Window", "Opening" }, Window)

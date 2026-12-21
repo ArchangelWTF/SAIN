@@ -60,6 +60,8 @@ namespace EFT.InventoryLogic
         internal sealed class Condition { internal float Durability = 100; }
         internal Condition Repairable = new();
         internal EReloadMode ReloadMode;
+        internal bool BoltAction;
+        internal string WeapClass;
         internal Magazine Magazine;
         internal Malfunction MalfState = new();
         internal Slot[] Chambers = [new()];

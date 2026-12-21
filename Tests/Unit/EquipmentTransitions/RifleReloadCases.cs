@@ -12,6 +12,7 @@ internal static class RifleReloadCases
     {
         SidearmCases.Run(check);
         LastRoundCases.Run(check);
+        IndoorReturn(check);
         var bot = new BotComponent();
         var selector = bot.BotOwner.WeaponManager.Selector;
         var player = bot.BotOwner.GetPlayer;
@@ -140,6 +141,39 @@ internal static class RifleReloadCases
         check(swaps == 3, "Disabling tactical switching preserves the original selector");
         Console.WriteLine("Dual-rifle reload, care, native return and handoff regression passed.");
     }
+
+    private static void IndoorReturn(Action<bool, string> check)
+    {
+        var bot = new BotComponent { SAINLayersActive = false };
+        var player = bot.BotOwner.GetPlayer;
+        var selector = bot.BotOwner.WeaponManager.Selector;
+        var bolt = new Weapon { BoltAction = true, Magazine = new() { Count = 10 } };
+        var rifle = new Weapon { WeapClass = "assaultRifle", Magazine = new() { Count = 30 } };
+        player.Inventory.Equipment.GetSlot(FirstPrimaryWeapon).ContainedItem = bolt;
+        player.Inventory.Equipment.GetSlot(SecondPrimaryWeapon).ContainedItem = rifle;
+        player.HandsController = new Player.FirearmController { Item = rifle };
+        selector.EquipmentSlot = SecondPrimaryWeapon;
+        player.AIData.EnvironmentId = 1;
+        SAINPlugin.LoadedPreset.TacticalWeaponSwitch = true;
+        check(RifleReloadCheck.AllowIdleUpdate(selector), "A second rifle alone does not give SAIN ownership");
+        bot.Info.RangeDraw = rifle;
+        for (int tick = 0; tick < 60; tick++)
+            check(!RifleReloadCheck.AllowIdleUpdate(selector), "Keep the indoor W05 rifle during patrol");
+        check(RifleReloadCheck.AllowsDefaultPrimary(selector), "An explicit return to main still works");
+        player.AIData.EnvironmentId = 0;
+        check(RifleReloadCheck.AllowIdleUpdate(selector), "Leave the native selector alone outdoors");
+        player.Environment = EnvironmentType.Indoor;
+        check(!RifleReloadCheck.AllowIdleUpdate(selector), "Indoor environment also protects the W05 selection");
+        rifle.Magazine.Count = 0;
+        check(RifleReloadCheck.AllowIdleUpdate(selector), "An empty rifle cannot block a usable primary");
+        rifle.Magazine.Count = 30;
+        rifle.MalfState.State = Weapon.EMalfunctionState.Misfire;
+        check(RifleReloadCheck.AllowIdleUpdate(selector), "A jammed rifle cannot block a usable primary");
+        rifle.MalfState.State = Weapon.EMalfunctionState.None;
+        SAINPlugin.LoadedPreset.TacticalWeaponSwitch = false;
+        check(RifleReloadCheck.AllowIdleUpdate(selector), "Disabling weapon tactics releases the rifle");
+        SAINPlugin.LoadedPreset.TacticalWeaponSwitch = true;
+    }
 }
 
 namespace UnityEngine
@@ -149,10 +183,14 @@ namespace UnityEngine
 
 namespace EFT
 {
+    internal enum EnvironmentType { Outdoor, Indoor }
     internal interface IMedsController { }
     internal sealed class MedicalHands : IMedsController { }
     internal class Player
     {
+        internal readonly TestAIData AIData = new();
+        internal sealed class TestAIData { internal int EnvironmentId; }
+        internal EnvironmentType Environment;
         internal readonly Inventory Inventory = new();
         internal object HandsController;
         internal class FirearmController
@@ -182,7 +220,8 @@ namespace SAIN.Components
         internal readonly LastRoundReserve Reserve = new();
         internal TestInfo WeaponInfo => this;
         internal Weapon Returned;
-        internal bool OwnsReturn(Weapon held) => held == Returned;
+        internal Weapon RangeDraw;
+        internal bool OwnsDraw(Weapon held, string feature) => feature == "W03" ? held == Returned : feature == "W05" && held == RangeDraw;
         internal void ReportRetainedRifle(Weapon held, Weapon other, string reason) { }
     }
     internal sealed class TestOwner

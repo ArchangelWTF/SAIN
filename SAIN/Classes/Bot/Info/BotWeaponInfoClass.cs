@@ -69,9 +69,9 @@ public partial class BotWeaponInfoClass : BotBase
 
     internal Decision.LastRoundReserve Reserve => _selection.Reserve;
 
-    internal bool OwnsReturn(Weapon held)
+    internal bool OwnsDraw(Weapon held, string feature)
     {
-        return _selection.OwnsReturn(held);
+        return _selection.OwnsDraw(held, feature);
     }
 
     internal bool PendingSidearm

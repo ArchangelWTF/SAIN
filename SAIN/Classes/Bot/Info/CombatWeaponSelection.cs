@@ -22,9 +22,9 @@ internal sealed class CombatWeaponSelection
     private string _feature;
     private string _lastDrawFeature;
 
-    internal bool OwnsReturn(Weapon held)
+    internal bool OwnsDraw(Weapon held, string feature)
     {
-        return _expected != null ? _feature == "W03" && _expected == held : _lastDrawFeature == "W03" && _lastDraw == held;
+        return _expected != null ? _feature == feature && _expected == held : _lastDrawFeature == feature && _lastDraw == held;
     }
 
     internal bool PendingSidearm
@@ -305,8 +305,7 @@ internal sealed class CombatWeaponSelection
             return;
         }
 
-        bool indoors = bot.Player.AIData.EnvironmentId != 0 || bot.Player.Environment == EnvironmentType.Indoor;
-        if (indoors && main.BoltAction != other.BoltAction)
+        if (RifleReloadCheck.Indoors(bot.Player) && main.BoltAction != other.BoltAction)
         {
             var rifle = main.BoltAction ? other : main;
             if (rifle.WeapClass == "assaultRifle")

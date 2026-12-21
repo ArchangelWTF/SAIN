@@ -233,7 +233,7 @@ internal readonly struct RifleReloadCheck : IDisposable
 
         // W03 also runs during a layer handoff. Do not let the next native idle
         // tick undo its switch to a usable primary. Leave explicit draws alone.
-        if (!idle && !bot.SAINLayersActive && !bot.Info.WeaponInfo.OwnsReturn(secondary))
+        if (!idle && !bot.SAINLayersActive && !bot.Info.WeaponInfo.OwnsDraw(secondary, "W03"))
         {
             return true;
         }
@@ -244,6 +244,21 @@ internal readonly struct RifleReloadCheck : IDisposable
         }
 
         if (bot.Info.WeaponInfo.Reserve.Retain(secondary, main, UnityEngine.Time.time))
+        {
+            return false;
+        }
+
+        // EFT's idle tick can recall the bolt-action before W05 even sees its rifle ready.
+        // Keep only that exact indoor draw. Explicit changes and medical callbacks still run.
+        if (
+            idle
+            && main.BoltAction
+            && !secondary.BoltAction
+            && secondary.WeapClass == "assaultRifle"
+            && bot.Info.WeaponInfo.OwnsDraw(secondary, "W05")
+            && Indoors(owner.GetPlayer)
+            && CanFire(secondary)
+        )
         {
             return false;
         }
@@ -259,6 +274,11 @@ internal readonly struct RifleReloadCheck : IDisposable
         }
 
         return false;
+    }
+
+    internal static bool Indoors(Player player)
+    {
+        return player.AIData.EnvironmentId != 0 || player.Environment == EnvironmentType.Indoor;
     }
 
     private static bool CanFire(Weapon gun)

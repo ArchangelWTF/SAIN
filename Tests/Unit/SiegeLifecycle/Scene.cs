@@ -110,7 +110,7 @@ namespace SAIN.Components
         public Places KnownPlaces=new();
     }
     internal class SquadData { public Squad SquadInfo=new(); }
-    internal class Player { public EFT.EnvironmentType Environment; }
+    internal class Player { public EFT.EnvironmentType Environment; public Vector3 Velocity; }
     internal class Location { public bool IsIndoors; }
     internal class Memory { public Location Location=new(); public bool IsUnderFire; }
     internal class Owner { public Memory Memory=new(); }

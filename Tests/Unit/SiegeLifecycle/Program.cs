@@ -133,6 +133,30 @@ foreach (string cause in new[]{"covered","disabled","coverage-lost","moved","los
     Check(log.Count(e=>e.Stage==expected)==2,"release receipts for "+cause);
 }
 {
+    foreach (string scenario in new[] { "brake", "running", "stationary", "late", "floor", "too far", "blind" })
+    {
+        var (posts,runner,partner) = Setup();
+        if (scenario != "stationary") runner.Player.Velocity = new(0,0,5);
+        Check(posts.TryHold(runner), "take post "+scenario);
+        var watch = new SiegeWatchAction(new(runner));
+        watch.Start();
+        Time.time = scenario == "late" ? .51f : .38f;
+        if (scenario != "running") runner.Player.Velocity = default;
+        runner.Position += new Vector3(0,scenario == "floor" ? .6f : 0,scenario == "too far" ? 1.6f : 1.14f);
+        watch.Update(null);
+        if (scenario == "blind") rooms.Map.Exits[0].Visible = _ => false;
+        Time.time = .55f;
+        Check(posts.TryHold(partner) == (scenario == "brake"), "only a stopped runner with coverage can settle "+scenario);
+        if (scenario == "brake")
+        {
+            runner.Position += new Vector3(0,0,1.01f);
+            watch.Update(null);
+            Time.time = 1.1f;
+            Check(!posts.TryHold(partner), "one metre of subsequent drift breaks the watch");
+        }
+    }
+}
+{
     var (siege,a,_) = Setup();
     var guard = new SiegeWatchAction(new(a));
     guard.Start();

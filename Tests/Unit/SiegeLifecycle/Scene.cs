@@ -138,7 +138,7 @@ namespace SAIN.Components
         public float TargetMoveSpeed=.65f;
         public int Brakes;
         public void SetTargetMoveSpeed(float speed)=>TargetMoveSpeed=speed;
-        public void StopForSiege(){ Brakes++; SetTargetMoveSpeed(0); }
+        public void StopForSiege()=>Brakes++;
         public void LookToPoint(Vector3 point) {}
     }
     public class BotComponent(string id)

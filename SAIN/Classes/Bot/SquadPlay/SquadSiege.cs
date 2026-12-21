@@ -216,6 +216,9 @@ internal sealed class SquadSiege
             if (velocity.x * velocity.x + velocity.z * velocity.z > 1f)
             {
                 _braking.Add(member);
+                // Squad members do not switch actions on the same frame. Stop
+                // the previous route now, but let the watch own the speed cap.
+                member.Mover.StopForSiege();
             }
             Log(member, "assigned", id, map.Exits[i].Id);
         }

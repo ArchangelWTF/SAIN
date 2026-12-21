@@ -785,7 +785,6 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         }
 
         Bot.PlayerComponent.CharacterController.SetWantToSprint(false);
-        SetTargetMoveSpeed(0f);
         Bot.Player.Move(Vector2.zero);
     }
 

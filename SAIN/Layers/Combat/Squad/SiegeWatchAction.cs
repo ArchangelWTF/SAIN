@@ -16,6 +16,7 @@ internal sealed class SiegeWatchAction(BotOwner owner) : BotAction(owner, nameof
         {
             _speedBeforeWatch = Bot.PlayerComponent.CharacterController.TargetMoveSpeed;
             Bot.Mover.StopForSiege();
+            Bot.Mover.SetTargetMoveSpeed(0f);
         }
     }
 

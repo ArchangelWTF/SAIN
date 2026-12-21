@@ -138,7 +138,10 @@ foreach (string cause in new[]{"covered","disabled","coverage-lost","moved","los
         var (posts,runner,partner) = Setup();
         if (scenario != "stationary") runner.Player.Velocity = new(0,0,5);
         Check(posts.TryHold(runner), "take post "+scenario);
+        Check(runner.Mover.Brakes == (scenario == "stationary" ? 0 : 1)
+            && runner.Mover.TargetMoveSpeed == .65f, "stop the old route before the layer takes control "+scenario);
         var watch = new SiegeWatchAction(new(runner));
+        Time.time = .25f;
         watch.Start();
         Time.time = scenario == "late" ? .51f : .38f;
         if (scenario != "running") runner.Player.Velocity = default;

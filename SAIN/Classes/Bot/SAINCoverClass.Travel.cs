@@ -1,3 +1,4 @@
+using EFT;
 using SAIN.Models.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using SAIN.SAINComponent.Classes.Mover;
@@ -12,6 +13,7 @@ public partial class SAINCoverClass
     private IBotPathData _facingPath;
     private Vector3 _facingPosition;
     private Enemy _facingEnemy;
+    private bool _watchingWhileLimping;
 
     private bool WantsContactFacing
     {
@@ -19,7 +21,7 @@ public partial class SAINCoverClass
         {
             return _facingPath != null
                 && _facingPath == Bot.Mover.ActivePath
-                && _facingPath.SprintReason == FacingReason
+                && (_watchingWhileLimping ? !Player.MovementContext.CanSprint : _facingPath.SprintReason == FacingReason)
                 && !Player.IsSprintEnabled;
         }
     }
@@ -70,7 +72,6 @@ public partial class SAINCoverClass
             || enemy.KnownPlaces.LastSeenPlace is not { } sight
             || cover == null
             || cover.Collider == null
-            || cover.CoverData.IsBad
             || cover.Spotted
             || CoverInUse != null
             || path?.Moving != true
@@ -85,13 +86,22 @@ public partial class SAINCoverClass
 
         var toCover = cover.Position - Bot.Position;
         toCover.y = 0;
-        if (!config.FaceContact(enemy.TimeSinceSeen, (sight.Position - Bot.Position).sqrMagnitude, toCover.sqrMagnitude))
+        // The distance and short-dash settings decide when to give up a sprint.
+        // A limping bot has no sprint to trade. Keep the path's request intact
+        // so the bot can run again as soon as its leg permits it.
+        bool watch = CanWatchWhileLimping(enemy, config.VisionAge);
+        // A rescan can reject the destination while its route is still active.
+        // Keep watching the threat until the mover replaces that route.
+        if (
+            !watch
+            && (cover.CoverData.IsBad || !config.FaceContact(enemy.TimeSinceSeen, (sight.Position - Bot.Position).sqrMagnitude, toCover.sqrMagnitude))
+        )
         {
             ReleaseTravelFacing(enemy);
             return;
         }
 
-        if (path.SprintReason != FacingReason)
+        if (!watch && path.SprintReason != FacingReason)
         {
             path.RequestEndSprint(ESprintUrgency.High, FacingReason);
         }
@@ -102,9 +112,35 @@ public partial class SAINCoverClass
         }
 
         _facingPath = path;
+        _watchingWhileLimping = watch;
         _facingEnemy = enemy;
         _facingPosition = sight.Position;
         _travelFacing.Observe(Time.time, PhysicallyFacingContact);
+    }
+
+    private bool CanWatchWhileLimping(Enemy enemy, float memory)
+    {
+        var movement = Player.MovementContext;
+        if (
+            movement.CanSprint
+            || !(movement.PhysicalConditionIs(EPhysicalCondition.LeftLegDamaged) || movement.PhysicalConditionIs(EPhysicalCondition.RightLegDamaged))
+            || BotOwner.Medecine.Using
+            || Bot.DoorOpener.ProtectEntryPath
+            || Bot.Flashed.IsFlashed
+            || Player.HandsController is not Player.FirearmController
+        )
+        {
+            return false;
+        }
+
+        // Losing visual contact during a reload must not turn a recent personal
+        // sighting into a live target. Only steer toward the stored sight point.
+        float age = enemy.TimeSinceSeen;
+        return age >= 0
+            && age < memory
+            && enemy.InLineOfSight
+            && enemy.CanShoot
+            && (BotOwner.WeaponManager.Reload.Reloading || BotOwner.WeaponManager.HaveBullets);
     }
 
     private void ReleaseTravelFacing(Enemy enemy)
@@ -112,6 +148,7 @@ public partial class SAINCoverClass
         var prior = _facingPath;
         _travelFacing = default;
         _facingPath = null;
+        _watchingWhileLimping = false;
         _facingEnemy = null;
         if (
             prior == null
@@ -154,9 +191,14 @@ public partial class SAINCoverClass
             && WantsContactFacing
             && !Bot.ManualShoot.Shooting
             && Bot.ManualShoot.Reason == EShootReason.None
-            && Bot.Aim.AimStatus == AimStatus.NoTarget
+            && (Bot.Aim.AimStatus == AimStatus.NoTarget || (_watchingWhileLimping && busy && BotOwner.WeaponManager.Reload.Reloading))
         )
         {
+            if (busy)
+            {
+                Bot.Aim.LoseAimTarget();
+            }
+
             Bot.Steering.LookToPoint(_facingPosition + Vector3.up * 1.3f);
             return true;
         }

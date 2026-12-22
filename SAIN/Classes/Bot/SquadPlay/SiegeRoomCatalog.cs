@@ -88,8 +88,9 @@ internal sealed class SiegeRoomCatalog
         return ReferenceEquals(_sources[index].Rooms, rooms) && _sources[index].Count == (rooms?.Count ?? 0);
     }
 
-    internal SpatialAudioRoom? RoomAt(Vector3 point)
+    internal SpatialAudioRoom? RoomAt(Vector3 point, out string miss)
     {
+        miss = _rooms.Count == 0 ? "empty-catalog" : "no-interior-volume";
         SpatialAudioRoom? best = null;
         SpatialAudioRoom? edge = null;
         foreach (var room in _rooms)
@@ -152,6 +153,7 @@ internal sealed class SiegeRoomCatalog
             {
                 if (SiegeBuilding.Contains(room, point))
                 {
+                    miss = "outdoor-volume";
                     return null;
                 }
 
@@ -163,6 +165,7 @@ internal sealed class SiegeRoomCatalog
                 continue;
             }
 
+            miss = "unverified-edge";
             foreach (var box in room.Colliders)
             {
                 if (box == null || !box.enabled)
@@ -200,6 +203,7 @@ internal sealed class SiegeRoomCatalog
 
                 if (candidate != null && candidate != room)
                 {
+                    miss = "ambiguous-edge";
                     return null;
                 }
 

@@ -39,6 +39,12 @@ public class SAINSteeringClass : BotComponentClassBase
     {
         enemy ??= Bot.GoalEnemy;
 
+        if (Bot.Suppression.TurningToFoliageCue(enemy, out var foliage))
+        {
+            LookToPoint(foliage);
+            return true;
+        }
+
         if (Bot.Decision.EnemyDecisions.TryLookAtLastSeen(enemy, out var aim))
         {
             LookToPoint(aim);

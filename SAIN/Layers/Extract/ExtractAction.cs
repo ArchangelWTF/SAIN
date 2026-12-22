@@ -229,15 +229,21 @@ internal class ExtractAction(BotOwner bot) : BotAction(bot, "Extract"), IBotActi
             ActivateExfil(Bot.Memory.Extract.ExfilPoint);
 
             float timeRemaining = ExtractTimer - Time.time;
-            Logger.LogInfo($"{BotOwner.name} Starting Extract Timer of {timeRemaining}");
+            if (Logger.InfoEnabled)
+            {
+                Logger.LogInfo($"{BotOwner.name} Starting Extract Timer of {timeRemaining}");
+            }
             Bot.Mover.PauseMovement(timeRemaining);
         }
 
         if (ExtractTimer < Time.time)
         {
-            Logger.LogInfo(
-                $"{BotOwner.name} Extracted at {point} for extract {Bot.Memory.Extract.ExfilPoint.Settings.Name} at {System.DateTime.UtcNow}"
-            );
+            if (Logger.InfoEnabled)
+            {
+                Logger.LogInfo(
+                    $"{BotOwner.name} Extracted at {point} for extract {Bot.Memory.Extract.ExfilPoint.Settings.Name} at {System.DateTime.UtcNow}"
+                );
+            }
             BotManagerComponent.Instance?.BotExtractManager?.LogExtractionOfBot(
                 BotOwner,
                 point,

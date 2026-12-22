@@ -1,6 +1,5 @@
 ﻿using System;
 using EFT;
-using SAIN.Classes;
 using SAIN.Components;
 using SAIN.SAINComponent.Classes.EnemyClasses;
 using UnityEngine;
@@ -80,14 +79,13 @@ public class AimClass : BotComponentClassBase, IBotClass
             return false;
         }
 
-        Vector3 firePort = bot.Transform.WeaponData.FirePort;
-        Vector3 ballisticOffset = PlayerMovementController.Util.CalculateBallisticOffset(
-            firePort,
+        Vector3 aimPoint = ContactAimPoint.Calculate(
+            bot.Transform.WeaponData.FirePort,
             shootPoint,
             enemy.EnemyPlayer.Velocity,
-            weaponInfo.BulletSpeed
+            weaponInfo.BulletSpeed,
+            preparedOpening
         );
-        Vector3 aimPoint = shootPoint + ballisticOffset;
 
         var smoother = enemy.PositionSmoother;
 

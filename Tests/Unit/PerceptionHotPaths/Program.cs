@@ -7,6 +7,7 @@ using SAIN.Components;
 using Unity.Jobs;
 
 SAIN.Components.PlayerComponentSpace.PartsFixture.Verify();
+ScavChecks.Verify();
 
 // Compare the three independent public updates with the batched path, including
 // a moving limb, all hit combinations and the quarter-second visibility boundary.
@@ -128,6 +129,24 @@ if (!rejected.ShallSkipRetry(2.9f, new Vector3(1.9f, 0, 0), new Vector3(0, 0, 1.
     || rejected.ShallSkipRetry(2f, new Vector3(2f, 0, 0), default)
     || rejected.ShallSkipRetry(2f, default, new Vector3(0, 0, 2f)))
     throw new Exception("Rejected collider retry did not follow time and movement");
+
+var scan = new SainBotCoverData();
+for (int i = 0; i < 500; ++i)
+{
+    var entry = new SainBotColliderData(i % 37 == 0 ? null : new Collider());
+    entry.SetRetry(1f, default, default);
+    if (i == 380) entry.CoverPoint = new CoverPoint();
+    scan.ValidCollidersList.Add(entry);
+}
+int checks = 0;
+if (scan.NextCandidate(0, 2f, default, default, ref checks) != 380 || checks != 370 ||
+    scan.NextCandidate(381, 2f, default, default, ref checks) != 500 || checks != 486 ||
+    scan.NextCandidate(0, 3f, default, default, ref checks) != 1 ||
+    scan.NextCandidate(2, 2f, new Vector3(2f,0,0), default, ref checks) != 2 ||
+    scan.NextCandidate(3, 2f, default, new Vector3(0,0,2f), ref checks) != 3)
+    throw new Exception("Cover scan skipped a live candidate or reused state across a yield");
+Console.WriteLine("Passed 500-collider cover scan with destroyed entries, cached points, expiration and movement.");
+CoverPathChecks.Run();
 
 var sensors = Enumerable.Range(0, 3)
     .Select(_ => new EnemyPartDataClass(EBodyPart.Head, new(), [body])).ToArray();

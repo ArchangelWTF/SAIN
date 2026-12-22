@@ -1,4 +1,5 @@
 using EFT;
+using EFT.InventoryLogic;
 using SAIN.Components;
 using SAIN.Preset.Shared.Enums;
 using UnityEngine;
@@ -19,11 +20,17 @@ public class SAINSelfActionClass : BotComponentClassBase
     private float _nextCheckTime;
     private ESelfActionType _waitDecision;
     private float _waitStartTime;
+    internal CombatReload.Interruption InterruptedReload;
 
     // TODO: this should be getting called from the main layers and not in a random manual update. Similar to steer by priority
     public override void ManualUpdate()
     {
         base.ManualUpdate();
+        if (InterruptedReload.Active)
+        {
+            InterruptedReload.Observe(Player.HandsController?.Item as Weapon, BotOwner.WeaponManager?.Reload?.Reloading == true, Time.time);
+        }
+
         var receipt = Bot.Decision?.SelfActionDecisions?.AidReceipt;
         if (receipt?.Pending == true)
         {
@@ -251,9 +258,9 @@ public class SAINSelfActionClass : BotComponentClassBase
 
     public void BotCancelReload()
     {
-        if (BotOwner.WeaponManager.Reload.Reloading)
+        if (BotOwner.WeaponManager?.Reload?.Reloading == true && Player.HandsController is Player.FirearmController firearm)
         {
-            //BotOwner.WeaponManager.Reload.TryStopReload();
+            InterruptedReload.RequestFinish(firearm);
         }
     }
 

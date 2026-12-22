@@ -347,8 +347,11 @@ public class SAINBotUnstuckClass : BotComponentClassBase
         if (IsTeleporting)
         {
             TeleportWithLimit(teleportDestination.Value + Vector3.up * 0.25f);
-            float distance = (teleportDestination.Value - botPosition).magnitude;
-            Logger.LogDebug($"Teleporting stuck bot: [{Player.name}] [{distance}] meters to the next corner they are trying to go to");
+            if (Logger.DebugEnabled)
+            {
+                float distance = (teleportDestination.Value - botPosition).magnitude;
+                Logger.LogDebug($"Teleporting stuck bot: [{Player.name}] [{distance}] meters to the next corner they are trying to go to");
+            }
             _botStuckAfterVault = false;
             BotIsStuck = false;
         }

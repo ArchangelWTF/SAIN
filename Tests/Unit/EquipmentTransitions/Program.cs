@@ -95,6 +95,16 @@ Require(watch.IsStale(9.1,true,false,6), "Stale flag after operation");
 Require(!watch.IsStale(10,false,false,6) && !watch.IsStale(11,true,false,6), "New flag starts a new timer");
 Require(!watch.IsStale(5,true,false,6) && !watch.IsStale(10.9,true,false,6), "Clock reset");
 Require(!watch.IsStale(double.NaN,true,false,6), "Invalid clock");
+object scavRifle = new(), replacement = new();
+for (int tick = 0; tick < 6; tick++)
+    Require(!watch.IsStale(tick,true,false,6,scavRifle), "Scav reload grace");
+Require(!watch.IsStale(6,true,true,6,scavRifle), "Real Scav reload resets the idle timer");
+for (int tick = 7; tick < 13; tick++)
+    Require(!watch.IsStale(tick,true,false,6,scavRifle), "Full idle window after native reload");
+Require(!watch.IsStale(13,true,false,6,replacement), "Switching rifles resets the idle timer");
+Require(!watch.IsStale(25,true,false,6,replacement), "Time asleep is not idle observation");
+for (int tick = 26; tick <= 31; tick++)
+    Require(watch.IsStale(tick,true,false,6,replacement) == (tick == 31), "Only the same idle Scav rifle can clear a stale reload");
 int reloadCases = 0;
 RifleReloadCases.Run(Require);
 ReloadGainCases.Run((result,label) => { Require(result,label); reloadCases++; });

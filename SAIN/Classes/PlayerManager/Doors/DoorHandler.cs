@@ -96,7 +96,7 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
             && (!ModDetection.ProjectFikaLoaded || ModDetection.FikaInterop.IsServer())
         )
         {
-            _openLeaves ??= new OpenLeafCarver(currentTime, message => Logger.LogInfo(message), ResolveController);
+            _openLeaves ??= new OpenLeafCarver(currentTime, ResolveController);
             _openLeaves.Tick(currentTime);
         }
         else if (_openLeaves != null)
@@ -201,35 +201,35 @@ public class DoorHandler : GameWorldBase, IGameWorldClass
 
     private void disableDoors()
     {
-        int doorCount = 0;
+        int before = _disabledDoors.Count;
         // Code taken from Drakia's Door Randomizer Mod
-        UnityEngine
-            .Object.FindObjectsOfType<Door>()
-            .ExecuteForEach(door =>
-            {
-                if (DisableDoor(door))
-                {
-                    doorCount++;
-                }
-            });
+        foreach (var door in UnityEngine.Object.FindObjectsOfType<Door>())
+        {
+            DisableDoor(door);
+        }
 
         _doorsDisabled = true;
-        Logger.LogDebug($"Disabled Doors: {doorCount}");
+        if (Logger.DebugEnabled)
+        {
+            Logger.LogDebug($"Disabled Doors: {_disabledDoors.Count - before}");
+        }
     }
 
     private void enableDoors()
     {
-        int doorCount = 0;
         foreach (var door in _disabledDoors)
         {
             door.Value.gameObject.SmartEnable();
             door.Value.enabled = true;
-            doorCount++;
+        }
+
+        if (Logger.DebugEnabled)
+        {
+            Logger.LogDebug($"Enabled Doors: {_disabledDoors.Count}");
         }
 
         _disabledDoors.Clear();
         _doorsDisabled = false;
-        Logger.LogDebug($"Enabled Doors: {doorCount}");
     }
 
     private bool _doorsDisabled;

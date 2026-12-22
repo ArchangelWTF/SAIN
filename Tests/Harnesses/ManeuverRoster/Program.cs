@@ -32,4 +32,43 @@ var v=Team("three","x","z");Random.Roll=1;int before=Random.Draws;
 Check(!v["x"].SquadCombat.Decide(out _)&&Random.Draws==before+1,"One group draw");
 Random.Roll=0;Time.time=72;Check(!v["z"].SquadCombat.Decide(out _)&&Random.Draws==before+1,"30-second failed draw stable across members");
 Time.time=72.04f;Check(v["z"].SquadCombat.Decide(out _)&&Random.Draws==before+2,"New draw after 30 seconds");
+var journal=GameWorldComponent.Instance;
+Check(journal.Logs.Count==0,"Quiet diagnostics");
+var customs=Team("customs","leader","rear","aggressive");
+var lead=customs["leader"];var rear=customs["rear"];var far=customs["aggressive"];
+lead.Position=new(-151.17f,1.23f,-125.54f);
+rear.Position=new(-149.66f,1.29f,-121.22f);
+far.Position=new(-151.39f,1f,-105.61f);far.Personality=EPersonality.Wreckless;
+foreach(var bot in customs.Values)bot.GoalEnemy.LastKnownPosition=new(-133.99f,-2.47f,-202.92f);
+before=Random.Draws;
+Check(!lead.SquadCombat.Decide(out why)&&why=="maneuverTooFew"&&Random.Draws==before,"Customs: nearby squadmates outside their individual 80 m contact range");
+rear.Position=new(-149.59f,1.3f,-125.72f);
+Check(lead.SquadCombat.Decide(out _)&&lead.SquadCombat.Role==EMode.ManeuverFlank,"Recruit available member instead of the out-of-range Wreckless bot");
+Check(!far.SquadCombat.Decide(out why)&&why=="maneuverNoRole","Unavailable member not reserved");
+foreach(Action<BotComponent> block in new Action<BotComponent>[] {
+    m=>m.GoalEnemy.LastKnownPosition=null,
+    m=>m.GoalEnemy.LastKnownPosition=new(80.01f),
+    m=>m.GoalEnemy.TimeSinceLastKnownUpdated=20.01f,
+    m=>m.CurrentState=ESuppressionState.Heavy,
+    m=>m.CurrentState=ESuppressionState.Extreme })
+{
+    var pair=Team("unavailable-"+checks,"one","two");
+    block(pair["two"]);
+    Check(!pair["one"].SquadCombat.Decide(out why)&&why=="maneuverTooFew","Member must be able to join using its own evidence");
+}
+var support=Team("support","one","two");
+support["two"].GoalEnemy.LastKnownPosition=new(80,100);
+support["two"].GoalEnemy.TimeSinceLastKnownUpdated=20;
+support["two"].Personality=EPersonality.Wreckless;
+support["two"].IsUnderFire=true;
+Check(support["one"].SquadCombat.Decide(out _)&&support["one"].SquadCombat.Role==EMode.ManeuverFlank,"Within range under fire may support but not flank");
+var absent=Team("absent","watch","move");
+absent["move"].Personality=EPersonality.Wreckless;
+journal.WritesActions=true;
+Check(absent["watch"].SquadCombat.Decide(out _)&&journal.Logs.Single()==("move","flanker-reserved","watch"),"Record the actual assigned flanker");
+Time.time+=2.99f;
+Check(absent["watch"].SquadCombat.Tick(),"No abandonment before three seconds");
+absent["move"].GoalEnemy.LastKnownPosition=new(95);
+Time.time+=.02f;
+Check(!absent["watch"].SquadCombat.Tick()&&journal.Logs.Last()==("move","flanker-absent","enemyTooFar"),"Capture late range loss");
 Console.WriteLine($"{checks} native maneuver roster, cached assignment and timing cases passed.");

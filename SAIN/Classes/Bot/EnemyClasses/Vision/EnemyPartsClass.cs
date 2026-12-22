@@ -29,11 +29,13 @@ public class EnemyPartsClass
         _expired = false;
     }
 
+    internal bool HasCachedMiss(float currentTime) => _expired && currentTime >= _expiredAt;
+
     public void Update(float currentTime)
     {
         // Once every flag is false, time alone cannot reactivate a part.
         // Re-evaluate on a new ray, an independent part update or a clock rewind.
-        if (_expired && currentTime >= _expiredAt)
+        if (HasCachedMiss(currentTime))
         {
             return;
         }

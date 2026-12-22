@@ -6,6 +6,7 @@ namespace UnityEngine
     {
         public float sqrMagnitude => x*x+y*y+z*z;
         public float magnitude => MathF.Sqrt(sqrMagnitude);
+        public static float Dot(Vector3 a, Vector3 b) => a.x*b.x + a.y*b.y + a.z*b.z;
         public static Vector3 up => new(0, 1, 0);
         public static Vector3 operator +(Vector3 a,Vector3 b) => new(a.x+b.x,a.y+b.y,a.z+b.z);
         public static Vector3 operator -(Vector3 a,Vector3 b) => new(a.x-b.x,a.y-b.y,a.z-b.z);

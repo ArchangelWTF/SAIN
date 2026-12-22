@@ -745,9 +745,10 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
         {
             return true;
         }
-#if DEBUG
-#endif
-        Logger.LogDebug($"Failed to recalculate path to cover point, path status: {coverPathData.Path.status}");
+        if (Logger.DebugEnabled)
+        {
+            Logger.LogDebug($"Failed to recalculate path to cover point, path status: {coverPathData.Path.status}");
+        }
         return false;
     }
 
@@ -765,6 +766,26 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
     {
         BotOwner?.Mover?.Stop();
         _activePath?.Cancel();
+    }
+
+    internal void StopForSiege()
+    {
+        // A normal cancellation can keep driving the bot beyond its one-metre post.
+        // Completing a path promotes the other buffer. Drop that stale route too,
+        // only at the handoff to guarding, before the next decision can issue one.
+        BotOwner?.Mover?.Stop();
+        if (_activePath != null)
+        {
+            var queued = ReferenceEquals(_activePath, _preparedPath1) ? _preparedPath2 : _preparedPath1;
+            _activePath.Stop(false, "siege post");
+            if (ReferenceEquals(_activePath, queued))
+            {
+                queued.Stop(false, "siege post");
+            }
+        }
+
+        Bot.PlayerComponent.CharacterController.SetWantToSprint(false);
+        Bot.Player.Move(Vector2.zero);
     }
 
     public void PauseMovement(float forDuration)

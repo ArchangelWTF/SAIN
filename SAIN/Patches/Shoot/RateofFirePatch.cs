@@ -3,6 +3,7 @@ using EFT;
 using EFT.InventoryLogic;
 using HarmonyLib;
 using SAIN.Components;
+using SAIN.SAINComponent.Classes.WeaponFunction;
 using SPT.Reflection.Patching;
 using UnityEngine;
 using static SAIN.Helpers.Shoot;
@@ -61,7 +62,10 @@ public class BotShootPatch : ModulePatch
             __instance.timeFingerDown = Time.time;
             __instance.LastTriggerPressd = Time.time;
             __instance.ShootController.IsInLauncherMode();
-            __instance.ShootController.SetTriggerPressed(true);
+            if (!SingleShotRecovery.Check(bot, bot.Player.HandsController as Player.FirearmController, true))
+            {
+                __instance.ShootController.SetTriggerPressed(true);
+            }
             botOwner.AimingManager.CurrentAiming.TriggerPressedDone();
             __result = true;
             return false;

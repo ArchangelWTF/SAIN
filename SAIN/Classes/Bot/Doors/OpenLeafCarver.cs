@@ -47,7 +47,6 @@ internal sealed class OpenLeafCarver
     }
 
     private readonly ConditionalWeakTable<BotPathDataManual, PathStamp> _pathTimes = new();
-    private readonly Action<string> _log;
     private readonly Func<BotDoorsController?> _resolveController;
     private readonly float _started;
     private float _nextCheck;
@@ -67,10 +66,9 @@ internal sealed class OpenLeafCarver
         get { return _cuts.Count != 0; }
     }
 
-    internal OpenLeafCarver(float now, Action<string> log, Func<BotDoorsController?> resolveController)
+    internal OpenLeafCarver(float now, Func<BotDoorsController?> resolveController)
     {
         _started = _nextCheck = now;
-        _log = log;
         _resolveController = resolveController;
     }
 
@@ -192,9 +190,9 @@ internal sealed class OpenLeafCarver
                     }
                 }
 
-                if (_registered.Count != before)
+                if (_registered.Count != before && Logger.InfoEnabled)
                 {
-                    _log(
+                    Logger.LogInfo(
                         $"SAIN open door leaves: {_registered.Count} links indexed, {_linksByDoor.Count} doors, {_waiting.Count} open links queued ({now - _started:F0}s)."
                     );
                 }
@@ -204,7 +202,7 @@ internal sealed class OpenLeafCarver
         if (_registered.Count == 0 && !_waitingReported && now - _started >= LateDiscovery)
         {
             _waitingReported = true;
-            _log("SAIN open door leaves: still waiting for initialized door links; retrying.");
+            Logger.LogInfo("SAIN open door leaves: still waiting for initialized door links; retrying.");
         }
     }
 
@@ -497,6 +495,9 @@ internal sealed class OpenLeafCarver
         _carved.Clear();
         _cuts.Clear();
         _roomChecks.Clear();
-        _log($"SAIN open door leaves: {_activated} cuts, {_closed} removed, {_repaths} stale paths, {_withoutRoom.Count} without room.");
+        if (Logger.InfoEnabled)
+        {
+            Logger.LogInfo($"SAIN open door leaves: {_activated} cuts, {_closed} removed, {_repaths} stale paths, {_withoutRoom.Count} without room.");
+        }
     }
 }

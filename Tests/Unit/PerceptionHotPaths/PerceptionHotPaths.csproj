@@ -5,11 +5,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/ScavBackground.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Vision/EnemyPartsClass.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Vision/EnemyPartDataClass.cs" />
     <Compile Include="../../../SAIN/Classes/Bot/EnemyClasses/Vision/RaycastResult.cs" />
     <Compile Include="../../../SAIN/Classes/Coverfinder/SainBotCoverData.cs" />
     <Compile Include="../../../SAIN/Classes/Coverfinder/SainBotColliderData.cs" />
+    <Compile Include="../../../SAIN/Classes/Coverfinder/PathData.cs" />
     <Compile Include="../../../SAIN/Classes/BotManager/Jobs/EnemyPlaceRaycastJob.cs" />
     <Compile Include="../../../SAIN/Models/Enums/ERaycastCheck.cs" />
   </ItemGroup>

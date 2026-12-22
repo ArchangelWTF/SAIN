@@ -13,7 +13,22 @@ namespace EFT { public enum EnvironmentType { Outdoor,Indoor } }
 namespace SAIN.Preset.Shared.Enums { public enum ESelfActionType { None,FirstAid } }
 namespace SAIN.Preset.Shared.Models.Preset.Personalities
 { public enum EPersonality { Normal,Chad,GigaChad,Wreckless,Rat,Coward,Timmy,SnappingTurtle,Custom1 } }
-namespace SAIN.Layers.Combat.Squad { public class SiegeWatchAction {} }
+namespace DrakiaXYZ.BigBrain.Brains { public class CustomLayer { public class ActionData {} } }
+namespace EFT { internal record BotOwner(SAIN.Components.BotComponent Bot); }
+namespace SAIN.Preset.Shared.Enums { public enum ESquadDecision { None,WatchBuildingExit } }
+namespace SAIN.Layers
+{
+    internal interface IBotAction {}
+    internal abstract class BotAction(EFT.BotOwner owner, string name)
+    {
+        protected Components.BotComponent Bot => owner.Bot;
+        public string Name { get; } = name;
+        public virtual void Start() { Bot.BotActivation.CurrentAction=this; }
+        public abstract void Update(DrakiaXYZ.BigBrain.Brains.CustomLayer.ActionData data);
+        public virtual void OnSteeringTicked() {}
+        public virtual void Stop() {}
+    }
+}
 namespace SAIN
 {
     public class General { public bool WatchBuildingExits=true; }
@@ -42,7 +57,7 @@ namespace SAIN.SAINComponent.Classes.SquadPlay
         internal bool Complete=true;
         internal object Doors=new();
         internal SiegeBuilding Find(Vector3 point,object controller,out string reason,out string door)
-        { reason="unresolved-exit-door"; door="missing"; return Map; }
+        { reason=Map == null ? "unresolved-exit-door" : "mapped"; door="missing"; return Map; }
     }
     internal class DoorHandler { internal Rooms TacticalRooms=new(); internal object ResolveController()=>this; }
 }
@@ -95,7 +110,7 @@ namespace SAIN.Components
         public Places KnownPlaces=new();
     }
     internal class SquadData { public Squad SquadInfo=new(); }
-    internal class Player { public EFT.EnvironmentType Environment; }
+    internal class Player { public EFT.EnvironmentType Environment; public Vector3 Velocity; }
     internal class Location { public bool IsIndoors; }
     internal class Memory { public Location Location=new(); public bool IsUnderFire; }
     internal class Owner { public Memory Memory=new(); }
@@ -103,6 +118,7 @@ namespace SAIN.Components
     internal class Decision
     {
         public ESelfActionType CurrentSelfDecision;
+        public ESquadDecision CurrentSquadDecision=ESquadDecision.WatchBuildingExit;
         public Decision EnemyDecisions=>this;
         public bool LeaveQuietly(Enemy enemy)=>false;
     }
@@ -116,8 +132,20 @@ namespace SAIN.Components
         public void ReportTacticalSearch(Enemy enemy,string reason,float duration,float quiet) {}
     }
     internal class Transform { public Vector3 EyePosition; }
+    internal class Movement
+    {
+        public Movement CharacterController=>this;
+        public float TargetMoveSpeed=.65f;
+        public int Brakes;
+        public void SetTargetMoveSpeed(float speed)=>TargetMoveSpeed=speed;
+        public void StopForSiege()=>Brakes++;
+        public void LookToPoint(Vector3 point) {}
+    }
     public class BotComponent(string id)
     {
+        internal Movement Mover=new();
+        internal Movement PlayerComponent=>Mover;
+        internal Movement Steering=>Mover;
         internal SearchProbe Search=new();
         internal string Id=id;
         internal bool BotActive=true, IsDead, SAINLayersActive=true, Supported=true, Allowed=true;
@@ -130,6 +158,13 @@ namespace SAIN.Components
     internal class Journal
     {
         internal List<Entry> Entries=new();
+        internal bool WritesActions;
+        internal List<(string Stage, string Target, float Exits)> Probes=new();
+        internal void Record(BotComponent bot,string kind,string stage,string detail,float value,string target)
+        {
+            if(kind!="siege-probe") throw new Exception("Unexpected diagnostic");
+            Probes.Add((stage,target,value));
+        }
         internal void Record(BotComponent bot,string kind,string stage,string target,string detail)=>
             Entries.Add(new(bot.Id,stage,target,detail));
     }

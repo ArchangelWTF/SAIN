@@ -98,3 +98,19 @@ namespace SAIN.SAINComponent.Classes.Decision
     internal static class TacticalRoleScope { public static bool Supports(Scene b,Enemy e) => b.Allowed; }
     internal static class TacticalIntegration { public static bool Allows(Scene b) => b.Allowed; }
 }
+
+namespace SAIN.Classes
+{
+    internal static class PlayerMovementController
+    {
+        internal static class Util
+        {
+            // A distinct offset makes an accidental fallback to the ordinary aim path observable.
+            internal static Vector3 CalculateBallisticOffset(Vector3 muzzle, Vector3 target, Vector3 velocity, float speed)
+            {
+                float time = (target - muzzle).magnitude / speed;
+                return velocity * time + new Vector3(0, 4.905f * time * time, 0);
+            }
+        }
+    }
+}

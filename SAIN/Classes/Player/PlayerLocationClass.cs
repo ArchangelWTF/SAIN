@@ -14,7 +14,7 @@ public class PlayerLocationClass : AIDataBase
     {
         InBunker = trigger?.IsBunker == true;
         BunkerDepth = InBunker ? trigger.BunkerDepth : 0f;
-        if (InBunker)
+        if (InBunker && Logger.DebugEnabled)
         {
             Logger.LogDebug($"In Bunker. BunkerDepth: {BunkerDepth}");
         }

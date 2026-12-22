@@ -67,9 +67,11 @@ public partial class BotWeaponInfoClass : BotBase
     private float _nextReloadCheck;
     private readonly CombatWeaponSelection _selection = new();
 
-    internal bool OwnsReturn(Weapon held)
+    internal Decision.LastRoundReserve Reserve => _selection.Reserve;
+
+    internal bool OwnsDraw(Weapon held, string feature)
     {
-        return _selection.OwnsReturn(held);
+        return _selection.OwnsDraw(held, feature);
     }
 
     internal bool PendingSidearm
@@ -90,14 +92,23 @@ public partial class BotWeaponInfoClass : BotBase
         }
 
         _nextReloadCheck = Time.time + .5f;
+        var gun = Player.HandsController as EFT.Player.FirearmController;
+        SingleShotRecovery.Check(Bot, gun, false);
         var reload = BotOwner.WeaponManager?.Reload;
         var cfg = GlobalSettings.General.TacticalLoadout;
-        bool watching =
-            reload?.Reloading == true
-            && cfg?.RecoverStaleReload == true
-            && TacticalRoleScope.Supports(Bot)
-            && TacticalIntegration.Allows(Bot);
-        var gun = Player.HandsController as EFT.Player.FirearmController;
+        bool flagged = reload?.Reloading == true && cfg?.RecoverStaleReload == true;
+        // A regular Scav can keep retreating after EFT has finished reloading.
+        // Observe idle hands only. Never fast-forward a Scav's native operation.
+        bool scavRetreat =
+            flagged
+            && Bot.Info.Profile.WildSpawnType == EFT.WildSpawnType.assault
+            && !Bot.Info.Profile.IsPlayerScav
+            && Bot.SAINLayersActive
+            && Bot.Decision.CurrentCombatDecision == ECombatDecision.Retreat
+            && Bot.Decision.CurrentSelfDecision == ESelfActionType.None
+            && Bot.Decision.CurrentSquadDecision == ESquadDecision.None
+            && BotOwner.WeaponManager.Selector?.IsChanging == false;
+        bool watching = flagged && (scavRetreat || TacticalRoleScope.Supports(Bot)) && TacticalIntegration.Allows(Bot);
         bool nativeReload = watching && gun?.IsInReloadOperation() == true;
         var held = gun?.Item;
         bool canObserve =
@@ -108,7 +119,9 @@ public partial class BotWeaponInfoClass : BotBase
             && !gun.Destroyed
             && !gun.IsInventoryOpen()
             && !gun.IsInRemoveOperation();
-        var operation = canObserve && nativeReload && held.ReloadMode == Weapon.EReloadMode.ExternalMagazine ? gun.CurrentOperation : null;
+        var operation = canObserve && !scavRetreat && nativeReload && held.ReloadMode == Weapon.EReloadMode.ExternalMagazine
+            ? gun.CurrentOperation
+            : null;
         var mag = operation != null ? held.GetCurrentMagazine() : null;
         if (_magazineProgress.Stalled(Time.timeAsDouble, operation, mag, mag?.Count ?? -1, operation != null ? (int)operation.State : -1))
         {
@@ -121,9 +134,13 @@ public partial class BotWeaponInfoClass : BotBase
             && gun.CurrentOperation is EFT.Player.FirearmController.Idling
             && !gun.IsHandsProcessing()
             && !gun.IsInInteractionStrictCheck();
-        if (_reloadWatchdog.IsStale(Time.timeAsDouble, idle, nativeReload, cfg?.StaleReloadSeconds ?? 6f))
+        if (_reloadWatchdog.IsStale(Time.timeAsDouble, idle, nativeReload, cfg?.StaleReloadSeconds ?? 6f, scavRetreat ? held : null))
         {
             reload.Reloading = false;
+            if (scavRetreat)
+            {
+                GameWorldComponent.Instance?.TacticalJournal.Record(Bot, "scav-retreat", "cleared-stale-reload");
+            }
         }
     }
 

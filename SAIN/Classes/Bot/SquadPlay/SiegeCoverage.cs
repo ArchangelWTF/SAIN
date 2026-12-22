@@ -5,6 +5,13 @@ namespace SAIN.SAINComponent.Classes.SquadPlay;
 
 internal static class SiegePortalShape
 {
+    // Both groups include untyped windows on Customs. The second group also
+    // contains full-height container entrances and connecting doorways.
+    internal static bool WindowGroup(string? group, float height) =>
+        height is > 0f and < 1.8f
+        && (string.Equals(group, "all_windows_portals", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(group, "window_portals", StringComparison.OrdinalIgnoreCase));
+
     internal static bool WindowsOnly<T>(T[]? links, Predicate<T> isWindow)
     {
         return links is { Length: > 0 } && Array.TrueForAll(links, isWindow);

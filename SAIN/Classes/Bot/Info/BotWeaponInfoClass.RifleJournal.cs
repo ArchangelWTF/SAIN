@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Text;
 using EFT;
 using EFT.InventoryLogic;
 using SAIN.Components;
@@ -11,12 +9,13 @@ namespace SAIN.SAINComponent.Classes.Info;
 public partial class BotWeaponInfoClass
 {
     private Weapon _lastObservedRifle;
+    private float _lastInspectedShot = float.NegativeInfinity;
     private float _nextBlockedRecord;
     private bool _reportedRetainedRifle;
 
     internal void ReportRetainedRifle(Weapon held, Weapon other, string reason)
     {
-        if (!_reportedRetainedRifle)
+        if (!_reportedRetainedRifle && Logger.InfoEnabled)
         {
             _reportedRetainedRifle = true;
             Logger.LogInfo(
@@ -47,13 +46,35 @@ public partial class BotWeaponInfoClass
 
     private void ObserveRifleInHands()
     {
+        var shot = PlayerComponent.TimeLastShot;
+        bool newShot = shot != _lastInspectedShot;
+        _lastInspectedShot = shot;
         if (Bot.Player.HandsController is not Player.FirearmController gun)
         {
             _lastObservedRifle = null;
             return;
         }
 
-        if (gun.Item is not Weapon held || held == _lastObservedRifle || BotOwner.WeaponManager?.Selector?.IsWeaponReady != true)
+        if (gun.Item is not Weapon held)
+            return;
+
+        if (newShot && held.ReloadMode == Weapon.EReloadMode.ExternalMagazine && ReloadMagazineGain.Loaded(held) <= 1
+            && Bot.Player.InventoryController is { } inventory && Bot.Player.Inventory?.Equipment is { } gear)
+        {
+            var other = gear.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem == held
+                ? gear.GetSlot(EquipmentSlot.SecondPrimaryWeapon)?.ContainedItem as Weapon
+                : gear.GetSlot(EquipmentSlot.SecondPrimaryWeapon)?.ContainedItem == held
+                    ? gear.GetSlot(EquipmentSlot.FirstPrimaryWeapon)?.ContainedItem as Weapon
+                    : null;
+            if (other != null)
+            {
+                var reader = new ReturnInventoryRead();
+                RecordRifle("low-ammo", $"held={Describe(held)} heldSpares={LastRoundReserve.DescribeSpares(held, inventory, reader)} "
+                    + $"reserve={Describe(other)} reserveSpares={LastRoundReserve.DescribeSpares(other, inventory, reader)} units=feedable/total");
+            }
+        }
+
+        if (held == _lastObservedRifle || BotOwner.WeaponManager?.Selector?.IsWeaponReady != true)
         {
             return;
         }

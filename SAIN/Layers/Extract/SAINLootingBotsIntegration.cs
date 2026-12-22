@@ -30,7 +30,10 @@ public class SAINLootingBotsIntegration
             return;
         }
 
-        Logger.LogInfo($"[{BotOwner.name}] Is Moving to Extract because because they are Full on loot. Net Loot Value: {NetLootValue}");
+        if (Logger.InfoEnabled)
+        {
+            Logger.LogInfo($"[{BotOwner.name}] Is Moving to Extract because because they are Full on loot. Net Loot Value: {NetLootValue}");
+        }
         FullOnLoot = true;
     }
 

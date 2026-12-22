@@ -86,6 +86,11 @@ public class EnemyList(string name) : List<Enemy>
 
     public void AddEnemy(Enemy enemy)
     {
+        if (enemy == null || this.Contains(enemy))
+        {
+            return;
+        }
+
         this.Add(enemy);
 
         if (this.Count == 1)

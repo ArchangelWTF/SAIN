@@ -4,6 +4,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-  <ItemGroup><Compile Include="../../../SAIN/Classes/Bot/CoverTravelObservation.cs" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../../SAIN/Classes/Bot/CoverTravelObservation.cs" />
+    <Compile Include="../../../SAIN/Classes/Bot/SAINCoverClass.Travel.cs" />
+    <Compile Include="../../../SAIN/Models/Enums/EShootReason.cs" />
+    <Compile Include="../../../SAIN/Models/Enums/ESprintUrgency.cs" />
+  </ItemGroup>
   <ItemGroup><ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" /></ItemGroup>
 </Project>

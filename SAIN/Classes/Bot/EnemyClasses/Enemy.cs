@@ -52,6 +52,20 @@ public class Enemy : BotBase, ISPlayer
                 return false;
             }
 
+            if (GlobalSettings.General.Performance.LighterScavAI
+                && currentTime < _lastSweepTime + 0.25f
+                && currentTime >= _lastSweepTime
+                && ScavBackground.Dormant(this, currentTime)
+                && ScavBackground.Eligible(Bot)
+                && ScavBackground.Behind(
+                    EnemyTransform.Position - Bot.Position,
+                    Bot.PlayerComponent.CharacterController.CurrentControlLookDirection,
+                    Bot.Info.FileSettings.Core.VisibleAngle))
+            {
+                return false;
+            }
+
+            _lastSweepTime = currentTime;
             _nextCheckLoSTime = currentTime + LookUpdateInterval(Bot.BotActive && IsEnemyActive(this));
             return true;
         }
@@ -92,6 +106,7 @@ public class Enemy : BotBase, ISPlayer
 
     private EnemyLookClock _lookClock;
     private float _nextCheckLoSTime = 0f;
+    private float _lastSweepTime = float.NegativeInfinity;
 
     public Vector3 NavMeshPosition
     {
@@ -655,7 +670,7 @@ public class Enemy : BotBase, ISPlayer
         return false;
     }
 
-    private void UpdateDistAndDirection()
+    internal void UpdateDistAndDirection()
     {
         var data = EnemyPlayerData.DistanceData;
         RealDistance = data.Distance;

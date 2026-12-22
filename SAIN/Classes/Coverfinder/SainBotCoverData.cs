@@ -63,6 +63,27 @@ public class SainBotCoverData()
         //Logger.LogDebug($"Currently {ValidCollidersList.Count} valid colliders");
     }
 
+    // A run of failed candidates never yields to Unity. Use the same positions,
+    // clock and ownership for the run, then refresh them after each yield.
+    internal int NextCandidate(int index, float now, Vector3 origin, Vector3 target, ref int checks)
+    {
+        while (index < ValidCollidersList.Count)
+        {
+            var data = ValidCollidersList[index];
+            if (data.Collider != null)
+            {
+                checks++;
+                if (data.CoverPoint != null || !data.ShallSkipRetry(now, origin, target))
+                {
+                    break;
+                }
+            }
+            index++;
+        }
+
+        return index;
+    }
+
     private static bool UpdateColliderDistances(List<SainBotColliderData> list, Vector3 origin)
     {
         float next = float.PositiveInfinity;

@@ -13,7 +13,20 @@ enum EMode { ManeuverRear, ManeuverFire, ManeuverFlank }
 enum ESelfActionType { None, Heal }
 enum EPersonality { Normal, GigaChad, Chad, Wreckless, Rat }
 enum ETagStatus { Healthy, BadlyInjured, Dying }
-class Enemy { public string EnemyProfileId="target"; public float TimeSinceLastKnownUpdated; public bool IsVisible; }
+class Enemy
+{
+    public string EnemyProfileId="target"; public float TimeSinceLastKnownUpdated; public bool IsVisible;
+    public Enemy KnownPlaces=>this; public Vector3? LastKnownPosition=new(25);
+}
+enum ESuppressionState { None, Heavy, Extreme }
+class GameWorldComponent
+{
+    public static GameWorldComponent Instance = new();
+    public GameWorldComponent TacticalJournal=>this;
+    public bool WritesActions;
+    public List<(string Bot,string Stage,string Detail)> Logs=new();
+    public void Record(BotComponent bot,string kind,string stage,string detail,float value,string target)=>Logs.Add((bot.ProfileId,stage,detail));
+}
 class Squad
 {
     public Dictionary<string,BotComponent> Members=new(); public Squad SquadInfo=>this;
@@ -28,6 +41,7 @@ class BotComponent(string id,Squad squad)
     public BotComponent BotOwner=>this; public BotComponent Memory=>this; public BotComponent Health=>this;
     public BotComponent Info=>this; public BotComponent Decision=>this; public BotComponent Transform=>this;
     public BotComponent SelfActionDecisions=>this; public bool WantsFirstAid;
+    public BotComponent Suppression=>this; public ESuppressionState CurrentState; public string CurrentCombatDecision="Search";
     public BotComponent DoorTactic=>this; public Vector3 Position, LookDirection=new(1);
     public Enemy GoalEnemy=new(); public Actions SquadCombat;
 }
@@ -45,8 +59,8 @@ partial class Actions(BotComponent bot,string id)
     BotComponent Bot=>bot; BotComponent BotOwner=>bot;
     string SquadKey=>id;
     const float MANEUVER_TIME=25, MANEUVER_CONVERGE=5, MANEUVER_SQUAD_RADIUS=35;
-    class Config { public float ManeuverChance=50, ManeuverRetry=25; }
-    Config Settings=new(); readonly List<BotComponent> _maneuverMembers=new();
+    class Config { public float ManeuverChance=50, ManeuverRetry=25, MaxEnemyDistance=80; }
+    static Config Settings=new(); readonly List<BotComponent> _maneuverMembers=new();
     static Dictionary<string,ManeuverPlan> _plans=new(); static Dictionary<string,float> _planCooldown=new();
     static Dictionary<string,(bool ok,float until)> _planRoll=new();
     public bool Active=>false; public float _cooldownUntil;
@@ -56,7 +70,7 @@ partial class Actions(BotComponent bot,string id)
     bool StartFlank(ManeuverPlan p,Enemy e,Vector3 known,out string why)
     { Start(EMode.ManeuverFlank,e,known,known,null); p.FlankerStarted=true; why="flank";return true; }
     void End(string why){LastEnd=why;_session=null;}
-    public bool Decide(out string reason)=>TryManeuver(bot.GoalEnemy,new(25),out reason);
+    public bool Decide(out string reason)=>TryManeuver(bot.GoalEnemy,bot.GoalEnemy.LastKnownPosition.Value,out reason);
     public bool Tick()=>TickManeuver(_session,Time.time);
     public void Spot()=>OnFlankerEnded("enemySpotted");
     public void Finish()=>FinishPlan(_plans[id]);

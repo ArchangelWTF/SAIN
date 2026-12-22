@@ -253,6 +253,149 @@ enemy.KnownPlaces.BotDistanceFromLastKnown = 32;
 enemy.KnownPlaces.TimeLastKnownUpdated = 839;
 Hold(839,879);
 Expect(879,"scav-cover-no-progress");
+// Customs. A regular Scav retreats after a burst. Preserve the nearby contact,
+// then require a full quiet window on the new, distant contact.
+fixture = new EnemyKnownChecker();
+enemy = fixture.Enemy;
+bot = enemy.Bot;
+bot.GoalEnemy = enemy;
+bot.Info.Profile.IsPMC = false;
+bot.Info.Profile.WildSpawnType = WildSpawnType.assault;
+bot.Decision.CurrentCombatDecision = ECombatDecision.Retreat;
+bot.Mover.Moving = true;
+bot.Cover.CoverInUse = new() { BotInThisCover = true };
+bot.BotOwner.WeaponManager.HaveBullets = false;
+enemy.KnownPlaces.BotDistanceFromLastKnown = 12.95f;
+Hold(0, 200);
+enemy.KnownPlaces.TimeLastKnownUpdated = 200;
+enemy.KnownPlaces.BotDistanceFromLastKnown = 50.68f;
+Hold(200, 240);
+Expect(240, "scav-empty-retreat-stalled");
+Expect(241, "scav-contact-exhausted");
+enemy.InLineOfSight = true;
+Expect(242, null);
+enemy.InLineOfSight = false;
+Hold(243, 272);
+bot.Position.x += 2;
+Hold(272, 302);
+Expect(302, "scav-empty-retreat-stalled");
+enemy.KnownPlaces.TimeLastKnownUpdated = 303;
+Hold(303, 342);
+enemy.KnownPlaces.LastKnownPlace.Position.z += 4;
+Hold(342, 372);
+Expect(372, "scav-empty-retreat-stalled");
+enemy.KnownPlaces.TimeLastKnownUpdated = 373;
+enemy.KnownPlaces.BotDistanceFromLastKnown = 24;
+Hold(373, 463);
+Expect(463, "scav-empty-retreat-stalled");
+enemy.KnownPlaces.TimeLastKnownUpdated = 464;
+enemy.KnownPlaces.BotDistanceFromLastKnown = 50;
+var scavGear = bot.BotOwner.WeaponManager;
+var firearm = (EFT.Player.FirearmController)bot.Player.HandsController;
+var secondThreat = new SAIN.Components.BotComponentSpace.Classes.EnemyClasses.TestEnemy();
+bot.EnemyController.KnownEnemies = [enemy, secondThreat];
+int time = 464;
+void Guard(Action<bool> toggle)
+{
+    toggle(true);
+    Hold(time, time+42);
+    toggle(false);
+    Hold(time+42, time+71);
+    time += 71;
+}
+Guard(on => scavGear.HaveBullets = on);
+Guard(on => scavGear.Reloading = on);
+Guard(on => scavGear.IsChanging = on);
+Guard(on => firearm.NativeReload = on);
+Guard(on => firearm.Busy = on);
+Guard(on => bot.BotOwner.Medecine.Using = on);
+Guard(on => bot.BotOwner.Memory.IsUnderFire = on);
+Guard(on => bot.Suppression.IsSuppressed = on);
+Guard(on => bot.Medical.TimeSinceShot = on ? 2 : 60);
+Guard(on => bot.BotOwner.ShootData.Shooting = on);
+Guard(on => bot.Aim.AimStatus = on ? AimStatus.Aiming : AimStatus.NoTarget);
+Guard(on => bot.Decision.CurrentSelfDecision = on ? ESelfActionType.FirstAid : ESelfActionType.None);
+Guard(on => bot.Decision.CurrentSquadDecision = on ? ESquadDecision.Search : ESquadDecision.None);
+Guard(on => bot.SAINLayersActive = !on);
+Guard(on => bot.GoalEnemy = on ? secondThreat : enemy);
+Guard(on => bot.DoorTactic.Active = on);
+Guard(on => bot.Search.SearchActive = on);
+Guard(on => enemy.Status.ShotMeRecently = on);
+Guard(on => enemy.IsVisible = on);
+Guard(on => secondThreat.Status.ShotAtMeRecently = on);
+Guard(on => secondThreat.IsVisible = on);
+Guard(on => secondThreat.InLineOfSight = on);
+Guard(on => bot.Info.Profile.IsPlayerScav = on);
+Guard(on => enemy.KnownPlaces.BotDistanceFromLastKnown = on ? float.MaxValue : 50f);
+Expect(time, null);
+Expect(time+1, "scav-empty-retreat-stalled");
+if (GameWorldComponent.Instance.TacticalJournal.Count != 5) throw new Exception("Retreat recovery count differs from releases");
+Console.WriteLine("Regular Scav retreat: dry rifle, close contact, new evidence, movement and safety checks passed.");
+// Customs, 15:10. Both choices were refused for 35 seconds. The replay
+// cannot distinguish a stalled route from a Rat already holding cover.
+fixture = new EnemyKnownChecker();
+enemy = fixture.Enemy;
+bot = enemy.Bot;
+bot.Info.Profile.IsPMC = false;
+bot.Info.Profile.IsPlayerScav = true;
+bot.Info.Profile.WildSpawnType = WildSpawnType.assault;
+bot.GoalEnemy = enemy;
+bot.Decision.CurrentCombatDecision = ECombatDecision.SeekCover;
+enemy.KnownPlaces.BotDistanceFromLastKnown = 48;
+bot.Mover.ActivePath = new() {Status = EBotMoveStatus.Moving};
+bot.Decision.EnemyDecisions.Refused = bot.Decision.EnemyDecisions.Recent = true;
+enemy.KnownPlaces.TimeLastKnownUpdated = 904;
+Hold(910,925);
+Expect(925, "player-scav-refused-cover-idle");
+Expect(926, "player-scav-contact-exhausted");
+enemy.KnownPlaces.TimeLastKnownUpdated = 927;
+Hold(927,941);
+bot.Position.x += 2;
+Hold(941,956);
+bot.Decision.EnemyDecisions.TacticalDecisionOwnsMovement = true;
+Hold(956,1060);
+bot.Decision.EnemyDecisions.TacticalDecisionOwnsMovement = false;
+bot.Decision.CurrentCombatDecision = ECombatDecision.Freeze;
+Hold(1060,1160);
+bot.Decision.CurrentCombatDecision = ECombatDecision.SeekCover;
+enemy.KnownPlaces.BotDistanceFromLastKnown = 12f;
+Hold(1160,1260);
+enemy.KnownPlaces.BotDistanceFromLastKnown = 55f;
+bot.Decision.EnemyDecisions.Recent = false;
+Hold(1260,1360);
+bot.Decision.EnemyDecisions.Recent = true;
+enemy.InLineOfSight = true;
+Hold(1360,1390);
+enemy.InLineOfSight = false;
+bot.BotOwner.Medecine.Using = true;
+Hold(1390,1410);
+bot.BotOwner.Medecine.Using = false;
+Hold(1410,1425);
+Expect(1425, "player-scav-refused-cover-idle");
+enemy.IsVisible = true;
+Expect(1426,null);
+enemy.IsVisible = false;
+enemy.KnownPlaces.TimeLastKnownUpdated = 1427;
+// Rat defaults disable shifting cover and set the base search delay to 240 s.
+// Neither refusal proves that the bot is stuck.
+Hold(1427,1441);
+bot.Cover.CoverInUse = new() { BotInThisCover = true };
+Hold(1441,1690); // Even a stale Moving flag must not interrupt a reached hold.
+bot.Cover.CoverInUse = null;
+bot.Mover.ActivePath = null;
+Hold(1690,1940); // No movement order, still deciding whether to search.
+bot.Mover.ActivePath = new() { Status = EBotMoveStatus.Complete };
+Hold(1940,1970);
+bot.Cover.CoverPoint_MovingTo = new();
+bot.Mover.ActivePath.Status = EBotMoveStatus.DoorInteraction;
+Hold(1970,2000);
+bot.Mover.ActivePath.Status = EBotMoveStatus.Paused;
+Hold(2000,2030);
+// The cover destination remains pending even though the mover lost its path.
+bot.Mover.ActivePath = null;
+Hold(2030,2045);
+Expect(2045, "player-scav-refused-cover-idle");
+Console.WriteLine("Player Scav: reached cover, delayed search, door, pause and stalled movement checks passed.");
 fixture = new EnemyKnownChecker();
 enemy = fixture.Enemy;
 bot = enemy.Bot;
@@ -307,23 +450,45 @@ enemy.Status.ShotAtMeRecently = enemy.IsScavMarksman = false;
 Expect(32, null);
 Console.WriteLine("Native search release: unreachable cover, deliberate aim, complete path, intentional wait and idle reset passed.");
 
-namespace EFT { }
+namespace EFT {
+    public class Player {
+        public object HandsController = new FirearmController();
+        public class FirearmController {
+            public bool NativeReload, Busy;
+            public bool IsInReloadOperation() => NativeReload;
+            public bool IsHandsProcessing() => Busy;
+            public bool IsInInteractionStrictCheck() => Busy;
+        }
+    }
+}
 public enum WildSpawnType { pmc, assault }
 namespace SAIN.SAINComponent.Classes { }
 namespace UnityEngine.AI { public enum NavMeshPathStatus { PathInvalid, PathComplete } }
 namespace SAIN.Layers.Combat.Solo { public class SearchAction { } }
 namespace SAIN.Preset.Shared.Enums {
     public enum ECombatDecision { Search, SeekCover, Freeze, Retreat }
-    public enum ESelfActionType { None }
-    public enum ESquadDecision { None }
+    public enum ESelfActionType { None, FirstAid }
+    public enum ESquadDecision { None, Search }
 }
 namespace SAIN.Models.Enums {
     public enum AimStatus { NoTarget, Aiming }
     public enum EShootReason { None }
     public enum ESearchMove { None, DirectMove, Wait, Advance }
-    public enum EBotMoveStatus { None, Moving, Complete }
+    public enum EBotMoveStatus { None, Moving, Complete, DoorInteraction, Paused }
 }
 namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
+    public class GameWorldComponent {
+        public static GameWorldComponent Instance = new();
+        public Journal TacticalJournal = new();
+        public class Journal {
+            public int Count;
+            public void Record(TestBot bot,string kind,string stage,string reason,float quiet,string target) {
+                if (kind!="scav-retreat" || stage!="released" || quiet<40 || target!=bot.GoalEnemy.EnemyProfileId)
+                    throw new Exception("Incorrect retreat record");
+                Count++;
+            }
+        }
+    }
     public partial class EnemyKnownChecker {
         public readonly TestEnemy Enemy = new();
         public string Tick(float now) => CheckTacticalSearch(now);
@@ -338,6 +503,7 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
         public class Config { public bool ForgetEmptySearch = true; public float ForgetAfterSilence = 20, AmbushRadius = 45; }
     }
     public class TestEnemy {
+        public string EnemyProfileId = "test";
         public bool IsScavMarksman, BadRange;
         public bool UnsuitedForPost() => BadRange;
         public object EnemyPlayer = new();
@@ -353,6 +519,7 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
     public class Threat { public bool ShotAtMeRecently, ShotMeRecently; }
     public class PathInfo { public NavMeshPathStatus PathToEnemyStatus; }
     public class TestBot {
+        public EFT.Player Player = new();
         public TestEnemy GoalEnemy;
         public bool SAINLayersActive = true;
         public Position Position;
@@ -398,6 +565,6 @@ namespace SAIN.Components.BotComponentSpace.Classes.EnemyClasses {
     public class Finder { public Place TargetPlace; }
     public class Mover { public bool Moving; public Route ActivePath; }
     public class Route { public EBotMoveStatus Status; }
-    public class Cover { public Spot CoverInUse; }
+    public class Cover { public Spot CoverInUse, CoverPoint_MovingTo; }
     public class Spot { public bool BotInThisCover; }
 }

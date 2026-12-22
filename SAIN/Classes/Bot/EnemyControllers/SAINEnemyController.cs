@@ -151,6 +151,7 @@ public partial class SAINEnemyController : BotComponentClassBase
 
         bool searching = bot.Decision.CurrentCombatDecision == ECombatDecision.Search;
         float forgetEnemyTime = bot.Info.ForgetEnemyTime;
+        bool lighter = GlobalSettings.General.Performance.LighterScavAI && ScavBackground.Eligible(bot);
         foreach (Enemy Enemy in EnemiesArray)
         {
             if (!Enemy.CheckValid())
@@ -171,6 +172,15 @@ public partial class SAINEnemyController : BotComponentClassBase
 #endif
 
                 _allyIdsToRemove.Add(Enemy.EnemyProfileId);
+                continue;
+            }
+
+            // Use the existing 4 Hz angle deadline for unknown AI. Keep validation, hostility
+            // changes and all newly completed vision work ahead of the early exit.
+            if (lighter && !Enemy.Vision.Angles.IsDue(currentTime) && ScavBackground.Dormant(Enemy, currentTime))
+            {
+                // Sound localization and flashlight checks still need the latest geometry.
+                Enemy.UpdateDistAndDirection();
                 continue;
             }
 

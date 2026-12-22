@@ -114,7 +114,18 @@ internal sealed class SiegeBuilding
 
     private static bool IsWindow(BaseSpatialAudioPortal? portal)
     {
-        return portal != null && portal.portalType == BaseSpatialAudioPortal.PortalType.Window;
+        // EFT also represents banks of windows with a dedicated component.
+        // Its list of intact window IDs becomes empty when all panes break.
+        if (portal == null) return false;
+        if (portal is MultiWindowPortal || portal.portalType == BaseSpatialAudioPortal.PortalType.Window)
+            return true;
+        if (portal.portalType != BaseSpatialAudioPortal.PortalType.Static
+            && !(portal.portalType == BaseSpatialAudioPortal.PortalType.Opening
+                && portal is SpatialAudioPortal opening && string.IsNullOrEmpty(opening.DoorID)))
+            return false;
+        var box = portal.portalCollider;
+        return box != null && portal.transform.parent is { } parent
+            && SiegePortalShape.WindowGroup(parent.name, box.bounds.size.y);
     }
 
     internal static SiegeBuilding? Read(
@@ -122,7 +133,8 @@ internal sealed class SiegeBuilding
         LocalDoorLookup lookup,
         bool indexComplete,
         out string reason,
-        out string? unresolvedDoorId
+        out string? unresolvedDoorId,
+        bool diagnostics
     )
     {
         reason = "incomplete-room-graph";
@@ -211,7 +223,11 @@ internal sealed class SiegeBuilding
                     }
                     else if (!WalkableOpening(box, room, next, center))
                     {
-                        unresolvedDoorId = $"portal={portal.ID} type={portal.portalType} center={center}";
+                        if (diagnostics)
+                        {
+                            unresolvedDoorId = $"portal={portal.ID} type={portal.portalType} center={center} component={portal.GetType().Name} size={box.bounds.size}";
+                        }
+
                         reason = "unverified-exterior-portal";
                         return null;
                     }

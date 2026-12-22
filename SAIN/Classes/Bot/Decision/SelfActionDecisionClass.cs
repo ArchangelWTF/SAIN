@@ -131,9 +131,25 @@ public class SelfActionDecisionClass : BotBase
         }
 
         BotOwner botOwner = BotOwner;
-        if (botOwner.WeaponManager?.Reload.Reloading == true)
+        if (botOwner.WeaponManager?.Reload is { Reloading: true } reload)
         {
             _lastReloadTime = Time.time;
+            if (Player.HandsController is Player.FirearmController firearm && CombatReload.LoadsOneAtATime(firearm))
+            {
+                // Keep seeking cover even if this reload outlives the generic action timer
+                // or contact was restored while the bot was already reloading.
+                reload.CheckReloadLongTime();
+                if (reload.Reloading)
+                {
+                    if (CombatReload.NeedToDefend(enemy.IsVisible, enemy.CanShoot, Bot.Medical.TimeSinceShot))
+                    {
+                        Bot.SelfActions.BotCancelReload();
+                    }
+
+                    Decision = ESelfActionType.Reload;
+                    return true;
+                }
+            }
         }
 
         if (CheckContinueSelfAction(out Decision, enemy))
@@ -352,6 +368,27 @@ public class SelfActionDecisionClass : BotBase
                 Bot.Info.WeaponInfo.TryRankedSidearm();
             }
 
+            return false;
+        }
+
+        // CanReload itself may switch weapons. Decide whether to keep firing first.
+        if (
+            enemy != null
+            && Player.HandsController?.Item is Weapon ready
+            && (
+                CombatReload.KeepReady(ready, enemy.IsVisible, enemy.CanShoot, enemy.RealDistance, botOwner.Memory.IsUnderFire)
+                || Bot.SelfActions.InterruptedReload.Active
+                    && Bot.SelfActions.InterruptedReload.Hold(
+                        ready,
+                        botOwner.Memory.IsUnderFire
+                            || Bot.Medical.TimeSinceShot < 3f
+                            || enemy.Seen && enemy.TimeSinceSeen < 5f
+                            || enemy.Heard && enemy.TimeSinceHeard < 3f
+                    )
+            )
+        )
+        {
+            deferred = true;
             return false;
         }
 
@@ -755,13 +792,7 @@ public class SelfActionDecisionClass : BotBase
 
         reload.CheckReloadLongTime();
 
-        if (timeSinceChange > 8f)
-        {
-            Bot.SelfActions.BotCancelReload();
-            return false;
-        }
-
-        return true;
+        return reload.Reloading && timeSinceChange <= 8f;
     }
 
     private bool checkContinueSurgery(out ESelfActionType Decision)

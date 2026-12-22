@@ -11,6 +11,7 @@ internal static class RifleReloadCases
     internal static void Run(Action<bool, string> check)
     {
         SidearmCases.Run(check);
+        CombatReloadCases.Run(check);
         LastRoundCases.Run(check);
         IndoorReturn(check);
         var bot = new BotComponent();
@@ -186,14 +187,14 @@ namespace EFT
     internal enum EnvironmentType { Outdoor, Indoor }
     internal interface IMedsController { }
     internal sealed class MedicalHands : IMedsController { }
-    internal class Player
+    internal partial class Player
     {
         internal readonly TestAIData AIData = new();
         internal sealed class TestAIData { internal int EnvironmentId; }
         internal EnvironmentType Environment;
         internal readonly Inventory Inventory = new();
         internal object HandsController;
-        internal class FirearmController
+        internal partial class FirearmController
         {
             internal Item Item;
             internal bool Busy, Reloading;

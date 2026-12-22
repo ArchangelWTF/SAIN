@@ -48,15 +48,19 @@ internal static class CombatReload
 
     // Let the usual ranking handle distant contacts. A close opponent with a clear firing lane
     // takes priority over topping off, even when the last cartridge is already in the chamber.
-    internal static bool KeepReady(Weapon weapon, bool visible, bool canShoot, float distance, bool underFire)
+    internal static bool KeepReady(Weapon weapon, bool visible, bool canShoot, float distance, bool underFire, bool rushing)
     {
-        if (!visible || !canShoot || !Usable(weapon))
+        bool clearShot = visible && canShoot;
+        if ((!clearShot && !rushing) || !Usable(weapon))
         {
             return false;
         }
 
+        // A rush can outlast the post-interruption pause. Opening the bolt here
+        // would disarm the bot just as it rounds the corner into the opponent.
         bool loose = weapon.ReloadMode is Weapon.EReloadMode.InternalMagazine or Weapon.EReloadMode.ExternalMagazineWithInternalReloadSupport;
-        return (loose || underFire || distance < 35f) && HasLiveRound(weapon);
+        bool keep = loose ? clearShot || rushing : clearShot && (underFire || distance < 35f);
+        return keep && HasLiveRound(weapon);
     }
 
     internal static bool LoadsOneAtATime(Player.FirearmController firearm)

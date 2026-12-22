@@ -376,7 +376,14 @@ public class SelfActionDecisionClass : BotBase
             enemy != null
             && Player.HandsController?.Item is Weapon ready
             && (
-                CombatReload.KeepReady(ready, enemy.IsVisible, enemy.CanShoot, enemy.RealDistance, botOwner.Memory.IsUnderFire)
+                CombatReload.KeepReady(
+                    ready,
+                    enemy.IsVisible,
+                    enemy.CanShoot,
+                    enemy.RealDistance,
+                    botOwner.Memory.IsUnderFire,
+                    Bot.Decision.CurrentCombatDecision == ECombatDecision.RushEnemy
+                )
                 || Bot.SelfActions.InterruptedReload.Active
                     && Bot.SelfActions.InterruptedReload.Hold(
                         ready,

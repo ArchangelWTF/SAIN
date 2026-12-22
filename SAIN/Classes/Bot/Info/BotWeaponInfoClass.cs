@@ -92,6 +92,8 @@ public partial class BotWeaponInfoClass : BotBase
         }
 
         _nextReloadCheck = Time.time + .5f;
+        var gun = Player.HandsController as EFT.Player.FirearmController;
+        SingleShotRecovery.Check(Bot, gun, false);
         var reload = BotOwner.WeaponManager?.Reload;
         var cfg = GlobalSettings.General.TacticalLoadout;
         bool flagged = reload?.Reloading == true && cfg?.RecoverStaleReload == true;
@@ -107,7 +109,6 @@ public partial class BotWeaponInfoClass : BotBase
             && Bot.Decision.CurrentSquadDecision == ESquadDecision.None
             && BotOwner.WeaponManager.Selector?.IsChanging == false;
         bool watching = flagged && (scavRetreat || TacticalRoleScope.Supports(Bot)) && TacticalIntegration.Allows(Bot);
-        var gun = Player.HandsController as EFT.Player.FirearmController;
         bool nativeReload = watching && gun?.IsInReloadOperation() == true;
         var held = gun?.Item;
         bool canObserve =

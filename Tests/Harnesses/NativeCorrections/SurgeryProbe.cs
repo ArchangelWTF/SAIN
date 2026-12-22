@@ -5,12 +5,17 @@ internal partial class SurgeryProbe
     internal enum Limb { Leg, Arm }
     internal class Kit
     {
-        public bool Using, _lastIsCanceled;
+        public bool _using, _lastIsCanceled;
+        public bool Using
+        {
+            get => _using && !_lastIsCanceled;
+            set { _using = value; if (value) _lastIsCanceled = false; }
+        }
         public Limb? _bodyPartToHeal;
         public object CurUsingMeds;
         public int Cancels,Starts;
         public Action Canceled;
-        public void CancelCurrent(){Cancels++;Canceled?.Invoke();}
+        public void CancelCurrent(){if (!Using) return; Cancels++;_lastIsCanceled=true;Canceled?.Invoke();}
         public bool ShallStartUse(){Starts++;return false;}
     }
     internal class Actor
@@ -19,10 +24,11 @@ internal partial class SurgeryProbe
         public Actor Stimulators=>this;
         public Actor WeaponManager=>this;
         public Actor Selector=>this;
-        public bool Using, IsWeaponReady=true, Repaired, EffectActive;
+        public bool Using, IsWeaponReady=true, Repaired, EffectActive, Authority=true;
         public int Returns;
         public bool TakePrevWeapon() { Returns++; return true; }
-        public object FindActiveEffect<T>() => EffectActive ? this : null;
+        public object MedItem;
+        public Actor FindActiveEffect<T>() => EffectActive ? this : null;
         public object HandsController;
         public Actor Memory=>this;
         public Actor Player=>this;
@@ -39,6 +45,10 @@ internal partial class SurgeryProbe
     {
         public static bool BleedingOnLivePart(Actor actor) => actor.IsBleeding;
     }
+    private static class TacticalIntegration
+    {
+        public static bool HasNativeAuthority(Actor actor) => actor.Authority;
+    }
     private Actor Bot=new();
     private Actor BotOwner=>Bot;
     private object _operationItem;
@@ -51,6 +61,7 @@ internal partial class SurgeryProbe
     private float NearestPath(float quiet,out bool ok){ok=true;return 99;}
     internal static void Verify(Action<bool,string> check)
     {
+        VerifyInterruption(check);
         var probe=new SurgeryProbe();var actor=probe.Bot;var kit=actor.SurgicalKit;
         kit.Using=true;kit._bodyPartToHeal=Limb.Arm;kit.CurUsingMeds=new object();
         actor.HandsController=new EFT.IMedsController();
@@ -120,6 +131,53 @@ internal partial class SurgeryProbe
         Tick(1);
         check(actor.Returns == 3, "a finished native operation survives a kit refresh");
     }
+
+    private static void VerifyInterruption(Action<bool,string> check)
+    {
+        foreach (var scenario in new[] {
+            "hit", "unsafe", "safe", "disabled", "native off", "remote", "repaired", "unrelated item", "unrelated effect",
+            "other limb", "no effect", "completed", "already hiding", "callback pending", "multiple parts"
+        })
+        {
+            var probe = new SurgeryProbe { Tactical = scenario is not ("disabled" or "native off" or "remote") };
+            var actor = probe.Bot;
+            actor.Authority = scenario != "remote";
+            var kit = actor.SurgicalKit;
+            var item = kit.CurUsingMeds = new object();
+            kit._bodyPartToHeal = Limb.Leg;
+            kit.Using = actor.Using = true;
+            var hands = new EFT.Player.MedsController {
+                Item = scenario == "unrelated item" ? new object() : item,
+                _finished = scenario == "completed",
+                _onHiddenCallback = scenario == "already hiding" ? () => { } : null,
+                _onUsedCallback = scenario == "callback pending" ? null : () => { actor.Using = kit.Using = false; }
+            };
+            hands._bodyPartQueue.Enqueue(scenario == "other limb" ? Limb.Arm : Limb.Leg);
+            if (scenario == "multiple parts") hands._bodyPartQueue.Enqueue(Limb.Arm);
+            actor.HandsController = hands;
+            actor.EffectActive = scenario != "no effect";
+            actor.MedItem = scenario == "unrelated effect" ? new object() : item;
+            actor.Repaired = scenario == "repaired";
+            if (scenario is "unsafe" or "disabled") actor.IsUnderFire = true;
+            else if (scenario != "safe")
+            {
+                // Native BeingHitAction runs synchronously before SAIN's next safety check.
+                actor.TimeSinceShot = 0;
+                kit.CancelCurrent();
+            }
+
+            for (int i=0;i<4;i++) { Time.time += .21f; probe.ManualUpdate(); }
+            bool interrupt = scenario is "hit" or "unsafe" or "native off";
+            check(hands.Removes == (interrupt ? 1 : 0), "surgery operation ownership: " + scenario);
+            check(actor.Returns == 0 && actor.Using && kit._using, "no forced handoff or state edits: " + scenario);
+            check(kit.Cancels == (scenario is "safe" or "disabled" ? 0 : 1), "no repeated native cancellation: " + scenario);
+            if (interrupt)
+            {
+                hands._onUsedCallback();
+                check(!actor.Using && !kit._using && kit._lastIsCanceled, "native completion remains attached: " + scenario);
+            }
+        }
+    }
 }
 namespace EFT
 {
@@ -132,6 +190,10 @@ namespace EFT
             public object Item;
             public MedsController CurrentOperation => this;
             public bool _finished = false;
+            public Action _onHiddenCallback, _onUsedCallback;
+            public Queue<SurgeryProbe.Limb> _bodyPartQueue = new();
+            public int Removes;
+            public void Remove() { Removes++; _bodyPartQueue.Clear(); }
         }
     }
 }

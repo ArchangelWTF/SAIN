@@ -156,7 +156,15 @@ internal static class TacticalIntegration
 
     internal static Availability Read(BotComponent bot)
     {
-        if (!Enabled || _standaloneOwnsTactics || _integrationFailed)
+        return Enabled ? ReadAuthority(bot) : Availability.ExternalAuthority;
+    }
+
+    // Completing a native operation does not authorize tactical decisions.
+    internal static bool HasNativeAuthority(BotComponent bot) => ReadAuthority(bot) == Availability.Alive;
+
+    private static Availability ReadAuthority(BotComponent bot)
+    {
+        if (_standaloneOwnsTactics || _integrationFailed)
         {
             return Availability.ExternalAuthority;
         }

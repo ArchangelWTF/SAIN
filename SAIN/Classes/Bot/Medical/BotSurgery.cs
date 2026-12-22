@@ -60,6 +60,40 @@ public class BotSurgery : BotBase
 
         _nextSafetyCheck = UnityEngine.Time.time + .2f;
         var kit = BotOwner.Medecine?.SurgicalKit;
+
+        // A hit can run EFT's CancelCurrent before this tick. That requests a weapon
+        // switch but does not stop the live treatment. Cancel it through the same
+        // hands operation as first aid, while its completion callback is still bound.
+        void StopApplyingKit()
+        {
+            if (
+                kit._lastIsCanceled
+                && kit._using
+                && kit._bodyPartToHeal is { } part
+                && kit.CurUsingMeds is { } item
+                && Bot.Player.HandsController is EFT.Player.MedsController hands
+                && ReferenceEquals(hands.Item, item)
+                && hands.CurrentOperation is { _finished: false, _onHiddenCallback: null, _onUsedCallback: not null } active
+                && active._bodyPartQueue is { Count: 1 } queue
+                && queue.Peek() == part
+                && Bot.Player.HealthController.IsBodyPartDestroyed(part)
+                && ReferenceEquals(Bot.Player.HealthController.FindActiveEffect<EFT.HealthSystem.IMedEffect>()?.MedItem, item)
+                && TacticalIntegration.HasNativeAuthority(Bot)
+            )
+            {
+                // Remove clears the queue synchronously. EFT owns the inventory,
+                // medical effect, completion callback and weapon draw.
+                active.Remove();
+            }
+        }
+
+        // Even with tactics off, honor an interruption already requested by EFT.
+        // Only the tactical path below can decide to interrupt an ongoing surgery.
+        if (kit?._lastIsCanceled == true)
+        {
+            StopApplyingKit();
+        }
+
         // CancelCurrent clears the public Using flag immediately. The native operation
         // can still be applying the kit, or can finish without returning the hands.
         if (
@@ -140,6 +174,7 @@ public class BotSurgery : BotBase
         {
             _interrupted = true;
             kit.CancelCurrent();
+            StopApplyingKit();
             Bot.OnTacticalManeuver("H02", "interrupted unsafe surgery");
         }
     }

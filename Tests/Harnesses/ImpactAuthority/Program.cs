@@ -33,16 +33,19 @@ Expect(TacticalIntegration.BindExtractReason(typeof(OlderObjectives))==null, "op
 var bot = new BotComponent { ProfileId = "awake", BotActive = true };
 bool enabled = mode == "solo" || mode == "host" || mode == "orbit" || mode == "questing";
 Expect(TacticalIntegration.Allows(bot) == enabled, "awake");
+Expect(TacticalIntegration.HasNativeAuthority(bot) == (enabled || mode == "off"), "native handoff with independent tactics setting");
 Expect(TacticalIntegration.CanRecordDeath(new EFT.Player()) == enabled, "authority over observed deaths");
 Expect(TacticalIntegration.ProviderStatus == (mode == "standalone" ? "standalone" :
     mode is "throws" or "missing-api" or "unknown-fika" ? "integration-failed" : mode == "off" ? "off" : "native"), "reported integration capability");
 bot.ProfileId = "sleeping";
 Expect(TacticalIntegration.Allows(bot) == (mode == "solo" || mode == "host"), "sleeping");
+Expect(TacticalIntegration.HasNativeAuthority(bot) == (mode is "solo" or "host" or "off"), "native handoff respects dormancy");
 Orbit.Api.OrbitTelemetry.Throw = false;
 if (mode == "throws") Expect(!TacticalIntegration.Allows(bot), "failed API");
 bot.ProfileId = "awake";
 bot.IsDead = true;
 Expect(!TacticalIntegration.Allows(bot), "dead");
+Expect(!TacticalIntegration.HasNativeAuthority(bot), "no native handoff after death");
 bot.IsDead = false;
 if (mode == "host")
 {
@@ -52,6 +55,7 @@ if (mode == "host")
     Expect(TacticalIntegration.Read(bot) == TacticalIntegration.Availability.Downed, "downed precedes dead health");
     bot.IsDead = false;
     Expect(!TacticalIntegration.Allows(bot), "downed with living health");
+    Expect(!TacticalIntegration.HasNativeAuthority(bot), "no native handoff while downed");
     Expect(!TacticalIntegration.CanRecordDeath(fika), "a downed player has not died");
     fika.Downed = false;
     Expect(TacticalIntegration.CanRecordDeath(fika), "host may record a later death");
@@ -76,9 +80,11 @@ if (mode == "solo")
 }
 bot.GameEnding = true;
 Expect(!TacticalIntegration.Allows(bot), "ending");
+Expect(!TacticalIntegration.HasNativeAuthority(bot), "no native handoff while ending");
 bot.GameEnding = false;
 bot.BotActive = false;
 Expect(!TacticalIntegration.Allows(bot), "inactive");
+Expect(!TacticalIntegration.HasNativeAuthority(bot), "no native handoff while inactive");
 Expect(!TacticalIntegration.Allows(null), "missing bot");
 void Expect(bool check, string state)
 {

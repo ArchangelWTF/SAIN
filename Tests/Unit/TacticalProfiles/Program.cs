@@ -21,6 +21,8 @@ foreach (string name in new[] {"Easy","Normal","Hard"})
     sample.General.BotsUseGrenades=false;
     TacticalCatalog.Apply(TacticalCatalog.BuiltIn(name),sample);
     Require(!sample.General.BotsUseGrenades,"native preset stays intact");
+    Require(sample.General.BushSuppression is { Enabled:true, RustleChance:40f, GunshotChance:65f,
+        MaxDistance:35f, Cooldown:4f, AimRadius:1.1f }, name+" preserves RC3 bush reactions");
     Require(sample.General.GrenadeJudgmentChance==(name=="Hard"?50:name=="Normal"?37.5f:25),name+" donor chance");
     Require(sample.General.TacticalDifficulty.PrefireChance==(name=="Hard"?60:name=="Normal"?45:30),name+" native corner prefire");
     Require(sample.General.TacticalDifficulty.ThrowRetryMax==(name=="Hard"?6:name=="Normal"?7.5:9),name+" throw delay");
@@ -119,6 +121,31 @@ Reject(()=>Preview("{}"),"unrecognized file");
 Reject(()=>Preview("""{"Format":"SAIN.Tactics","Version":2,"Name":"Bad"}"""),"newer file version");
 try
 {
+    var bushFile = Path.Combine(folder.FullName, "bush.json");
+    File.WriteAllText(bushFile, """{"Active":"Old","Profiles":[{"Name":"Old","Base":"Hard","Values":{}}]}""");
+    var bushStore = new TacticalPresetStore(bushFile);
+    var profile = bushStore.Active();
+    TacticalCatalog.Apply(profile, sample);
+    Require(sample.General.BushSuppression.Enabled && sample.General.BushSuppression.AimRadius == 1.1f,
+        "An existing custom profile inherits the RC3 values");
+    profile.Values["General.BushSuppression.RustleChance"] = "0";
+    profile.Values["General.BushSuppression.GunshotChance"] = "100";
+    profile.Values["General.BushSuppression.MaxDistance"] = "65";
+    profile.Values["General.BushSuppression.Cooldown"] = "1.5";
+    profile.Values["General.BushSuppression.AimRadius"] = "0.25";
+    bushStore.Save(profile, bushStore.Read().Revision, "Old");
+    TacticalCatalog.Apply(new TacticalPresetStore(bushFile).Active(), sample);
+    Require(sample.General.BushSuppression is { Enabled:true, RustleChance:0f, GunshotChance:100f,
+        MaxDistance:65f, Cooldown:1.5f, AimRadius:.25f }, "Custom bush settings survive restart");
+    foreach (var (key, value) in new[] { ("Cooldown","0"), ("RustleChance","-1"), ("GunshotChance","101"),
+        ("MaxDistance","101"), ("AimRadius","NaN") })
+    {
+        var invalid = profile.Copy();
+        invalid.Values["General.BushSuppression." + key] = value;
+        Reject(() => TacticalCatalog.Validate(invalid), "Invalid bush setting " + key);
+    }
+    TacticalCatalog.Apply(off, sample);
+    Require(!sample.General.BushSuppression.Enabled, "Tactics Off disables bush suppression");
     var file=Path.Combine(folder.FullName,"library.json");
     var opponentsFile = Path.Combine(folder.FullName,"opponents.json");
     File.WriteAllText(opponentsFile, """{"Version":1,"Active":"Hard","Profiles":[]}""");

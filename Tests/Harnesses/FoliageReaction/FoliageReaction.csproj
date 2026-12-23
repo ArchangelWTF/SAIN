@@ -5,6 +5,7 @@
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../SAIN.Preset.Shared/SAIN.Preset.Shared.csproj" />
     <Compile Include="../../../SAIN/Classes/Bot/WeaponFunction/SAINBotSuppressClass.Foliage.cs" />
   </ItemGroup>
 </Project>

@@ -64,6 +64,9 @@ public partial class GeneralSettings : SAINSettingsBase<GeneralSettings>, ISAINS
     public TacticalEnvironmentSettings TacticalEnvironment = new();
 
     [DataMember]
+    public BushSuppressionSettings BushSuppression = new();
+
+    [DataMember]
     public TacticalSearchSettings TacticalSearch = new();
 
     [DataMember]
@@ -96,6 +99,7 @@ public partial class GeneralSettings : SAINSettingsBase<GeneralSettings>, ISAINS
         list.Add(Cover);
         list.Add(Doors);
         list.Add(TacticalEnvironment);
+        list.Add(BushSuppression);
         list.Add(TacticalSearch);
         list.Add(Extract);
         list.Add(Flashlight);

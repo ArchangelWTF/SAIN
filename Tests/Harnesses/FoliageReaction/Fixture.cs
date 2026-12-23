@@ -47,7 +47,6 @@ namespace UnityEngine
 }
 
 namespace SAIN.Models.Enums { public enum EShootReason { None, Suppress, Prefire } }
-namespace SAIN.Preset.Shared.Enums { public enum ESelfActionType { None, Healing } }
 namespace SAIN.SAINComponent.Classes.EnemyClasses
 {
     public class Enemy
@@ -101,6 +100,8 @@ namespace SAIN.SAINComponent.Classes.WeaponFunction
     public partial class SAINBotSuppressClass
     {
         public readonly Actor Bot = new();
+        public readonly SAIN.Preset.Shared.GlobalSettings.GlobalSettingsClass GlobalSettings =
+            SAIN.Preset.Shared.GlobalSettings.GlobalSettingsClass.CreateDetached();
         private Enemy EnemyBeingSuppressed;
         private float _suppressTime;
         public bool SuppressingTarget;

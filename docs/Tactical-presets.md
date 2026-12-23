@@ -17,6 +17,12 @@ Editing a built-in profile starts a personal copy. Save it, then select its name
 
 **Profile tools** lets you change the base for inherited values, compare individual settings with another difficulty, export JSON or import an existing COMET profile as a draft. You can discard a draft at any time. Switching tactics preserves the active SAIN preset and its file.
 
+## Suppressive fire into bushes
+
+Open **Combat tactics → Combat decisions → Suppressive fire into bushes**. You can turn it off or adjust how often bots react to rustling (40%) and gunfire (65%) within 35 m. The 4 s cooldown starts when the bot decides whether to fire, even if it decides against it.
+
+Lower **Aim radius** from 1.1 m to group shots closer to where the bot heard the sound. The bot can still misjudge the location. Even at 100% chance, it needs a clear shot and will hold fire if a teammate is in the way.
+
 ## DEV regression check
 
 The [browser test](../Tests/Raid/ServerPresets/check_web.py) clicks a standard preset, selects Twitch Players, reloads the page and switches tactics to Normal. Run its `normal` stage on DEV, restart the server, then run `hard`. Pass the same `--url` each time. Use `--self-signed` for the local test certificate and `--preset-file` to compare the original preset's SHA-256 across stages. The client's **SAIN Presets** log records the effective preset, tactical profile and corner prefire chance.

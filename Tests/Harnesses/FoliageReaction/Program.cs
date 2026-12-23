@@ -47,7 +47,7 @@ foreach (Action<Actor> block in new Action<Actor>[]
     a => a.TARGET_SUPPRESS_TOGGLE = false,
     a => TacticalPresetPermissions.Suppress = false,
     a => TacticalIntegration.Awake = false,
-    a => a.CurrentSelfDecision = ESelfActionType.Healing,
+    a => a.CurrentSelfDecision = ESelfActionType.FirstAid,
 })
 {
     s = Reset();
@@ -67,6 +67,70 @@ foreach (Action<Actor> block in new Action<Actor>[]
     Check(!s.Continuing(), "Blocked during burst");
 }
 
+s = Reset();
+s.GlobalSettings.General.BushSuppression.Enabled = false;
+Hear(s, true);
+Check(!s.Pending && Physics.Probes == 0, "Disabled bush suppression skips foliage queries");
+s.GlobalSettings.General.BushSuppression.Enabled = true;
+Hear(s);
+s.GlobalSettings.General.BushSuppression.Enabled = false;
+Time.time += .5f;
+Check(!s.Attempt() && s.Bot.Events == 0, "Disabled during reaction");
+s = Reset();
+Hear(s);
+Time.time += .5f;
+Check(s.Attempt() && s.Continuing(), "Burst starts before disabling");
+s.GlobalSettings.General.BushSuppression.Enabled = false;
+Check(!s.Continuing(), "Disabled during burst");
+
+foreach (bool shot in new[] { false, true })
+{
+    s = Reset();
+    var settings = s.GlobalSettings.General.BushSuppression;
+    settings.GunshotChance = shot ? 0f : 100f;
+    settings.RustleChance = shot ? 100f : 0f;
+    UnityEngine.Random.value = 0f;
+    Hear(s, shot);
+    Check(!s.Pending && Physics.Probes == 0, "Zero chance skips the roll and leaves the other sound available");
+    UnityEngine.Random.value = 1f;
+    Hear(s, !shot);
+    Check(s.Pending, "100 percent accepts the upper RNG bound");
+    s = Reset();
+    settings = s.GlobalSettings.General.BushSuppression;
+    settings.Cooldown = .5f;
+    settings.RustleChance = settings.GunshotChance = 75f;
+    UnityEngine.Random.value = .76f;
+    Hear(s, shot);
+    Check(!s.Pending, "Rejected above custom threshold");
+    UnityEngine.Random.value = .74f;
+    Time.time = 10.49f;
+    s.HearFoliageCue(s.Bot.GoalEnemy, estimate, Time.time, shot);
+    Check(!s.Pending && Physics.Probes == 1, "Cooldown starts even on refusal");
+    Time.time = 10.5f;
+    s.HearFoliageCue(s.Bot.GoalEnemy, estimate, Time.time, shot);
+    Check(s.Pending && Physics.Probes == 2, "Custom cooldown and chance");
+    Time.time = 11f;
+    s.HearFoliageCue(s.Bot.GoalEnemy, estimate, Time.time, shot);
+    Check(Physics.Probes == 2, "Short cooldown cannot reset a pending reaction");
+}
+
+foreach (float radius in new[] { 0f, .5f, 1.1f, 5f })
+{
+    s = Reset();
+    var settings = s.GlobalSettings.General.BushSuppression;
+    settings.MaxDistance = 60f;
+    settings.AimRadius = radius;
+    var far = new Vector3(0, 0, 60f);
+    s.Bot.GoalEnemy.LastKnownPosition = far;
+    s.HearFoliageCue(s.Bot.GoalEnemy, far, Time.time, true);
+    Time.time += .5f;
+    Check(s.Attempt() && s.Continuing(), "Configured range beyond 37m passes both checks");
+    Check(MathF.Abs(s.Bot.ShootPosition.x - .45f * radius) < .00001f, "Scatter around estimated sound");
+}
+s = Reset();
+s.GlobalSettings.General.BushSuppression.MaxDistance = 14f;
+Hear(s);
+Check(!s.Pending && Physics.Probes == 0, "Shorter reaction range");
 s = Reset();
 s.Bot.GoalEnemy.LastKnownPosition = null;
 Hear(s);

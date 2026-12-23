@@ -20,12 +20,25 @@ public partial class SAINBotSuppressClass
     internal void HearFoliageCue(Enemy enemy, Vector3 estimate, float emitted, bool gunshot)
     {
         float now = Time.time;
-        if (now < _nextFoliageCheck || SuppressingTarget || enemy == null || enemy.IsZombie || enemy.IsVisible
+        if (now < _nextFoliageCheck || (_foliageCue != null && now <= _foliageUntil)
+            || SuppressingTarget || enemy == null || enemy.IsZombie || enemy.IsVisible
             || !(now - emitted is >= 0f and <= 1.5f)
             || !ReferenceEquals(Bot.GoalEnemy, enemy) || !enemy.EnemyKnown
             || enemy.LastKnownPosition is not Vector3 known
-            || !((known - estimate).sqrMagnitude <= 36f)
-            || !((Bot.Position - estimate).sqrMagnitude is >= 2.25f and <= 1225f)
+            || !((known - estimate).sqrMagnitude <= 36f))
+        {
+            return;
+        }
+
+        var settings = GlobalSettings?.General?.BushSuppression;
+        if (settings?.Enabled != true)
+        {
+            return;
+        }
+
+        float chance = gunshot ? settings.GunshotChance : settings.RustleChance;
+        float distanceSq = (Bot.Position - estimate).sqrMagnitude;
+        if (chance <= 0f || !(distanceSq >= 2.25f && distanceSq <= settings.MaxDistance * settings.MaxDistance)
             || !FoliageAllowed(enemy))
         {
             return;
@@ -39,13 +52,13 @@ public partial class SAINBotSuppressClass
             return;
         }
 
-        _nextFoliageCheck = now + 4f;
-        if (Random.value >= (gunshot ? .65f : .4f))
+        _nextFoliageCheck = now + settings.Cooldown;
+        if (chance < 100f && Random.value >= chance / 100f)
         {
             return;
         }
 
-        var scatter = Random.insideUnitCircle * 1.1f;
+        var scatter = Random.insideUnitCircle * settings.AimRadius;
         _foliageAim = center + new Vector3(scatter.x, Random.Range(-.3f, .25f), scatter.y);
         _foliageReady = now + Random.Range(.18f, .42f);
         _foliageUntil = now + 1.25f;
@@ -55,6 +68,7 @@ public partial class SAINBotSuppressClass
     private bool FoliageAllowed(Enemy enemy)
     {
         return TacticalPresetPermissions.Suppress
+            && GlobalSettings.General.BushSuppression.Enabled
             && Bot.Info.PersonalitySettings.General.TARGET_SUPPRESS_TOGGLE
             && Bot.Decision.CurrentSelfDecision == ESelfActionType.None
             && !Bot.Decision.EnemyDecisions.ExecutedAvoidance
@@ -126,7 +140,10 @@ public partial class SAINBotSuppressClass
         var line = _foliageAim - origin;
         float distance = line.magnitude;
         var barrel = Bot.Transform.WeaponData.PointDirection;
-        return distance is >= 1f and <= 37f && barrel.sqrMagnitude > .01f
+        var settings = GlobalSettings.General.BushSuppression;
+        // Allow for the muzzle offset and the chosen point in the bush. The hearing check uses the unscattered distance.
+        float reach = settings.MaxDistance + System.Math.Max(2f, settings.AimRadius + .9f);
+        return distance >= 1f && distance <= reach && barrel.sqrMagnitude > .01f
             && !Physics.Raycast(origin, line / distance, distance, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore)
             && !Physics.Raycast(origin, barrel, distance, LayersMaskController.HighPolyWithTerrainMask, QueryTriggerInteraction.Ignore);
     }

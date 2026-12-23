@@ -13,6 +13,7 @@ internal static class TacticalOwnership
             "AllowOffensiveFlash",
             "AllowTacticalMistakes",
             "AllowTacticalReposition",
+            "BushSuppression",
             "CheckManualFireGeometry",
             "ChooseTimedGrenade",
             "CoordinateSquadAssault",

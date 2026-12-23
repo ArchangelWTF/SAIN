@@ -104,6 +104,11 @@ Require(TacticalEditorIndex.Find("Grenades","GrenadeJudgment.BaseChance","all",d
 Require(TacticalEditorIndex.Find("","", "switches",draft).All(i=>i.Field.IsBoolean),"switches only");
 Require(TacticalEditorIndex.Find("","", "numbers",draft).Count() == catalog.Values.Count(f=>!f.IsBoolean),"all numeric settings discoverable");
 var blocks = TacticalEditorLayout.Find("","","all",draft).ToArray();
+var bush = blocks.Single(b => b.Key == "General.BushSuppression.Enabled");
+Require(bush.Group == "Combat decisions" && bush.Entries.Length == 6 && bush.Entries.Skip(1).All(e => !e.Item.Field.IsBoolean),
+    "Bush suppression groups five sliders under the switch");
+Require(TacticalEditorIndex.Find("Combat decisions","bushes","numbers",draft)
+    .Count(i => i.Field.Path.StartsWith("General.BushSuppression.")) == 5, "Bush options searchable by switch title");
 var displayed = blocks.SelectMany(b => b.Entries).Select(e => e.Item.Field.Path).ToArray();
 Require(displayed.Length == catalog.Count && catalog.Keys.ToHashSet().SetEquals(displayed), "all settings displayed exactly once");
 foreach (var block in blocks)
@@ -136,6 +141,11 @@ var precise = TacticalCatalog.BuiltIn("Hard");
 precise.Values["General.TacticalDifficulty.PrefireChance"] = "33.25";
 precise.Values["General.TacticalDifficulty.AssaultRetry"] = "17.5";
 precise.Values["General.TacticalThrowRange"] = "32.75";
+precise.Values["General.BushSuppression.RustleChance"] = "70";
+precise.Values["General.BushSuppression.GunshotChance"] = "90";
+precise.Values["General.BushSuppression.MaxDistance"] = "65";
+precise.Values["General.BushSuppression.Cooldown"] = "1.5";
+precise.Values["General.BushSuppression.AimRadius"] = "0.25";
 var nativeSettings = new SAIN.Preset.Shared.GlobalSettings.GlobalSettingsClass();
 TacticalCatalog.Apply(precise,nativeSettings);
 Require(nativeSettings.General.TacticalDifficulty.PrefireChance==33.25f &&

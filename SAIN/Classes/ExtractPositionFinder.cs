@@ -15,7 +15,9 @@ public class ExtractPositionFinder
     public bool ValidPathFound { get; private set; } = false;
     public Vector3? ExtractPosition { get; private set; } = null;
 
+#if !SPT5_IL2CPP
     private static FieldInfo colliderField = AccessTools.Field(typeof(ExfiltrationPoint), "_collider");
+#endif
 
     // Parameters to determine the range of how dense the 3D mesh in the extract collider will be. Denser meshes have a higher
     // chance of finding valid NavMesh points, but performance will be worse.
@@ -191,7 +193,11 @@ public class ExtractPositionFinder
             return;
         }
 
+#if SPT5_IL2CPP
+        BoxCollider collider = ex._collider;
+#else
         BoxCollider collider = (BoxCollider)colliderField.GetValue(ex);
+#endif
         if (collider == null)
         {
 #if DEBUG

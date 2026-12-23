@@ -58,8 +58,8 @@ internal class PresetHandler
 
     public static bool Init()
     {
-        PresetSyncWebSocket.Start();
         ServerConfigClient.Fetch();
+        PresetSyncWebSocket.Start();
 
         ImportEditorDefaults();
         PresetSync.PullCustomPresets();
@@ -74,7 +74,7 @@ internal class PresetHandler
                 Logger.LogWarning($"[SAIN] Server forced preset '{ServerConfigClient.ForcedPresetName}' was not found, loading a default.");
             }
         }
-        else if (!EditorDefaults.SelectedCustomPreset.IsNullOrEmpty())
+        else if (!string.IsNullOrEmpty(EditorDefaults.SelectedCustomPreset))
         {
             CheckIfPresetLoaded(EditorDefaults.SelectedCustomPreset, out presetDefinition);
         }
@@ -290,7 +290,7 @@ internal class PresetHandler
 
         try
         {
-            string json = SPT.Common.Utils.Json.Serialize(EditorDefaults);
+            string json = SptJson.Serialize(EditorDefaults);
 
             if (json != _lastSavedEditorDefaults)
             {
@@ -317,7 +317,7 @@ internal class PresetHandler
 
             if (!string.IsNullOrEmpty(json))
             {
-                EditorDefaults = SPT.Common.Utils.Json.Deserialize<PresetEditorDefaults>(json);
+                EditorDefaults = SptJson.Deserialize<PresetEditorDefaults>(json);
             }
         }
         catch (Exception ex)
@@ -329,7 +329,7 @@ internal class PresetHandler
 
         try
         {
-            _lastSavedEditorDefaults = SPT.Common.Utils.Json.Serialize(EditorDefaults);
+            _lastSavedEditorDefaults = SptJson.Serialize(EditorDefaults);
         }
         catch
         {

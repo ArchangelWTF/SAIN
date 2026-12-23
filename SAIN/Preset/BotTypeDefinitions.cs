@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using EFT;
+#if !SPT5_IL2CPP
 using Newtonsoft.Json;
+#endif
 using SAIN.Extensions;
 using SAIN.Preset.Server;
 using SAIN.Preset.Shared.BotSettings;
@@ -52,7 +54,11 @@ public class BotTypeDefinitions
 
             if (!string.IsNullOrEmpty(json))
             {
+#if SPT5_IL2CPP
+                var shared = Spt5Json.Deserialize<List<BotTypeInfo>>(json);
+#else
                 var shared = JsonConvert.DeserializeObject<List<BotTypeInfo>>(json);
+#endif
                 if (shared != null && shared.Count > 0)
                 {
                     return ToBotTypes(shared);

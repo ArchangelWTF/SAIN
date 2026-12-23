@@ -40,7 +40,7 @@ internal static class SAINInterop
         if (!_SAINLoadedChecked)
         {
             _SAINLoadedChecked = true;
-            _IsSAINLoaded = Chainloader.PluginInfos.ContainsKey("me.sol.sain");
+            _IsSAINLoaded = SAIN.Compatibility.PluginCatalog.Contains("me.sol.sain");
         }
 
         return _IsSAINLoaded;

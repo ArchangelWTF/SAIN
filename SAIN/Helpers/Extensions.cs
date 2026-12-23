@@ -1,6 +1,10 @@
 using System.Collections.Generic;
 using EFT;
+#if SPT5_IL2CPP
+using System.Diagnostics.CodeAnalysis;
+#else
 using JetBrains.Annotations;
+#endif
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.Mover;
 using UnityEngine;

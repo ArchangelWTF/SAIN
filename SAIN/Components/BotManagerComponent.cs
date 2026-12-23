@@ -12,6 +12,10 @@ namespace SAIN.Components;
 
 public class BotManagerComponent : MonoBehaviour
 {
+#if SPT5_IL2CPP
+    public BotManagerComponent(IntPtr pointer) : base(pointer) { }
+#endif
+
     public static BotManagerComponent Instance { get; private set; }
 
     public Dictionary<string, BotComponent> Bots
@@ -110,6 +114,8 @@ public class BotManagerComponent : MonoBehaviour
 
     public void Dispose()
     {
+        if (disposed) return;
+        disposed = true;
         try
         {
             GameWorld.OnDispose -= Dispose;
@@ -124,7 +130,7 @@ public class BotManagerComponent : MonoBehaviour
 
             if (Bots != null && Bots.Count > 0)
             {
-                foreach (var bot in Bots.Values)
+                foreach (var bot in new List<BotComponent>(Bots.Values))
                 {
                     bot?.Dispose();
                 }
@@ -139,7 +145,11 @@ public class BotManagerComponent : MonoBehaviour
 
         Destroy(this);
     }
+    private bool disposed;
 
+#if SPT5_IL2CPP
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+#endif
     public bool GetSAIN(BotOwner botOwner, out BotComponent bot)
     {
         bot = BotSpawnController.GetSAIN(botOwner);

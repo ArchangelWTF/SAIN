@@ -30,7 +30,7 @@ internal static class LootingBotsInterop
         if (!_LootingBotsLoadedChecked)
         {
             _LootingBotsLoadedChecked = true;
-            _IsLootingBotsLoaded = Chainloader.PluginInfos.ContainsKey("me.skwizzy.lootingbots");
+            _IsLootingBotsLoaded = SAIN.Compatibility.PluginCatalog.Contains("me.skwizzy.lootingbots");
         }
 
         return _IsLootingBotsLoaded;

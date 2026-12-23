@@ -26,6 +26,10 @@ namespace SAIN.Components;
 
 public class BotComponent : BotComponentBase, ISPlayer
 {
+#if SPT5_IL2CPP
+    public BotComponent(System.IntPtr pointer) : base(pointer) { }
+#endif
+
     public Vector3 NavMeshPosition
     {
         get { return Transform.NavData.Position; }
@@ -101,6 +105,9 @@ public class BotComponent : BotComponentBase, ISPlayer
         get { return BotActivation.BotInStandBy; }
     }
 
+#if SPT5_IL2CPP
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+#endif
     public AILimitSetting CurrentAILimit
     {
         get { return AILimit.CurrentAILimit; }
@@ -183,6 +190,9 @@ public class BotComponent : BotComponentBase, ISPlayer
 
     public float LastCheckVisibleTime;
 
+#if SPT5_IL2CPP
+    [Il2CppInterop.Runtime.Attributes.HideFromIl2Cpp]
+#endif
     public ESAINLayer ActiveLayer
     {
         get { return BotActivation.ActiveLayer; }

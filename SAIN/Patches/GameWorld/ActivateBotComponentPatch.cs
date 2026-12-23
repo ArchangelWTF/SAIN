@@ -2,7 +2,6 @@
 using EFT;
 using HarmonyLib;
 using SAIN.Components;
-using SPT.Reflection.Patching;
 
 namespace SAIN.Patches.GameWorld;
 
@@ -13,7 +12,11 @@ public class ActivateBotComponentPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
+#if SPT5_IL2CPP
+        return AccessTools.Method(typeof(BotOwner), nameof(BotOwner.Activate));
+#else
         return AccessTools.Method(typeof(BotOwner), nameof(BotOwner.method_10));
+#endif
     }
 
     [PatchPostfix]

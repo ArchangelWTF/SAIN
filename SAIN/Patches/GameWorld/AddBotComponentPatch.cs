@@ -3,7 +3,6 @@ using System.Reflection;
 using EFT;
 using HarmonyLib;
 using SAIN.Components.BotController;
-using SPT.Reflection.Patching;
 
 namespace SAIN.Patches.GameWorld;
 

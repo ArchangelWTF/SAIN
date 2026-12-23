@@ -79,7 +79,11 @@ public class SAINMemoryClass : BotComponentClassBase
         if (BotOwner.Memory.IsUnderFire && (LastUnderFireSource == null || LastUnderFireSource.HealthController.IsAlive == false))
         {
             //Reset the UnderFireTime
+#if SPT5_IL2CPP
+            BotOwner.Memory._lastUnderFireTimeEnd = Time.time;
+#else
             BotOwner.Memory.float_4 = Time.time;
+#endif
         }
     }
 

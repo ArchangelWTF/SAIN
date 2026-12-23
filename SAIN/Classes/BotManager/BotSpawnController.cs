@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using EFT;
+#if !SPT5_IL2CPP
 using Newtonsoft.Json;
+#endif
 using SAIN.Components.PlayerComponentSpace;
 using SAIN.Extensions;
 using SAIN.Preset.Server;
@@ -42,7 +44,11 @@ public class BotSpawnController : BotManagerBase
         try
         {
             string json = ServerDataClient.GetBotTypeExclusions();
+#if SPT5_IL2CPP
+            var shared = Spt5Json.Deserialize<List<ESainWildSpawnType>>(json);
+#else
             var shared = JsonConvert.DeserializeObject<List<ESainWildSpawnType>>(json);
+#endif
             if (shared != null)
             {
                 foreach (var type in shared)
@@ -204,7 +210,7 @@ public class BotSpawnController : BotManagerBase
 
     public BotComponent GetSAIN(string profileId)
     {
-        if (!profileId.IsNullOrEmpty() && BotDictionary.TryGetValue(profileId, out BotComponent component))
+        if (!string.IsNullOrEmpty(profileId) && BotDictionary.TryGetValue(profileId, out BotComponent component))
         {
             return component;
         }

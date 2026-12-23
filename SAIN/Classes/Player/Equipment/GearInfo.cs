@@ -155,6 +155,11 @@ public class GearInfo
         return findMaxAC(item);
     }
 
+#if SPT5_IL2CPP
+    private readonly Il2CppSystem.Collections.Generic.List<FaceShieldComponent> _faceShieldComponents = new();
+    private readonly Il2CppSystem.Collections.Generic.List<ArmorComponent> _armorList = new();
+#else
     private readonly List<FaceShieldComponent> _faceShieldComponents = new();
     private readonly List<ArmorComponent> _armorList = new();
+#endif
 }

@@ -13,6 +13,10 @@ namespace SAIN.Components;
 
 public class GameWorldComponent : MonoBehaviour
 {
+#if SPT5_IL2CPP
+    public GameWorldComponent(IntPtr pointer) : base(pointer) { }
+#endif
+
     public static bool TryGetPlayerComponent(IPlayer Player, out PlayerComponent PlayerComponent)
     {
         if (Player == null)

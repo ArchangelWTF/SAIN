@@ -3,7 +3,6 @@ using System.Reflection;
 using System.Reflection.Emit;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
 
 namespace SAIN.Patches.Fixes;
 
@@ -18,9 +17,18 @@ public class RemoveSkillIssueController : ModulePatch
         return AccessTools.Method(typeof(BotOwner), nameof(BotOwner.ShouldApplyDamage));
     }
 
+#if SPT5_IL2CPP
+    [PatchPrefix]
+    public static bool AllowDamage(ref bool __result)
+    {
+        __result = true;
+        return false;
+    }
+#else
     [PatchTranspiler]
     public static IEnumerable<CodeInstruction> Transpile()
     {
         return [new CodeInstruction(OpCodes.Ldc_I4_1), new CodeInstruction(OpCodes.Ret)];
     }
+#endif
 }

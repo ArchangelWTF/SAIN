@@ -194,7 +194,7 @@ public static class DebugOverlay
                         );
                     }
 
-                    if (!reasons.PathCalcFailReason.IsNullOrEmpty())
+                    if (!string.IsNullOrEmpty(reasons.PathCalcFailReason))
                     {
                         stringBuilder.AppendLabeledValue(
                             "CalcPath Fail Reason",

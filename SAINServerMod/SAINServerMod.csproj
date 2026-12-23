@@ -4,19 +4,41 @@
     <OutputType>Library</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <ReleaseOutputDir>..\Build\SPT_Runtime\user\mods\Solarint-SAIN-ServerMod\</ReleaseOutputDir>
+    <ReleaseOutputDir Condition="'$(Spt5ServerRuntime)' == ''">..\Build\SPT_Runtime\user\mods\Solarint-SAIN-ServerMod\</ReleaseOutputDir>
+    <ReleaseOutputDir Condition="'$(Spt5ServerRuntime)' != ''">..\Build\SPT5\SPT_Runtime\user\mods\Solarint-SAIN-ServerMod\</ReleaseOutputDir>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SAIN.Preset.Shared\SAIN.Preset.Shared.csproj" />
     <ProjectReference Include="..\SAIN.ServerInterop\SAIN.ServerInterop.csproj" />
   </ItemGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(Spt5ServerRuntime)' == ''">
     <PackageReference Include="SPTushonka.Common" Version="$(SptVersion)" />
     <PackageReference Include="SPTushonka.DI" Version="$(SptVersion)" />
     <PackageReference Include="SPTushonka.Reflection" Version="$(SptVersion)" />
     <PackageReference Include="SPTushonka.Server.Core" Version="$(SptVersion)" />
     <PackageReference Include="SPTushonka.Server.Web" Version="$(SptVersion)" />
   </ItemGroup>
+  <ItemGroup Condition="'$(Spt5ServerRuntime)' != ''">
+    <Spt5Assembly Include="SPTarkov.Common;SPTarkov.DI;SPTarkov.Reflection;SPTarkov.Server.Core;SPTarkov.Server.Web;SemanticVersioning;MudBlazor" />
+    <Reference Include="@(Spt5Assembly)">
+      <HintPath>$(Spt5ServerRuntime)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <Target Name="ValidateSpt5ServerRuntime" BeforeTargets="PrepareForBuild" Condition="'$(Spt5ServerRuntime)' != ''">
+    <Error Condition="!$([System.IO.Path]::IsPathRooted('$(Spt5ServerRuntime)'))"
+           Text="Pass an absolute Spt5ServerRuntime path to the SPT 5 server assemblies." />
+    <ItemGroup>
+      <MissingServerReference Include="@(Reference)" Condition="!Exists('%(Reference.HintPath)')" />
+    </ItemGroup>
+    <Error Condition="'@(MissingServerReference)' != ''"
+           Text="Missing SPT 5 server references: @(MissingServerReference->'%(HintPath)', ', ')" />
+    <GetAssemblyIdentity AssemblyFiles="$(Spt5ServerRuntime)/SPTarkov.Server.Core.dll">
+      <Output TaskParameter="Assemblies" ItemName="Spt5ServerCoreIdentity" />
+    </GetAssemblyIdentity>
+    <Error Condition="!$([System.String]::Copy('%(Spt5ServerCoreIdentity.Version)').StartsWith('5.')) or !$([System.String]::Copy('$(SptVersion)').StartsWith('5.'))"
+           Text="Pass the SPT 5 server assembly directory and set SptVersion to its matching 5.x version." />
+  </Target>
   <ItemGroup>
     <None Update="Data\**">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
@@ -41,7 +63,7 @@
     />
     <Copy SourceFiles="@(WebAssets)" DestinationFiles="@(WebAssets->'$(ReleaseOutputDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
-  <Target Name="CopyToServerMods" AfterTargets="CopyBuildOutput" Condition="'$(Configuration)' == 'Debug'">
+  <Target Name="CopyToServerMods" AfterTargets="CopyBuildOutput" Condition="'$(Configuration)' == 'Debug' and '$(Spt5ServerRuntime)' == ''">
     <PropertyGroup>
       <ServerModsDir>..\..\SPT\server-csharp\SPTushonka.Server\bin\Debug\$(TargetFramework)\user\mods\Solarint-SAIN-ServerMod\</ServerModsDir>
     </PropertyGroup>

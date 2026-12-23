@@ -8,6 +8,7 @@ using SAINServerMod.Services;
 using SAINServerMod.Utils;
 using SAINServerMod.Ws;
 using SPTarkov.DI.Annotations;
+using SPTarkov.Server.Core.Helpers.Server;
 using SPTarkov.Server.Core.Models.Eft.Common;
 using SPTarkov.Server.Core.Models.Spt.Servers;
 using SPTarkov.Server.Core.Utils;
@@ -22,7 +23,8 @@ public sealed class SAINCallbacks(
     PresetService presetService,
     ClientDataStorageService clientData,
     SAINPresetWebSocketHandler presetSync,
-    SainServerConfigService serverConfig
+    SainServerConfigService serverConfig,
+    HttpServerHelper httpServer
 )
 {
     public ValueTask<StreamedJsonBody> GetClientConfig(string url, EmptyRequestData info, string sessionID)
@@ -32,6 +34,7 @@ public sealed class SAINCallbacks(
         {
             ForcedPresetName = config.ForcedPresetName,
             EditingAllowed = serverConfig.IsEditingAllowed(sessionID),
+            WebSocketUrl = httpServer.GetWebsocketUrl(),
         };
         return new ValueTask<StreamedJsonBody>(
             SAINJsonUtil.StreamRaw(

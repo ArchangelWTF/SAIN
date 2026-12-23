@@ -24,7 +24,11 @@ public class CurrentTargetClass : BotComponentClassBase
 
             var goalTarget = BotOwner.Memory.GoalTarget;
             var Target = goalTarget?.Position;
+#if SPT5_IL2CPP
+            if (Target?.HasValue == true)
+#else
             if (Target != null)
+#endif
             {
                 if ((Target.Value - Bot.Position).sqrMagnitude < 1f || goalTarget.CreatedTime > 120f)
                 {

@@ -245,7 +245,7 @@ public class GroupTalk : BotBase
         switch (self)
         {
             case ESelfActionType.Reload:
-                if (_nextReportReloadTime < Time.time && Bot.Talk.GroupSay(reloadPhrases.PickRandom(), null, false, _reportReloadingChance))
+                if (_nextReportReloadTime < Time.time && Bot.Talk.GroupSay(reloadPhrases[UnityEngine.Random.Range(0, reloadPhrases.Count)], null, false, _reportReloadingChance))
                 {
                     _nextReportReloadTime = Time.time + _reportReloadingFreq;
                     return true;
@@ -540,7 +540,11 @@ public class GroupTalk : BotBase
         if (!_reportEnemyKilledToxicSquadLeader)
         {
             var settings = player?.Profile?.Info?.Settings;
+#if SPT5_IL2CPP
+            if (settings == null || !BotOwner.BotsGroup.IsEnemy(player))
+#else
             if (settings == null || !BotOwner.BotsGroup.IsPlayerEnemy(player))
+#endif
             {
                 return;
             }
@@ -638,7 +642,7 @@ public class GroupTalk : BotBase
             return;
         }
 
-        EPhraseTrigger trigger = LootPhrases.PickRandom();
+        EPhraseTrigger trigger = LootPhrases[UnityEngine.Random.Range(0, LootPhrases.Count)];
         Bot.Talk.Say(trigger, null, true);
     }
 

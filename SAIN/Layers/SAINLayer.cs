@@ -21,7 +21,8 @@ public abstract class SAINLayer : CustomLayer
     {
         if (Bot == null)
         {
-            Bot = BotSpawnController.Instance.GetSAIN(BotOwner);
+            // A layer can be queried during world initialization or disposal.
+            Bot = BotSpawnController.Instance?.GetSAIN(BotOwner);
             if (Bot != null)
             {
                 Bot.Decision.DecisionManager.OnDecisionMade += BotDecisionMade;
@@ -106,7 +107,11 @@ public abstract class SAINLayer : CustomLayer
             // Prevents the mover from re-issuing a move command to it's last target in SetPlayerToNavMesh
             mover._prevPosLinkedTime = 0f;
             // Final insurance that the bot is set to the navmesh before we hand over the brain
+#if SPT5_IL2CPP
+            mover.SetPlayerToNavMesh(playerPosition, Vector3.zero, out _);
+#else
             mover.SetPlayerToNavMesh(playerPosition);
+#endif
         }
 
         _currentLayerName = newLayerName;

@@ -2,7 +2,6 @@
 using Comfort.Common;
 using EFT;
 using HarmonyLib;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace SAIN.Patches.Movement;
@@ -63,10 +62,12 @@ public class SprintLookDirPatch : ModulePatch
 /// </summary>
 public class PlayerSetPosePatch : ModulePatch
 {
+#if !SPT5_IL2CPP
     private static readonly AccessTools.FieldRef<MovementContext, Player> _playerField = AccessTools.FieldRefAccess<
         MovementContext,
         Player
     >("_player");
+#endif
 
     protected override MethodBase GetTargetMethod()
     {
@@ -76,7 +77,11 @@ public class PlayerSetPosePatch : ModulePatch
     [PatchPrefix]
     public static bool Patch(MovePlayerState __instance)
     {
+#if SPT5_IL2CPP
+        if (__instance.MovementContext._player is Player player)
+#else
         if (_playerField(__instance.MovementContext) is Player player)
+#endif
         {
             if (player.IsAI && __instance.MovementContext.IsSprintEnabled)
             {
@@ -116,6 +121,9 @@ public class MovementContextIsAIPatch : ModulePatch
 /// <summary>
 /// Disables can be snapped for all players, its only used for door opening and ai
 /// </summary>
+#if !SPT5_IL2CPP
+// 48982 folds this constant-true getter with hundreds of unrelated methods.
+// Preserve normal door snapping until a dedicated call site is implemented.
 public class CanBeSnappedPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
@@ -130,6 +138,7 @@ public class CanBeSnappedPatch : ModulePatch
         return false;
     }
 }
+#endif
 
 public class GlobalShootSettingsPatch : ModulePatch
 {
@@ -201,7 +210,11 @@ public class BotMoverManualUpdatePatch : ModulePatch
 
         //__instance.method_16();
         //__instance.method_15();
+#if SPT5_IL2CPP
+        __instance.CheckPause();
+#else
         __instance.method_14();
+#endif
         //__instance.LocalAvoidance.ManualUpdate();
         return false;
     }

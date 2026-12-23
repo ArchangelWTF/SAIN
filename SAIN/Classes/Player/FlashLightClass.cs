@@ -14,7 +14,11 @@ public class FlashLightClass(PlayerComponent component) : PlayerComponentBase(co
 
     public event Action<bool> OnLaserToggle;
 
+#if SPT5_IL2CPP
+    public Il2CppSystem.Collections.Generic.List<TacticalComboVisualController> TacticalDevices { get; private set; }
+#else
     public List<TacticalComboVisualController> TacticalDevices { get; private set; }
+#endif
 
     public bool UsingLight { get; private set; }
     public bool UsingLaser { get; private set; }
@@ -79,6 +83,7 @@ public class FlashLightClass(PlayerComponent component) : PlayerComponentBase(co
             return;
         }
 
+#if !SPT5_IL2CPP
         if (_tacticalModesField == null)
         {
 #if DEBUG
@@ -86,6 +91,7 @@ public class FlashLightClass(PlayerComponent component) : PlayerComponentBase(co
 #endif
             return;
         }
+#endif
 
         // Get the firearmsController for the player, this will be their IsCurrentEnemy weapon
         Player.FirearmController firearmController = player.HandsController as Player.FirearmController;
@@ -111,7 +117,12 @@ public class FlashLightClass(PlayerComponent component) : PlayerComponentBase(co
         // Loop through all of the tacticalComboVisualControllers, then its modes, then that modes children, and look for a light
         foreach (TacticalComboVisualController tacticalComboVisualController in TacticalDevices)
         {
+#if SPT5_IL2CPP
+            var tacticalModes = tacticalComboVisualController._ligthbeamsTransforms;
+#else
             List<Transform> tacticalModes = _tacticalModesField(tacticalComboVisualController);
+#endif
+            if (tacticalModes == null) continue;
             foreach (var mode in tacticalModes)
             {
                 // Skip disabled modes
@@ -176,6 +187,8 @@ public class FlashLightClass(PlayerComponent component) : PlayerComponentBase(co
 
     public DeviceMode ActiveModes { get; set; }
 
+#if !SPT5_IL2CPP
     private static readonly AccessTools.FieldRef<TacticalComboVisualController, List<Transform>> _tacticalModesField =
         AccessTools.FieldRefAccess<TacticalComboVisualController, List<Transform>>("_ligthbeamsTransforms");
+#endif
 }

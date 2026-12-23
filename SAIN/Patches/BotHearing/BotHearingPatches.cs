@@ -4,7 +4,6 @@ using EFT.Interactive;
 using HarmonyLib;
 using SAIN.Components;
 using SAIN.Preset.Shared.Enums;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace SAIN.Patches.BotHearing;
@@ -21,15 +20,23 @@ public class TreeSoundPatch : ModulePatch
     }
 
     [PatchPostfix]
+#if SPT5_IL2CPP
+    public static void Patch(TreeInteractive __instance, Vector3 soundPosition, TreeInteractive.BushSoundState state)
+    {
+        IObserverToPlayerBridge player = state?.Player;
+        SoundBank soundBank = __instance._soundBank;
+#else
     public static void Patch(Vector3 soundPosition, BetterSource source, IObserverToPlayerBridge player, SoundBank ____soundBank)
     {
-        if (player.iPlayer != null)
+        SoundBank soundBank = ____soundBank;
+#endif
+        if (player?.iPlayer != null)
         {
             float baseRange = 50f;
 
-            if (____soundBank != null)
+            if (soundBank != null)
             {
-                baseRange = ____soundBank.Rolloff * player.SoundRadius * 0.8f;
+                baseRange = soundBank.Rolloff * player.SoundRadius * 0.8f;
             }
 
             BotManagerComponent.Instance?.BotHearing.PlayAISound(
@@ -77,10 +84,18 @@ public class DoorBreachSoundPatch : ModulePatch
     }
 
     [PatchPrefix]
+#if SPT5_IL2CPP
+    public static void PatchPrefix(MovementContext __instance)
+    {
+        Player player = __instance._player;
+#else
     public static void PatchPrefix(Player ____player)
     {
+        Player player = ____player;
+#endif
+        if (player == null) return;
         float baseRange = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.DOOR_KICK_SOUND_RANGE;
-        BotManagerComponent.Instance?.BotHearing.PlayAISound(____player.ProfileId, SAINSoundType.Door, ____player.Position, baseRange, 1f);
+        BotManagerComponent.Instance?.BotHearing.PlayAISound(player.ProfileId, SAINSoundType.Door, player.Position, baseRange, 1f);
     }
 }
 
@@ -92,13 +107,21 @@ public class DryShotPatch : ModulePatch
     }
 
     [PatchPrefix]
+#if SPT5_IL2CPP
+    public static void PatchPrefix(Player.FirearmController __instance)
+    {
+        Player player = __instance._player;
+#else
     public static void PatchPrefix(Player ____player)
     {
+        Player player = ____player;
+#endif
+        if (player == null) return;
         float baseRange = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.BaseSoundRange_DryFire;
         BotManagerComponent.Instance?.BotHearing.PlayAISound(
-            ____player.ProfileId,
+            player.ProfileId,
             SAINSoundType.DryFire,
-            ____player.WeaponRoot.position,
+            player.WeaponRoot.position,
             baseRange,
             1f
         );
@@ -116,14 +139,21 @@ public class PlaySwitchHeadlightSoundPatch : ModulePatch
     }
 
     [PatchPostfix]
+#if SPT5_IL2CPP
+    public static void PatchPostfix(ref bool __result, Player.FirearmController __instance)
+    {
+        Player player = __instance._player;
+#else
     public static void PatchPostfix(ref bool __result, Player ____player)
     {
-        if (__result)
+        Player player = ____player;
+#endif
+        if (__result && player != null)
         {
             BotManagerComponent.Instance?.BotHearing.PlayAISound(
-                ____player.ProfileId,
+                player.ProfileId,
                 SAINSoundType.GearSound,
-                ____player.Position + _speechLocalPosition,
+                player.Position + _speechLocalPosition,
                 10f,
                 1f
             );
@@ -165,13 +195,21 @@ public class AimSoundPatch : ModulePatch
     }
 
     [PatchPrefix]
+#if SPT5_IL2CPP
+    public static void PatchPrefix(Player.FirearmController __instance)
+    {
+        Player player = __instance._player;
+#else
     public static void PatchPrefix(Player.FirearmController __instance, Player ____player)
     {
+        Player player = ____player;
+#endif
+        if (player == null) return;
         float baseRange = SAINPlugin.LoadedPreset.GlobalSettings.Hearing.BaseSoundRange_AimingandGearRattle;
         BotManagerComponent.Instance?.BotHearing.PlayAISound(
-            ____player.ProfileId,
+            player.ProfileId,
             SAINSoundType.GearSound,
-            ____player.Position,
+            player.Position,
             baseRange,
             __instance.CalculateAimingSoundVolume()
         );

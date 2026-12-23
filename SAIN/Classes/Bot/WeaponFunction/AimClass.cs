@@ -86,7 +86,11 @@ public class AimClass : BotComponentClassBase, IBotClass
         smoother.Update(aimPoint, enemy.EnemyPlayer.Velocity, Time.deltaTime);
 
         // Input the final aim point to EFT's bot aim system.
+#if SPT5_IL2CPP
+        currentAiming.SetTarget(new BotAimTarget(smoother.Position, attackEnemy: true));
+#else
         currentAiming.SetTarget(smoother.Position);
+#endif
 
         if (
             !bot.FriendlyFire.UpdateFriendlyFireStatus(

@@ -6,13 +6,28 @@ using SAIN.Components;
 using SAIN.Helpers;
 using SAIN.Preset.Shared.Enums;
 using SAIN.SAINComponent.Classes.EnemyClasses;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace SAIN.Patches.Aim;
 
 public class BodyPartToShootPatch : ModulePatch
 {
+#if SPT5_IL2CPP
+    private static readonly Il2CppSystem.Collections.Generic.HashSet<BodyPartType> _nonHeadshotBodyPartTypes =
+        CreateBodyPartSet(BodyPartType.body, BodyPartType.leftLeg, BodyPartType.rightLeg);
+    private static readonly Il2CppSystem.Collections.Generic.HashSet<BodyPartType> _upperBodyPartTypes =
+        CreateBodyPartSet(BodyPartType.head, BodyPartType.rightArm, BodyPartType.leftArm, BodyPartType.body);
+
+    private static Il2CppSystem.Collections.Generic.HashSet<BodyPartType> CreateBodyPartSet(params BodyPartType[] bodyParts)
+    {
+        var result = new Il2CppSystem.Collections.Generic.HashSet<BodyPartType>();
+        foreach (var bodyPart in bodyParts)
+        {
+            result.Add(bodyPart);
+        }
+        return result;
+    }
+#else
     private static readonly HashSet<BodyPartType> _nonHeadshotBodyPartTypes =
     [
         BodyPartType.body,
@@ -27,6 +42,7 @@ public class BodyPartToShootPatch : ModulePatch
         BodyPartType.leftArm,
         BodyPartType.body,
     ];
+#endif
 
     protected override MethodBase GetTargetMethod()
     {
@@ -67,7 +83,11 @@ public class BodyPartToShootPatch : ModulePatch
                 return false;
             }
 
+#if SPT5_IL2CPP
+            __result = __instance.LastPartToShoot.GetPartPositionWithOffset(Vector3.zero);
+#else
             __result = __instance.LastPartToShoot.GetPartPositionWithOffset();
+#endif
             return false;
         }
 

@@ -45,6 +45,24 @@ public class VisionRaycastJob : BotManagerBase
                 int enemyCount = _enemies.Count;
                 if (enemyCount > 0)
                 {
+#if SPT5_IL2CPP
+                    // Keep body-part data and physics results in the same frame.
+                    // A despawn or scene transition can invalidate them during a yield.
+                    foreach (var enemy in _enemies)
+                    {
+                        var transform = enemy.Bot.Transform;
+                        foreach (var part in enemy.Vision.EnemyParts.PartsArray)
+                        {
+                            var sample = part.GetRaycast();
+                            var point = sample.CastPoint;
+                            var eye = transform.EyePosition;
+                            var muzzle = transform.WeaponData.FirePort;
+                            part.SetLineOfSight(point, sample.ColliderType, Cast(eye, point, _losParams.layerMask), ERaycastCheck.LineofSight, Time.time);
+                            part.SetLineOfSight(point, sample.ColliderType, Cast(eye, point, _visParams.layerMask), ERaycastCheck.Vision, Time.time);
+                            part.SetLineOfSight(point, sample.ColliderType, Cast(muzzle, point, _shootParams.layerMask), ERaycastCheck.Shoot, Time.time);
+                        }
+                    }
+#else
                     int totalParts = 0;
                     for (int i = 0; i < enemyCount; i++)
                     {
@@ -65,6 +83,7 @@ public class VisionRaycastJob : BotManagerBase
 
                     hits.Dispose();
                     commands.Dispose();
+#endif
                 }
             }
 
@@ -114,17 +133,32 @@ public class VisionRaycastJob : BotManagerBase
 
         _disposed = true;
 
+#if !SPT5_IL2CPP
         if (!_handle.IsCompleted)
         {
             _handle.Complete();
         }
+#endif
 
         _enemies.Clear();
         _colliderTypes.Clear();
         _castPoints.Clear();
     }
 
+#if !SPT5_IL2CPP
     private JobHandle _handle;
+#endif
+
+#if SPT5_IL2CPP
+    private static RaycastHit Cast(Vector3 origin, Vector3 target, int mask)
+    {
+        var delta = target - origin;
+        var length = delta.magnitude;
+        var direction = length > 0.000001f ? delta / length : Vector3.forward;
+        Physics.Raycast(origin, direction, out var hit, Mathf.Max(length, 0.01f) + 0.05f, mask);
+        return hit;
+    }
+#endif
 
     private void CreateCommands(NativeArray<RaycastCommand> raycastCommands, int enemyCount)
     {

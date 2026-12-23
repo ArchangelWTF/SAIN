@@ -212,7 +212,7 @@ public static class BuilderClass
 
     public static void Alert(string toolTip, string text = null, float height = 25, float width = 25, ColorNames? colorName = null)
     {
-        if (toolTip.IsNullOrEmpty() && text.IsNullOrEmpty())
+        if (string.IsNullOrEmpty(toolTip) && string.IsNullOrEmpty(text))
         {
             Box(string.Empty, Height(height));
             return;
@@ -231,7 +231,7 @@ public static class BuilderClass
 
     public static void Alert(string toolTip, string text = null, float height = 25, ColorNames? colorName = null)
     {
-        if (toolTip.IsNullOrEmpty() && text.IsNullOrEmpty())
+        if (string.IsNullOrEmpty(toolTip) && string.IsNullOrEmpty(text))
         {
             Box(string.Empty, Height(height));
             return;
@@ -441,6 +441,7 @@ public static class BuilderClass
             GUIStyle style = StyleHandler(selected, hovering);
 
             bool toggleActivated = GUI.Button(optionRects[i], new GUIContent(option, tooltip), style);
+            SAINLayout.TrackTooltip(tooltip, optionRects[i]);
             if (toggleActivated && selected)
             {
                 Sounds.PlaySound(EUISoundType.ButtonClick);

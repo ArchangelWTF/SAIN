@@ -6,7 +6,6 @@ using HarmonyLib;
 using SAIN.Components;
 using SAIN.Components.PlayerComponentSpace;
 using SAIN.Preset.Shared.Enums;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace SAIN.Patches.Hearing;
@@ -22,10 +21,19 @@ public class GrenadeCollisionPatch : ModulePatch
     }
 
     [PatchPostfix]
+#if SPT5_IL2CPP
+    public static void Patch(Grenade __instance)
+    {
+        SoundBank soundBank = __instance._collisionSoundBank;
+#else
     public static void Patch(Grenade __instance, SoundBank ____collisionSoundBank)
     {
-        ____collisionSoundBank.Rolloff = _defaultRolloff * ROLLOFF_MULTI;
-        //Logger.LogDebug($"Rolloff {_defaultRolloff} after {___soundBank_0.Rolloff}");
+        SoundBank soundBank = ____collisionSoundBank;
+#endif
+        if (soundBank != null)
+        {
+            soundBank.Rolloff = _defaultRolloff * ROLLOFF_MULTI;
+        }
         BotManagerComponent.Instance?.GrenadeController.GrenadeCollided(__instance, 35);
     }
 
@@ -41,10 +49,17 @@ public class GrenadeCollisionPatch2 : ModulePatch
     }
 
     [PatchPostfix]
+#if SPT5_IL2CPP
+    public static void Patch(Throwable __instance)
+    {
+        __instance.IgnoreCollisionTrackingTimer = Time.time + 0.35f;
+    }
+#else
     public static void Patch(ref float ___IgnoreCollisionTrackingTimer, Throwable __instance)
     {
         ___IgnoreCollisionTrackingTimer = Time.time + 0.35f;
     }
+#endif
 }
 
 public class TryPlayShootSoundPatch : ModulePatch
@@ -70,9 +85,16 @@ public class OnWeaponModifiedPatch : ModulePatch
     }
 
     [PatchPrefix]
+#if SPT5_IL2CPP
+    public static void PatchPrefix(Player.FirearmController __instance)
+    {
+        Player player = __instance._player;
+#else
     public static void PatchPrefix(Player.FirearmController __instance, Player ____player)
     {
-        if (GameWorldComponent.TryGetPlayerComponent(____player, out PlayerComponent PlayerComponent))
+        Player player = ____player;
+#endif
+        if (GameWorldComponent.TryGetPlayerComponent(player, out PlayerComponent PlayerComponent))
         {
             PlayerComponent.Equipment.WeaponModified(__instance.Weapon);
         }
@@ -110,9 +132,11 @@ public class SoundClipNameCheckerPatch2 : ModulePatch
 /// </summary>
 public class TogglableSetPatch : ModulePatch
 {
+#if !SPT5_IL2CPP
     private static readonly AccessTools.FieldRef<Player, Vector3> _speechLocalPosition = AccessTools.FieldRefAccess<Player, Vector3>(
         "SpeechLocalPosition"
     );
+#endif
 
     protected override MethodBase GetTargetMethod()
     {
@@ -135,7 +159,11 @@ public class TogglableSetPatch : ModulePatch
             BotManagerComponent.Instance?.BotHearing.PlayAISound(
                 player.ProfileId,
                 SAINSoundType.GearSound,
+#if SPT5_IL2CPP
+                player.Position + player.SpeechLocalPosition,
+#else
                 player.Position + _speechLocalPosition(player),
+#endif
                 baseRange,
                 1f
             );

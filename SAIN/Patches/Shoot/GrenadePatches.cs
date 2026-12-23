@@ -3,7 +3,6 @@ using EFT.InventoryLogic;
 using HarmonyLib;
 using SAIN.Components;
 using SAIN.Preset.Shared.GlobalSettings;
-using SPT.Reflection.Patching;
 
 namespace SAIN.Patches.Shoot.Grenades;
 
@@ -52,10 +51,25 @@ public class DisableGrenadesPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
+#if SPT5_IL2CPP
+        return AccessTools.Method(typeof(BotGrenadeController), nameof(BotGrenadeController.DoThrow));
+#else
         return AccessTools.PropertyGetter(typeof(BotGrenadeController), nameof(BotGrenadeController.HaveGrenade));
+#endif
     }
 
+#if SPT5_IL2CPP
+    [PatchPrefix]
+    public static bool BeforeThrow(BotGrenadeController __instance, ref bool __result)
+    {
+        bool allowed = true;
+        Patch(__instance, ref allowed);
+        if (!allowed) __result = false;
+        return allowed;
+    }
+#else
     [PatchPostfix]
+#endif
     public static void Patch(BotGrenadeController __instance, ref bool __result)
     {
         if (!__result)

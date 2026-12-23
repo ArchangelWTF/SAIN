@@ -3,7 +3,6 @@ using System.Reflection;
 using EFT;
 using HarmonyLib;
 using SAIN.Components;
-using SPT.Reflection.Patching;
 using UnityEngine;
 
 namespace SAIN.Patches.GameWorld;
@@ -21,21 +20,36 @@ public class AddGameWorldPatch : ModulePatch
     [PatchPostfix]
     public static void PatchPostfix(GameObject gameObject, EFT.GameWorld gameWorld)
     {
+        EnsureInitialized(gameWorld);
+    }
+
+    // IL2CPP can inline the tick-listener factory. BotsController.Init also calls
+    // this before spawning bots; both paths must share one world instance.
+    internal static GameWorldComponent EnsureInitialized(EFT.GameWorld gameWorld)
+    {
+        if (gameWorld == null)
+            return null;
+#if SPT5_IL2CPP
+        if (gameWorld.TryCast<HideoutGameWorld>() != null)
+#else
         if (gameWorld is HideoutGameWorld)
+#endif
         {
-            return;
+            return null;
         }
 
         if (ModDetection.ProjectFikaLoaded && ModDetection.FikaInterop.IsClient())
         {
             Logger.LogInfo("Skipping SAIN gameworld initialization - player is a fika client");
-            return;
+            return null;
         }
 
         try
         {
             if (GameWorldComponent.Instance != null)
             {
+                if (GameWorldComponent.Instance.GameWorld == gameWorld)
+                    return GameWorldComponent.Instance;
                 Logger.LogWarning($"Old SAIN Gameworld is not null! Destroying...");
                 GameWorldComponent.Instance.DestroyComponent();
             }
@@ -43,10 +57,13 @@ public class AddGameWorldPatch : ModulePatch
             BotManagerComponent botController = gameWorld.gameObject.AddComponent<BotManagerComponent>();
             gameWorldComponent.Init(gameWorld, botController);
             botController.Activate(gameWorldComponent);
+            return gameWorldComponent;
         }
         catch (Exception ex)
         {
             Logger.LogError($" SAIN Init Gameworld Error: {ex}");
+            GameWorldComponent.Instance?.DestroyComponent();
+            return null;
         }
     }
 }

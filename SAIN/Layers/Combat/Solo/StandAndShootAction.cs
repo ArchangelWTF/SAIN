@@ -1,4 +1,4 @@
-﻿using DrakiaXYZ.BigBrain.Brains;
+using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using SAIN.Helpers;
 using SAIN.Models.PlayerData;
@@ -65,7 +65,7 @@ public class StandAndShootAction(BotOwner bot) : BotAction(bot, nameof(StandAndS
             if (NavMesh.SamplePosition(navData.Position + rotated, out var hit, 3f, -1))
             {
                 movePosition = hit.position;
-                if (NavMesh.Raycast(navData.Position, movePosition, out var rayHit, -1))
+                if (SAIN.Helpers.NavMeshHelpers.IsStraightPathBlocked(navData.Position, movePosition, out var rayHit, -1))
                 {
                     movePosition = rayHit.position;
                 }

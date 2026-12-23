@@ -41,19 +41,32 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
 
     private void GrenadeExplosion(
         Vector3 explosionPosition,
+#if SPT5_IL2CPP
+        int playerRaidId,
+#else
         string playerProfileID,
+#endif
         bool isSmoke,
         float smokeRadius,
         float smokeLifeTime,
         int throwableId
     )
     {
+#if SPT5_IL2CPP
+        if (!Singleton<GlobalEventDispatcher>.Instantiated)
+        {
+            return;
+        }
+        Player player = GameWorld.GetAlivePlayerByRaidID(playerRaidId);
+        string playerProfileID = player?.ProfileId;
+#else
         if (!Singleton<GlobalEventDispatcher>.Instantiated || playerProfileID == null)
         {
             return;
         }
 
         Player player = GameWorld.GetAlivePlayerByProfileID(playerProfileID);
+#endif
         if (player != null)
         {
             if (!isSmoke)
@@ -129,10 +142,16 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
             return;
         }
 
-        Player player = GameWorld.GetAlivePlayerByProfileID(grenade.ProfileId);
+#if SPT5_IL2CPP
+        var throwerId = grenade.PlayerRaidId;
+        Player player = GameWorld.GetAlivePlayerByRaidID(throwerId);
+#else
+        var throwerId = grenade.ProfileId;
+        Player player = GameWorld.GetAlivePlayerByProfileID(throwerId);
+#endif
         if (player == null)
         {
-            Logger.LogError($"Player Null from ID {grenade.ProfileId}");
+            Logger.LogError($"Player Null from ID {throwerId}");
             return;
         }
         if (!player.HealthController.IsAlive)
@@ -143,7 +162,7 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
         Vector3 dangerPoint = Vector.DangerPoint(position, force, mass);
         grenade.DestroyEvent += grenadeDestroyed;
         Singleton<GlobalEventDispatcher>.Instance?.PlaySound(player, grenade.transform.position, 20f, AISoundType.gun);
-        OnGrenadeThrown?.Invoke(grenade, dangerPoint, grenade.ProfileId);
+        OnGrenadeThrown?.Invoke(grenade, dangerPoint, player.ProfileId);
         if (GameWorldComponent.TryGetPlayerComponent(player, out PlayerComponent playerComponent))
         {
             List<PlayerComponent> RelevantPlayers = [];
@@ -168,7 +187,11 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
 
     private IEnumerator GrenadeTracker(Grenade Grenade, PlayerComponent Thrower, List<PlayerComponent> RelevantPlayers, Vector3 DangerPoint)
     {
+#if SPT5_IL2CPP
+        Rigidbody Rigidbody = Grenade.Rigidbody;
+#else
         Rigidbody Rigidbody = (Rigidbody)_rigidBodyField.GetValue(Grenade);
+#endif
 
         if (Rigidbody == null)
         {
@@ -205,10 +228,12 @@ public class GrenadeController(BotManagerComponent controller) : BotManagerBase(
         }
     }
 
+#if !SPT5_IL2CPP
     static GrenadeController()
     {
         _rigidBodyField = AccessTools.Field(typeof(Throwable), "Rigidbody");
     }
 
     private static FieldInfo _rigidBodyField;
+#endif
 }

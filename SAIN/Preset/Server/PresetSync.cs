@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+#if !SPT5_IL2CPP
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+#endif
 using SAIN.Extensions;
 using SAIN.Plugin;
 using SAIN.Preset.Shared.BotSettings.SAINSettings;
@@ -14,11 +16,18 @@ namespace SAIN.Preset.Server;
 
 public static class PresetSync
 {
+#if SPT5_IL2CPP
+    private static T DeserializePreset<T>(string json) => Spt5Json.Deserialize<T>(json);
+    private static string SerializePreset(SAINPresetBundle value) => Spt5Json.SerializePreset(value);
+#else
     private static readonly JsonSerializerSettings _settings = new()
     {
         Converters = { new StringEnumConverter() },
         Formatting = Formatting.Indented,
     };
+    private static T DeserializePreset<T>(string json) => JsonConvert.DeserializeObject<T>(json, _settings);
+    private static string SerializePreset(SAINPresetBundle value) => JsonConvert.SerializeObject(value, _settings);
+#endif
 
     private static bool InRaid
     {
@@ -55,7 +64,7 @@ public static class PresetSync
             string json = ServerPresetClient.GetGeneratedDefaults();
             if (!string.IsNullOrEmpty(json) && json != "null")
             {
-                _serverDefaults = JsonConvert.DeserializeObject<List<SAINPresetBundle>>(json, _settings);
+                _serverDefaults = DeserializePreset<List<SAINPresetBundle>>(json);
                 Logger.LogInfo($"[SAIN] Fetched {_serverDefaults?.Count ?? 0} server-generated default presets.");
             }
         }
@@ -101,7 +110,7 @@ public static class PresetSync
                     {
                         continue;
                     }
-                    var bundle = JsonConvert.DeserializeObject<SAINPresetBundle>(json, _settings);
+                    var bundle = DeserializePreset<SAINPresetBundle>(json);
                     if (bundle?.Info == null)
                     {
                         continue;
@@ -248,13 +257,13 @@ public static class PresetSync
 
         if (
             _customBundles.TryGetValue(name, out var existing)
-            && string.Equals(JsonConvert.SerializeObject(existing, _settings), json, StringComparison.Ordinal)
+            && string.Equals(SerializePreset(existing), json, StringComparison.Ordinal)
         )
         {
             return;
         }
 
-        var bundle = JsonConvert.DeserializeObject<SAINPresetBundle>(json, _settings);
+        var bundle = DeserializePreset<SAINPresetBundle>(json);
         if (bundle?.Info == null)
         {
             return;
@@ -306,7 +315,7 @@ public static class PresetSync
             bundle.Info = info;
             _customBundles[info.Name] = bundle;
 
-            string json = JsonConvert.SerializeObject(bundle, _settings);
+            string json = SerializePreset(bundle);
             ServerPresetClient.SaveCustom(info.Name, json);
         }
         catch (Exception ex)

@@ -88,7 +88,8 @@ public class SquadPersonalityManager
                 break;
 
             default:
-                result = Helpers.EnumValues.GetEnum<ESquadPersonality>().PickRandom();
+                var personalities = Helpers.EnumValues.GetEnum<ESquadPersonality>();
+                result = personalities[UnityEngine.Random.Range(0, personalities.Length)];
                 break;
         }
 

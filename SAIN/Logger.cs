@@ -138,7 +138,7 @@ internal static class Logger
                     declaringType = method.DeclaringType;
                 }
 
-                if (!methodsString.IsNullOrEmpty())
+                if (!string.IsNullOrEmpty(methodsString))
                 {
                     methodsString = "." + methodsString;
                 }
@@ -153,14 +153,6 @@ internal static class Logger
         if (SAINLogger == null)
         {
             SAINLogger = BepInEx.Logging.Logger.CreateLogSource("SAIN");
-        }
-        if (level == LogLevel.Error || level == LogLevel.Fatal)
-        {
-            //NotifyError(data);
-            if (MonoBehaviourSingleton<PreloaderUI>.Instance?.Console != null)
-            {
-                //ConsoleScreen.LogError(data.ToString());
-            }
         }
         SAINLogger.Log(level, result);
     }

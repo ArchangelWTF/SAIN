@@ -2,7 +2,6 @@
 using EFT;
 using HarmonyLib;
 using SAIN.Components;
-using SPT.Reflection.Patching;
 
 namespace SAIN.Patches.Talk;
 
@@ -36,7 +35,11 @@ public class PlayerHurtPatch : ModulePatch
             return;
         }
 
+#if SPT5_IL2CPP
+        __instance.Speaker?.Play(EPhraseTrigger.OnBeingHurt, __instance.HealthStatus, true, new Il2CppSystem.Nullable<int>());
+#else
         __instance.Speaker?.Play(EPhraseTrigger.OnBeingHurt, __instance.HealthStatus, true, null);
+#endif
     }
 }
 

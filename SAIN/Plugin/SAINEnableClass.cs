@@ -2,6 +2,9 @@ using System.Collections.Generic;
 using EFT;
 using SAIN.Components;
 using SAIN.Components.BotController;
+#if SPT5_IL2CPP
+using SAIN.Preset;
+#endif
 using SAIN.Preset.Shared.GlobalSettings.Categories.General;
 using static SAIN.Helpers.EnumValues;
 
@@ -149,6 +152,13 @@ public static class SAINEnableClass
 
         WildSpawnType type = settings.Role;
 
+#if SPT5_IL2CPP
+        // Roles without a preset entry include scripted tutorial bots. Let the game run their AI.
+        if (SAINPresetClass.Instance?.BotSettings?.SAINSettings.ContainsKey(type) != true)
+        {
+            return true;
+        }
+#endif
         if (BotSpawnController.IsExcluded(type))
         {
             return true;
@@ -257,7 +267,7 @@ public static class SAINEnableClass
     public static bool GetSAIN(string profileId, out BotComponent sain)
     {
         sain = null;
-        if (profileId.IsNullOrEmpty())
+        if (string.IsNullOrEmpty(profileId))
         {
             return false;
         }

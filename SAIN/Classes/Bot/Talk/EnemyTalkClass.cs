@@ -174,7 +174,11 @@ public class EnemyTalk : BotBase
 
     private void tryFakeDeathGrenade(
         Vector3 grenadeExplosionPosition,
+#if SPT5_IL2CPP
+        int playerRaidId,
+#else
         string playerProfileID,
+#endif
         bool isSmoke,
         float smokeRadius,
         float smokeLifeTime,
@@ -187,7 +191,11 @@ public class EnemyTalk : BotBase
             && !isSmoke
             && Bot.GoalEnemy != null
             && _fakeDeathTimer < Time.time
+#if SPT5_IL2CPP
+            && playerRaidId != Bot.Player.RaidId
+#else
             && playerProfileID != Bot.ProfileId
+#endif
             && (grenadeExplosionPosition - Bot.Position).sqrMagnitude < 25f * 25f
         )
         {
@@ -225,7 +233,7 @@ public class EnemyTalk : BotBase
         )
         {
             IsBeggingForLife = true;
-            Bot.Talk.Say(BegPhrases.PickRandom());
+            Bot.Talk.Say(BegPhrases[UnityEngine.Random.Range(0, BegPhrases.Length)]);
             return true;
         }
         return false;

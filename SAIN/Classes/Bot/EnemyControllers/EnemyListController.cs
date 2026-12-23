@@ -21,12 +21,18 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
     public override void Init()
     {
         GameWorldComponent.Instance.PlayerTracker.OnPlayerRemoved += RemoveEnemy;
+#if SPT5_IL2CPP
+        BotOwner.Memory.OnAddEnemyInfo += enemyAdded;
+        if (BotOwner.BotsGroup != null)
+            BotOwner.BotsGroup.OnReportEnemy += enemyReported;
+#else
         BotOwner.Memory.OnAddEnemy += enemyAdded;
         if (BotOwner.BotsGroup is BotsGroup botsGroup)
         {
             botsGroup.OnEnemyAdd += enemyAdded;
             botsGroup.OnEnemyRemove += RemoveEnemy;
         }
+#endif
         compareEnemyLists();
         base.Init();
     }
@@ -88,6 +94,12 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
     {
         GameWorldComponent.Instance.PlayerTracker.OnPlayerRemoved -= RemoveEnemy;
         BotMemory memory = BotOwner?.Memory;
+#if SPT5_IL2CPP
+        if (memory != null)
+            memory.OnAddEnemyInfo -= enemyAdded;
+        if (BotOwner?.BotsGroup != null)
+            BotOwner.BotsGroup.OnReportEnemy -= enemyReported;
+#else
         if (memory != null)
         {
             memory.OnAddEnemy -= enemyAdded;
@@ -97,6 +109,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
             botsGroup.OnEnemyAdd -= enemyAdded;
             botsGroup.OnEnemyRemove -= RemoveEnemy;
         }
+#endif
 
         foreach (var enemy in EnemiesArray)
         {
@@ -173,7 +186,11 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
         tryAddEnemy(player);
     }
 
+#if SPT5_IL2CPP
+    private void enemyReported(IPlayer player, Vector3 position, EEnemyPartVisibleType visibility, BotOwner reporter)
+#else
     private void enemyAdded(IPlayer player, EBotEnemyCause cause)
+#endif
     {
         tryAddEnemy(player);
     }
@@ -183,7 +200,11 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
         int count = BotOwner.BotsGroup.MembersCount;
         for (int i = 0; i < count; i++)
         {
+#if SPT5_IL2CPP
+            var member = BotOwner.BotsGroup.Member(i)?.TryCast<BotOwner>();
+#else
             var member = BotOwner.BotsGroup.Member(i);
+#endif
             if (member == null)
             {
                 continue;
@@ -315,7 +336,7 @@ public class EnemyListController : BotSubClass<SAINEnemyController>, IBotClass
 
     public bool IsPlayerAnEnemy(string profileID)
     {
-        return !profileID.IsNullOrEmpty() && Enemies.ContainsKey(profileID);
+        return !string.IsNullOrEmpty(profileID) && Enemies.ContainsKey(profileID);
     }
 
     private void removeEnemyInfo(Enemy enemy)

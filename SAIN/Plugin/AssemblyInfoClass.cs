@@ -41,5 +41,9 @@ public static class AssemblyInfoClass
     public const string LootingBotsGUID = "me.skwizzy.lootingbots";
 
     public const string BigBrainGUID = "xyz.drakia.bigbrain";
+#if SPT5_IL2CPP
+    public const string BigBrainVersion = "2.0.0";
+#else
     public const string BigBrainVersion = "1.5.0";
+#endif
 }

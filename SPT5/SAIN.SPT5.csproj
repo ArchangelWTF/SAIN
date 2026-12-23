@@ -11,8 +11,7 @@
     <GenerateAssemblyTitleAttribute>false</GenerateAssemblyTitleAttribute>
     <GenerateAssemblyFileVersionAttribute>false</GenerateAssemblyFileVersionAttribute>
     <Spt5ModulesDir Condition="'$(Spt5ModulesDir)' == ''">$(Spt5GameDir)/BepInEx/plugins/sptushonka</Spt5ModulesDir>
-    <Spt5BigBrainDll Condition="'$(Spt5BigBrainDll)' == ''">$(Spt5GameDir)/BepInEx/plugins/DrakiaXYZ-BigBrain/DrakiaXYZ-BigBrain.dll</Spt5BigBrainDll>
-    <Spt5WaypointsDll Condition="'$(Spt5WaypointsDll)' == ''">$(Spt5GameDir)/BepInEx/plugins/DrakiaXYZ-Waypoints/DrakiaXYZ-Waypoints.dll</Spt5WaypointsDll>
+    <Spt5BigBrainDll Condition="'$(Spt5BigBrainDll)' == ''">$(Spt5GameDir)/BepInEx/plugins/DrakiaXYZ-BigBrain.dll</Spt5BigBrainDll>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../SAIN/**/*.cs" Exclude="../SAIN/bin/**;../SAIN/obj/**" />
@@ -34,10 +33,6 @@
     </Reference>
     <Reference Include="DrakiaXYZ-BigBrain">
       <HintPath>$(Spt5BigBrainDll)</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="DrakiaXYZ-Waypoints">
-      <HintPath>$(Spt5WaypointsDll)</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

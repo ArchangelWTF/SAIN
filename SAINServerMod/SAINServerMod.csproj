@@ -4,7 +4,8 @@
     <OutputType>Library</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <ReleaseOutputDir>..\Build\SPT_Runtime\user\mods\Solarint-SAIN-ServerMod\</ReleaseOutputDir>
+    <ReleaseOutputDir Condition="'$(Spt5ServerRuntime)' == ''">..\Build\SPT_Runtime\user\mods\Solarint-SAIN-ServerMod\</ReleaseOutputDir>
+    <ReleaseOutputDir Condition="'$(Spt5ServerRuntime)' != ''">..\Build\SPT5\SPT_Runtime\user\mods\Solarint-SAIN-ServerMod\</ReleaseOutputDir>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\SAIN.Preset.Shared\SAIN.Preset.Shared.csproj" />
@@ -62,7 +63,7 @@
     />
     <Copy SourceFiles="@(WebAssets)" DestinationFiles="@(WebAssets->'$(ReleaseOutputDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
-  <Target Name="CopyToServerMods" AfterTargets="CopyBuildOutput" Condition="'$(Configuration)' == 'Debug'">
+  <Target Name="CopyToServerMods" AfterTargets="CopyBuildOutput" Condition="'$(Configuration)' == 'Debug' and '$(Spt5ServerRuntime)' == ''">
     <PropertyGroup>
       <ServerModsDir>..\..\SPT\server-csharp\SPTushonka.Server\bin\Debug\$(TargetFramework)\user\mods\Solarint-SAIN-ServerMod\</ServerModsDir>
     </PropertyGroup>

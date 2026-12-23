@@ -1,6 +1,10 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
+#if SPT5_IL2CPP
+using ColliderArray = Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<UnityEngine.Collider>;
+#else
+using ColliderArray = UnityEngine.Collider[];
+#endif
 
 namespace SAIN.SAINComponent.SubComponents.CoverFinder;
 
@@ -10,7 +14,11 @@ public class SainBotCoverData()
     public List<SainBotColliderData> ValidCollidersList { get; } = [];
 
     private const int PRELLOCATED_SIZE = 500;
-    private readonly Il2CppReferenceArray<Collider> _preAllocatedColliderArray = new(PRELLOCATED_SIZE);
+#if SPT5_IL2CPP
+    private readonly ColliderArray _preAllocatedColliderArray = new(PRELLOCATED_SIZE);
+#else
+    private readonly ColliderArray _preAllocatedColliderArray = new Collider[PRELLOCATED_SIZE];
+#endif
     private readonly HashSet<Collider> validCollidersHashSet = [];
 
     //private readonly HashSet<Collider> _preAllocColliderHashSet = [];
@@ -91,7 +99,7 @@ public class SainBotCoverData()
         list.Sort((x, y) => x.SqrMagnitude.CompareTo(y.SqrMagnitude));
     }
 
-    private static void ClearColliderArray(Il2CppReferenceArray<Collider> array)
+    private static void ClearColliderArray(ColliderArray array)
     {
         for (int i = 0; i < array.Length; i++)
         {
@@ -99,7 +107,7 @@ public class SainBotCoverData()
         }
     }
 
-    private static int Filter(int hits, Il2CppReferenceArray<Collider> array, Vector3 minSize, Vector3 maxSize)
+    private static int Filter(int hits, ColliderArray array, Vector3 minSize, Vector3 maxSize)
     {
         int validCount = 0;
         for (int i = 0; i < hits; i++)

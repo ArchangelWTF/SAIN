@@ -1,4 +1,5 @@
-﻿using DrakiaXYZ.BigBrain.Brains;
+﻿using System.Linq;
+using DrakiaXYZ.BigBrain.Brains;
 using EFT;
 using EFT.HealthSystem;
 using EFT.Interactive;
@@ -266,8 +267,12 @@ internal class ExtractAction(BotOwner bot) : BotAction(bot, "Extract"), IBotActi
 
     private void ActivateExfil(ExfiltrationPoint exfil)
     {
-        // Needed to start the car extract
-        exfil.OnItemTransferred(Bot.Player);
+        // Needed to start the car extract. It reports a paid TransferItem requirement, so only those exfils may get it:
+        // a secret exit would be discovered for the local player
+        if (exfil.Requirements.Any(x => x.Requirement == ERequirementState.TransferItem))
+        {
+            exfil.OnItemTransferred(Bot.Player);
+        }
 
         // Copied from the end of ExfiltrationPoint.Proceed()
         if (exfil.Status == EExfiltrationStatus.UncompleteRequirements)

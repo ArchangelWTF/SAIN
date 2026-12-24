@@ -556,7 +556,8 @@ public class SAINMoverClass : BotComponentClassBase, IBotPathFinder
 
         if (_activePath.WantToSprint)
         {
-            return RunToPoint(_activePath.Destination, true, -1, _activePath.SprintUrgency, true);
+            // The destination has not changed, so the same way check would keep the path the bot is stuck on
+            return RunToPoint(_activePath.Destination, true, -1, _activePath.SprintUrgency, false);
         }
 
         return WalkToPoint(_activePath.Destination, true, -1, false);
